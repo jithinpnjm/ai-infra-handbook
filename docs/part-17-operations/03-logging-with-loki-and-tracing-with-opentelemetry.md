@@ -75,6 +75,10 @@ If you have not read Chapter 17.2, read it before you touch Grafana in this chap
 
 ## 1. Loki
 
+![A left-to-right row showing logs flowing into Loki.](./img/g-625.jpg)
+*Figure 17.3.V. A node agent collects pod logs and Loki stores them cheaply by label.*
+
+
 ### 1.1 The Loki architecture
 
 Suppose one pod out of a hundred fails overnight. You need its last few minutes of logs without logging into the node. Loki stores those logs, but first they must reach it.
@@ -329,6 +333,10 @@ Think about access to the logs in your backend, too. A common pattern is to give
 ---
 
 ## 2. OpenTelemetry
+
+![A table of four tail sampling policies.](./img/g-626.jpg)
+*Figure 17.3.V. Keep the traces that matter and sample the rest.*
+
 
 ### 2.1 The OpenTelemetry architecture
 
@@ -594,6 +602,10 @@ Before you rely on the spike link, click it once during a test and confirm it op
 ## 4. Operating Loki and OpenTelemetry on GKE
 
 Picture a Loki that stops taking writes on a busy afternoon, while the team still sees green dashboards. Logging and tracing are only useful while they keep running, so the stack needs its own operating rules. Each component runs in a different place and has its own latency target.
+
+![A table of four observability components.](./img/g-627.jpg)
+*Figure 17.3.V. Logging only helps while it runs, so give each part a target.*
+
 
 ### 4.1 The components
 

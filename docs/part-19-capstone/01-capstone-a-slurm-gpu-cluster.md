@@ -158,6 +158,10 @@ Hardware gets replaced, and sooner or later the controller has to move to a new 
 
 ## 3. `slurm.conf` end to end
 
+![Two panels comparing old and new node hardware.](./img/g-689.jpg)
+*Figure 19.1.V. Do not copy a NodeName line to new hardware.*
+
+
 ### The copy-paste node line
 
 A cluster grows for two years, and its hardware changes along the way. In year one, the nodes had 96 cores and 512 GB of memory. In year two, the team adds nodes with 128 cores and 768 GB. The engineer copies the `NodeName` line from the old generation and changes only the node names. Now the scheduler believes the new nodes have less memory than they really do. It packs jobs onto the old nodes until something runs out of memory, while the new nodes sit half empty. The configuration file is the single source of truth for what the hardware looks like to the scheduler, and the `NodeName` line is where that truth lives or dies. A copied line is a quiet lie, and the scheduler will believe it.
@@ -290,6 +294,10 @@ sacctmgr modify account team-data-science set fairshare=100
 
 ## 5. GPU scheduling: GRES, autodetect, and MIG
 
+![Five stacked steps showing how two jobs collide on one node.](./img/g-690.jpg)
+*Figure 19.1.V. Allocation alone is not enough, the job must be pinned to its GPU.*
+
+
 ### The job that saw eight GPUs
 
 Two teams submit single-GPU jobs to the same 8-GPU node on the same afternoon. Both jobs run. Both jobs finish, both report success, and both produced garbage. The reason is that Slurm allocated one GPU to each job, but nothing told the CUDA runtime which GPU belonged to which job. A PyTorch process that calls `cuda.set_device` without being pinned sees all eight devices, and it defaults to using all of them. The two jobs now read and write each other's allocations through the shared memory bus. The scheduler's bookkeeping said one GPU each, while the hardware offered eight to everyone. GRES plus device pinning is the fix, and it is the single most important integration point in this capstone. GRES stands for generic resources, which is Slurm's way of counting things such as GPUs that are not CPUs or memory.
@@ -412,6 +420,10 @@ Maintenance uses the same lifecycle. A planned kernel or driver update drains th
 ---
 
 ## 7. Day-2 operations: upgrades, incidents, and runbooks
+
+![Four stacked steps of a bad upgrade order.](./img/g-691.jpg)
+*Figure 19.1.V. Upgrade in a planned order, never everything at once.*
+
 
 ### The upgrade that froze the cluster
 

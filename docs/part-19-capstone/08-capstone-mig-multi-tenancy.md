@@ -142,6 +142,10 @@ The full table lives in data, not in prose. The file `code/part19/c08_mig_profil
 
 The chat team needs four copies of a model with a peak of about 30 GB. Search needs ten small embedding servers. Notebooks need six medium slices, fine-tuning needs two large ones, and a nightly batch job wants a whole GPU. An engineer adds up the slices, counts 49 of the 56 available on an eight-GPU node, and declares that the plan fits. It does not. The reason is geometry, which means where each slice is allowed to sit on the chip, not how many slices there are.
 
+![A table of five tenants and their MIG profiles.](./img/g-710.jpg)
+*Figure 19.8.V. Adding up slices is not enough, placement on the chip matters.*
+
+
 Imagine you are placing furniture in a narrow room, where a wide sofa can only go against certain walls. Each profile has its own walls. Some are flexible, such as the 1g profile, which can start in many places. Others are rigid, such as the 4g profile, which has only one wall. The planner's job is to fit every piece of furniture without leaving a gap that nothing can use.
 
 A GPU instance cannot start just anywhere. Think of the memory slices as a row of numbered seats, and of each profile as a group that must sit in certain seats. The MIG User Guide shows the legal start positions with `nvidia-smi mig -lgipp` for the A100 40 GB. A start position is counted in memory slices from 0 to 7. The 1g.5gb profile can start at any of positions 0 to 6. The 1g.10gb profile can start at 0, 2, 4 or 6. The 2g.10gb profile can start at 0, 2 or 4. The 3g.20gb profile can start at 0 or 4. The 4g.20gb profile can start only at 0, and the 7g.40gb profile can start only at 0.
@@ -286,6 +290,10 @@ GKE does this differently. It partitions per node pool, using `gpu-partition-siz
 
 On Thursday the platform team relabels node 3 from "balanced" to "all-3g.40gb" for a new tenant. The label change looks like a small edit. MIG Manager starts, and the pods on the node stop. The batch team's run dies at hour nine. The change itself was correct. The damage came from treating a layout change as a label edit, when it is really a maintenance task.
 
+![Six stacked MIG symptoms to look up.](./img/g-711.jpg)
+*Figure 19.8.V. Match the symptom to its cause and first check.*
+
+
 Applying a layout is disruptive, and you should plan for that before you start. The GPU Operator guide says MIG Manager sets `nvidia.com/mig.config.state`, terminates all GPU pods on the node, and moves the state from `pending` to `success`. With the reboot option, the state can go to `rebooting` instead. A daemon that holds a driver handle can also block enabling MIG, with the message "In use by another client". DCGM and NVSM are examples of such daemons. The MIG User Guide's remedy is to stop that daemon first. The BCM administration manual adds one more rule: only one MIG management tool may configure a node at a time. That tool can be BCM, the DGX service or the GPU Operator's MIG Manager, but never two of them at once.
 
 A sliced fleet has six common failure modes, and they are worth knowing before the first page arrives. The table lists the symptom you see, the likely cause and the first check to run.
@@ -324,6 +332,10 @@ A reconfiguration window needs a written procedure. The steps below are derived 
 ## 5. Quotas and chargeback per slice
 
 At quarter end, the finance partner asks which team used how much GPU. Two teams with the same pod count have very different invoices, and nobody can explain why. The platform has pod counts, but no way to price a 1g slice against a 3g slice. A slice becomes money only after someone defines a price for it. This section covers the quota side first, then the price.
+
+![A table of monthly costs per tenant and waste lines.](./img/g-712.jpg)
+*Figure 19.8.V. Price each slice so idle capacity and layout loss are visible.*
+
 
 To see why the price matters, imagine two tenants that each run a model for the same number of hours. One uses a 1g.10gb slice and the other uses a 3g.40gb slice. A pod count says they are equal, and an invoice based on pods charges them the same. Yet one has taken far more of the card. A price per slice, built from the share of the card each slice takes, makes the invoice match the use.
 

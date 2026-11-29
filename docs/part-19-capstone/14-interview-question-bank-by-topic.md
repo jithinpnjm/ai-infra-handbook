@@ -48,6 +48,10 @@ Picture the night before a mock loop. You have a stack of notes, an hour, and no
 
 You open a mock interview and the first question is on Kubernetes. The second is on storage. The third is a behavioural prompt. Real loops jump between topics without warning, so the bank is organised to let you practise that jump.
 
+![Six stacked steps of the practice loop.](./img/g-728.jpg)
+*Figure 19.14.V. Practice by drawing, answering, grading and repairing.*
+
+
 Each entry has the same fields, so nothing is left to memory. The question, the level, the topic and the teaching chapter come first. Then a model answer outline, what a strong answer contains, a common weak answer, and a follow-up the interviewer might ask next. The weak answer matters most. Many failed answers are not wrong, they are shallow. A shallow answer names the right component and stops there, and the interviewer hears a recital. Reading the weak answer next to the model answer shows you the exact place where a recital turns into reasoning.
 
 ```mermaid
@@ -82,6 +86,10 @@ The levels have a plain meaning. Core questions test definitions and the first t
 
 The interviewer asks why a node is slow, and the candidate starts listing tools. After a minute the interviewer still does not know what the candidate thinks. A list of tools is not an answer. It is a set of parts with no story about how they fit together, and the interviewer has to do the reasoning for you.
 
+![Five stacked steps of a good interview answer.](./img/g-729.jpg)
+*Figure 19.14.V. Give a story, not a tool list.*
+
+
 A good answer has a shape. Say what you think the problem is in one sentence. Give the mechanism in plain words. Name the first measurement you would take, and say what result would change your mind. Close with the trade-off or the fix. The entries in the bank follow this shape, so reading ten of them teaches it without a lecture. Once the shape is in your head, you can use it on questions the bank never mentions.
 
 Three habits separate strong answers from weak ones. First, separate what you know from what you assume. A sentence such as "I would check this first, because it is cheap" is better than a confident guess, because it tells the interviewer how you reason when you are not sure. Second, keep numbers few and sourced. If you quote a default, say where it comes from, or say you would check your version. Third, answer the question that was asked, then offer the deeper layer only if invited. The follow-up field in each entry shows where interviewers usually go next, so you can prepare one sentence for it.
@@ -97,6 +105,10 @@ For design and behavioural questions, spoken order matters more. Section 5 gives
 ## 3. The bank at a glance
 
 You have two weeks before a loop and a job description that mentions Slurm, Kubernetes and inference. You need to know where the questions are and how many of each there are. The table lists them, with the home chapters. Use it to plan your two weeks, because the topics with the most questions are not always the ones the job description asks for.
+
+![A table of question counts per topic.](./img/g-730.jpg)
+*Figure 19.14.V. Know where the questions are before you plan your two weeks.*
+
 
 | Topic | Questions | Core / senior / stretch | Teaching chapters |
 |---|---|---|---|

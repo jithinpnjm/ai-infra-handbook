@@ -74,6 +74,10 @@ Picture an alert that fires at night and an on-call engineer who must decide wit
 
 Suppose your model has been live for a while, and nobody can say whether it still works. The fix is a monitoring contract. It lists what you measure, the threshold for each measure, and who responds when a threshold breaks. Think of it as the written promise between the model team and the on-call engineer. *Designing Machine Learning Systems* Chapter 8 names four metric categories that a production ML system needs.
 
+![A table of the four metric categories in a monitoring contract.](./img/g-601.jpg)
+*Figure 16.10.V. A complete metric list stops the gap you forgot from becoming an outage.*
+
+
 ### 1.1 The four metric categories
 
 Picture a review where someone asks which metric would have caught last month's silent failure, and the room goes quiet. A contract needs a complete list, or the gap you forget becomes the failure you meet. The table sorts the metrics into four categories, one for each kind of thing that can go wrong.
@@ -149,6 +153,10 @@ Feedback metrics are the hardest to compute, because labels arrive late. A churn
 ## 2. Drift detection
 
 Suppose your fraud model suddenly starts flagging far more transactions. The cause could be a new customer segment, a change in the labels, or a new fraud pattern. Each one needs a different response, so you first have to name the drift type. Naming it first saves you from retraining a model to fix a data pipeline bug. *Designing Machine Learning Systems* Chapter 8 names four types.
+
+![A table of four drift types and what each points at.](./img/g-602.jpg)
+*Figure 16.10.V. Each drift type points at a different part of the system.*
+
 
 ### 2.1 The four drift types
 
@@ -232,6 +240,10 @@ A threshold also depends on the feature. A small move in a stable feature such a
 ## 3. Online evaluation
 
 Picture a churn model that flags a customer today, while that customer has not yet left. Whether the flag was right only becomes clear after the customer cancels or stays. A prediction happens the moment a request arrives, but the truth about it can take weeks to show up. Online evaluation joins the two as they arrive, so you can judge the model on real outcomes instead of on the test set alone.
+
+![Five stacked steps of joining live predictions to delayed outcomes.](./img/g-603.jpg)
+*Figure 16.10.V. Join predictions to delayed outcomes to judge the model on real results.*
+
 
 ### 3.1 The online evaluation loop
 

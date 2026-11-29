@@ -266,6 +266,10 @@ Before you tune a kernel, confirm that the timeline shows the GPU is busy in the
 
 ## 4. Nsight Compute
 
+![Four stacked steps for profiling a kernel with Nsight Compute.](./img/g-631.jpg)
+*Figure 17.5.V. Systems shows which kernel is slow, Compute shows why.*
+
+
 ### 4.1 The Nsight Compute basics
 
 Nsight Systems has shown you that one matrix multiply kernel takes most of the step. A matrix multiply is the core arithmetic of most neural network layers, so a slow one slows the whole step. Now you need to know why. Nsight Compute profiles one kernel in much more detail. It reports occupancy, register pressure, memory access patterns, and instruction-level metrics. Register pressure means a kernel uses so many of the fast per-thread storage slots that fewer threads can run at once. You run it with `ncu` and open the `.ncu-rep` file in its GUI.
@@ -322,6 +326,10 @@ Keep each kernel's name and launch settings with its report, so you can repeat t
 ---
 
 ## 5. NCCL Profiler
+
+![Four stacked steps for capturing an NCCL profile.](./img/g-632.jpg)
+*Figure 17.5.V. Turn on NCCL debug output and keep the file for later analysis.*
+
 
 ### 5.1 The NCCL Profiler basics
 
@@ -393,6 +401,10 @@ The queries assume that an exporter publishes the NCCL series, and this chapter 
 ---
 
 ## 6. Operating the profiling stack on GKE
+
+![A table of profiling components and where each runs.](./img/g-633.jpg)
+*Figure 17.5.V. Name an owner for each profiling piece before go-live.*
+
 
 ### 6.1 The components
 

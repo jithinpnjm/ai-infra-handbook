@@ -76,6 +76,10 @@ This chapter starts with the RAG architecture and its parts, then moves to the c
 
 ## 1. RAG architecture
 
+![Five RAG components in a row.](./img/g-595.jpg)
+*Figure 16.8.V. RAG fetches the right text first, then answers from it.*
+
+
 ### 1.1 The five components
 
 Suppose a user asks, "What changed in our refund policy last month?" A model that has never read your policy will guess. RAG fixes this by fetching the right text first, then asking the model to answer from it. *AI Engineering* Chapter 6 walks through the pattern. A RAG system has five components: the corpus, the chunker, the embedding model, the vector index, and the retriever-generator pipeline. Each one is a production system with its own lifecycle. A component with its own lifecycle needs its own version, its own owner, and its own rollback.
@@ -162,6 +166,10 @@ The generator is an LLM served as an InferenceService. It is usually the most ex
 ---
 
 ## 2. Vector databases
+
+![A table of four vector databases.](./img/g-596.jpg)
+*Figure 16.8.V. The real differences are operational, so choose by who runs it.*
+
 
 ### 2.1 The four production choices
 
@@ -250,6 +258,10 @@ pgvector is still Postgres, so your existing backup, monitoring, and upgrade hab
 ---
 
 ## 3. Agent architectures
+
+![Four stacked steps of the agent loop.](./img/g-597.jpg)
+*Figure 16.8.V. An agent loop needs an iteration cap and a cost cap.*
+
 
 ### 3.1 The ReAct loop
 

@@ -73,6 +73,10 @@ Next, the chapter wires the pipeline into the orchestrator from Chapter 16.4, so
 
 ## 1. The ML data pipeline
 
+![A left-to-right row of five data pipeline stages.](./img/g-580.jpg)
+*Figure 16.3.V. Each stage leaves a hashed artifact, so any model can be traced to its data.*
+
+
 ### 1.1 Five stages, each with an artifact
 
 Picture a churn model that retrains every night. One morning its accuracy drops, and the team asks which data it trained on. If every stage left a hashed artifact behind, the answer takes a few minutes to find. If not, the team spends days rebuilding it from memory, and the rebuilt story is only a guess.
@@ -200,6 +204,10 @@ Picture a new upstream team that starts sending a data feed next quarter. When y
 ---
 
 ## 2. The feature store contract
+
+![Two panels comparing offline and online feature store views.](./img/g-581.jpg)
+*Figure 16.3.V. The two views must agree, so materialisation copies values into the online store.*
+
 
 ### 2.1 The two views: online and offline
 
@@ -373,6 +381,10 @@ Think of the helper as a small contract between the two views. The offline job c
 ---
 
 ## 3. Validation: catching the silent bugs
+
+![A table of four cheap data checks.](./img/g-582.jpg)
+*Figure 16.3.V. Cheap checks at every stage catch silent bugs before the model sees them.*
+
 
 ### 3.1 The four checks every stage runs
 

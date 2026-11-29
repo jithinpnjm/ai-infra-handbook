@@ -71,6 +71,10 @@ Picture an access review where nobody can say what a service account is for. Mos
 
 ## 1. RBAC
 
+![Three boxes showing how a Role reaches a user.](./img/g-677.jpg)
+*Figure 18.4.V. A Role lists permissions and a RoleBinding gives them to someone.*
+
+
 ### 1.1 Roles and RoleBindings
 
 A data scientist needs to watch training jobs in one namespace and nothing else. Picture the request in a ticket: "can you give my team access to the jobs?" The honest answer is yes, but only for jobs, only in their namespace, and only for the verbs they use. RBAC, which stands for role-based access control, grants exactly that. A Role lists permissions, and a RoleBinding attaches the Role to a user, a group or a ServiceAccount. A ServiceAccount is the identity that a pod uses when it talks to the Kubernetes API.
@@ -171,6 +175,10 @@ Before you grant cloud access, ask which single IAM role the workload needs, and
 ---
 
 ## 3. Pod Security for GPU clusters
+
+![A table of three pod security levels.](./img/g-678.jpg)
+*Figure 18.4.V. Three doors of increasing trust, each including the rules before it.*
+
 
 ### 3.1 The three levels
 
@@ -355,6 +363,10 @@ The `refreshInterval` field sets how often the sync runs. If you rotate the valu
 ## 6. How it fails
 
 Picture an alert that fires because a tenant can read a secret it should never see. Access problems usually show up as something that should be impossible but is not. The sections below describe the common ones. Each starts with the situation you would see, then names the cause and the first change to make.
+
+![Six access failure names stacked.](./img/g-679.jpg)
+*Figure 18.4.V. Access problems show up as something that should be impossible.*
+
 
 ### 6.1 A tenant job has cluster-admin
 

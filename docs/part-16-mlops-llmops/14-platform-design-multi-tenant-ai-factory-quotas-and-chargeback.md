@@ -75,6 +75,10 @@ Picture the platform on the day a new team asks for a namespace, a GPU quota, a 
 
 ## 1. The multi-tenant primitives
 
+![A table of shared resources, all owned by one platform team.](./img/g-613.jpg)
+*Figure 16.14.V. Ten shared resources are used by many teams and owned by one.*
+
+
 ### 1.1 The shared resources
 
 Picture a new team arriving with its first model and asking, "What exactly do we get?" The answer is a short list of shared resources, each with an owner. *Production Kubernetes*, chapter 12, explains the tenancy layers that a shared platform needs. This chapter applies them to the AI factory. The factory has ten shared resources. Each one is used by many teams and owned by the platform team.
@@ -269,6 +273,10 @@ The book says the community was discussing removal of the PodSecurityPolicy API.
 ---
 
 ## 2. GPU quota pools
+
+![A table of five GPU quota tiers.](./img/g-614.jpg)
+*Figure 16.14.V. Tiers match each team use case and budget to a GPU quota.*
+
 
 ### 2.1 The quota tiers
 
@@ -627,6 +635,10 @@ The thresholds in that block are examples too, so tune them to your own traffic.
 ---
 
 ## 6. Operating the multi-tenant platform on GKE
+
+![A table of platform components and their stores.](./img/g-615.jpg)
+*Figure 16.14.V. Know each component store and target before production.*
+
 
 ### 6.1 The components
 

@@ -66,6 +66,10 @@ Use this list as a checklist when you finish the lab. If you cannot tick an item
 
 Picture a team that wants its first AI tool to watch the GPUs overnight. Anomaly detection is the first job, because it is the one most teams try first. This section explains what an anomaly is in this setting, how a model learns what normal looks like and how to keep the false alarms under control.
 
+![A table of four anomaly detection models and their strengths.](./img/g-665.jpg)
+*Figure 17.16.V. A model learns what normal looks like, so slow drift gets caught.*
+
+
 ### 1.1 The pattern
 
 Picture a GPU's memory use creeping down over a night. No static threshold fires, because the value still sits inside the range that looks normal for a busy cluster. Anomaly detection tries to catch this kind of change by learning what normal looks like for each metric. The model does not know that the GPU is sick. It only knows that the GPU has stopped looking like its history.
@@ -177,6 +181,10 @@ Score the summariser on past incidents before it goes live. For each incident, a
 ## 2. LLM-based runbook generation
 
 Picture an incident that is already under way, with an alert that has no runbook behind it. Runbook generation is the second job, and it helps exactly in that moment. This section shows how the model drafts the steps, how the code checks the draft and how a person decides what gets published.
+
+![Six stacked failure types of LLM runbook drafts.](./img/g-666.jpg)
+*Figure 17.16.V. Check every drafted runbook, because the model can invent or copy wrongly.*
+
 
 ### 2.1 The pattern
 
@@ -463,6 +471,10 @@ The function assumes every GPU runs all month at the price you pass in. Reserved
 ## 5. Scaling toward very large clusters
 
 Picture the first week after a second site joins the cluster, when the queue, the monitoring and the teams all change at once. The first four jobs assume one cluster. At large scale the cluster itself changes shape, and the problems move from "what is wrong" to "where should work go and how do we keep teams apart". This section covers those problems.
+
+![A table of three large-scale challenges.](./img/g-667.jpg)
+*Figure 17.16.V. At large scale the problem becomes where work goes and how teams stay apart.*
+
 
 ### 5.1 The scaling challenges
 

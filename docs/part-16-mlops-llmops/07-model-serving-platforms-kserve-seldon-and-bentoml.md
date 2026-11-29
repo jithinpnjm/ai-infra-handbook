@@ -188,6 +188,10 @@ Seldon Core v1 describes a transformer as a node in the inference graph, so it i
 
 Suppose your team must choose a serving platform for a churn model by next quarter. Three names come up in almost every search: KServe, Seldon Core, and BentoML. Each one meets the same contract from Section 1.1, but each takes a different route to get there. The sections below look at each route first, then compare them side by side.
 
+![A table of three serving platforms.](./img/g-592.jpg)
+*Figure 16.7.V. Same contract, different routes: choose by what your team runs.*
+
+
 ### 2.1 KServe
 
 Your platform team already runs Kubeflow, and every other service in the cluster is a Kubernetes object. You want the model server to follow the same rules as everything else, so that the same people, tools, and habits apply. KServe started as KFServing in the Kubeflow project, and it is now the Kubernetes-native option. It defines the `InferenceService` CRD, and its controller turns that CRD into Deployments, Services, and Istio VirtualService resources. The data plane is pluggable. The data plane is the part that handles live requests, as opposed to the control plane that manages them. KServe ships runtimes for sklearn, PyTorch, Triton, and vLLM, and you can bring your own images. A runtime is the server code that loads a model and answers requests.
@@ -260,6 +264,10 @@ If you want Bentos on Kubernetes today, build the Bento into a container image a
 ---
 
 ## 3. Autoscaling and traffic routing
+
+![A table of three autoscaling modes.](./img/g-593.jpg)
+*Figure 16.7.V. Pick the signal that matches what actually limits your model.*
+
 
 ### 3.1 The three autoscaling modes
 
@@ -347,6 +355,10 @@ Shadow mode is not a canary at 100 percent. In KServe, `canaryTrafficPercent: 10
 ---
 
 ## 4. Multi-model serving, inference graphs and LLMs
+
+![A hub with four multi-model serving topics.](./img/g-594.jpg)
+*Figure 16.7.V. Serve many models through one endpoint instead of one pod each.*
+
 
 ### 4.1 ModelMesh and multi-model endpoints
 

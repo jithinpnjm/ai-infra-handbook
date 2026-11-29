@@ -102,6 +102,10 @@ Many teams buy GPUs first and only later ask what they will need, so this chapte
 
 ## 1. The capacity planning model
 
+![Five stacked steps from current count to an order.](./img/g-652.jpg)
+*Figure 17.12.V. Order the difference between the target and what you own.*
+
+
 ### 1.1 The forecasting model
 
 Imagine your team runs 100 GPUs today, and its GPU count grew by 20 percent over the last quarter. How many GPUs should you order for next quarter? The capacity planning model answers that. It starts from the current GPU count, applies the growth rate and a buffer for spikes, and produces a forecast. The forecast is a single target number, and the order is the difference between that target and what you already own.
@@ -151,6 +155,10 @@ Before you trust the output, check the current GPU count you fed in. A wrong inp
 ---
 
 ## 2. The FinOps dashboard
+
+![A table of the four cost lines of a GPU workload.](./img/g-653.jpg)
+*Figure 17.12.V. A GPU-hour price is a sum of several lines, not one number.*
+
 
 ### 2.1 The cost model
 
@@ -344,6 +352,10 @@ The right-sizing savings alert matters most. A low savings rate suggests the tea
 ## 6. How it fails
 
 Six failure modes come up again and again. Each one below gives you a symptom to look for, a likely cause, and a fix. The numbers in these examples are illustrations, not measured data. Read each one as a story about a process that drifted, because that is how these failures usually arrive.
+
+![Six cost management failure names stacked.](./img/g-654.jpg)
+*Figure 17.12.V. These six failures are processes that drifted.*
+
 
 ### 6.1 "The forecast is wrong"
 

@@ -343,6 +343,10 @@ Think of the trace ID as a ticket number that every hop writes on its paperwork.
 
 ## 4. Observability for AI workloads
 
+![A table of training signals and why each matters.](./img/g-621.jpg)
+*Figure 17.1.V. Watch loss, GPU use and data loading to know a long run is healthy.*
+
+
 ### 4.1 What to observe at training time
 
 Picture a training run that has been going for days, with the loss curve flat and nobody sure whether the job is still learning. A training run can last that long. Its health shows up in loss, throughput, and GPU use, not in request latency. The table lists the signals most teams watch during a run.

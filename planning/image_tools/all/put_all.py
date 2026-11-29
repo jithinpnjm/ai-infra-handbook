@@ -5,7 +5,7 @@ R='/Users/jithinpjoseph/Documents/GitHub/ai-infra-handbook';D=R+'/planning/image
 i=int(sys.argv[1])
 w=json.load(open(D+'/worklist.json'))[i]
 sp={}
-for f in('specs_a.json','specs_b.json'):
+for f in('specs_a.json','specs_b.json','specs_c.json','specs_d.json'):
     try:
         for x in json.load(open(f'{D}/{f}')):sp[x['id']]=x
     except Exception:pass

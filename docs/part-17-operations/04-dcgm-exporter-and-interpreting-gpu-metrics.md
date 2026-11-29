@@ -48,6 +48,10 @@ Think of this section as the map for the rest of the chapter. It walks through h
 
 ## 1. The DCGM exporter
 
+![Five stacked steps from GPU to Prometheus.](./img/g-628.jpg)
+*Figure 17.4.V. The exporter turns GPU health data into metrics Prometheus can scrape.*
+
+
 ### 1.1 What DCGM is
 
 Suppose you want the temperature, memory use and error count of every GPU in a cluster. Running `nvidia-smi` by hand works on one machine, but nobody can run it all day on every node, and nobody remembers to. DCGM is NVIDIA's library for doing this continuously. It runs on every GPU node and reports each GPU's health, utilisation and performance, so the data is there before anyone thinks to look.
@@ -193,6 +197,10 @@ The helper never rewrites thresholds. It changes the series, but the number on t
 
 ## 2. Reading the GPU metrics
 
+![A table of five DCGM metric families.](./img/g-629.jpg)
+*Figure 17.4.V. Group GPU signals by family to know which to read first.*
+
+
 ### 2.1 Load signals: utilisation, memory and clocks
 
 Picture a training job that your team pays for by the hour. The GPUs sit at 50 percent for most of the afternoon, and someone asks whether the cluster is wasting money. The question is reasonable, but the answer depends on what the GPU is waiting for. Load signals describe how hard the hardware is working. They help you plan capacity and spot waste, and they rarely tell you that something is broken.
@@ -290,6 +298,10 @@ sum by (gpu, node) (increase(DCGM_FI_DEV_PCIE_REPLAY_TOTAL[1h]))
 ## 3. GPU fault-signal alerting
 
 Imagine a dashboard that nobody opened last weekend. A GPU went bad on Saturday, and the first person to notice was a customer. Dashboards help only when someone is looking. Alerts make the platform say when a GPU needs attention, and the rules below page only on faults.
+
+![A table pairing GPU alerts with first actions.](./img/g-630.jpg)
+*Figure 17.4.V. Every alert should come with a clear first action.*
+
 
 ### 3.1 The alert rules
 

@@ -44,6 +44,10 @@ Start from the question a security reviewer will ask on day one: can you prove w
 
 ## 1. Secure boot and measured boot
 
+![Two panels contrasting Secure Boot and measured boot.](./img/g-671.jpg)
+*Figure 18.2.V. One blocks bad code and the other keeps a record you cannot rewrite.*
+
+
 ### 1.1 Two different jobs
 
 Picture a bootloader that runs on a node after a kernel upgrade. Somebody asks whether that bootloader was the one the team approved. Two different mechanisms answer that question, and they do different jobs. Secure Boot decides whether code may run. At each stage of start-up, the firmware checks a signature against keys it trusts and refuses code that fails. Measured boot decides what gets recorded. Each stage computes a hash of the next stage and extends it into a register of the TPM, which cannot be set directly, only extended. Secure Boot blocks. Measured boot remembers.
@@ -118,6 +122,10 @@ The inventory is the control that makes the other three possible. Without a curr
 
 ## 4. The firmware inventory
 
+![A table of firmware inventory fields.](./img/g-672.jpg)
+*Figure 18.2.V. A firmware table turns an afternoon of hunting into a lookup.*
+
+
 ### 4.1 What it records
 
 Ask which firmware is running on gpu-node-1 right now. If the answer takes an afternoon of hunting through consoles, an advisory about the BMC cannot be acted on in time. A firmware bill of materials is a table with one row per component per node. It turns that afternoon into a lookup that takes seconds.
@@ -151,6 +159,10 @@ Test the rollback before you need it. A firmware version that cannot be reverted
 ## 5. How it fails
 
 Picture a node that passes every health check on Monday and fails its attestation check on Tuesday. Trust chains break in a few predictable places. Each failure below has a sign you can see, a cause you can check, and a first move. Start with the first move, then work outward to the cause.
+
+![Six trust chain failure names stacked.](./img/g-673.jpg)
+*Figure 18.2.V. Trust chains break in a few predictable places.*
+
 
 ### 5.1 Secure Boot is off on a node
 

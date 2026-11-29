@@ -196,6 +196,10 @@ Picture the morning after a bad night, when the team sits down to ask what happe
 - What was the impact (downtime, customer-facing)?
 - What was the mitigation?
 - What is the prevention (alert tuning, code change, hardware change)?
+
+![Five stacked post-mortem questions.](./img/g-661.jpg)
+*Figure 17.15.V. Closing without a prevention answer means it returns.*
+
 ```
 
 Fill in the prevention question before you close the incident ticket. That is where the learning happens. A ticket closed without a prevention answer will probably come back under a different name.
@@ -205,6 +209,10 @@ Fill in the prevention question before you close the incident ticket. That is wh
 ## 2. The escalation policy
 
 Picture an on-call engineer who is not sure whether to wake the IC. An escalation policy is the written rule that says when a problem has grown too big for one person. This section covers the triggers, the contacts and the message that goes with each escalation.
+
+![A table of escalation triggers and actions.](./img/g-662.jpg)
+*Figure 17.15.V. Write down when to escalate so nobody has to guess.*
+
 
 ### 2.1 The escalation triggers
 
@@ -388,6 +396,10 @@ Add this check to CI first. That way staleness is caught during a normal change,
 ## 5. Operating the on-call process on GKE
 
 Picture a platform team that wants its on-call process on GKE to survive a bad night. This section puts the on-call process on Google Kubernetes Engine (GKE), the managed Kubernetes service the lab uses. It names the pieces, the access rules and the signals to watch.
+
+![A table of five on-call process components.](./img/g-663.jpg)
+*Figure 17.15.V. Any one of five parts can quietly break paging.*
+
 
 ### 5.1 The components
 

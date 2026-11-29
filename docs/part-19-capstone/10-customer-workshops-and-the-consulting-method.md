@@ -87,6 +87,10 @@ The same test works for every artefact in the table above. Ask whether a colleag
 
 On the first call the customer says the use case is "document search." It sounds simple. Then, twenty minutes in, you learn that the documents are in two languages, that many of them are scanned images, that the compliance officer is angry, and that a failed attempt happened last year. None of this was in the brief. Discovery is the work of finding these facts while they are still cheap to find, before a design or a budget has been built on a wrong guess.
 
+![A table of discovery areas with an example question each.](./img/g-716.jpg)
+*Figure 19.10.V. Find the hidden facts while they are still cheap to find.*
+
+
 The Fraunhofer client had already run an unsuccessful proof of concept with another company. *Engineering AI Systems*, chapter 12, reports that the main challenges were mostly language hurdles, and that the client had failed to reach a mutual understanding of the business goals and the data. That is why I put a structured discovery first. Both sides must say, in plain words, what the goal is and what the data looks like, before anyone builds anything.
 
 ### 2.1 The eight areas
@@ -266,6 +270,10 @@ Notice that the consequences are not all good news. Lead time, a new training wo
 
 Three weeks into a proof of concept, the customer asks "so is it working?" The team shows a demo. It looks impressive, and the room is pleased. Still, nobody can say whether it passed, because nobody wrote down what passing means. The proof of concept now has no ending except exhaustion, and the team is tired before anyone has decided anything.
 
+![A table of five proof of concept verdicts.](./img/g-717.jpg)
+*Figure 19.10.V. Define success and exit rules up front so the proof of concept can end.*
+
+
 The Fraunhofer proof of concept had a defined window, a halfway decision point and a clear goal. The client cared more about precision than recall, which means the model had to be right when it made a recommendation, even if it covered fewer products. The evaluation combined numbers from a held-out test set with a qualitative review by the employees. The employees sorted each recommendation into incorrect, correct or functionally correct. Most of the work went into parsing the input documents, which is a reminder that the model is rarely the only hard part. A simple embedding-based model was enough to convince the client to proceed. A heavier model came later, in the main project.
 
 ### 6.1 Success criteria and exit criteria
@@ -421,6 +429,10 @@ A few weeks after go-live, the model starts giving slightly worse answers, and n
 ## 8. A worked scenario: Larkfield Mutual (fictional)
 
 Picture an insurer's platform lead on a Monday morning, with a claims team that wants help reading long files. That is the situation this scenario imitates, and the name Larkfield Mutual is made up. Everything in this section is invented. Larkfield Mutual is not a real insurer, and no data was measured. The scenario exists so that the tools produce output you can read and discuss.
+
+![Four stages of a made-up customer scenario.](./img/g-718.jpg)
+*Figure 19.10.V. A made-up customer lets the tools produce output you can discuss.*
+
 
 The customer. Larkfield wants adjusters to get summaries of 40-page claim files and to ask questions of them. Adjusters are the people who assess claims, and a summary saves them from reading every page first. About forty adjusters may use it at the same time at peak. The claim data contains personal information and must stay on premises, which rules out a hosted API. The platform team has three engineers, basic Kubernetes experience, no GPUs and no GPU history. The pilot is due in 16 weeks. Security and legal approval take 10 weeks of that time, so the build window is shorter than it first looks. A previous attempt failed, and nobody wrote down why, which is the first thing to find out.
 

@@ -92,6 +92,10 @@ The Alertmanager row needs a closer look, because its versions do not agree. The
 
 A team installs the stack with the default values and feels good about it. A month later someone adds a ServiceMonitor for the GPU exporter, and nothing gets scraped. The cause is a selector. A selector is the label filter that tells the Operator which objects to pick up. By default the Operator only picks up objects that carry the Helm release label, which is the tag Helm stamps on what it installs. Nobody on the team knew that, and the stack gave no warning.
 
+![Four stacked steps from default install to missing scrapes.](./img/g-707.jpg)
+*Figure 19.7.V. Check the selector when a ServiceMonitor does nothing.*
+
+
 The Prometheus Operator is a program that runs inside Kubernetes and manages the monitoring pieces for you. Production Kubernetes explains why it exists. It turns Prometheus servers, Alertmanager, scrape targets and rules into Kubernetes objects, so you describe what you want in a file and the Operator makes it happen. Production Kubernetes says the ServiceMonitor is the most common of those objects. The kube-prometheus-stack chart packages the Operator together with Grafana, node-exporter and kube-state-metrics. The values file below changes the chart defaults that matter for a GPU platform.
 
 The file is `code/part19/c07_values_kps.yaml`.
@@ -183,6 +187,10 @@ The `secrets` list mounts each named Secret as files inside the Alertmanager con
 ## 3. GPU and engine signals
 
 An engineer upgrades the DCGM exporter chart from a 4.8 release to 4.9.0 on a Friday afternoon. The pods start cleanly, and the scrape targets stay green on the status page. On Monday the GPU dashboard shows nothing, and the temperature alert has not fired all weekend. Nothing is broken inside Prometheus. The names changed, and every query still asks for the old ones.
+
+![A table of renamed GPU signals.](./img/g-708.jpg)
+*Figure 19.7.V. After a chart upgrade, names change and dashboards go blank.*
+
 
 Start with the release notes for dcgm-exporter 4.9.0. They say the release renames default metrics and labels, changes some units, and changes the configuration and Helm values formats. A unit is what a number measures, such as megahertz or bytes. A changed unit makes an old query return a wrong answer, or none at all. The notes list 23 renamed fields, and eleven of them change unit. Clocks move from megahertz to hertz. Utilization moves from a percentage to a ratio between 0 and 1. GPU memory moves from mebibytes to bytes.
 
@@ -386,6 +394,10 @@ Two kinds of test prove the file. The first is offline. `amtool config routes te
 ## 6. Logs and traces: Loki and the OpenTelemetry Collector
 
 Follow one log line through the pipeline to see why each step matters. A container writes a line to a file on the node. The collector's file reader picks it up and attaches the pod and namespace from the metadata processor. The memory limiter checks that the agent has room to hold it, and the batch step groups it with its neighbours. Finally the line leaves the node for Loki over OTLP. Each step can fail on its own, and the collector counters are how you find out which step lost the line.
+
+![Six stacked steps of a log line through the collector.](./img/g-709.jpg)
+*Figure 19.7.V. Follow one line through the pipeline to see where it can fail.*
+
 
 An incident review needs the error logs from the minute the alert fired. The logs exist, but each node shipped them with a different label scheme, so the same service has a different name on every node. The engineer spends an hour joining them by hand. A single collector configuration, which adds the same metadata at the edge of every node, removes that hour of work. The edge here means the node itself, before the logs leave it.
 

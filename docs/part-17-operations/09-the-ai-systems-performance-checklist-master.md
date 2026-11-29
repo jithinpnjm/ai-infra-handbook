@@ -115,6 +115,10 @@ This chapter walks through the checklist one category at a time. For each catego
 
 Suppose a training job slows down overnight, and nothing in the code has changed. Check the hardware first, because a throttling card or a failing disk can slow the whole job. The tables below name each check and the metric that shows it. Start with the GPUs, since one weak card holds back every other card in a distributed job.
 
+![A table of five GPU hardware checks and their limits.](./img/g-643.jpg)
+*Figure 17.9.V. Check hardware first because one weak GPU slows the whole job.*
+
+
 ### 1.1 GPU hardware
 
 Picture a training job where one card runs hot while the other cards in the node stay cool. The job slows to the pace of the hot card, and the average utilisation hides the problem. The GPU rows below catch that kind of problem one card at a time.
@@ -228,6 +232,10 @@ Watch temperatures and clocks during long runs. As a GPU approaches its thermal 
 ## 2. Software checklist
 
 Picture a node that passed every hardware check on Monday and then fails a job on Tuesday after an unattended package update. A node can pass every hardware check and still fail because of its software. Kernel versions, driver branches, and cluster add-ons each need a check of their own. Start with the rows that match the software on your nodes, then work through the three groups below in order, and mark each row yes or no before you move on. Keep a note of the rows you checked and the date. If you cannot answer a row, write it down as a gap for the team.
+
+![A table of four operating system checks and the command for each.](./img/g-644.jpg)
+*Figure 17.9.V. A node can pass hardware checks and still fail on software.*
+
 
 ### 2.1 Operating system
 
@@ -516,6 +524,10 @@ A silent fault does not raise an error, so it only shows up as a slow step or a 
 ## 4. Storage checklist
 
 Storage problems often look like GPU problems. The GPUs sit idle waiting for data, and utilization drops without a clear error. Check object storage, the shared filesystem, and local disks separately, because your workloads may use all three, because each one fails in its own way. The appendix advises measuring data pipeline throughput whenever GPUs fall short of full utilization. The bandwidth, latency, and error limits below are example values, so replace them with targets you measure yourself. If the GPUs wait on storage, you can test the rows one at a time.
+
+![A table of object storage checks and expected values.](./img/g-645.jpg)
+*Figure 17.9.V. Storage trouble often looks like idle GPUs, so check storage separately.*
+
 
 Start the check at the GPUs. If they wait, follow the data back toward its source, one stage at a time. The rows below are grouped by storage type, so you can work from the nearest store to the farthest one.
 

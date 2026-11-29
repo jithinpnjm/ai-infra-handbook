@@ -27,6 +27,10 @@ lab_venue: "GCP / GKE"
 
 Imagine a loan model that declined a customer last month. A letter arrives from a regulator asking which data shaped that decision, and your team has days, not weeks, to answer. Questions like this one are the reason governance exists. This chapter is about that kind of question. It covers the cases where your team does not automatically have the right to train or serve a model on its data, and it shows how the platform can prove it followed the rules.
 
+![Three boxes for the rule families that touch an AI platform.](./img/g-610.jpg)
+*Figure 16.13.V. Each rule family touches a different part of the work.*
+
+
 Each family of rules touches a different part of the work. Privacy rules limit what data you may train on. Fairness rules limit how a model may treat different groups of customers. Model risk rules limit how a model may be deployed and watched after launch. The EU AI Act, which is the European Union's law for artificial intelligence, adds a class of "high-risk" AI systems with explicit obligations. Your platform team's job is to make the ML platform auditable against every rule that applies to the company, not only the rules the data scientists remember.
 
 Compliance is not an add-on that you attach after launch. Think of it as a building code rather than a coat of paint. A builder who plans the fire exits in the drawings pays far less than one who adds them after the walls are up. The platform has to have compliance from the first day. A model registry without an audit log cannot answer the regulator's questions. A feature store without a consent record cannot answer the question about "lawful basis" in the General Data Protection Regulation (GDPR). A serving platform without a rollback path is a platform that cannot meet the EU AI Act's "right to rectification" requirement.
@@ -81,6 +85,10 @@ Picture your platform a month from now, after an auditor has sent a list of ques
 ---
 
 ## 1. The regulatory regimes
+
+![A table of regulations and the place each applies.](./img/g-611.jpg)
+*Figure 16.13.V. Support every regime in one governance layer, not one project each.*
+
 
 ### 1.1 The four regimes the platform must support
 
@@ -196,6 +204,10 @@ Before you let a pipeline register a model, check that every earlier stage wrote
 ---
 
 ## 3. The model card
+
+![A table of four fairness metrics.](./img/g-612.jpg)
+*Figure 16.13.V. Check fairness in four ways before a model is promoted.*
+
 
 ### 3.1 What the model card captures
 

@@ -26,6 +26,10 @@ lab_venue: "GCP / GKE"
 
 Imagine a model-serving team that ships a new image on a Friday afternoon. The image runs fine in staging, and nobody checks where its base layer came from or which libraries it bundles. On Monday, a scanner flags a serious flaw in one of those libraries, and nobody can say which running pods contain it. The team spends the morning rebuilding inventory by hand, and the flaw stays live the whole time. This chapter closes that gap.
 
+![Four boxes showing a hidden flaw that cannot be traced.](./img/g-674.jpg)
+*Figure 18.3.V. Know what is inside every image before a flaw is announced.*
+
+
 Chapter 18.2 verified the firmware. This chapter verifies the software that runs on top of it. A model-serving workload is a container image. That image was built from a Dockerfile, the Dockerfile started from a base image, and the base image came from a registry. Each link can be attacked, and each link can also be checked before the workload runs. Your job is to check them, and to keep checking after deployment, because a check made once on Friday says nothing about the flaws published on Monday.
 
 The software supply chain is one of the most common attack surfaces in modern infrastructure. A compromised base image, dependency, or build script can insert malicious code into a workload that otherwise looks correct. The SolarWinds and 3CX incidents both worked this way. The code you wrote is not the only code that runs. Most of what runs is code you did not write, and it arrived through a path you may never have looked at.
@@ -329,6 +333,10 @@ Before you trust a build, check which index each package name resolves from. A p
 
 ## 6. Operating the software supply chain on GKE
 
+![A table of supply chain components and where each runs.](./img/g-675.jpg)
+*Figure 18.3.V. Each control needs an owner so someone gets paged.*
+
+
 ### 6.1 The components
 
 Picture an on-call page at night for a drop in the signing rate, and nobody knows who owns it. Every control needs an owner and a target. Without an owner, nobody gets paged when the signing rate drops. Without a target, nobody can say whether the control is doing its job. The targets in the last column are example values, so choose your own.
@@ -493,6 +501,10 @@ If you cannot answer one of these quickly, the supply chain is not yet running a
 ## 9. Building images and delivering them
 
 Picture a developer who asks why the same code works on her laptop and fails in the cluster. Sections 1 to 8 assume that an image already exists and that you trust it. This section covers how the image is built, stored, and rolled out. The answerSections 1 to 8 assume that an image already exists and that you trust it. This section covers how the image is built, stored, and rolled out. Picture a developer who asks why the same code works on her laptop and fails in the cluster. The answer usually lives in the build and the runtime settings, not in the application. Each stage has a clean handoff point, so you can choose the best approach for each stage and improve it without replacing the rest.
+
+![Five stacked topics on building and delivering images.](./img/g-676.jpg)
+*Figure 18.3.V. The image is the asset, so build, scan and roll it out with care.*
+
 
 ### 9.1 The image is the deployable asset
 

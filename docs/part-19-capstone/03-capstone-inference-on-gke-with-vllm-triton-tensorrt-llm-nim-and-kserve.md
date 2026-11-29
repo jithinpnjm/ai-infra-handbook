@@ -80,6 +80,10 @@ Try a worked version of this habit. Suppose the p95 at the gateway is high, but 
 
 Imagine the argument from the opening. One engineer says the compiled engine is fastest. Another says the simple server is good enough for now. A third says NVIDIA's packaged image removes most of the work. All three can be right, for different workloads. The useful question is not which one is best in general. The useful question is what each option commits you to once it is in production.
 
+![A table of five serving tools and their layers.](./img/g-695.jpg)
+*Figure 19.3.V. Compare tools by layer and commitment, not which is best.*
+
+
 The book frames three kinds of tool. Engines such as vLLM, TensorRT-LLM, and SGLang run the model. Servers such as Triton wrap engines and models behind an API. Orchestrators such as KServe decide how many copies run and how traffic reaches them. Chapter 20.22 explains the layers in depth, and this chapter uses them only as a map. Keeping the three roles apart is what stops the argument from going in circles, because a server and an engine are not competitors in the first place.
 
 The table lists only facts with a source. It has no speed rows, because a speed claim without your model, hardware, and prompt mix is not a fact you can use. The versions are the latest stable releases found on 2026-11-10. Read each row as a statement about what you would deploy, not as a verdict on quality.
@@ -197,6 +201,10 @@ Two failure classes come out of this layer, and they look different from the out
 ## 4. Serve Llama 3.1 8B with vLLM under KServe
 
 Think of a pod that crashes under a long prompt, restarts, and crashes again. For forty minutes the on-call engineer watches the same loop. The usual story blames a missing cap, and the fix is a long list of flags copied from a forum post. The mechanism matters more than the list. vLLM reserves its KV cache at start-up, sized from `gpu_memory_utilization`. The KV cache is the memory that holds the attention keys and values for every token in flight. When that cache fills later, v0.32.0 preempts requests and recomputes them, which costs latency but does not crash the process. A runtime out-of-memory error comes from memory outside the KV cache, so headroom is what prevents it.
+
+![A table of KV cache numbers for Llama 3.1 8B.](./img/g-696.jpg)
+*Figure 19.3.V. Do the arithmetic and you can see what fits before the pod crashes.*
+
 
 The memory plan comes from arithmetic, and the arithmetic lives in a tested script. The model shape comes from the model's configuration file. It has 32 layers, 8 KV heads, and a head size of 128, with bf16 weights. The configuration was read from a public mirror of the model on 2026-11-10, because the official repository is gated and needs an approved login. The parameter count of 8,030,261,248 came from the Hugging Face model API.
 
@@ -508,6 +516,10 @@ The image tag `1.15.5` comes from the operator's samples README, which lists it 
 ## 6. Test load with a harness you have tested
 
 Consider a staging benchmark with 64-token prompts that reports a pleasing p99. Production sends long retrieval prompts, and the first real p95 time to first token is many times larger. The benchmark answered a question nobody asked. The rule that follows is plain: the input and output lengths of a load test must match real traffic, or the test measures a different system.
+
+![A table of concurrency levels with latency and pass or fail.](./img/g-697.jpg)
+*Figure 19.3.V. The operating point is the last level before failures begin.*
+
 
 *LLMs in Production*, chapter 6, lays out the steps. Set up the service in staging, send requests over time, increase the load until the service fails or autoscales, log the metrics, and analyse them. It names time to first token and tokens per second as the metrics that capture perceived speed. Time to first token is the wait before the user sees anything. Tokens per second is how fast the answer arrives once it has started.
 

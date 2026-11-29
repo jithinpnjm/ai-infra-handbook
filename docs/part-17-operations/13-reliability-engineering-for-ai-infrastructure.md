@@ -59,6 +59,10 @@ Picture the Monday after a bad weekend, when the platform lead is asked whether 
 
 A new manager asks why the team spends so much time on targets when the service looks fine. This section builds the model that answers that question.
 
+![A table of five reliability metrics with example targets.](./img/g-655.jpg)
+*Figure 17.13.V. Reliability needs measurable targets, including model quality.*
+
+
 ### 1.1 The reliability triangle
 
 Picture a platform team that wrote a clear promise on a slide, then was asked in a review what happens when a node dies on a Friday evening. The slide had no answer. Reliability needs three parts that check one another, and the reliability triangle is a simple picture of those parts. It joins an SLO (the commitment), an error budget (the allowed unreliability) and chaos engineering (the drill). If one corner is missing, the other two cannot prove much.
@@ -149,6 +153,10 @@ Pool availability follows from the same numbers. A 128-node pool with 0.5 nodes 
 ## 2. The error budget
 
 Picture a team that has just shipped a risky change and now has to explain how much room is left. The error budget is the number that answers that question. This section explains how to compute it, how to write its policy and how to show it on a dashboard, because most teams find the budget hardest at first.
+
+![Four stacked steps from a promise to a budget policy.](./img/g-656.jpg)
+*Figure 17.13.V. The error budget is the room for failure your promise leaves.*
+
 
 ### 2.1 The error budget model
 
@@ -271,6 +279,10 @@ The Chaos Mesh version changes what the manifest may contain. The current PodCha
 ## 4. Redundancy patterns
 
 Picture a single rack switch that fails on a busy afternoon and takes a whole training job with it. Redundancy means keeping a spare of something important, so that losing one piece does not stop the service. This section covers three levels of spare, from a spare node inside a cluster to a whole second region.
+
+![A hub with three redundancy patterns around it.](./img/g-657.jpg)
+*Figure 17.13.V. Keep spares from a node up to a whole second region.*
+
 
 ### 4.1 N+1 GPU nodes
 

@@ -250,6 +250,10 @@ The expected output is a versioned dataset in the bucket. Check that the pointer
 
 Training is where cost and risk meet. It takes a GPU pool, real data, and a seed, and it produces the model you will later defend to a regulator. A seed is the starting number for the random choices in training. Fixing it means the same run can be repeated. The Argo Workflow below makes each run repeatable, and MLflow records what that run used. Argo Workflows is a Kubernetes engine that runs a pipeline as a graph of steps.
 
+![Four workflow stages in a row.](./img/g-617.jpg)
+*Figure 16.15.V. Each stage runs in its own container, and only train asks for a GPU.*
+
+
 The workflow has four stages: prepare, train, evaluate, and register. Each stage runs in its own container, so a bug in one stage cannot quietly change the packages another stage uses. Only the train stage asks for a GPU. The dataset ID and the seed flow into the stages as parameters, so the run is traceable. A parameter is a named value passed from the workflow into a stage.
 
 ```yaml
@@ -572,6 +576,10 @@ The CI run fails if any step fails. It passes only when the model is in producti
 ## 13. How the capstone fails
 
 Six failure modes recur across the capstone. Each one below gives the symptom you will see, the diagnosis behind it, and the fix. Read the symptom first, since it is the only part you see before the diagnosis.
+
+![Six capstone failure names stacked in a list.](./img/g-618.jpg)
+*Figure 16.15.V. Match the symptom to one of six known failure patterns.*
+
 
 ### 13.1 "The training stage crashed because the GPU node pool is exhausted"
 

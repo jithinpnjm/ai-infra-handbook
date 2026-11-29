@@ -1,0 +1,1409 @@
+[
+{
+"f": "docs/part-12-ai-networking/01-ai-traffic-collectives-incast-and-elephant-flows.md",
+"h": "## 1. AI Workloads, 3D Parallelism, Job Completion Time (JCT), and Tail Latency",
+"w": 2907,
+"ch": "12-01",
+"id": 373
+},
+{
+"f": "docs/part-12-ai-networking/01-ai-traffic-collectives-incast-and-elephant-flows.md",
+"h": "## 2. RDMA, RoCEv2 (UDP 4791), Elephant Flows, Flowlets, and Incast",
+"w": 3004,
+"ch": "12-01",
+"id": 374
+},
+{
+"f": "docs/part-12-ai-networking/01-ai-traffic-collectives-incast-and-elephant-flows.md",
+"h": "## 3. Proactive and Reactive Fabric Defense: Load-Balancing Pyramid, DCQCN, and Fat-Tree Sizing",
+"w": 2531,
+"ch": "12-01",
+"id": 375
+},
+{
+"f": "docs/part-12-ai-networking/02-rdma-fundamentals-verbs-queue-pairs-and-memory-registration.md",
+"h": "## 1. Why TCP/IP Stalls AI Collectives and How RDMA Bypasses the Kernel",
+"w": 2232,
+"ch": "12-02",
+"id": 376
+},
+{
+"f": "docs/part-12-ai-networking/02-rdma-fundamentals-verbs-queue-pairs-and-memory-registration.md",
+"h": "## 4. Work Requests, SGEs, Operation Types, and Transport Services",
+"w": 2589,
+"ch": "12-02",
+"id": 377
+},
+{
+"f": "docs/part-12-ai-networking/02-rdma-fundamentals-verbs-queue-pairs-and-memory-registration.md",
+"h": "## 5. Queue Pair State Machine, Completion Queues, and Wire-Level Packet Headers",
+"w": 3125,
+"ch": "12-02",
+"id": 378
+},
+{
+"f": "docs/part-12-ai-networking/03-rocev2-transport-and-congestion-management.md",
+"h": "## 1. RoCEv1 vs RoCEv2 encapsulation, wire headers, and RDMA session flows",
+"w": 1995,
+"ch": "12-03",
+"id": 379
+},
+{
+"f": "docs/part-12-ai-networking/03-rocev2-transport-and-congestion-management.md",
+"h": "## 3. Six Clos congestion points, ECN, and PFC",
+"w": 2458,
+"ch": "12-03",
+"id": 380
+},
+{
+"f": "docs/part-12-ai-networking/03-rocev2-transport-and-congestion-management.md",
+"h": "## 4. DCQCN, Go-Back-N vs Selective Repeat, Source Flow Control, and CSIG",
+"w": 2127,
+"ch": "12-03",
+"id": 381
+},
+{
+"f": "docs/part-12-ai-networking/04-pfc-ecn-and-dcqcn-in-depth.md",
+"h": "## 1. The six Clos congestion points and why RoCEv2 needs two loops",
+"w": 1364,
+"ch": "12-04",
+"id": 382
+},
+{
+"f": "docs/part-12-ai-networking/04-pfc-ecn-and-dcqcn-in-depth.md",
+"h": "## 2. Priority Flow Control frame format, quanta math, and buffer headroom",
+"w": 2213,
+"ch": "12-04",
+"id": 383
+},
+{
+"f": "docs/part-12-ai-networking/04-pfc-ecn-and-dcqcn-in-depth.md",
+"h": "## 3. Explicit Congestion Notification and DCQCN closed-loop rate control",
+"w": 2673,
+"ch": "12-04",
+"id": 384
+},
+{
+"f": "docs/part-12-ai-networking/05-data-center-bridging-and-qos-for-ai.md",
+"h": "## 1. End-to-end QoS architecture and the small class model for AI fabrics",
+"w": 1898,
+"ch": "12-05",
+"id": 385
+},
+{
+"f": "docs/part-12-ai-networking/05-data-center-bridging-and-qos-for-ai.md",
+"h": "## 3. IEEE 802.1Qaz Enhanced Transmission Selection, Strict Priority, and CBWFQ scheduling math",
+"w": 1852,
+"ch": "12-05",
+"id": 386
+},
+{
+"f": "docs/part-12-ai-networking/05-data-center-bridging-and-qos-for-ai.md",
+"h": "## 4. IEEE 802.1Qaz DCBX TLV negotiation and switch buffer pool carving",
+"w": 2266,
+"ch": "12-05",
+"id": 387
+},
+{
+"f": "docs/part-12-ai-networking/06-infiniband-fundamentals-and-addressing.md",
+"h": "## 3. Component identification, addressing, and partitioning",
+"w": 3042,
+"ch": "12-06",
+"id": 388
+},
+{
+"f": "docs/part-12-ai-networking/06-infiniband-fundamentals-and-addressing.md",
+"h": "## 4. InfiniBand frame format, Virtual Lanes, and Credit-Based Flow Control",
+"w": 1757,
+"ch": "12-06",
+"id": 389
+},
+{
+"f": "docs/part-12-ai-networking/06-infiniband-fundamentals-and-addressing.md",
+"h": "## 5. Verbs execution model, IP over InfiniBand, storage transports, and alternatives",
+"w": 1954,
+"ch": "12-06",
+"id": 390
+},
+{
+"f": "docs/part-12-ai-networking/07-infiniband-subnet-manager-routing-topologies-and-rails.md",
+"h": "## 1. Centralized subnet management, port states, and the OpenSM lifecycle",
+"w": 3417,
+"ch": "12-07",
+"id": 391
+},
+{
+"f": "docs/part-12-ai-networking/07-infiniband-subnet-manager-routing-topologies-and-rails.md",
+"h": "## 3. Topologies, oversubscription math, and three-stage versus five-stage scale",
+"w": 2323,
+"ch": "12-07",
+"id": 392
+},
+{
+"f": "docs/part-12-ai-networking/07-infiniband-subnet-manager-routing-topologies-and-rails.md",
+"h": "## 4. Rail-optimized, Rail-Only, Rail-Unified, and Multi-Planar designs",
+"w": 1646,
+"ch": "12-07",
+"id": 393
+},
+{
+"f": "docs/part-12-ai-networking/08-infiniband-adaptive-routing-and-congestion-control.md",
+"h": "## 1. Credit-based flow control, congestion trees, and Virtual Lane isolation",
+"w": 2003,
+"ch": "12-08",
+"id": 394
+},
+{
+"f": "docs/part-12-ai-networking/08-infiniband-adaptive-routing-and-congestion-control.md",
+"h": "## 3. Adaptive Routing, SHIELD self-healing, and ConnectX OOO reordering",
+"w": 2312,
+"ch": "12-08",
+"id": 395
+},
+{
+"f": "docs/part-12-ai-networking/08-infiniband-adaptive-routing-and-congestion-control.md",
+"h": "## 4. InfiniBand Congestion Control",
+"w": 2127,
+"ch": "12-08",
+"id": 396
+},
+{
+"f": "docs/part-12-ai-networking/09-infiniband-diagnostics-ufm-and-operations.md",
+"h": "## 1. InfiniBand observability layers: state, counters, rates, and inventory context",
+"w": 2635,
+"ch": "12-09",
+"id": 397
+},
+{
+"f": "docs/part-12-ai-networking/09-infiniband-diagnostics-ufm-and-operations.md",
+"h": "## 2. The complete InfiniBand diagnostic toolkit (`OFED`, `rdma-core`, and `MFT`)",
+"w": 2697,
+"ch": "12-09",
+"id": 398
+},
+{
+"f": "docs/part-12-ai-networking/09-infiniband-diagnostics-ufm-and-operations.md",
+"h": "## 3. Deep counter semantics (`perfquery`, `ibqueryerrors`) and optical/SERDES telemetry (`mlxlink`, `ibdiagnet`)",
+"w": 2208,
+"ch": "12-09",
+"id": 399
+},
+{
+"f": "docs/part-12-ai-networking/10-hdr-ndr-xdr-optics-and-cabling.md",
+"h": "## 1. InfiniBand link generations, lane width, and scaling optics for AI clusters",
+"w": 2432,
+"ch": "12-10",
+"id": 400
+},
+{
+"f": "docs/part-12-ai-networking/10-hdr-ndr-xdr-optics-and-cabling.md",
+"h": "## 2. Packet flow, SerDes mux/demux, and DSP physics",
+"w": 1798,
+"ch": "12-10",
+"id": 401
+},
+{
+"f": "docs/part-12-ai-networking/10-hdr-ndr-xdr-optics-and-cabling.md",
+"h": "## 4. AI server connectivity, transceiver reach classes, connectors, and the 90 percent cable rule",
+"w": 2011,
+"ch": "12-10",
+"id": 402
+},
+{
+"f": "docs/part-12-ai-networking/11-nvidia-spectrum-x-and-spectrum-switches.md",
+"h": "## 1. Spectrum-4 switch architecture, monolithic shared buffers, and SuperPOD topologies",
+"w": 2903,
+"ch": "12-11",
+"id": 403
+},
+{
+"f": "docs/part-12-ai-networking/11-nvidia-spectrum-x-and-spectrum-switches.md",
+"h": "## 2. End-to-end Spectrum-X platform: Spectrum-4, BlueField-3, ConnectX, and DOCA",
+"w": 1611,
+"ch": "12-11",
+"id": 404
+},
+{
+"f": "docs/part-12-ai-networking/11-nvidia-spectrum-x-and-spectrum-switches.md",
+"h": "## 4. BlueField-3 hardware out-of-order Direct Data Placement and telemetry-driven congestion control",
+"w": 1533,
+"ch": "12-11",
+"id": 405
+},
+{
+"f": "docs/part-12-ai-networking/12-ethernet-versus-infiniband-a-design-decision-guide.md",
+"h": "## 1. Workload-backward design: AI training versus inference fabrics",
+"w": 2075,
+"ch": "12-12",
+"id": 406
+},
+{
+"f": "docs/part-12-ai-networking/12-ethernet-versus-infiniband-a-design-decision-guide.md",
+"h": "## 2. Four-way architectural deep dive: InfiniBand vs Standard RoCEv2 vs Spectrum-X vs UET",
+"w": 2656,
+"ch": "12-12",
+"id": 407
+},
+{
+"f": "docs/part-12-ai-networking/12-ethernet-versus-infiniband-a-design-decision-guide.md",
+"h": "## 3. ConnectX VPI adapters, BlueField-3 DPUs, and host locality",
+"w": 1836,
+"ch": "12-12",
+"id": 408
+},
+{
+"f": "docs/part-12-ai-networking/13-fabric-design-topology-oversubscription-and-scale.md",
+"h": "## 1. AI workload lifecycle, server port roles, and Rail-Optimized vs Rail-Only vs RUD architectures",
+"w": 2678,
+"ch": "12-13",
+"id": 409
+},
+{
+"f": "docs/part-12-ai-networking/13-fabric-design-topology-oversubscription-and-scale.md",
+"h": "## 4. Beyond standard Clos: Scheduled Fabrics, Dragonfly, Torus, and Multi-Planar Scale-Out",
+"w": 2186,
+"ch": "12-13",
+"id": 410
+},
+{
+"f": "docs/part-12-ai-networking/13-fabric-design-topology-oversubscription-and-scale.md",
+"h": "## 6. Thermal and power efficiency considerations for AI network fabrics",
+"w": 1674,
+"ch": "12-13",
+"id": 411
+},
+{
+"f": "docs/part-12-ai-networking/14-load-balancing-and-routing-for-ai-fabrics.md",
+"h": "## 1. Per-flow load balancing: from static hashing to global path awareness",
+"w": 4703,
+"ch": "12-14",
+"id": 412
+},
+{
+"f": "docs/part-12-ai-networking/14-load-balancing-and-routing-for-ai-fabrics.md",
+"h": "## 3. IP routing for AI fabrics: eBGP unnumbered, ASN design, WCMP, and BGP DPF",
+"w": 2892,
+"ch": "12-14",
+"id": 413
+},
+{
+"f": "docs/part-12-ai-networking/14-load-balancing-and-routing-for-ai-fabrics.md",
+"h": "## 4. Interior gateway protocols (`RIFT` and `IS-IS Flex Algo`), multi-tenancy, host BGP, and `SRv6 uSID`",
+"w": 2865,
+"ch": "12-14",
+"id": 414
+},
+{
+"f": "docs/part-12-ai-networking/15-nccl-collectives-and-algorithms.md",
+"h": "## 1. Hardware, Parallelism Taxonomy, and the Six Core NCCL Collectives",
+"w": 2033,
+"ch": "12-15",
+"id": 415
+},
+{
+"f": "docs/part-12-ai-networking/15-nccl-collectives-and-algorithms.md",
+"h": "## 3. NCCL Communication Algorithms: Ring, Double Binary Tree, CollNet/SHARP, NVLS, and PAT",
+"w": 1799,
+"ch": "12-15",
+"id": 416
+},
+{
+"f": "docs/part-12-ai-networking/15-nccl-collectives-and-algorithms.md",
+"h": "## 5. Compute-Communication Overlap, Wave Scheduling, Communicator Lifecycle, and NIXL",
+"w": 1896,
+"ch": "12-15",
+"id": 417
+},
+{
+"f": "docs/part-12-ai-networking/16-nccl-topology-channels-transports-and-environment-variables.md",
+"h": "## 1. NCCL Topology Discovery, Path Cost Scoring, and XML Graph Overrides",
+"w": 2702,
+"ch": "12-16",
+"id": 418
+},
+{
+"f": "docs/part-12-ai-networking/16-nccl-topology-channels-transports-and-environment-variables.md",
+"h": "## 3. NCCL Transports: P2P, SHM, NET (IB / RoCE / IBGDA / Socket), NVLS, and CollNet",
+"w": 1834,
+"ch": "12-16",
+"id": 419
+},
+{
+"f": "docs/part-12-ai-networking/16-nccl-topology-channels-transports-and-environment-variables.md",
+"h": "## 5. CPU/GPU NUMA Affinity, Kubernetes Topology Manager, and Rail-Aligned Multi-Tenancy",
+"w": 1420,
+"ch": "12-16",
+"id": 420
+},
+{
+"f": "docs/part-12-ai-networking/17-nccl-tests-and-fabric-benchmarking.md",
+"h": "## 2. `nccl-tests` architecture, CLI flags, and exact `algbw` versus `busbw` math",
+"w": 2560,
+"ch": "12-17",
+"id": 421
+},
+{
+"f": "docs/part-12-ai-networking/17-nccl-tests-and-fabric-benchmarking.md",
+"h": "## 4. Isolating stragglers, silent fallbacks, and hung collectives at scale",
+"w": 2137,
+"ch": "12-17",
+"id": 422
+},
+{
+"f": "docs/part-12-ai-networking/17-nccl-tests-and-fabric-benchmarking.md",
+"h": "## 5. Profiling tools (`torch.profiler`, `nsys`, `NCCL_PROFILER_PLUGIN`), inference benchmarking (`genai-bench`), and accuracy validation",
+"w": 2571,
+"ch": "12-17",
+"id": 423
+},
+{
+"f": "docs/part-12-ai-networking/18-nccl-debugging-hangs-timeouts-and-errors.md",
+"h": "## 2. `ncclResult_t` Error Codes (`0..6`), `/dev/shm` Exhaustion, and Layer 1\u20132 Bootstrap Failures",
+"w": 2068,
+"ch": "12-18",
+"id": 424
+},
+{
+"f": "docs/part-12-ai-networking/18-nccl-debugging-hangs-timeouts-and-errors.md",
+"h": "## 3. Layer 3 Triage: Watchdog Timeouts, PyTorch Flight Recorder, NCCL RAS (`28028`), and Active Diagnostics",
+"w": 2221,
+"ch": "12-18",
+"id": 425
+},
+{
+"f": "docs/part-12-ai-networking/18-nccl-debugging-hangs-timeouts-and-errors.md",
+"h": "## 5. Layer 4 Cross-Layer Hardware, Xid, NVLink, Straggler, and Fabric Triage",
+"w": 3192,
+"ch": "12-18",
+"id": 426
+},
+{
+"f": "docs/part-12-ai-networking/19-gpudirect-rdma-and-gpudirect-storage.md",
+"h": "## 1. The Host Bounce-Buffer Bottleneck vs GPUDirect Zero-Copy",
+"w": 1441,
+"ch": "12-19",
+"id": 427
+},
+{
+"f": "docs/part-12-ai-networking/19-gpudirect-rdma-and-gpudirect-storage.md",
+"h": "## 2. GPUDirect RDMA Under the Hood: BAR1, `nvidia-peermem`, and `dma-buf`",
+"w": 1562,
+"ch": "12-19",
+"id": 428
+},
+{
+"f": "docs/part-12-ai-networking/19-gpudirect-rdma-and-gpudirect-storage.md",
+"h": "## 5. GPUDirect Storage (`GDS`), `NVMe-oF`, and the `cuFile` Pipeline",
+"w": 2122,
+"ch": "12-19",
+"id": 429
+},
+{
+"f": "docs/part-12-ai-networking/20-sharp-and-in-network-computing.md",
+"h": "## 1. Mathematical Foundations: Endpoint Ring/Tree Collectives vs In-Network Reduction",
+"w": 1999,
+"ch": "12-20",
+"id": 430
+},
+{
+"f": "docs/part-12-ai-networking/20-sharp-and-in-network-computing.md",
+"h": "## 2. Two Domains of In-Network Computing: NVLink SHARP (NVLS) vs InfiniBand SHARP (CollNet)",
+"w": 1709,
+"ch": "12-20",
+"id": 431
+},
+{
+"f": "docs/part-12-ai-networking/20-sharp-and-in-network-computing.md",
+"h": "## 5. Software Stack Integration: NCCL (CollNet, NVLS, ncclCommRegister), HPC-X OpenMPI (HCOLL), and UEC INC",
+"w": 1719,
+"ch": "12-20",
+"id": 432
+},
+{
+"f": "docs/part-12-ai-networking/21-storage-networks-ultra-ethernet-and-scale-up-fabrics.md",
+"h": "## 3. Ultra Ethernet Consortium (UEC Specification v1.0): Architecture, PDS/SES, Encapsulations, and Delivery Modes",
+"w": 6312,
+"ch": "12-21",
+"id": 433
+},
+{
+"f": "docs/part-12-ai-networking/21-storage-networks-ultra-ethernet-and-scale-up-fabrics.md",
+"h": "## 4. UEC Congestion Management (NSCC, RCCC, CBFC), Packet Trimming, LLR, and In-Network Collectives (INC)",
+"w": 4886,
+"ch": "12-21",
+"id": 434
+},
+{
+"f": "docs/part-12-ai-networking/21-storage-networks-ultra-ethernet-and-scale-up-fabrics.md",
+"h": "## 5. Scale-Up Systems: Architecture, OCP SUE-T (ESUN), UALink 1.0, and Memory Coherence",
+"w": 5502,
+"ch": "12-21",
+"id": 435
+},
+{
+"f": "docs/part-12-ai-networking/22-ai-network-telemetry-and-kpis.md",
+"h": "## 1. AI data center performance KPIs: JCT, scaling, power, and MLCommons / MLPerf",
+"w": 2637,
+"ch": "12-22",
+"id": 436
+},
+{
+"f": "docs/part-12-ai-networking/22-ai-network-telemetry-and-kpis.md",
+"h": "## 3. In-Band Flow Analyzer: architecture, packet headers, and nanosecond residence time",
+"w": 2333,
+"ch": "12-22",
+"id": 437
+},
+{
+"f": "docs/part-12-ai-networking/22-ai-network-telemetry-and-kpis.md",
+"h": "## 4. Correlating InfiniBand, RoCEv2, and GPU host telemetry: signals, PromQL, and alerting",
+"w": 2122,
+"ch": "12-22",
+"id": 438
+},
+{
+"f": "docs/part-12-ai-networking/23-fabric-validation-and-capacity-planning.md",
+"h": "## 1. The multi-stage cluster acceptance gating ladder",
+"w": 2558,
+"ch": "12-23",
+"id": 439
+},
+{
+"f": "docs/part-12-ai-networking/23-fabric-validation-and-capacity-planning.md",
+"h": "## 2. Automated cable matrix validation",
+"w": 1423,
+"ch": "12-23",
+"id": 440
+},
+{
+"f": "docs/part-12-ai-networking/23-fabric-validation-and-capacity-planning.md",
+"h": "## 3. Switch, transceiver, and cable BOM sizing",
+"w": 1930,
+"ch": "12-23",
+"id": 441
+},
+{
+"f": "docs/part-12-ai-networking/24-ai-networking-troubleshooting-playbook.md",
+"h": "## 2. InfiniBand Production Troubleshooting Playbook (7-Gate Decision Tree)",
+"w": 2177,
+"ch": "12-24",
+"id": 442
+},
+{
+"f": "docs/part-12-ai-networking/24-ai-networking-troubleshooting-playbook.md",
+"h": "## 3. RoCEv2 and AI Ethernet Production Troubleshooting Playbook (6-Gate Decision Tree)",
+"w": 2349,
+"ch": "12-24",
+"id": 443
+},
+{
+"f": "docs/part-12-ai-networking/24-ai-networking-troubleshooting-playbook.md",
+"h": "## 4. Host, PCIe, DMA Engine, NVLink, and Xid Hardware Triage",
+"w": 2567,
+"ch": "12-24",
+"id": 444
+},
+{
+"f": "docs/part-13-ai-storage/01-the-ai-data-path-from-storage-to-gpu.md",
+"h": "## 1. Why AI storage is different: the five workload phases and the capacity illusion",
+"w": 1972,
+"ch": "13-01",
+"id": 445
+},
+{
+"f": "docs/part-13-ai-storage/01-the-ai-data-path-from-storage-to-gpu.md",
+"h": "## 2. The AI storage hierarchy and the 8-layer data path",
+"w": 1546,
+"ch": "13-01",
+"id": 446
+},
+{
+"f": "docs/part-13-ai-storage/01-the-ai-data-path-from-storage-to-gpu.md",
+"h": "## 4. Bandwidth math, NUMA/PCIe locality, and page cache pollution",
+"w": 1584,
+"ch": "13-01",
+"id": 447
+},
+{
+"f": "docs/part-13-ai-storage/02-local-nvme-and-data-staging.md",
+"h": "## 2. Two-tier node NVMe architecture and RAID 0 stripe geometry",
+"w": 1715,
+"ch": "13-02",
+"id": 448
+},
+{
+"f": "docs/part-13-ai-storage/02-local-nvme-and-data-staging.md",
+"h": "## 4. Tuning the Linux NVMe and filesystem stack for GPU pipelines",
+"w": 1186,
+"ch": "13-02",
+"id": 449
+},
+{
+"f": "docs/part-13-ai-storage/02-local-nvme-and-data-staging.md",
+"h": "## 5. Benchmarking local NVMe vs shared storage, SMART endurance, and Slurm lifecycle",
+"w": 1582,
+"ch": "13-02",
+"id": 450
+},
+{
+"f": "docs/part-13-ai-storage/03-gpudirect-storage-architecture.md",
+"h": "## 1. The CPU Bounce-Buffer Bottleneck vs GPUDirect Storage",
+"w": 1709,
+"ch": "13-03",
+"id": 451
+},
+{
+"f": "docs/part-13-ai-storage/03-gpudirect-storage-architecture.md",
+"h": "## 3. Compatibility Mode, `4 KiB` O_DIRECT Alignment, and Why FUSE Cannot Use GDS",
+"w": 1638,
+"ch": "13-03",
+"id": 452
+},
+{
+"f": "docs/part-13-ai-storage/03-gpudirect-storage-architecture.md",
+"h": "## 5. Production Verification, `/etc/cufile.json` Tuning, and Profiling with `nsys`",
+"w": 1509,
+"ch": "13-03",
+"id": 453
+},
+{
+"f": "docs/part-13-ai-storage/04-lustre-for-ai.md",
+"h": "## 1. Lustre in the AI Factory and DGX SuperPOD Storage Architecture",
+"w": 1860,
+"ch": "13-04",
+"id": 454
+},
+{
+"f": "docs/part-13-ai-storage/04-lustre-for-ai.md",
+"h": "## 2. Progressive File Layouts (PFL), Data-on-MDT (DoM), and Striping Math",
+"w": 1764,
+"ch": "13-04",
+"id": 455
+},
+{
+"f": "docs/part-13-ai-storage/04-lustre-for-ai.md",
+"h": "## 4. LNet Multi-Rail Networking, Client RPC BDP Tuning, and GPUDirect Storage",
+"w": 2318,
+"ch": "13-04",
+"id": 456
+},
+{
+"f": "docs/part-13-ai-storage/05-beegfs-weka-vast-and-object-storage.md",
+"h": "## 2. BeeGFS for GPU Clusters: Architecture, Striping, and Metadata Tuning",
+"w": 1918,
+"ch": "13-05",
+"id": 457
+},
+{
+"f": "docs/part-13-ai-storage/05-beegfs-weka-vast-and-object-storage.md",
+"h": "## 4. VAST Data DASE, GPUDirect Storage, and DeepSeek 3FS",
+"w": 1397,
+"ch": "13-05",
+"id": 458
+},
+{
+"f": "docs/part-13-ai-storage/05-beegfs-weka-vast-and-object-storage.md",
+"h": "## 5. Object Storage and Dataset Staging Pipelines",
+"w": 1442,
+"ch": "13-05",
+"id": 459
+},
+{
+"f": "docs/part-13-ai-storage/06-data-loading-small-files-and-metadata.md",
+"h": "## 1. The Small-File Metadata Bottleneck: Quantifying Why GPUs Starve",
+"w": 2069,
+"ch": "13-06",
+"id": 460
+},
+{
+"f": "docs/part-13-ai-storage/06-data-loading-small-files-and-metadata.md",
+"h": "## 2. Dataset Repackaging and Sequential Storage Layouts",
+"w": 1174,
+"ch": "13-06",
+"id": 461
+},
+{
+"f": "docs/part-13-ai-storage/06-data-loading-small-files-and-metadata.md",
+"h": "## 3. PyTorch DataLoader Architecture, Memory Pinning, and `/dev/shm` Sizing",
+"w": 1820,
+"ch": "13-06",
+"id": 462
+},
+{
+"f": "docs/part-13-ai-storage/07-checkpoint-architecture-and-recovery.md",
+"h": "## Why this matters for AI infrastructure",
+"w": 572,
+"ch": "13-07",
+"id": 463
+},
+{
+"f": "docs/part-13-ai-storage/07-checkpoint-architecture-and-recovery.md",
+"h": "## 3. The staged write path",
+"w": 639,
+"ch": "13-07",
+"id": 464
+},
+{
+"f": "docs/part-13-ai-storage/07-checkpoint-architecture-and-recovery.md",
+"h": "## 5. Striping, atomic publication and retention",
+"w": 569,
+"ch": "13-07",
+"id": 465
+},
+{
+"f": "docs/part-13-ai-storage/08-capacity-performance-and-cost-planning.md",
+"h": "## 1. The Six-Dimension AI Storage Sizing Framework",
+"w": 1615,
+"ch": "13-08",
+"id": 466
+},
+{
+"f": "docs/part-13-ai-storage/08-capacity-performance-and-cost-planning.md",
+"h": "## 2. Read, Write, Metadata, and Burst Bandwidth Sizing",
+"w": 1806,
+"ch": "13-08",
+"id": 467
+},
+{
+"f": "docs/part-13-ai-storage/08-capacity-performance-and-cost-planning.md",
+"h": "## 4. Usable-to-Raw Efficiency, Erasure Coding, and Multi-Tier FinOps",
+"w": 2251,
+"ch": "13-08",
+"id": 468
+},
+{
+"f": "docs/part-13-ai-storage/09-storage-troubleshooting.md",
+"h": "## 1. The Eight-Layer AI Storage Troubleshooting Decision Tree",
+"w": 1760,
+"ch": "13-09",
+"id": 469
+},
+{
+"f": "docs/part-13-ai-storage/09-storage-troubleshooting.md",
+"h": "## 2. Separating Compute, Collective Communication, and Storage I/O Bottlenecks",
+"w": 1591,
+"ch": "13-09",
+"id": 470
+},
+{
+"f": "docs/part-13-ai-storage/09-storage-troubleshooting.md",
+"h": "## 3. Evidence Gathering: The 5-Minute Golden Baseline",
+"w": 1530,
+"ch": "13-09",
+"id": 471
+},
+{
+"f": "docs/part-14-training-finetuning/01-ml-and-deep-learning-fundamentals-for-infrastructure-engineers.md",
+"h": "## 1. AI Taxonomy, ML Systems Design, and Model Selection",
+"w": 2968,
+"ch": "14-01",
+"id": 472
+},
+{
+"f": "docs/part-14-training-finetuning/01-ml-and-deep-learning-fundamentals-for-infrastructure-engineers.md",
+"h": "## 3. Training Step Memory Anatomy and SGD vs AdamW",
+"w": 1683,
+"ch": "14-01",
+"id": 473
+},
+{
+"f": "docs/part-14-training-finetuning/01-ml-and-deep-learning-fundamentals-for-infrastructure-engineers.md",
+"h": "## 4. Optimization Dynamics: Learning Rate Schedules, Critical Batch Size, and Loss/Perplexity",
+"w": 3176,
+"ch": "14-01",
+"id": 474
+},
+{
+"f": "docs/part-14-training-finetuning/02-transformers-and-llm-architecture.md",
+"h": "## 2. Inside the Transformer Architecture: Encoders, Decoders, and Alternative Backbones",
+"w": 2483,
+"ch": "14-02",
+"id": 475
+},
+{
+"f": "docs/part-14-training-finetuning/02-transformers-and-llm-architecture.md",
+"h": "## 3. Attention Variants, KV Cache Memory Math, and FlashAttention Hardware Codesign",
+"w": 2591,
+"ch": "14-02",
+"id": 476
+},
+{
+"f": "docs/part-14-training-finetuning/02-transformers-and-llm-architecture.md",
+"h": "## 4. Model Scaling Laws, Dense vs. Mixture-of-Experts, and Alignment",
+"w": 2727,
+"ch": "14-02",
+"id": 477
+},
+{
+"f": "docs/part-14-training-finetuning/03-training-memory-and-compute-anatomy.md",
+"h": "## 1. The Five GPU Memory Consumers and Precision Formats",
+"w": 2620,
+"ch": "14-03",
+"id": 478
+},
+{
+"f": "docs/part-14-training-finetuning/03-training-memory-and-compute-anatomy.md",
+"h": "## 2. Dynamic Memory Anatomy: Activations, FlashAttention, and the Step Timeline",
+"w": 2225,
+"ch": "14-03",
+"id": 479
+},
+{
+"f": "docs/part-14-training-finetuning/03-training-memory-and-compute-anatomy.md",
+"h": "## 4. From Single-GPU Limits to Distributed Parallelism and Collectives",
+"w": 1863,
+"ch": "14-03",
+"id": 480
+},
+{
+"f": "docs/part-14-training-finetuning/04-data-parallelism-and-ddp.md",
+"h": "## 1. The data-parallel contract and why DDP replaced DataParallel",
+"w": 1743,
+"ch": "14-04",
+"id": 481
+},
+{
+"f": "docs/part-14-training-finetuning/04-data-parallelism-and-ddp.md",
+"h": "## 2. DDP internals: autograd hooks, reverse bucketing, and overlap",
+"w": 2479,
+"ch": "14-04",
+"id": 482
+},
+{
+"f": "docs/part-14-training-finetuning/04-data-parallelism-and-ddp.md",
+"h": "## 4. Optimization levers: AMP, `no_sync()`, static graphs, and hooks",
+"w": 1228,
+"ch": "14-04",
+"id": 483
+},
+{
+"f": "docs/part-14-training-finetuning/05-fsdp-and-parameter-sharding.md",
+"h": "## 1. How FSDP Works: From DDP Replication to ZeRO State Sharding",
+"w": 2520,
+"ch": "14-05",
+"id": 484
+},
+{
+"f": "docs/part-14-training-finetuning/05-fsdp-and-parameter-sharding.md",
+"h": "## 2. FSDP1 (FlatParameter) vs FSDP2 (fully_shard and DTensor)",
+"w": 1720,
+"ch": "14-05",
+"id": 485
+},
+{
+"f": "docs/part-14-training-finetuning/05-fsdp-and-parameter-sharding.md",
+"h": "## 3. Hierarchical Wrapping, DeviceMesh, and Hybrid Sharding (HSDP)",
+"w": 1149,
+"ch": "14-05",
+"id": 486
+},
+{
+"f": "docs/part-14-training-finetuning/06-deepspeed-and-zero.md",
+"h": "## 1. The ZeRO Sharding Spectrum: Stage 0, Stage 1, Stage 2, and Stage 3",
+"w": 2423,
+"ch": "14-06",
+"id": 487
+},
+{
+"f": "docs/part-14-training-finetuning/06-deepspeed-and-zero.md",
+"h": "## 2. ZeRO-Offload, ZeRO-Infinity, and Grace-Blackwell SuperOffload",
+"w": 1677,
+"ch": "14-06",
+"id": 488
+},
+{
+"f": "docs/part-14-training-finetuning/06-deepspeed-and-zero.md",
+"h": "## 4. Beyond State Sharding: Combining ZeRO/FSDP with Megatron Computation Sharding",
+"w": 1975,
+"ch": "14-06",
+"id": 489
+},
+{
+"f": "docs/part-14-training-finetuning/07-tensor-pipeline-and-expert-parallelism-megatron.md",
+"h": "## 2. Tensor Parallelism, Sequence Parallelism, and Context Parallelism",
+"w": 2325,
+"ch": "14-07",
+"id": 490
+},
+{
+"f": "docs/part-14-training-finetuning/07-tensor-pipeline-and-expert-parallelism-megatron.md",
+"h": "## 3. Pipeline Parallelism: Micro-batching, Bubble Math, 1F1B, Interleaved VPP, and DualPipe",
+"w": 1396,
+"ch": "14-07",
+"id": 491
+},
+{
+"f": "docs/part-14-training-finetuning/07-tensor-pipeline-and-expert-parallelism-megatron.md",
+"h": "## 5. Megatron Core Architecture, Hybrid 5D Parallelism, and FP8 Optimization",
+"w": 1939,
+"ch": "14-07",
+"id": 492
+},
+{
+"f": "docs/part-14-training-finetuning/08-pytorch-performance-profiling-tuning-and-scaling.md",
+"h": "## 1. Holistic PyTorch Profiling: From Operator Traces to Host and Interconnect PMUs",
+"w": 2337,
+"ch": "14-08",
+"id": 493
+},
+{
+"f": "docs/part-14-training-finetuning/08-pytorch-performance-profiling-tuning-and-scaling.md",
+"h": "## 3. Concurrency, CUDA Graphs, and Memory Hierarchy Tuning",
+"w": 1624,
+"ch": "14-08",
+"id": 494
+},
+{
+"f": "docs/part-14-training-finetuning/08-pytorch-performance-profiling-tuning-and-scaling.md",
+"h": "## 4. Scaling Distributed Training (`DDP`, `FSDP`, `TorchTitan`, `SimpleFSDP`, `AsyncTP`) and CI Governance",
+"w": 1696,
+"ch": "14-08",
+"id": 495
+},
+{
+"f": "docs/part-14-training-finetuning/09-pytorch-compilers-and-kernels-torch-compile.md",
+"h": "## 1. The Four-Stage `torch.compile` Training Pipeline",
+"w": 2527,
+"ch": "14-09",
+"id": 496
+},
+{
+"f": "docs/part-14-training-finetuning/09-pytorch-compilers-and-kernels-torch-compile.md",
+"h": "## 2. Dynamic Shapes, Graph Breaks, and Compiler Diagnostics",
+"w": 1903,
+"ch": "14-09",
+"id": 497
+},
+{
+"f": "docs/part-14-training-finetuning/09-pytorch-compilers-and-kernels-torch-compile.md",
+"h": "## 4. Advanced Triton GEMM Kernels, Proton Profiling, and OpenXLA",
+"w": 1179,
+"ch": "14-09",
+"id": 498
+},
+{
+"f": "docs/part-14-training-finetuning/10-multi-node-training-architecture.md",
+"h": "## 1. End-to-End Multi-Node System Architecture and Rail-Optimized Fabrics",
+"w": 1472,
+"ch": "14-10",
+"id": 499
+},
+{
+"f": "docs/part-14-training-finetuning/10-multi-node-training-architecture.md",
+"h": "## 2. Distributed Rendezvous (`c10d` `TCPStore`) and Slurm / Container Orchestration",
+"w": 1989,
+"ch": "14-10",
+"id": 500
+},
+{
+"f": "docs/part-14-training-finetuning/10-multi-node-training-architecture.md",
+"h": "## 3. Multi-Dimensional Rank Assignment (3D/4D Parallelism) Across NVLink and Network Rails",
+"w": 1664,
+"ch": "14-10",
+"id": 501
+},
+{
+"f": "docs/part-14-training-finetuning/11-checkpointing-fault-tolerance-and-elastic-training.md",
+"h": "## 2. Why every rank writes its own shard",
+"w": 534,
+"ch": "14-11",
+"id": 502
+},
+{
+"f": "docs/part-14-training-finetuning/11-checkpointing-fault-tolerance-and-elastic-training.md",
+"h": "## 3. How often to save: failure arithmetic and the Young-Daly interval",
+"w": 832,
+"ch": "14-11",
+"id": 503
+},
+{
+"f": "docs/part-14-training-finetuning/11-checkpointing-fault-tolerance-and-elastic-training.md",
+"h": "## 6. Fault tolerance and elastic training",
+"w": 1128,
+"ch": "14-11",
+"id": 504
+},
+{
+"f": "docs/part-14-training-finetuning/12-training-performance-engineering-and-troubleshooting.md",
+"h": "## 1. The Utilization Lie: MFU, HFU, Goodput, and Step-Time Anatomy",
+"w": 1866,
+"ch": "14-12",
+"id": 505
+},
+{
+"f": "docs/part-14-training-finetuning/12-training-performance-engineering-and-troubleshooting.md",
+"h": "## 2. Top-Down Bottleneck Hunting: From Cluster Telemetry to Kernel Roofline",
+"w": 1831,
+"ch": "14-12",
+"id": 506
+},
+{
+"f": "docs/part-14-training-finetuning/12-training-performance-engineering-and-troubleshooting.md",
+"h": "## 3. Distributed Communication Profiling, Straggler Detection, and Overlap",
+"w": 1754,
+"ch": "14-12",
+"id": 507
+},
+{
+"f": "docs/part-14-training-finetuning/13-fine-tuning-sft-lora-and-qlora-preference-alignment.md",
+"h": "## 1. When to Fine-Tune vs Prompt Engineering and RAG",
+"w": 1984,
+"ch": "14-13",
+"id": 508
+},
+{
+"f": "docs/part-14-training-finetuning/13-fine-tuning-sft-lora-and-qlora-preference-alignment.md",
+"h": "## 2. Supervised Fine-Tuning (SFT), Dataset Engineering, and Chat Templates",
+"w": 2119,
+"ch": "14-13",
+"id": 509
+},
+{
+"f": "docs/part-14-training-finetuning/13-fine-tuning-sft-lora-and-qlora-preference-alignment.md",
+"h": "## 3. Parameter-Efficient Fine-Tuning (PEFT): LoRA, DoRA, and QLoRA Internals",
+"w": 2551,
+"ch": "14-13",
+"id": 510
+},
+{
+"f": "docs/part-14-training-finetuning/14-dataset-engineering-for-fine-tuning.md",
+"h": "## 1. Data-Centric AI, Curation Principles, and Domain Composition",
+"w": 1771,
+"ch": "14-14",
+"id": 511
+},
+{
+"f": "docs/part-14-training-finetuning/14-dataset-engineering-for-fine-tuning.md",
+"h": "## 2. Deduplication, Decontamination, and NVIDIA NeMo Curator",
+"w": 1827,
+"ch": "14-14",
+"id": 512
+},
+{
+"f": "docs/part-14-training-finetuning/14-dataset-engineering-for-fine-tuning.md",
+"h": "## 4. Synthetic Data Generation, Augmentation, and Verification",
+"w": 1310,
+"ch": "14-14",
+"id": 513
+},
+{
+"f": "docs/part-14-training-finetuning/15-fine-tuning-infrastructure-and-cost.md",
+"h": "## 2. VRAM Sizing Across Full SFT, LoRA, QLoRA, DPO, GRPO, and PPO",
+"w": 1997,
+"ch": "14-15",
+"id": 514
+},
+{
+"f": "docs/part-14-training-finetuning/15-fine-tuning-infrastructure-and-cost.md",
+"h": "## 5. Fine-Tuning Framework Ecosystem and Kubernetes Orchestration",
+"w": 1713,
+"ch": "14-15",
+"id": 515
+},
+{
+"f": "docs/part-14-training-finetuning/15-fine-tuning-infrastructure-and-cost.md",
+"h": "## 6. Cloud Capacity Procurement, FinOps Governance, and Failure Modes",
+"w": 1915,
+"ch": "14-15",
+"id": 516
+},
+{
+"f": "docs/part-14-training-finetuning/16-nemo-framework-and-customisation.md",
+"h": "## 1. The Enterprise Customization Lifecycle: NeMo vs NIM",
+"w": 1227,
+"ch": "14-16",
+"id": 517
+},
+{
+"f": "docs/part-14-training-finetuning/16-nemo-framework-and-customisation.md",
+"h": "## 2. NeMo 2.0 Architecture: Megatron-Core, Transformer Engine, and NeMo Run",
+"w": 1437,
+"ch": "14-16",
+"id": 518
+},
+{
+"f": "docs/part-14-training-finetuning/16-nemo-framework-and-customisation.md",
+"h": "## 6. How It Fails: Production NeMo and Customization Troubleshooting",
+"w": 1054,
+"ch": "14-16",
+"id": 519
+},
+{
+"f": "docs/part-15-inference/01-the-anatomy-of-an-inference-request.md",
+"h": "## 1. Why Inference Infrastructure Is Different from Training",
+"w": 2020,
+"ch": "15-01",
+"id": 520
+},
+{
+"f": "docs/part-15-inference/01-the-anatomy-of-an-inference-request.md",
+"h": "## 3. Prefill vs. Decode Mechanics, Arithmetic Intensity, and the Roofline Model",
+"w": 2970,
+"ch": "15-01",
+"id": 521
+},
+{
+"f": "docs/part-15-inference/01-the-anatomy-of-an-inference-request.md",
+"h": "## 4. KV Cache Memory Anatomy, Continuous Batching, and Chunked Prefill",
+"w": 1755,
+"ch": "15-01",
+"id": 522
+},
+{
+"f": "docs/part-15-inference/02-batching-the-kv-cache-and-quantization-fundamentals.md",
+"h": "## 1. Prefill vs Decode Roofline Mechanics and Batching Paradigms",
+"w": 3258,
+"ch": "15-02",
+"id": 523
+},
+{
+"f": "docs/part-15-inference/02-batching-the-kv-cache-and-quantization-fundamentals.md",
+"h": "## 2. The KV Cache: Attention Architectures, PagedAttention and Capacity Planning",
+"w": 3042,
+"ch": "15-02",
+"id": 524
+},
+{
+"f": "docs/part-15-inference/02-batching-the-kv-cache-and-quantization-fundamentals.md",
+"h": "## 3. Quantization Fundamentals: PTQ vs QAT, FP8, SmoothQuant, AWQ/GPTQ, NVFP4 and KV Cache Quantization",
+"w": 2714,
+"ch": "15-02",
+"id": 525
+},
+{
+"f": "docs/part-15-inference/03-vllm-in-depth.md",
+"h": "## 1. Autoregressive KV Cache Mechanics and PagedAttention Internals",
+"w": 2703,
+"ch": "15-03",
+"id": 526
+},
+{
+"f": "docs/part-15-inference/03-vllm-in-depth.md",
+"h": "## 2. Copy-on-Write, Automatic Prefix Caching (APC), and RadixAttention",
+"w": 1870,
+"ch": "15-03",
+"id": 527
+},
+{
+"f": "docs/part-15-inference/03-vllm-in-depth.md",
+"h": "## 4. vLLM Engine Architecture, V1 Dual-Process Design, and Distributed Parallelism",
+"w": 3402,
+"ch": "15-03",
+"id": 528
+},
+{
+"f": "docs/part-15-inference/04-sglang-and-cross-request-optimisation.md",
+"h": "## 2. RadixAttention: Radix Tree KV Cache Reuse and LRU Eviction",
+"w": 2051,
+"ch": "15-04",
+"id": 529
+},
+{
+"f": "docs/part-15-inference/04-sglang-and-cross-request-optimisation.md",
+"h": "## 3. Structured Output Decoding (`XGrammar`, `Outlines`, Jump-Forward) and Zero-Overhead Scheduling",
+"w": 1864,
+"ch": "15-04",
+"id": 530
+},
+{
+"f": "docs/part-15-inference/04-sglang-and-cross-request-optimisation.md",
+"h": "## 4. Distributed SGLang: Model Gateway, Prefill/Decode Disaggregation, and DP Attention",
+"w": 2113,
+"ch": "15-04",
+"id": 531
+},
+{
+"f": "docs/part-15-inference/05-tensorrt-and-tensorrt-llm.md",
+"h": "## 1. TensorRT Graph Compilation, Layer Fusion, and Tactic Auto-Tuning",
+"w": 1509,
+"ch": "15-05",
+"id": 532
+},
+{
+"f": "docs/part-15-inference/05-tensorrt-and-tensorrt-llm.md",
+"h": "## 3. TensorRT-LLM Architecture, Distributed Execution, and Custom Kernels",
+"w": 2568,
+"ch": "15-05",
+"id": 533
+},
+{
+"f": "docs/part-15-inference/05-tensorrt-and-tensorrt-llm.md",
+"h": "## 4. Quantization with TensorRT and NVIDIA ModelOpt: INT8, FP8, INT4 AWQ, SmoothQuant, and NVFP4",
+"w": 1713,
+"ch": "15-05",
+"id": 534
+},
+{
+"f": "docs/part-15-inference/06-triton-inference-server.md",
+"h": "## 1. Triton C++ Core Architecture, Model Repository Layout, and Configuration",
+"w": 1970,
+"ch": "15-06",
+"id": 535
+},
+{
+"f": "docs/part-15-inference/06-triton-inference-server.md",
+"h": "## 2. Batch Schedulers: Dynamic, Sequence, and Decoupled Continuous Batching",
+"w": 2090,
+"ch": "15-06",
+"id": 536
+},
+{
+"f": "docs/part-15-inference/06-triton-inference-server.md",
+"h": "## 4. Multi-Model Pipelines: Ensembles vs Business Logic Scripting, Transport Protocols, and Shared Memory",
+"w": 1513,
+"ch": "15-06",
+"id": 537
+},
+{
+"f": "docs/part-15-inference/07-nvidia-nim-and-the-nim-operator.md",
+"h": "## 1. NVIDIA NIM Container Anatomy and Enterprise Support Boundary",
+"w": 1417,
+"ch": "15-07",
+"id": 538
+},
+{
+"f": "docs/part-15-inference/07-nvidia-nim-and-the-nim-operator.md",
+"h": "## 3. Model Caching, NGC Entitlements, and Air-Gapped Supply Chains",
+"w": 1481,
+"ch": "15-07",
+"id": 539
+},
+{
+"f": "docs/part-15-inference/07-nvidia-nim-and-the-nim-operator.md",
+"h": "## 5. The Kubernetes NIM Operator, NeMo Microservices CRDs, and Autoscaling",
+"w": 1660,
+"ch": "15-07",
+"id": 540
+},
+{
+"f": "docs/part-15-inference/08-nvidia-dynamo-llm-d-and-disaggregated-serving.md",
+"h": "## 2. NVIDIA Dynamo Architecture: Control Plane, Smart Router, and GPU Planner",
+"w": 2959,
+"ch": "15-08",
+"id": 541
+},
+{
+"f": "docs/part-15-inference/08-nvidia-dynamo-llm-d-and-disaggregated-serving.md",
+"h": "## 3. NIXL: The NVIDIA Inference Transfer Library",
+"w": 1399,
+"ch": "15-08",
+"id": 542
+},
+{
+"f": "docs/part-15-inference/08-nvidia-dynamo-llm-d-and-disaggregated-serving.md",
+"h": "## 4. Distributed KV Cache Manager, Tiered Offloading, and Heterogeneous Pools",
+"w": 1370,
+"ch": "15-08",
+"id": 543
+},
+{
+"f": "docs/part-15-inference/09-multinode-inference-parallelism-decoding-and-routing.md",
+"h": "## 1. The 5D Parallelism Taxonomy for Multi-Node Inference",
+"w": 4159,
+"ch": "15-09",
+"id": 544
+},
+{
+"f": "docs/part-15-inference/09-multinode-inference-parallelism-decoding-and-routing.md",
+"h": "## 2. Wide Expert Parallelism, DeepSeek-R1 671B, and GB200 NVL72",
+"w": 3624,
+"ch": "15-09",
+"id": 545
+},
+{
+"f": "docs/part-15-inference/09-multinode-inference-parallelism-decoding-and-routing.md",
+"h": "## 3. Speculative Decoding, Parallel Token Generation, and Constrained Decoding",
+"w": 4419,
+"ch": "15-09",
+"id": 546
+},
+{
+"f": "docs/part-15-inference/10-prefill-and-decode-disaggregation.md",
+"h": "## 2. Disaggregated Serving Architectures: DistServe, Splitwise, TetriInfer, Mooncake, SGLang, and Dynamo",
+"w": 3669,
+"ch": "15-10",
+"id": 547
+},
+{
+"f": "docs/part-15-inference/10-prefill-and-decode-disaggregation.md",
+"h": "## 4. KV Cache Transfer Bandwidth Math and NIXL / RDMA Transport",
+"w": 2461,
+"ch": "15-10",
+"id": 548
+},
+{
+"f": "docs/part-15-inference/10-prefill-and-decode-disaggregation.md",
+"h": "## 5. Heterogeneous GPU Pairing and Dynamic Cluster Scaling",
+"w": 1587,
+"ch": "15-10",
+"id": 549
+},
+{
+"f": "docs/part-15-inference/11-advanced-prefill-decode-and-kv-cache-tuning.md",
+"h": "## 1. Split-KV Parallel Decode Attention and Fused Decode Megakernels",
+"w": 2978,
+"ch": "15-11",
+"id": 550
+},
+{
+"f": "docs/part-15-inference/11-advanced-prefill-decode-and-kv-cache-tuning.md",
+"h": "## 4. Zero-Copy KV Cache Transfer, Page Collation, and Phase-Specific Parallelism",
+"w": 2476,
+"ch": "15-11",
+"id": 551
+},
+{
+"f": "docs/part-15-inference/11-advanced-prefill-decode-and-kv-cache-tuning.md",
+"h": "## 6. Heterogeneous Hardware Economics and SLO-Aware Adaptive Schedulers",
+"w": 3914,
+"ch": "15-11",
+"id": 552
+},
+{
+"f": "docs/part-15-inference/12-dynamic-and-adaptive-inference-engine-optimisations.md",
+"h": "## 2. TorchCompile, TorchInductor, Kernel Autotuning, and Custom Triton Fused Kernels",
+"w": 5380,
+"ch": "15-12",
+"id": 553
+},
+{
+"f": "docs/part-15-inference/12-dynamic-and-adaptive-inference-engine-optimisations.md",
+"h": "## 4. Early Exit, Layer Skipping, Mixture of Depths, and Dynamic Precision Scaling",
+"w": 5056,
+"ch": "15-12",
+"id": 554
+},
+{
+"f": "docs/part-15-inference/12-dynamic-and-adaptive-inference-engine-optimisations.md",
+"h": "## 5. Adaptive Parallelism, Congestion-Aware Scheduling, and Semantic Model Cascades",
+"w": 5733,
+"ch": "15-12",
+"id": 555
+},
+{
+"f": "docs/part-15-inference/13-profiling-debugging-and-tuning-inference-at-scale.md",
+"h": "## 1. The Three-Layer Inference Profiling Funnel and Observability Stack",
+"w": 4830,
+"ch": "15-13",
+"id": 556
+},
+{
+"f": "docs/part-15-inference/13-profiling-debugging-and-tuning-inference-at-scale.md",
+"h": "## 5. Multi-GPU NCCL Tail Latency, CUDA Graph Bugs, and Hardware Fault Triage",
+"w": 3863,
+"ch": "15-13",
+"id": 557
+},
+{
+"f": "docs/part-15-inference/13-profiling-debugging-and-tuning-inference-at-scale.md",
+"h": "## 6. Full-Stack Quantization and Application-Level Tuning at Scale",
+"w": 6646,
+"ch": "15-13",
+"id": 558
+},
+{
+"f": "docs/part-15-inference/14-benchmarking-genai-perf-latency-percentiles-and-goodput.md",
+"h": "## 1. Deconstructing GenAI Latency Percentiles and Throughput Metrics",
+"w": 2737,
+"ch": "15-14",
+"id": 559
+},
+{
+"f": "docs/part-15-inference/14-benchmarking-genai-perf-latency-percentiles-and-goodput.md",
+"h": "## 3. Benchmarking Tooling: GenAI-Perf, Perf Analyzer, AIPerf, vLLM, and genai-bench",
+"w": 2430,
+"ch": "15-14",
+"id": 560
+},
+{
+"f": "docs/part-15-inference/14-benchmarking-genai-perf-latency-percentiles-and-goodput.md",
+"h": "## 4. Goodput, the Latency-Throughput Pareto Frontier, and MLPerf Inference",
+"w": 2000,
+"ch": "15-14",
+"id": 561
+},
+{
+"f": "docs/part-15-inference/15-autoscaling-inference-hpa-keda-and-scale-to-zero.md",
+"h": "## 2. Custom Prometheus Metrics: Queue Depth, KV Cache, and Latency SLIs",
+"w": 1398,
+"ch": "15-15",
+"id": 562
+},
+{
+"f": "docs/part-15-inference/15-autoscaling-inference-hpa-keda-and-scale-to-zero.md",
+"h": "## 5. Cold-Start Anatomy: Image Pulls, Node Provisioning, and Weight Streaming",
+"w": 1539,
+"ch": "15-15",
+"id": 563
+},
+{
+"f": "docs/part-15-inference/15-autoscaling-inference-hpa-keda-and-scale-to-zero.md",
+"h": "## 6. Production Failure Modes, Probe Design, and FinOps Cost Engineering",
+"w": 1368,
+"ch": "15-15",
+"id": 564
+},
+{
+"f": "docs/part-15-inference/16-production-serving-stack-and-reliability.md",
+"h": "## 1. End-to-End Production Serving Architecture and AI Gateways",
+"w": 2890,
+"ch": "15-16",
+"id": 565
+},
+{
+"f": "docs/part-15-inference/16-production-serving-stack-and-reliability.md",
+"h": "## 2. Admission Control, Token-Based Rate Limiting, Caching, and Guardrails",
+"w": 2057,
+"ch": "15-16",
+"id": 566
+},
+{
+"f": "docs/part-15-inference/16-production-serving-stack-and-reliability.md",
+"h": "## 3. Safe Model Rollouts, Traffic Governance, and SSE Streaming Drain",
+"w": 1729,
+"ch": "15-16",
+"id": 567
+},
+{
+"f": "docs/part-15-inference/17-lab-serve-and-benchmark-on-gke-and-nebius.md",
+"h": "## 1. GKE and Nebius MK8s GPU Cluster Architecture and Parallelism Trade-offs",
+"w": 1447,
+"ch": "15-17",
+"id": 568
+},
+{
+"f": "docs/part-15-inference/17-lab-serve-and-benchmark-on-gke-and-nebius.md",
+"h": "## 2. Weight Caching and Fast Model Loading on GKE and Nebius",
+"w": 1139,
+"ch": "15-17",
+"id": 569
+},
+{
+"f": "docs/part-15-inference/17-lab-serve-and-benchmark-on-gke-and-nebius.md",
+"h": "## 4. Gateway API Inference Extension, Observability, and KEDA Autoscaling",
+"w": 1269,
+"ch": "15-17",
+"id": 570
+},
+{
+"f": "docs/part-15-inference/18-inference-cost-capacity-and-cost-per-token.md",
+"h": "## 1. Decomposing Inference Cost: Input Tokens, Output Tokens, and 3-Year TCO",
+"w": 1628,
+"ch": "15-18",
+"id": 571
+},
+{
+"f": "docs/part-15-inference/18-inference-cost-capacity-and-cost-per-token.md",
+"h": "## 4. GPU Fleet Capacity Planning from Peak RPS and Diurnal Traffic Curves",
+"w": 1792,
+"ch": "15-18",
+"id": 572
+},
+{
+"f": "docs/part-15-inference/18-inference-cost-capacity-and-cost-per-token.md",
+"h": "## 6. Algorithmic Multipliers and Self-Hosted vs. Managed API Break-Even",
+"w": 1819,
+"ch": "15-18",
+"id": 573
+}
+]

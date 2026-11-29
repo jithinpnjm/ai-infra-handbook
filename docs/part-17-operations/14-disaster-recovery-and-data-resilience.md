@@ -108,6 +108,10 @@ Picture a platform lead who must answer one question after a bad week: could the
 
 Picture a meeting the week before an outage, when the business and the platform team have to agree on two numbers. Every recovery plan starts with those two numbers, which someone has to agree on before a disaster. The first number is about time, and the second is about data. This section explains both and shows how they fit together.
 
+![Two panels listing RTO and RPO by workload tier.](./img/g-658.jpg)
+*Figure 17.14.V. One number is about time and the other is about data.*
+
+
 ### 1.1 The recovery time objective (RTO)
 
 Picture an inference service that stops answering at 2 p.m. on a weekday. Every minute it stays down, customers see errors. The RTO answers one question: how long is the team allowed to take to bring the service back? A team that never wrote this number down will argue about it during the outage, and that argument always takes longer than the fix.
@@ -153,6 +157,10 @@ The N/A cells mark combinations the matrix does not support. Use the matrix to d
 ## 2. The backup strategy
 
 Picture a Friday night backup job that finishes, and a Monday morning restore that fails. A backup strategy answers three practical questions. What kind of copy do you make, how often do you make it, and how do you know it works? This section takes them in that order.
+
+![A table of three backup types.](./img/g-659.jpg)
+*Figure 17.14.V. Pick the copy type, the schedule, and prove the restore works.*
+
 
 ### 2.1 The backup types
 
@@ -392,6 +400,10 @@ Give each action item one owner and one due date. Without both, an action item t
 ## 6. Operating disaster recovery on GKE
 
 Picture a platform team that must run its recovery plan on GKE, not on paper. This section puts the pieces on Google Kubernetes Engine (GKE), the managed Kubernetes service the lab uses. It shows the components, the access rules and the signals to watch.
+
+![A table of disaster recovery components.](./img/g-660.jpg)
+*Figure 17.14.V. Each recovery piece has a home and a signal to watch.*
+
 
 ### 6.1 The components
 

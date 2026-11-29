@@ -54,6 +54,10 @@ Picture the first week after the pool goes into production. The team needs count
 
 A GPU in a four-node pool looked healthy for two weeks. Snapshots from `nvidia-smi` showed a stable temperature and no errors. Then a training job produced corrupt output overnight. The post-mortem found that the corrected-error counter had been climbing for days. Nobody saw it, because the team looked at snapshots and watched nothing over time. A corrected error is a memory bit flip that the hardware fixed on its own, and a rising count of them is an early warning. Watching a counter over time is the whole reason for a metrics pipeline.
 
+![A table of four exporter signal groups with example metrics.](./img/g-704.jpg)
+*Figure 19.6.V. A rising error counter is visible only if you watch over time.*
+
+
 DCGM, the Data Center GPU Manager, reads GPU state through the driver. The DCGM exporter turns that state into Prometheus metrics. Prometheus is the time-series store that scrapes and keeps those numbers. On Kubernetes the GPU Operator deploys the exporter for you. The exporter pods carry the label `app=nvidia-dcgm-exporter`, and the exporter serves metrics on port 9400. Its default collection interval is 30000 milliseconds, which is 30 seconds. So every value on the dashboard is up to half a minute old.
 
 The exporter does not export every field. It reads a collector file with three columns: the DCGM field, the Prometheus type and a help text. A field is one measured quantity inside DCGM. The default file in release 4.9.0 turns on a short list of fields. It lists many others as comments, which means they exist but produce no data until someone removes the comment marker. Release 4.9.0 was published on 2026-11-06, and I read its `etc/default-counters.csv` on 2026-11-10.
@@ -143,6 +147,10 @@ The `health` side of DCGM is a second source worth knowing. The DCGM documentati
 ## 2. Alert design: classes, thresholds and routing
 
 An early cluster paged on every Xid. Within a week the on-call engineer knew exactly which pages to ignore. Then the page that mattered arrived during a night when that engineer had already muted the channel. Alert fatigue is the name for this pattern, where the volume of pages teaches people to stop listening. The lesson is not better thresholds. The lesson is to decide which events deserve a page at all, and to send everything else somewhere quieter.
+
+![A table grouping Xid codes into classes.](./img/g-705.jpg)
+*Figure 19.6.V. Page only for events that deserve it to avoid alert fatigue.*
+
 
 The NVIDIA Xid catalog gives each code an immediate action. The immediate action is the first step the catalog recommends, such as restarting an application or resetting a GPU. This chapter groups codes by that action. The grouping is the chapter's policy, not NVIDIA's, and the catalog does not define the groups. The table shows the rows this chapter handles. I fetched the catalog on 2026-11-10, and its footer says it was last updated on 2026-11-04. Read the table left to right: the code, what the catalog says it means, what the catalog says to do, and which policy class this chapter puts it in.
 
@@ -540,6 +548,10 @@ GPUHealthPolicy.platform.example.com "tmp-nobudget" is invalid: spec: Invalid va
 ## 4. The operator and the policy model
 
 Picture the capacity review that opens with a question nobody can answer. Why is one node still unschedulable after two weeks? A node sat in `SchedulingDisabled` for two weeks. That is the state Kubernetes shows for a cordoned node. The only record of why was a chat message from a previous shift. Pods that should have landed there went to a costlier pool, and the capacity review was wrong for a month. A manual cordon has no owner, no reason and no release. An operator can make a cordon a state with all three, because it writes the owner and the reason onto the node and it knows when the cordon should end.
+
+![A table of four operator policy elements.](./img/g-706.jpg)
+*Figure 19.6.V. Give every cordon an owner, a reason and a budget.*
+
 
 [Chapter 5.32](../part-05-kubernetes/32-project-a-gpu-node-health-operator.md) builds that operator in Go with controller-runtime, which is the library that Go controllers use to watch objects and react to changes. This chapter does not copy its code. It runs it, reads it against the safety model, and adds what it lacks. The diagram shows the whole loop. The solid boxes are in the Go operator. The dashed boxes are in the reference model.
 

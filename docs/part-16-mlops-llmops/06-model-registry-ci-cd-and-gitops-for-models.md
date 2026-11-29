@@ -153,6 +153,10 @@ Before you promote any version, check that all four lineage answers are filled i
 
 ## 2. CI/CD for model artifacts
 
+![A left-to-right path from commit to canary decision.](./img/g-589.jpg)
+*Figure 16.6.V. Same shape as service CI/CD, but the build trains a model.*
+
+
 ### 2.1 The pipeline shape
 
 A service pipeline has a familiar shape. A commit triggers a build, the build triggers tests, and the tests trigger a deploy. Most engineers can draw that picture from memory. *Practical MLOps* Chapter 4 keeps that shape for models but changes three things, and each change matters when something breaks. The diagram shows the full path, from a commit to a canary decision, so you can see where each change sits.
@@ -339,6 +343,10 @@ Give the reconciler its own service account, and review its permissions the way 
 
 ## 4. Deployment: canary, blue/green, and the rollback path
 
+![A table of four deployment patterns.](./img/g-590.jpg)
+*Figure 16.6.V. Pick the pattern by how much damage a bad model can do.*
+
+
 ### 4.1 The three deployment patterns
 
 Every deployment decides how much damage a bad model can do before anyone notices. Consider a model that approves loans. A cutover that sends every applicant to the new model at once spreads any error to all of them, and the error may not show up until the decisions are already made. *Practical MLOps* Chapter 4 and *Designing Machine Learning Systems* Chapter 9 walk through the common patterns. The right one depends on the cost of a bad prediction and on how fast you can roll back. The table compares the four patterns on the question that matters most during an incident.
@@ -428,6 +436,10 @@ Before you promote an LLM, check that its rollback target still loads within the
 ---
 
 ## 5. Operating the registry on GKE
+
+![A table of registry components and their stores.](./img/g-591.jpg)
+*Figure 16.6.V. Each piece has one job, one store and one SLO.*
+
 
 ### 5.1 The components
 

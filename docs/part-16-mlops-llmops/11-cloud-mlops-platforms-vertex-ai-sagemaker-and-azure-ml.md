@@ -74,6 +74,10 @@ Picture the team lead who asks on Monday which of the three stacks you would pic
 
 Picture three architecture diagrams on one screen, each with a different product name in the same box. Each of the three clouds offers the same five kinds of part, but each one names them differently and builds them on a different base. Reading the three side by side shows you where the abstractions differ. The more a stack hides, the less you can tune it, and that trade-off runs through the rest of this chapter.
 
+![A table of Vertex AI components.](./img/g-604.jpg)
+*Figure 16.11.V. Each managed part replaces a layer you already know.*
+
+
 ### 1.1 Vertex AI on GCP
 
 Picture a GCP team that already runs GKE and wants to know what Vertex AI replaces. Vertex AI is Google Cloud's managed ML platform. Each of its parts matches a layer you already know from the earlier chapters, so the table works as a translation guide. Read each row as a question: which earlier layer does this product replace? Take the Workbench row as an example. It is the notebook layer you already know from the earlier chapters, only now the cloud runs the notebook servers for you. If you already run on one of these clouds, start with its table.
@@ -147,6 +151,10 @@ The three stacks differ in their abstractions, but they share one contract. The 
 
 Picture a team lead with a budget request on the desk and a few options that look equally reasonable. Choosing between managed and self-hosted is the question that every team asks first. The answer is rarely about which tool is best. It is about who will carry the work on a bad night, and how long the team can wait for its first model.
 
+![Two panels comparing managed and self-hosted platforms.](./img/g-605.jpg)
+*Figure 16.11.V. The choice is about who does the work and how long you can wait.*
+
+
 ### 2.1 The decision matrix
 
 Imagine two teams choosing a platform. One has no one to run infrastructure, and the other has a platform group that already runs Kubernetes. Both teams want the same result, a model in production, but they reach it by very different routes. *Practical MLOps* Chapters 7, 8, and 9 walk through the trade-offs, and the decision comes down to who will run the platform day to day.
@@ -200,6 +208,10 @@ The contract is a discipline you keep up over time, not a one-time decision. Wri
 ## 3. Hybrid architectures
 
 Picture a platform team that wants the convenience of managed notebooks and the control of its own GPUs. A hybrid keeps the convenient parts managed and moves the expensive or portable parts to your own cluster. The three diagrams below show how that split looks on each cloud. Read each diagram from left to right, because the arrows show the path a model takes from training to serving.
+
+![Four stacked steps in a hybrid managed and self-hosted setup.](./img/g-606.jpg)
+*Figure 16.11.V. Keep notebooks managed and move expensive or portable parts to your cluster.*
+
 
 ### 3.1 The most common hybrid
 

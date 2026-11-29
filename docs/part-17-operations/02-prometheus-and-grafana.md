@@ -70,6 +70,10 @@ Picture a new platform engineer who must keep this stack alive through a release
 
 ## 1. Prometheus
 
+![Four stacked steps of how Prometheus collects metrics.](./img/g-622.jpg)
+*Figure 17.2.V. Prometheus pulls from each workload and stores the samples.*
+
+
 ### 1.1 The Prometheus architecture
 
 Suppose a GPU node runs hot, and you want its temperature on a dashboard within a minute. Something has to collect that number, store it, and answer questions about it. *Production Kubernetes*, chapter 9, walks through how Prometheus does this. Prometheus is pull-based. The server scrapes metrics from a set of targets, stores them in its time-series database, the TSDB, and answers queries written in PromQL.
@@ -419,6 +423,10 @@ Plan the layout of your Prometheus servers before adoption grows. A layout that 
 
 ## 2. PromQL for AI workloads
 
+![Four stacked steps for building a query.](./img/g-623.jpg)
+*Figure 17.2.V. Build a query from metric, filter, rate, then aggregate.*
+
+
 ### 2.1 The basic PromQL
 
 Picture the question you ask during an incident: how busy is one GPU node right now? PromQL is the query language for Prometheus, and it answers questions like this one. A query has a metric name, labels in braces, and then an operator and a value.
@@ -561,6 +569,10 @@ Some workloads also consume large amounts of network bandwidth or disk storage, 
 ---
 
 ## 3. Grafana
+
+![A hub with Grafana in the middle and three data sources around it.](./img/g-624.jpg)
+*Figure 17.2.V. One screen can show metrics, logs and traces for an incident.*
+
 
 ### 3.1 The Grafana architecture
 

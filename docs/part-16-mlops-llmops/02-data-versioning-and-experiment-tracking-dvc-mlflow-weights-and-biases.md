@@ -74,6 +74,10 @@ The chapter starts with data versioning, and explains why it needs content-addre
 
 ## 1. Data versioning: making a dataset an artifact
 
+![Two panels listing dataset versioning problems and fixes.](./img/g-577.jpg)
+*Figure 16.2.V. Split the problem: big data in storage, small pointers in Git.*
+
+
 ### 1.1 The three properties that make dataset versioning hard
 
 Picture a team that retrains a churn model every week. On Monday the training script reads `customers.parquet`. By Friday someone has appended rows, re-partitioned the folder and deleted last month's file. Now nobody can say which bytes trained the model in production, and the team cannot tell whether the model changed or the data did. *Practical MLOps*, chapter 1, names three properties that make data hard to version. Classical version control handles none of them well, because it was built for source code, which is small and mostly text.
@@ -232,6 +236,10 @@ The shape matters more than the implementation. The script takes a `dataset_id`,
 ---
 
 ## 2. Experiment tracking: making a training run a record
+
+![Five stacked fields that every training run record must fill in.](./img/g-578.jpg)
+*Figure 16.2.V. Make every field mandatory so any run can be reproduced.*
+
 
 ### 2.1 The experiment record contract
 
@@ -677,6 +685,10 @@ Also watch the watcher. Set an alert that fires on a schedule under normal condi
 ## 6. How it fails
 
 Picture your pager going off with a message that makes no sense at first, such as a 403 from a storage bucket or a "too many connections" error from a database. Six failure modes come up again and again. Each one has a name, a symptom, a diagnosis and a fix that this chapter already covers. When one of them shows up in your own cluster, match the symptom first and then work back to the cause, because the symptom is the only thing you see at the start.
+
+![A small table matching two storage symptoms to their causes.](./img/g-579.jpg)
+*Figure 16.2.V. Match the symptom first, then work back to the cause.*
+
 
 ### 6.1 "The data scientist is using DVC on a laptop and the GCS bucket is gone"
 

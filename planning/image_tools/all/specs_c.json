@@ -1,0 +1,3842 @@
+[
+{
+"id": 373,
+"skip": false,
+"title": "Three ways to split a big job",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for Data Parallelism, Pipeline Parallelism, and Tensor Parallelism.",
+"labels": [
+"Three ways to split a big job",
+"Split type",
+"What gets split",
+"Traffic pattern",
+"Data Parallelism",
+"Pipeline Parallelism",
+"Tensor Parallelism",
+"Batches of data",
+"Layers in order",
+"Slices of each layer",
+"Bursts once per step",
+"Handoffs between stages",
+"Many small exchanges in every layer",
+"Tensor Parallelism needs NVLink, not PCIe"
+],
+"note": "Tensor Parallelism needs NVLink, not PCIe",
+"alt": "A table comparing Data, Pipeline, and Tensor Parallelism by what gets split and how much network traffic each creates.",
+"caption": "Tensor parallelism talks most often, so it must stay on the fastest link."
+},
+{
+"id": 374,
+"skip": false,
+"title": "Reading a RoCEv2 packet from outside in",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), reading from outermost layer at top to payload at bottom.",
+"labels": [
+"Reading a RoCEv2 packet from outside in",
+"Ethernet frame",
+"IP header",
+"UDP, destination port 4791",
+"InfiniBand BTH header",
+"Payload and checksums",
+"Port 4791 tells the NIC to read the RDMA header next."
+],
+"note": "Port 4791 tells the NIC to read the RDMA header next.",
+"alt": "Five stacked boxes showing the layers of a RoCEv2 packet, from Ethernet frame at the top down to payload and checksums.",
+"caption": "RoCEv2 wraps RDMA headers inside normal Ethernet, IP, and UDP packets."
+},
+{
+"id": 375,
+"skip": false,
+"title": "Four levels of load balancing",
+"layout": "One horizontal row of four boxes with arrows pointing right (arrowheads point right), from Level 1 on the left to Level 4 on the right.",
+"labels": [
+"Four levels of load balancing",
+"Level 1: SLB, static hash",
+"Level 2: DLB, local links",
+"Level 3: GLB, downstream paths",
+"Level 4: sDLB, per-packet spray",
+"Level 1 causes collisions; Level 4 approaches full use."
+],
+"note": "Level 1 causes collisions; Level 4 approaches full use.",
+"alt": "Four boxes in a row, each a load-balancing level, getting smarter from left to right.",
+"caption": "Smarter load balancing levels spread AI traffic across more links and avoid collisions."
+},
+{
+"id": 376,
+"skip": false,
+"title": "TCP copies versus RDMA direct placement",
+"layout": "Two side-by-side panels compared. Left panel titled Standard TCP/IP with three boxes stacked top to bottom, arrows point down. Right panel titled RDMA with three boxes stacked top to bottom, arrows point down.",
+"labels": [
+"TCP copies versus RDMA direct placement",
+"Standard TCP/IP",
+"RDMA",
+"App buffer",
+"Kernel socket copy",
+"Remote kernel copy",
+"Registered memory",
+"NIC DMA to memory",
+"Remote memory, no CPU copy",
+"RDMA needs a lossless network to stay fast."
+],
+"note": "RDMA needs a lossless network to stay fast.",
+"alt": "Two side-by-side panels: the TCP path copies data through the kernel on both hosts, while the RDMA path lets the NIC write straight into memory.",
+"caption": "RDMA skips the CPU copies, but the network must stay nearly lossless."
+},
+{
+"id": 377,
+"skip": false,
+"title": "Two-sided versus one-sided RDMA",
+"layout": "Two side-by-side panels compared. Left panel titled Two-sided: Send and Receive with three stacked boxes. Right panel titled One-sided: Write, Read, Atomics with three stacked boxes. Arrows point down inside each panel.",
+"labels": [
+"Two-sided versus one-sided RDMA",
+"Two-sided: Send and Receive",
+"One-sided: Write, Read, Atomics",
+"Receiver posts a buffer first",
+"Receiver CPU takes part",
+"Good for control messages",
+"Remote CPU stays silent",
+"No receive buffer needed",
+"Good for bulk data and locks",
+"A local completion does not prove the remote app saw the data."
+],
+"note": "A local completion does not prove the remote app saw the data.",
+"alt": "Two side-by-side panels comparing two-sided Send and Receive with one-sided Write, Read, and Atomics.",
+"caption": "One-sided RDMA is fast and quiet, so the sender must tell the receiver the data arrived."
+},
+{
+"id": 378,
+"skip": false,
+"title": "Queue Pair states must go in order",
+"layout": "One horizontal row of four boxes with arrows pointing right (arrowheads point right), from RESET on the left to RTS on the right.",
+"labels": [
+"Queue Pair states must go in order",
+"RESET: newly created",
+"INIT: bind local port",
+"RTR: bind remote peer",
+"RTS: send and receive",
+"Skipping a state fails with EINVAL."
+],
+"note": "Skipping a state fails with EINVAL.",
+"alt": "Four boxes in a row showing the Queue Pair states RESET, INIT, RTR, and RTS, with arrows pointing right.",
+"caption": "A Queue Pair must move through each setup state before it can send data."
+},
+{
+"id": 379,
+"skip": false,
+"title": "RoCEv1 versus RoCEv2",
+"layout": "Two side-by-side panels compared. Left panel titled RoCEv1 with three boxes stacked top to bottom. Right panel titled RoCEv2 with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"RoCEv1 versus RoCEv2",
+"RoCEv1",
+"RoCEv2",
+"Ethernet L2 only, EtherType 0x8915",
+"One broadcast domain only",
+"Trapped inside one pod",
+"Ethernet, then IP header",
+"UDP destination port 4791",
+"Routable across Layer 3 networks",
+"RoCEv2 adds IP and UDP so RDMA can cross routers."
+],
+"note": "RoCEv2 adds IP and UDP so RDMA can cross routers.",
+"alt": "Two side-by-side panels: RoCEv1 stays inside one Layer 2 domain, while RoCEv2 adds IP and UDP headers so it can route.",
+"caption": "RoCEv2 wraps RDMA in IP and UDP so it can cross data center routers."
+},
+{
+"id": 380,
+"skip": false,
+"title": "Six congestion points: who fixes them",
+"layout": "Two side-by-side panels compared. Left panel titled Fix at the endpoints with three boxes stacked top to bottom, arrows point down. Right panel titled Spread traffic on the path with three boxes stacked top to bottom, arrows point down.",
+"labels": [
+"Six congestion points: who fixes them",
+"Fix at the endpoints",
+"Spread traffic on the path",
+"Point 1: local leaf link",
+"Point 4: single NIC incast",
+"Use DCQCN, ECN, or PFC",
+"Point 2: leaf to spine uplink",
+"Point 3: spine to leaf downlink",
+"Points 5 and 6: super spine links",
+"Load balancing cannot fix single-NIC incast."
+],
+"note": "Load balancing cannot fix single-NIC incast.",
+"alt": "Two side-by-side panels sorting congestion points: endpoint fixes for local and single-NIC incast, and path fixes for the uplinks, downlinks, and super spine links.",
+"caption": "Endpoint congestion needs sender throttling, while path congestion needs smarter routing."
+},
+{
+"id": 381,
+"skip": false,
+"title": "DCQCN buffer thresholds, low to high",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), showing the buffer filling from left to right.",
+"labels": [
+"DCQCN buffer thresholds, low to high",
+"Below XON: full line rate",
+"ECN band: mark, slow one flow",
+"Above XOFF: pause whole class",
+"Keep ECN below XOFF so senders slow first."
+],
+"note": "Keep ECN below XOFF so senders slow first.",
+"alt": "Three boxes in a row showing the buffer thresholds from calm to full: below XON, the ECN band, and above XOFF.",
+"caption": "ECN should act before PFC pauses, so only the offending sender slows down."
+},
+{
+"id": 382,
+"skip": false,
+"title": "Six congestion points: many flows, one port",
+"layout": "Hub layout: a center box labeled Many flows converge on one port, with four boxes around it, arrows point into the center box from each outer box.",
+"labels": [
+"Six congestion points: many flows, one port",
+"Many flows converge on one port",
+"Local leaf link (CP1)",
+"Leaf to spine uplink (CP2)",
+"Spine to leaf downlink (CP3)",
+"Leaf to server (CP4)",
+"Watch queue latency first; drops come later."
+],
+"note": "Watch queue latency first; drops come later.",
+"alt": "A central box where many flows converge, surrounded by four boxes naming the local leaf link, the uplink, the downlink, and the leaf-to-server link.",
+"caption": "Congestion appears where many flows share one port, long before packets start to drop."
+},
+{
+"id": 383,
+"skip": false,
+"title": "PFC XOFF is red, XON is green",
+"layout": "Two side-by-side panels compared. Left panel titled XOFF: pause with three boxes stacked top to bottom. Right panel titled XON: resume with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"PFC XOFF is red, XON is green",
+"XOFF: pause",
+"XON: resume",
+"Pauses Priority 3 only",
+"Class 3 timer = 65535",
+"Other seven priorities keep sending",
+"Resumes Priority 3 at once",
+"Class 3 timer = 0",
+"Timer is a safety net if XON never comes."
+],
+"note": "Timer is a safety net if XON never comes.",
+"alt": "Two side-by-side panels: the XOFF frame pauses Priority 3 with a maximum timer, and the XON frame resumes it with a zero timer.",
+"caption": "PFC pauses one priority class at a time, and XON lets it resume right away."
+},
+{
+"id": 384,
+"skip": false,
+"title": "The DCQCN feedback loop in four steps",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from the sender at the top to the rate cut at the bottom.",
+"labels": [
+"The DCQCN feedback loop in four steps",
+"1. Sender sends with ECN 01 or 10",
+"2. Switch marks ECN 11 past Kmin",
+"3. Receiver returns a CNP, opcode 129",
+"4. Sender cuts rate of that one QP",
+"Debug from the earliest step that shows a problem."
+],
+"note": "Debug from the earliest step that shows a problem.",
+"alt": "Four stacked boxes showing the DCQCN loop: the sender transmits, the switch marks, the receiver returns a CNP, and the sender cuts its rate.",
+"caption": "DCQCN slows only the sender that caused the congestion, using a marked packet and a CNP."
+},
+{
+"id": 385,
+"skip": false,
+"title": "One lane per kind of traffic",
+"layout": "Table with 3 columns and 5 rows: a header row, then one row per lane. Keep the column headers as written.",
+"labels": [
+"One lane per kind of traffic",
+"Lane",
+"Traffic",
+"Loss rule",
+"TC0 best effort",
+"Bulk TCP, image pulls",
+"Drop allowed",
+"TC2 control",
+"BGP, heartbeats",
+"Protected minimum share",
+"TC3 RoCEv2",
+"UDP 4791 AI traffic",
+"PFC plus ECN, no drops",
+"TC4 storage",
+"NVMe over TCP, Lustre",
+"TCP recovers from drops"
+],
+"note": "",
+"alt": "A table listing four traffic lanes: best effort, control, RoCEv2, and storage, with the traffic each carries and its loss rule.",
+"caption": "Give each kind of traffic its own lane, and make only the RoCE lane lossless."
+},
+{
+"id": 386,
+"skip": false,
+"title": "How ETS shares one egress port",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the scheduler applies them.",
+"labels": [
+"How ETS shares one egress port",
+"1. Strict queue (CNP, TC6) goes first",
+"2. Remaining link split by weights",
+"3. Idle share goes to busy classes",
+"Weights are a floor under contention, not a ceiling."
+],
+"note": "Weights are a floor under contention, not a ceiling.",
+"alt": "Three stacked boxes showing the scheduler order: the strict CNP queue first, then the weighted split, then idle share reused by busy classes.",
+"caption": "Strict queues go first, weights share the rest, and idle bandwidth is reused."
+},
+{
+"id": 387,
+"skip": false,
+"title": "DCBX Willing bits: who leads",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row per Willing bit combination.",
+"labels": [
+"DCBX Willing bits: who leads",
+"Willing bits",
+"Outcome",
+"Host 1, Switch 0",
+"Switch leads, host adopts",
+"Host 0, Switch 0",
+"Both static, one versioned profile",
+"Host 0, Switch 1",
+"Avoid: switch takes host settings",
+"Host 1, Switch 1",
+"Conflict: flag as error",
+"Exactly one side should lead, or both follow one written plan."
+],
+"note": "Exactly one side should lead, or both follow one written plan.",
+"alt": "A table with four Willing bit combinations and the outcome for each, marking two as production patterns and two as errors.",
+"caption": "DCBX goes smoothly only when exactly one side leads, or both follow one written plan."
+},
+{
+"id": 388,
+"skip": false,
+"title": "Anchor records on the PortGUID",
+"layout": "Table with 3 columns and 5 rows: a header row, then one row each for PortGUID, LID, GID, and P_Key.",
+"labels": [
+"Anchor records on the PortGUID",
+"Identifier",
+"Who sets it",
+"Stable across sweeps?",
+"PortGUID",
+"Hardware maker",
+"Yes",
+"LID",
+"Subnet Manager",
+"No",
+"GID",
+"SM prefix plus PortGUID",
+"Partly",
+"P_Key",
+"Partition Manager",
+"Policy-driven"
+],
+"note": "",
+"alt": "A table listing four InfiniBand identifiers, who sets each one, and whether it stays stable across Subnet Manager sweeps.",
+"caption": "Anchor inventory on the PortGUID, because LIDs can change after a sweep."
+},
+{
+"id": 389,
+"skip": false,
+"title": "Native InfiniBand frame, top to bottom",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), in the order the headers appear on the wire.",
+"labels": [
+"Native InfiniBand frame, top to bottom",
+"Local Route Header, 8 bytes",
+"Routing header, 40 bytes, optional",
+"Base Transport Header, 12 bytes",
+"Payload, up to 4096 bytes",
+"ICRC 4 bytes and VCRC 2 bytes",
+"Same-subnet traffic skips the routing header."
+],
+"note": "Same-subnet traffic skips the routing header.",
+"alt": "Stacked boxes showing the native InfiniBand frame: local route header, optional routing header, transport header, payload, and two CRC checks.",
+"caption": "Native InfiniBand drops the Ethernet wrapper, so switches parse less per hop."
+},
+{
+"id": 390,
+"skip": false,
+"title": "Storage capsules on two RDMA paths",
+"layout": "Two side-by-side panels compared. Left panel titled RoCEv2 on Ethernet with three boxes stacked top to bottom. Right panel titled Native InfiniBand with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Storage capsules on two RDMA paths",
+"RoCEv2 on Ethernet",
+"Native InfiniBand",
+"Ethernet and IP headers",
+"UDP port 4791 header",
+"BTH, then NVMe capsule",
+"Local Route Header",
+"No IP or UDP headers",
+"Lowest latency, all-InfiniBand fabric",
+"Native IB is fastest but needs a fully InfiniBand fabric."
+],
+"note": "Native IB is fastest but needs a fully InfiniBand fabric.",
+"alt": "Two side-by-side panels: RoCEv2 wraps the NVMe capsule in Ethernet, IP, and UDP headers, while native InfiniBand carries it with only a local route header.",
+"caption": "Native InfiniBand skips the IP and UDP headers, but it needs a fully InfiniBand fabric."
+},
+{
+"id": 391,
+"skip": false,
+"title": "Subnet Manager: how many masters?",
+"layout": "Hub layout: a center box labeled Run sminfo and count the masters, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Subnet Manager: how many masters?",
+"Run sminfo and count the masters",
+"0 masters: ports stuck in Initialize",
+"2 masters: split authority",
+"1 master: healthy, check activity count",
+"A frozen activity count means the master is wedged."
+],
+"note": "A frozen activity count means the master is wedged.",
+"alt": "A central box for counting Subnet Manager masters, with three outer boxes for zero masters, two masters, and one healthy master.",
+"caption": "Exactly one Subnet Manager should be Master, or ports never get LIDs and traffic stays blocked."
+},
+{
+"id": 392,
+"skip": false,
+"title": "Fabric scale tiers, one row to 32K GPUs",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), growing in size from left to right.",
+"labels": [
+"Fabric scale tiers, one row to 32K GPUs",
+"One rail row: 256 GPUs",
+"Max 3-stage: 2,048 GPUs",
+"5-stage, 32 blocks: 32,768 GPUs",
+"Past 2,048 GPUs, super spines connect blocks."
+],
+"note": "Past 2,048 GPUs, super spines connect blocks.",
+"alt": "Three boxes in a row showing fabric scale growing from one 256-GPU rail row to a 3-stage Clos and then a 32-block five-stage design.",
+"caption": "Bigger AI fabrics add a super-spine tier once the spine ports run out."
+},
+{
+"id": 393,
+"skip": false,
+"title": "Rail-optimized vs rail-unified wiring",
+"layout": "Two side-by-side panels compared. Left panel titled Rail-optimized with three boxes stacked top to bottom. Right panel titled Rail-unified with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Rail-optimized vs rail-unified wiring",
+"Rail-optimized",
+"Rail-unified",
+"NIC k goes to leaf k",
+"Losing one leaf costs 1/8 of rails",
+"Servers keep running on 7 rails",
+"All 8 NICs go to one leaf",
+"Losing one leaf isolates 4 servers",
+"Simplest short cables",
+"Rail-unified has the simplest cables but the largest blast radius."
+],
+"note": "Rail-unified has the simplest cables but the largest blast radius.",
+"alt": "Two side-by-side panels comparing rail-optimized wiring, where each NIC goes to a different leaf, with rail-unified wiring, where all NICs go to one leaf.",
+"caption": "Spreading each GPU's NIC across leaves keeps the job running after one leaf fails."
+},
+{
+"id": 394,
+"skip": false,
+"title": "How one hot port traps unrelated flows",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), from the hot port at the top to the victim flow at the bottom.",
+"labels": [
+"How one hot port traps unrelated flows",
+"1. Hot leaf port runs out of credits",
+"2. Spine stops returning credits",
+"3. Packets pile up in spine buffers",
+"4. Upstream uplinks pause and queue",
+"5. Victim flow waits behind them",
+"Victim flows pay for a hot port they never touch."
+],
+"note": "Victim flows pay for a hot port they never touch.",
+"alt": "Five stacked boxes showing how a congested leaf port causes backpressure that traps an unrelated victim flow.",
+"caption": "Backpressure spreads upstream, so unrelated jobs can slow down without any packet loss."
+},
+{
+"id": 395,
+"skip": false,
+"title": "Static routing versus adaptive routing",
+"layout": "Two side-by-side panels compared. Left panel titled Static LFT with three boxes stacked top to bottom. Right panel titled Adaptive Routing with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Static routing versus adaptive routing",
+"Static LFT",
+"Adaptive Routing",
+"Flow pinned to port 5",
+"Port 5 offered 580 Gbps",
+"180 Gbps queues up",
+"Least-loaded port chosen",
+"Port 7 carries 240 Gbps",
+"No excess queueing",
+"Enable AR only where reordering is tolerated."
+],
+"note": "Enable AR only where reordering is tolerated.",
+"alt": "Two side-by-side panels: static forwarding pins a flow to an overloaded port, while adaptive routing sends it to the least-loaded port.",
+"caption": "Adaptive routing avoids hot uplinks by picking the least-loaded port for each flow."
+},
+{
+"id": 396,
+"skip": false,
+"title": "InfiniBand congestion control loop",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order the loop runs.",
+"labels": [
+"InfiniBand congestion control loop",
+"1. Switch marks FECN when queue passes 50%",
+"2. Destination returns BECN in ACK or CNP",
+"3. Source raises CCTI and slows injection",
+"4. Timer lowers CCTI, rate recovers slowly",
+"Slow down fast on each BECN, recover slowly."
+],
+"note": "Slow down fast on each BECN, recover slowly.",
+"alt": "Four stacked boxes showing the InfiniBand congestion control loop: the switch marks FECN, the destination returns BECN, the source slows down, and a timer recovers the rate.",
+"caption": "The sender slows on congestion marks and recovers slowly, which avoids swinging between full speed and stalls."
+},
+{
+"id": 397,
+"skip": false,
+"title": "Check six layers from the bottom up",
+"layout": "Six stacked rows, with arrowheads pointing up, layer 1 at the bottom and layer 6 at the top.",
+"labels": [
+"Check six layers from the bottom up",
+"6. GPUDirect and collectives",
+"5. RDMA verbs transport",
+"4. Routing and QoS",
+"3. Physical and link layer",
+"2. Subnet control plane",
+"1. Asset and cable inventory",
+"Stop at the first layer that differs from its baseline."
+],
+"note": "Stop at the first layer that differs from its baseline.",
+"alt": "Six stacked boxes for the observability layers, from asset inventory at the bottom up to GPUDirect and collectives at the top, with arrows pointing up.",
+"caption": "A port showing Active is not enough, so check each layer against its healthy baseline in order."
+},
+{
+"id": 398,
+"skip": false,
+"title": "Diagnostic tools by risk, low to high",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), showing risk rising from left to right.",
+"labels": [
+"Diagnostic tools by risk, low to high",
+"Read local host: ibstat, ibv_devinfo",
+"Map subnet: ibnetdiscover, iblinkinfo",
+"Change state: ibportstate, mlxconfig",
+"Check the flag before any command that changes state."
+],
+"note": "Check the flag before any command that changes state.",
+"alt": "Three boxes in a row for diagnostic tools, rising in risk from local host reads to subnet mapping to tools that change state.",
+"caption": "Most InfiniBand tools only read state, but a few can change the fabric or erase evidence."
+},
+{
+"id": 399,
+"skip": false,
+"title": "Read the delta: cable fault or congestion?",
+"layout": "Two side-by-side panels compared. Left panel titled Physical fault with three boxes stacked top to bottom. Right panel titled Congestion with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Read the delta: cable fault or congestion?",
+"Physical fault",
+"Congestion",
+"SymbolErrorCounter rising",
+"LinkDownedCounter climbing",
+"Clean or replace the optic or cable",
+"PortXmitWait rising",
+"Error counters stay at zero",
+"Trace the congestion root instead",
+"If SymbolErrorCounter and LinkDownedCounter stay zero, do not replace cables."
+],
+"note": "If SymbolErrorCounter and LinkDownedCounter stay zero, do not replace cables.",
+"alt": "Two side-by-side panels: rising symbol and link-down counters point to a physical fault, while rising wait counters with clean error counters point to congestion.",
+"caption": "Rising error counters point to hardware, while rising wait counters with clean errors point to congestion."
+},
+{
+"id": 400,
+"skip": false,
+"title": "Four ceilings cap your payload",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order the checks run.",
+"labels": [
+"Four ceilings cap your payload",
+"1. Per-lane rate: at design rate?",
+"2. Lane width: all four lanes alive?",
+"3. Host PCIe: can the host feed it?",
+"4. Topology cut: can the spine carry it?",
+"The lowest ceiling sets your payload."
+],
+"note": "The lowest ceiling sets your payload.",
+"alt": "Four stacked boxes listing the four checks that cap InfiniBand payload: lane rate, lane width, host PCIe, and topology cut.",
+"caption": "Your payload is limited by the narrowest of four ceilings, so fix the lowest one first."
+},
+{
+"id": 403,
+"skip": false,
+"title": "Sliced versus shared switch buffers",
+"layout": "Two side-by-side panels compared. Left panel titled Sliced buffer with three boxes stacked top to bottom. Right panel titled Shared buffer with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Sliced versus shared switch buffers",
+"Sliced buffer",
+"Shared buffer",
+"Hot port gets a fixed 1 MB slice",
+"8 MB burst drops 7 MB",
+"Idle slices cannot help",
+"One pool shared by all ports",
+"Hot port borrows up to 16 MB",
+"0 MB dropped",
+"Ask how the buffer is allocated before you buy."
+],
+"note": "Ask how the buffer is allocated before you buy.",
+"alt": "Two side-by-side panels: a sliced buffer drops a microburst while idle slices sit unused, and a shared buffer absorbs the same burst with no drops.",
+"caption": "A shared buffer lets a hot port borrow idle memory, so one microburst does not cause drops."
+},
+{
+"id": 404,
+"skip": false,
+"title": "Host-side checks before blaming the fabric",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to run the checks.",
+"labels": [
+"Host-side checks before blaming the fabric",
+"1. Compare LnkCap with LnkSta",
+"2. Check GPU and NIC share a PIX path",
+"3. Confirm each rail carries traffic",
+"An idle rail beside a busy one is a host problem"
+],
+"note": "An idle rail beside a busy one is a host problem",
+"alt": "Three stacked boxes listing host checks: PCIe negotiated speed, GPU to NIC placement, and per-rail traffic.",
+"caption": "Check the endpoint's PCIe speed, NUMA placement, and per-rail traffic before you blame the switch."
+},
+{
+"id": 405,
+"skip": false,
+"title": "Out-of-order packets: legacy versus DDP",
+"layout": "Two side-by-side panels compared. Left panel titled Legacy RDMA NIC with three boxes stacked top to bottom. Right panel titled BlueField-3 DDP with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Out-of-order packets: legacy versus DDP",
+"Legacy RDMA NIC",
+"BlueField-3 DDP",
+"Early packet dropped, NAK sent",
+"Window resent from the gap",
+"Three NAKs in this burst",
+"Address = base plus PSN offset",
+"Packet written straight to GPU memory",
+"No NAKs, one completion",
+"Never spray packets into adapters without hardware DDP."
+],
+"note": "Never spray packets into adapters without hardware DDP.",
+"alt": "Two side-by-side panels: a legacy NIC drops an early packet and triggers NAKs, while a BlueField-3 DDP engine writes each packet to its computed address with no NAKs.",
+"caption": "Hardware placement uses the packet number as an address, so late packets still land in the right place."
+},
+{
+"id": 401,
+"skip": false,
+"title": "NRZ versus PAM4 signaling",
+"layout": "Two side-by-side panels compared. Left panel titled NRZ with three boxes stacked top to bottom. Right panel titled PAM4 with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"NRZ versus PAM4 signaling",
+"NRZ",
+"PAM4",
+"2 amplitude levels",
+"1 bit per symbol",
+"Loses signal above 25 GBd",
+"4 amplitude levels",
+"2 bits per symbol",
+"9.54 dB penalty the DSP recovers",
+"The DSP repairs the signal before the transport layer sees it."
+],
+"note": "The DSP repairs the signal before the transport layer sees it.",
+"alt": "Two side-by-side panels comparing NRZ, which has two levels and one bit per symbol, with PAM4, which has four levels and two bits per symbol.",
+"caption": "PAM4 doubles the bit rate per symbol, and the transceiver DSP recovers the lost margin."
+},
+{
+"id": 402,
+"skip": false,
+"title": "Size cables by the routed path",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), reading the cable limit from rated length to routed limit.",
+"labels": [
+"Size cables by the routed path",
+"Rated cable length: 30 m",
+"Times 0.90 derating",
+"Max routed run: 27 m",
+"Measure the routed path and use no patch panels."
+],
+"note": "Measure the routed path and use no patch panels.",
+"alt": "Three stacked boxes showing a 30 meter cable multiplied by 0.90, giving a maximum routed run of 27 meters.",
+"caption": "Measure the real routed path, not the straight line, and keep it under 90 percent of the rated length."
+},
+{
+"id": 406,
+"skip": false,
+"title": "Training and inference need different networks",
+"layout": "Two side-by-side panels compared. Left panel titled AI training with three boxes stacked top to bottom. Right panel titled AI inference with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Training and inference need different networks",
+"AI training",
+"AI inference",
+"Goal: minimize job completion time",
+"Goal: low time to first token",
+"East-west synchronous collectives",
+"North-south queries and RAG",
+"Non-blocking 1:1 fabric",
+"Standard Ethernet with EVPN-VXLAN",
+"Decide which side your cluster is on first."
+],
+"note": "Decide which side your cluster is on first.",
+"alt": "Two side-by-side panels comparing AI training, which needs a non-blocking east-west fabric, with AI inference, which serves north-south queries on standard Ethernet.",
+"caption": "Training is judged by when the job finishes, while inference is judged by the next response a user sees."
+},
+{
+"id": 407,
+"skip": false,
+"title": "Four fabrics, four congestion tools",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row per fabric.",
+"labels": [
+"Four fabrics, four congestion tools",
+"Fabric",
+"Main congestion tool",
+"InfiniBand",
+"Credit-based flow control",
+"RoCEv2",
+"PFC plus DCQCN",
+"Spectrum-X",
+"Shared buffer plus telemetry",
+"Ultra Ethernet",
+"NSCC and RCCC credits",
+"Pause frames should stay rare, as a last resort."
+],
+"note": "Pause frames should stay rare, as a last resort.",
+"alt": "A table pairing four fabric types with the main congestion tool each one uses.",
+"caption": "Each fabric controls congestion with a different loop, and each one has its own trade-offs."
+},
+{
+"id": 408,
+"skip": false,
+"title": "ConnectX port personality: InfiniBand or Ethernet",
+"layout": "Two side-by-side panels compared. Left panel titled InfiniBand personality with three boxes stacked top to bottom. Right panel titled Ethernet personality with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"ConnectX port personality: InfiniBand or Ethernet",
+"InfiniBand personality",
+"Ethernet personality",
+"LINK_TYPE_P1 = 1",
+"LINK_TYPE_P1 = 2",
+"Waits for a Subnet Manager",
+"Link up without a Subnet Manager",
+"Exposes ib0 interface",
+"Uses RoCEv2, DCQCN, and PFC",
+"Changes stay pending until a cold reboot."
+],
+"note": "Changes stay pending until a cold reboot.",
+"alt": "Two side-by-side panels comparing the InfiniBand port personality, which waits for a Subnet Manager, with the Ethernet personality, which links up on its own.",
+"caption": "A port's personality is set in firmware, and it decides whether a Subnet Manager is needed."
+},
+{
+"id": 409,
+"skip": false,
+"title": "Three server port classes, three fabrics",
+"layout": "Hub layout: a center box labeled AI server port classes, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Three server port classes, three fabrics",
+"AI server port classes",
+"Training: GPU NICs, lowest delay",
+"Storage: lossless, very large volumes",
+"Inference: user and cluster traffic",
+"Keep the three fabrics apart so one jam cannot block the others."
+],
+"note": "Keep the three fabrics apart so one jam cannot block the others.",
+"alt": "A central box for AI server port classes, with three outer boxes for training, storage, and inference traffic.",
+"caption": "Give training, storage, and inference traffic their own fabrics so one cannot jam the others."
+},
+{
+"id": 410,
+"skip": false,
+"title": "Beyond standard Clos topologies",
+"layout": "Hub layout: a center box labeled Beyond standard Clos, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Beyond standard Clos topologies",
+"Beyond standard Clos",
+"Scheduled fabric: cells sprayed across spines",
+"Dragonfly: 3-hop worst case",
+"Torus: neighbors only, 2 to 6 links per node",
+"Each option trades optics count for routing complexity."
+],
+"note": "Each option trades optics count for routing complexity.",
+"alt": "A central box for beyond standard Clos, with three outer boxes for scheduled fabric, Dragonfly, and Torus.",
+"caption": "Non-Clos designs cut hops or optics, but they add routing work and vendor lock-in."
+},
+{
+"id": 411,
+"skip": false,
+"title": "Switch fan direction: pick one for the rack",
+"layout": "Two side-by-side panels compared. Left panel titled Front-to-Back, preferred with three boxes stacked top to bottom. Right panel titled Back-to-Front with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Switch fan direction: pick one for the rack",
+"Front-to-Back, preferred",
+"Back-to-Front",
+"Cool air reaches optics first",
+"Then the switch chip, then the rear",
+"Fits AI racks",
+"PSU heats the air first",
+"Optics get preheated air",
+"Needs extra heat sinks",
+"Every device in the rack must share one direction."
+],
+"note": "Every device in the rack must share one direction.",
+"alt": "Two side-by-side panels comparing front-to-back airflow, which cools the optics first, with back-to-front airflow, which preheats the optics.",
+"caption": "Put the most heat-sensitive optics in the coolest air, and use one fan direction for the whole rack."
+},
+{
+"id": 412,
+"skip": false,
+"title": "Load balancing gets smarter left to right",
+"layout": "One horizontal row of four boxes with arrows pointing right (arrowheads point right), from SLB on the left to sDLB on the right.",
+"labels": [
+"Load balancing gets smarter left to right",
+"SLB: static hash, can collide",
+"DLB: local link quality",
+"GLB: sees remote spine paths",
+"sDLB: per-packet spray",
+"Per-packet spraying needs NICs that can reorder packets."
+],
+"note": "Per-packet spraying needs NICs that can reorder packets.",
+"alt": "Four boxes in a row for load balancing methods, each one adding a signal, from static hashing on the left to per-packet spraying on the right.",
+"caption": "Each load-balancing step adds one more signal, from header hashing to live path quality."
+},
+{
+"id": 413,
+"skip": false,
+"title": "Shared spine ASN prevents valley routing",
+"layout": "Two side-by-side panels compared. Left panel titled Unique spine ASNs with three boxes stacked top to bottom. Right panel titled Shared spine ASN with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Shared spine ASN prevents valley routing",
+"Unique spine ASNs",
+"Shared spine ASN",
+"Failures let traffic go down, then up",
+"Valley trombone saturates the leaf",
+"All spines in a tier share ASN 65001",
+"Looped route sees its own ASN",
+"Loop detection rejects the route",
+"Use one spine ASN per tier and a unique ASN per leaf."
+],
+"note": "Use one spine ASN per tier and a unique ASN per leaf.",
+"alt": "Two side-by-side panels: unique spine ASNs let failed links create a valley trombone, while a shared spine ASN lets loop detection reject the looped route.",
+"caption": "A shared spine ASN lets BGP loop detection block the valley paths that saturate a leaf."
+},
+{
+"id": 414,
+"skip": false,
+"title": "RIFT hybrid routing in one hub",
+"layout": "Hub layout: a center box labeled RIFT hybrid routing, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"RIFT hybrid routing in one hub",
+"RIFT hybrid routing",
+"Northbound: full link-state to spines",
+"Southbound: default route to leaves",
+"Failure: specific prefixes pushed down",
+"Leaves keep small tables and still avoid blackholes."
+],
+"note": "Leaves keep small tables and still avoid blackholes.",
+"alt": "A central box for RIFT hybrid routing, with three outer boxes for northbound link-state, southbound default routes, and specific prefixes pushed down on failure.",
+"caption": "RIFT sends the full map up to the spines and a default route down, then pushes specific routes on failure."
+},
+{
+"id": 415,
+"skip": false,
+"title": "How AllReduce is built",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), from the input at the top to the full result at the bottom.",
+"labels": [
+"How AllReduce is built",
+"Input: local gradients on every rank",
+"ReduceScatter: each rank gets one reduced shard",
+"AllGather: each rank gets the full sum",
+"AllReduce equals ReduceScatter plus AllGather."
+],
+"note": "AllReduce equals ReduceScatter plus AllGather.",
+"alt": "Three stacked boxes showing AllReduce: local gradients go through ReduceScatter, which leaves each rank one reduced shard, then AllGather, which gives every rank the full sum.",
+"caption": "AllReduce is two pipelined phases, so each GPU moves a shard at a time instead of the whole tensor."
+},
+{
+"id": 416,
+"skip": false,
+"title": "Ring versus double binary tree",
+"layout": "Two side-by-side panels compared. Left panel titled Ring with three boxes stacked top to bottom. Right panel titled Double binary tree with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Ring versus double binary tree",
+"Ring",
+"Double binary tree",
+"Bandwidth-optimal for big messages",
+"142 steps on 72 GPUs",
+"Best above about 32 to 64 MiB",
+"Logarithmic steps: 12 to 14 on 72 GPUs",
+"Even and odd ranks swap roles",
+"Best for small, latency-bound messages",
+"Measure the crossover on your own cluster."
+],
+"note": "Measure the crossover on your own cluster.",
+"alt": "Two side-by-side panels comparing the ring algorithm, which is bandwidth-optimal for big messages, with the double binary tree, which needs fewer steps and suits small messages.",
+"caption": "Ring wins on bandwidth for big messages, while the tree wins on latency for small ones."
+},
+{
+"id": 417,
+"skip": false,
+"title": "NCCL versus NIXL",
+"layout": "Two side-by-side panels compared. Left panel titled NCCL with three boxes stacked top to bottom. Right panel titled NIXL with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"NCCL versus NIXL",
+"NCCL",
+"NIXL",
+"Many-to-many, lockstep barrier",
+"Every rank waits for the rest",
+"Fast for training collectives",
+"One-to-one, non-blocking transfer",
+"Moves KV cache between pools",
+"Sender keeps serving other requests",
+"Whole group moves together, or one parcel moves."
+],
+"note": "Whole group moves together, or one parcel moves.",
+"alt": "Two side-by-side panels: NCCL is a lockstep group call for collectives, while NIXL is a non-blocking one-to-one transfer for KV cache handoffs.",
+"caption": "Use NCCL when the whole group must move together, and NIXL when one sender hands data to one receiver."
+},
+{
+"id": 418,
+"skip": false,
+"title": "Path tiers, cheapest to costliest",
+"layout": "One horizontal row of four boxes with arrows pointing right (arrowheads point right), from NVL on the left to SYS on the right.",
+"labels": [
+"Path tiers, cheapest to costliest",
+"NVL: direct NVLink, fastest",
+"PIX: one PCIe switch, best for NIC",
+"PHB: through CPU host bridge",
+"SYS: across sockets, avoid",
+"Before tuning, search topo output for SYS."
+],
+"note": "Before tuning, search topo output for SYS.",
+"alt": "Four boxes in a row showing NCCL path tiers from direct NVLink on the left to the cross-socket SYS path on the right, with arrows pointing right.",
+"caption": "NCCL ranks every GPU-to-NIC path by distance, and cross-socket SYS paths cost the most."
+},
+{
+"id": 419,
+"skip": false,
+"title": "NCCL transport fallback ladder",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from the fastest transport at the top to the last fallback at the bottom.",
+"labels": [
+"NCCL transport fallback ladder",
+"1. NVLS or P2P inside a node",
+"2. SHM through host /dev/shm",
+"3. NET/IB with GPUDirect RDMA",
+"4. NET/Socket over TCP",
+"Fallbacks are silent, so check the NCCL_DEBUG=INFO log."
+],
+"note": "Fallbacks are silent, so check the NCCL_DEBUG=INFO log.",
+"alt": "Four stacked boxes listing NCCL transports from fastest to slowest: NVLS or P2P, shared memory, GPUDirect RDMA, and TCP sockets.",
+"caption": "NCCL drops to a slower transport without failing, so a job can run but quietly slow down."
+},
+{
+"id": 420,
+"skip": false,
+"title": "Keep CPU, GPU, and NIC on one NUMA node",
+"layout": "Two side-by-side panels compared. Left panel titled Split placement with three boxes stacked top to bottom. Right panel titled Single NUMA node with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Keep CPU, GPU, and NIC on one NUMA node",
+"Split placement",
+"Single NUMA node",
+"Cores on NUMA 0",
+"GPU on NUMA 1",
+"Every transfer crosses UPI",
+"Cores, GPU, and NIC on one node",
+"Local PIX and NVL paths",
+"Misfit pods get TopologyAffinityError",
+"Right-size CPU requests after system reservations."
+],
+"note": "Right-size CPU requests after system reservations.",
+"alt": "Two side-by-side panels: split placement puts the CPU, GPU, and NIC on different NUMA nodes, while single-NUMA placement keeps them together.",
+"caption": "Split NUMA placement sends every transfer across the slow socket link, so keep each pod on one node."
+},
+{
+"id": 421,
+"skip": false,
+"title": "From algbw to busbw",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to do the math.",
+"labels": [
+"From algbw to busbw",
+"1. algbw = bytes divided by time",
+"2. busbw = algbw times 2(n-1)/n for AllReduce",
+"3. Compare busbw with the link's rated speed",
+"Always record the rank count with every result."
+],
+"note": "Always record the rank count with every result.",
+"alt": "Three stacked boxes showing the steps from algorithmic bandwidth to bus bandwidth to the comparison with rated link speed.",
+"caption": "Compare busbw, not algbw, with the hardware's rated link speed, and always note the rank count."
+},
+{
+"id": 422,
+"skip": false,
+"title": "Three causes of a slow collective",
+"layout": "Hub layout: a center box labeled Step time doubles or hangs, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Three causes of a slow collective",
+"Step time doubles or hangs",
+"One late rank: check dataloader or GPU heat",
+"Slow on one node: bisect nodes and rails",
+"Many tiny messages: raise DDP bucket size",
+"Measure arrival before each collective, not after."
+],
+"note": "Measure arrival before each collective, not after.",
+"alt": "A central box for a slow training step, with three outer boxes for a late rank, a slow node or rail, and many tiny messages.",
+"caption": "A post-collective timer hides the straggler, so measure each rank's arrival before the collective."
+},
+{
+"id": 423,
+"skip": false,
+"title": "Profile from coarse to fine",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), from the coarsest tool at the top to the most detailed at the bottom.",
+"labels": [
+"Profile from coarse to fine",
+"1. torch.profiler: which phase is slow",
+"2. Nsight Systems: do streams overlap?",
+"3. NCCL profiler plugin: what NCCL did",
+"Go deeper only when the coarse tool points somewhere."
+],
+"note": "Go deeper only when the coarse tool points somewhere.",
+"alt": "Three stacked boxes for profiling tools, from the PyTorch profiler at the top to Nsight Systems and the NCCL profiler plugin below.",
+"caption": "Start with the coarsest profiler, and go deeper only when it points to a problem."
+},
+{
+"id": 424,
+"skip": false,
+"title": "Container /dev/shm too small",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), from the default limit at the top to the fix at the bottom.",
+"labels": [
+"Container /dev/shm too small",
+"Default container /dev/shm: 64 MiB",
+"NCCL asks for about 1,056 MiB here",
+"Fix: mount 16 GiB, keep SHM enabled",
+"Do not set NCCL_SHM_DISABLE=1 in production."
+],
+"note": "Do not set NCCL_SHM_DISABLE=1 in production.",
+"alt": "Three stacked boxes showing the 64 MiB container shared memory default, the roughly 1,056 MiB NCCL request, and the fix of mounting a 16 GiB volume.",
+"caption": "A 64 MiB default /dev/shm can crash NCCL at startup, so size the mount before the job starts."
+},
+{
+"id": 425,
+"skip": false,
+"title": "Flight recorder: three hang patterns",
+"layout": "Hub layout: a center box labeled Compare flight recorder dumps across ranks, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Flight recorder: three hang patterns",
+"Compare flight recorder dumps across ranks",
+"Missing rank: one never entered",
+"Desync: ranks disagree on op type",
+"In-flight hang: all ranks entered",
+"Check the missing_ranks list first."
+],
+"note": "Check the missing_ranks list first.",
+"alt": "A central box for comparing flight recorder dumps, with three outer boxes for a missing rank, a collective desync, and an in-flight hang.",
+"caption": "Compare per-rank collective records to tell a missing rank from a code desync or a fabric hang."
+},
+{
+"id": 426,
+"skip": false,
+"title": "Xid codes by urgency",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from the least urgent at the top to the most urgent at the bottom.",
+"labels": [
+"Xid codes by urgency",
+"Tier 1: track the trend (45, 63, 92)",
+"Link fault: NVLink Xid 74, check both ends",
+"Tier 2: restart the process (13, 31, 43, 94)",
+"Tier 3: drain the node (48, 61, 62, 64, 79, 95)",
+"Tier 3 means cordon and drain the node right away."
+],
+"note": "Tier 3 means cordon and drain the node right away.",
+"alt": "Four stacked boxes grouping Xid codes by urgency: trend-tracked informational codes, an NVLink link fault, process-restart codes, and node-drain codes.",
+"caption": "Match each Xid code to its tier before acting, because a warning and a dying GPU need different responses."
+},
+{
+"id": 427,
+"skip": false,
+"title": "Two paths: host bounce buffer versus GPUDirect",
+"layout": "Two side-by-side panels compared. Left panel titled Standard RDMA: 5 steps with three boxes stacked top to bottom. Right panel titled GPUDirect RDMA: 3 steps with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Two paths: host bounce buffer versus GPUDirect",
+"Standard RDMA: 5 steps",
+"GPUDirect RDMA: 3 steps",
+"GPU A copies to host RAM A",
+"NIC A reads host RAM A, sends",
+"Host RAM B copies to GPU B",
+"GPU A to NIC A via BAR1",
+"Wire to NIC B, no host RAM",
+"NIC B to GPU B via BAR1",
+"GPUDirect removes both host RAM copies on each node."
+],
+"note": "GPUDirect removes both host RAM copies on each node.",
+"alt": "Two side-by-side panels: standard RDMA copies data through host RAM on both nodes, while GPUDirect RDMA moves it between GPU memory and the NICs with three steps.",
+"caption": "GPUDirect RDMA lets the NIC read GPU memory directly, which skips two trips through host RAM."
+},
+{
+"id": 428,
+"skip": false,
+"title": "Three things GPUDirect RDMA needs",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the pieces work together.",
+"labels": [
+"Three things GPUDirect RDMA needs",
+"1. GPU exposes HBM through BAR1",
+"2. GPU driver pins the allocation",
+"3. Kernel bridge builds the NIC address list",
+"If BAR1 total is 256 MiB, fix the BIOS first."
+],
+"note": "If BAR1 total is 256 MiB, fix the BIOS first.",
+"alt": "Three stacked boxes listing the requirements for GPUDirect RDMA: BAR1 exposure of GPU memory, driver pinning, and a kernel bridge that builds the address list.",
+"caption": "If any one of the three is missing, ibv_reg_mr fails or NCCL quietly turns GPUDirect off."
+},
+{
+"id": 429,
+"skip": false,
+"title": "Storage reads: POSIX versus GPUDirect Storage",
+"layout": "Two side-by-side panels compared. Left panel titled Legacy POSIX path with three boxes stacked top to bottom. Right panel titled GPUDirect Storage with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Storage reads: POSIX versus GPUDirect Storage",
+"Legacy POSIX path",
+"GPUDirect Storage",
+"Storage DMA into page cache",
+"CPU copies into user buffer",
+"cudaMemcpy into GPU HBM",
+"Direct DMA from storage to GPU",
+"CPU sets up the transfer only",
+"No host page cache copy",
+"GDS removes the page cache and the CPU bounce buffer."
+],
+"note": "GDS removes the page cache and the CPU bounce buffer.",
+"alt": "Two side-by-side panels: the POSIX path copies storage data through the page cache and user buffer, while GPUDirect Storage DMAs it directly into GPU memory.",
+"caption": "GPUDirect Storage lets storage DMA straight into GPU memory, so the CPU only sets up the read."
+},
+{
+"id": 430,
+"skip": false,
+"title": "Ring reduction versus in-network reduction",
+"layout": "Two side-by-side panels compared. Left panel titled Host-driven ring with three boxes stacked top to bottom. Right panel titled In-network reduction with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Ring reduction versus in-network reduction",
+"Host-driven ring",
+"In-network reduction",
+"GPUs send and add shards",
+"142 steps on 72 GPUs",
+"Each rank moves about 2B bytes",
+"Switch adds the partial sums",
+"Each GPU sends only B/N",
+"Volume falls by 1/(N-1)",
+"On 72 GPUs, in-network ReduceScatter sends 1/71 of the ring volume."
+],
+"note": "On 72 GPUs, in-network ReduceScatter sends 1/71 of the ring volume.",
+"alt": "Two side-by-side panels: a host-driven ring where GPUs add shards in many steps, and an in-network design where the switch adds partial sums and each GPU sends a small slice.",
+"caption": "In-network reduction lets the switch do the adding, so each GPU moves a small slice instead of the whole tensor."
+},
+{
+"id": 431,
+"skip": false,
+"title": "NVLink SHARP versus InfiniBand SHARP",
+"layout": "Two side-by-side panels compared. Left panel titled NVLink SHARP (NVLS) with three boxes stacked top to bottom. Right panel titled InfiniBand SHARP (CollNet) with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"NVLink SHARP versus InfiniBand SHARP",
+"NVLink SHARP (NVLS)",
+"InfiniBand SHARP (CollNet)",
+"Inside one NVSwitch domain",
+"Reduction runs in NVSwitch",
+"Enabled by NCCL_NVLS_ENABLE=1",
+"Across nodes and racks",
+"Reduction runs in Quantum switches",
+"Enabled by NCCL_COLLNET_ENABLE=1",
+"Separate fabrics: set and check each one."
+],
+"note": "Separate fabrics: set and check each one.",
+"alt": "Two side-by-side panels comparing NVLink SHARP inside an NVSwitch domain with InfiniBand SHARP across nodes and racks, each with its own enable variable.",
+"caption": "NVLS works inside a node or rack, while CollNet SHARP works across the InfiniBand fabric between them."
+},
+{
+"id": 432,
+"skip": false,
+"title": "Five gates before SHARP runs",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), in the order the gates should be checked.",
+"labels": [
+"Five gates before SHARP runs",
+"1. SHARP firmware on the switches",
+"2. sharp_am runs with the Subnet Manager",
+"3. sharp_daemons and GPUDirect RDMA on hosts",
+"4. NCCL RDMA SHARP plugin on library path",
+"5. NCCL_COLLNET_ENABLE and NCCL_NVLS_ENABLE set",
+"A missing gate falls back to the ring quietly."
+],
+"note": "A missing gate falls back to the ring quietly.",
+"alt": "Five stacked boxes listing the prerequisites for SHARP: switch firmware, the SHARP aggregation manager, host daemons and GPUDirect RDMA, the NCCL plugin, and the NCCL environment variables.",
+"caption": "A missing SHARP gate does not fail the job; NCCL quietly uses the slower ring path instead."
+},
+{
+"id": 433,
+"skip": false,
+"title": "UEC packet delivery modes",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row per delivery mode.",
+"labels": [
+"UEC packet delivery modes",
+"Mode",
+"What it does",
+"ROD",
+"Strict order, uses reorder buffer",
+"RUD",
+"Unordered, placed straight into memory",
+"RUDI",
+"Unordered, safe to retry",
+"UUD",
+"Best effort, no retransmission",
+"Match the mode to the traffic: order for control, unordered for gradients."
+],
+"note": "Match the mode to the traffic: order for control, unordered for gradients.",
+"alt": "A table listing the four Ultra Ethernet delivery modes and what each one does with ordering and retries.",
+"caption": "Pick the delivery mode per traffic type, so control messages stay ordered and bulk gradient writes stay fast."
+},
+{
+"id": 434,
+"skip": false,
+"title": "Three congestion guards at three gates",
+"layout": "Hub layout: a center box labeled UEC congestion control, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Three congestion guards at three gates",
+"UEC congestion control",
+"NSCC: sender window, end to end",
+"RCCC: receiver grants 256 B credits",
+"CBFC: per-link credits, 32 VCs",
+"Each guard watches a different point on the path."
+],
+"note": "Each guard watches a different point on the path.",
+"alt": "A central box for UEC congestion control, with three outer boxes for NSCC sender windows, RCCC receiver credits, and CBFC per-link credits.",
+"caption": "Each UEC guard watches a different point on the path, so one jam does not freeze unrelated traffic."
+},
+{
+"id": 435,
+"skip": false,
+"title": "Scale-out versus scale-up fabrics",
+"layout": "Two side-by-side panels compared. Left panel titled Scale-out with three boxes stacked top to bottom. Right panel titled Scale-up with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Scale-out versus scale-up fabrics",
+"Scale-out",
+"Scale-up",
+"External 400G or 800G NICs",
+"Multi-tier leaf-spine fabric",
+"Scale-out is separate servers over PCIe",
+"Single-hop scale-up switches",
+"200 to 300 ns port-to-port",
+"72 to 1,000 xPUs per pod",
+"Scale-up pods share one fast memory view."
+],
+"note": "Scale-up pods share one fast memory view.",
+"alt": "Two side-by-side panels comparing scale-out fabrics of external NICs and multi-tier leaf-spine networks with scale-up pods that use single-hop switches.",
+"caption": "Scale-up pods put many accelerators one switch hop apart so they can share one fast memory view."
+},
+{
+"id": 436,
+"skip": false,
+"title": "MLPerf five-step benchmark procedure",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), in the order the steps run.",
+"labels": [
+"MLPerf five-step benchmark procedure",
+"1. Pick the division: closed or open",
+"2. Set up the system under test",
+"3. Run timed training or LoadGen",
+"4. Publish code and results",
+"5. Peer review and audit",
+"If you cannot rerun it, treat it as a claim."
+],
+"note": "If you cannot rerun it, treat it as a claim.",
+"alt": "Five stacked boxes showing the MLPerf benchmark steps, from choosing the division through setup, timed runs, publication, and peer review.",
+"caption": "A benchmark result counts as a measurement only after others can rerun the same test under the same rules."
+},
+{
+"id": 437,
+"skip": false,
+"title": "How IFA measures live traffic",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the probe travels.",
+"labels": [
+"How IFA measures live traffic",
+"1. Ingress leaf clones a sampled packet",
+"2. Each transit switch adds a 32-byte entry",
+"3. Egress drops the clone, exports via IPFIX",
+"Overhead is 8 + 32 x hops bytes."
+],
+"note": "Overhead is 8 + 32 x hops bytes.",
+"alt": "Three stacked boxes showing the In-Band Flow Analyzer flow: the ingress leaf clones a packet, transit switches add metadata entries, and the egress switch exports the record.",
+"caption": "IFA clones live training packets, so the measurement follows the same path as the real job."
+},
+{
+"id": 438,
+"skip": false,
+"title": "Check the RoCEv2 loop before switch thresholds",
+"layout": "Hub layout: a center box labeled Check ECN and CNP counters first, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Check the RoCEv2 loop before switch thresholds",
+"Check ECN and CNP counters first",
+"Marks with CNPs: check sender rate",
+"Marks with no CNPs: check NIC or DSCP 48",
+"CRC and FEC errors: replace the cable",
+"Fix the feedback loop or the cable before touching thresholds."
+],
+"note": "Fix the feedback loop or the cable before touching thresholds.",
+"alt": "A central box for checking ECN and CNP counters, with three outer boxes for sender rate, missing CNPs, and CRC or FEC errors.",
+"caption": "Check whether the feedback loop works and whether the cable is clean before you touch switch thresholds."
+},
+{
+"id": 439,
+"skip": false,
+"title": "Cluster acceptance: five gates, bottom up",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), from the physical layer at the top to burn-in at the bottom.",
+"labels": [
+"Cluster acceptance: five gates, bottom up",
+"L1: optics, FEC, and cabling",
+"L2: MTU, QoS, one-pair RDMA",
+"L3: all rails and bisection cuts",
+"L4: nccl-tests at full scale",
+"L5: burn-in for 12 to 72 hours with an N-1 drill",
+"A later stage cannot make up for an earlier one."
+],
+"note": "A later stage cannot make up for an earlier one.",
+"alt": "Five stacked boxes showing the acceptance gates from physical layer checks at the top through full-scale collectives and burn-in at the bottom.",
+"caption": "Commission bottom-up, because a passing benchmark cannot excuse a failing cable below it."
+},
+{
+"id": 440,
+"skip": false,
+"title": "Cable matrix diff: four work-order types",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row per finding type.",
+"labels": [
+"Cable matrix diff: four work-order types",
+"Finding",
+"What it means",
+"MISSING_LINK",
+"Expected link is absent or down",
+"RAIL_SWITCH_MISMATCH",
+"NIC plugged into the wrong rail leaf",
+"PORT_SWAP",
+"Right leaf, wrong port number",
+"SPEED_OR_WIDTH_DOWNTRAIN",
+"Link trained at half width or speed",
+"Compare the BOM with live discovery before trusting the topology."
+],
+"note": "Compare the BOM with live discovery before trusting the topology.",
+"alt": "A table pairing four cable diff findings with what each one means: missing link, rail mismatch, port swap, and downtrained speed or width.",
+"caption": "Each wiring error maps to one work-order type, so a technician knows exactly what to fix."
+},
+{
+"id": 441,
+"skip": false,
+"title": "Size the switch BOM from GPUs and radix",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to do the sizing.",
+"labels": [
+"Size the switch BOM from GPUs and radix",
+"1. Leaves: GPUs divided by host ports per leaf",
+"2. Spines: leaf-spine cables divided by radix",
+"3. Beyond R squared over 2 GPUs, add super spines",
+"Order quantity adds spares; the working count does not."
+],
+"note": "Order quantity adds spares; the working count does not.",
+"alt": "Three stacked boxes showing how to size leaves, spines, and super-spines from the GPU count and switch radix.",
+"caption": "Size the bill of materials from the GPU count and switch radix, then add spares before ordering."
+},
+{
+"id": 442,
+"skip": false,
+"title": "InfiniBand decision gates, bottom up",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), in the order the gates are checked.",
+"labels": [
+"InfiniBand decision gates, bottom up",
+"Gate 1: physical link up at full rate",
+"Gate 2: Subnet Manager admits the port",
+"Gate 3: routes and P_Keys are valid",
+"Gate 4: host RDMA matches baseline",
+"Gate 5: GPU RDMA on a PIX path",
+"Stop at the first failing gate; do not tune NCCL yet."
+],
+"note": "Stop at the first failing gate; do not tune NCCL yet.",
+"alt": "Five stacked boxes showing the InfiniBand gates from physical link at the top through Subnet Manager, routes, host RDMA, and GPU RDMA.",
+"caption": "Check the physical link, then the Subnet Manager, then the routes, before touching NCCL settings."
+},
+{
+"id": 443,
+"skip": false,
+"title": "RoCEv2 six gates, bottom up",
+"layout": "Six stacked rows joined by DOWN arrows (arrowheads point down), in the order the gates are checked.",
+"labels": [
+"RoCEv2 six gates, bottom up",
+"Gate 1: FEC and CRC errors stay clean",
+"Gate 2: MTU 9000 on the route",
+"Gate 3: GID and QP reach RTS",
+"Gate 4: DSCP lands in Priority 3",
+"Gate 5: ECN and CNP loop works",
+"Gate 6: PIX locality and rank health",
+"A passing ping does not prove RoCEv2 works."
+],
+"note": "A passing ping does not prove RoCEv2 works.",
+"alt": "Six stacked boxes listing the RoCEv2 gates from FEC and CRC checks at the top to GPU locality and rank health at the bottom.",
+"caption": "A passing ping does not prove RoCEv2 works, so walk the six gates from the physical layer up."
+},
+{
+"id": 444,
+"skip": false,
+"title": "Silent NVLink fallback: three steps",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to run the checks.",
+"labels": [
+"Silent NVLink fallback: three steps",
+"1. Find the one pair that reads PIX",
+"2. Confirm MIG is off, not a design choice",
+"3. Compare link errors on both GPUs",
+"Replace the GPU with the errors, not the victim."
+],
+"note": "Replace the GPU with the errors, not the victim.",
+"alt": "Three stacked boxes for isolating a silent NVLink fallback: find the PIX pair, confirm MIG is disabled, and compare link error counters on both GPUs.",
+"caption": "Open the RMA on the GPU whose link counters show errors, not on the victim that only reports the fallback."
+},
+{
+"id": 445,
+"skip": false,
+"title": "Small files versus packed shards on Lustre",
+"layout": "Two side-by-side panels compared. Left panel titled Unsharded: 18M small files with three boxes stacked top to bottom. Right panel titled Packed: 750k shards with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Small files versus packed shards on Lustre",
+"Unsharded: 18M small files",
+"Packed: 750k shards",
+"87,040 opens/s, over MDS limit",
+"4.3 GB/s delivered",
+"GPU utilization 24%",
+"1,920 opens/s, 3.8% of limit",
+"18.6 GB/s delivered",
+"GPU utilization 91%",
+"Fix the dataset layout when files are small and opens are high."
+],
+"note": "Fix the dataset layout when files are small and opens are high.",
+"alt": "Two side-by-side panels: unsharded small files overload the metadata server and starve the GPUs, while packed shards cut opens sharply and restore throughput.",
+"caption": "Packing small files into large shards cuts metadata opens, so the GPUs get data instead of waiting in line."
+},
+{
+"id": 446,
+"skip": false,
+"title": "Four storage tiers: fast and small to slow and large",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from the fastest tier at the top to the largest tier at the bottom.",
+"labels": [
+"Four storage tiers: fast and small to slow and large",
+"Tier 0: GPU HBM, 1 to 10 ns",
+"Tier 1: local NVMe, 10 to 20 us",
+"Tier 2: parallel file system, 0.5 to 5 ms",
+"Tier 3: object store, 5 to 50 ms",
+"Each step down buys capacity and pays in latency."
+],
+"note": "Each step down buys capacity and pays in latency.",
+"alt": "Four stacked boxes showing the AI storage tiers, from GPU HBM at the top through local NVMe and the parallel file system to the object store at the bottom.",
+"caption": "Each storage tier trades capacity for speed, so data moves up or down as the job needs it."
+},
+{
+"id": 447,
+"skip": false,
+"title": "PCIe placement ladder for GPUDirect Storage",
+"layout": "One horizontal row of four boxes with arrows pointing right (arrowheads point right), from the best path on the left to the worst on the right.",
+"labels": [
+"PCIe placement ladder for GPUDirect Storage",
+"PIX: one PCIe switch, optimal",
+"PXB: several switches, very good",
+"PHB: host bridge, supported",
+"SYS: across sockets, poor",
+"Pin loaders to the GPU's local socket."
+],
+"note": "Pin loaders to the GPU's local socket.",
+"alt": "Four boxes in a row ranking PCIe topology codes from PIX, the best path, to SYS, the cross-socket path, with arrows pointing right.",
+"caption": "Keep storage and GPU traffic on the local socket, because cross-socket SYS paths can lose 20 to 30 percent of throughput."
+},
+{
+"id": 448,
+"skip": false,
+"title": "Stripe alignment on an 8-drive RAID 0",
+"layout": "Two side-by-side panels compared. Left panel titled Aligned 4 MB read with three boxes stacked top to bottom. Right panel titled Unaligned 64 KB read with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Stripe alignment on an 8-drive RAID 0",
+"Aligned 4 MB read",
+"Unaligned 64 KB read",
+"Splits into eight 512 KB requests",
+"Uses all 8 drives, 100%",
+"Fits inside one chunk",
+"Uses 1 drive, 12.5%",
+"Format XFS with matching su and sw values."
+],
+"note": "Format XFS with matching su and sw values.",
+"alt": "Two side-by-side panels: an aligned 4 MB read splits across all eight drives, while an unaligned 64 KB read fits in one chunk and uses one drive.",
+"caption": "Align reads to the full stripe, or a single small read will use only one drive."
+},
+{
+"id": 449,
+"skip": false,
+"title": "Three block-layer settings for GPU pipelines",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order of the settings.",
+"labels": [
+"Three block-layer settings for GPU pipelines",
+"Scheduler: none for NVMe",
+"Queue depth: nr_requests at 512 or more",
+"Read-ahead: 4096 KB for streaming",
+"Keep read-ahead at 128 KB for random O_DIRECT reads."
+],
+"note": "Keep read-ahead at 128 KB for random O_DIRECT reads.",
+"alt": "Three stacked boxes listing block-layer settings: no I/O scheduler, a deep request queue, and larger read-ahead for streaming reads.",
+"caption": "Match the block layer to streaming reads with no scheduler, deep queues, and larger read-ahead."
+},
+{
+"id": 450,
+"skip": false,
+"title": "Benchmark the four training access patterns",
+"layout": "Hub layout: a center box labeled Benchmark the four training access patterns, with four boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Benchmark the four training access patterns",
+"Model load: 3.5 GB/s local",
+"Batch stream: 2.8 GB/s local",
+"Random and metadata: 50K+ ops/s local",
+"Checkpoint burst: 2.1 to 3.5 GB/s per writer",
+"Benchmark the patterns training uses, not one number."
+],
+"note": "Benchmark the patterns training uses, not one number.",
+"alt": "A central box for benchmarking the four training access patterns, with four outer boxes for model load, batch streaming, random and metadata, and checkpoint bursts.",
+"caption": "A single sequential number hides the patterns training uses, so benchmark each phase separately."
+},
+{
+"id": 451,
+"skip": false,
+"title": "Bounce buffer versus direct DMA for 100 MB",
+"layout": "Two side-by-side panels compared. Left panel titled CPU bounce path with three boxes stacked top to bottom. Right panel titled GPUDirect Storage with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Bounce buffer versus direct DMA for 100 MB",
+"CPU bounce path",
+"GPUDirect Storage",
+"DMA into host DRAM",
+"Copy to GPU over PCIe",
+"About 33 ms per 100 MB",
+"P2P DMA through PCIe switch",
+"Direct write into GPU memory",
+"About 16 ms per 100 MB",
+"Check nvidia-fs stats to prove the direct path ran."
+],
+"note": "Check nvidia-fs stats to prove the direct path ran.",
+"alt": "Two side-by-side panels: the CPU bounce path crosses PCIe twice through host DRAM, while GPUDirect Storage moves data once through the PCIe switch into GPU memory.",
+"caption": "GPUDirect Storage halves the PCIe trips and the CPU copies, roughly doubling transfer speed in this example."
+},
+{
+"id": 452,
+"skip": false,
+"title": "Three outcomes of a cuFile request",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), from the best outcome at the top to the strictest at the bottom.",
+"labels": [
+"Three outcomes of a cuFile request",
+"All prerequisites met: direct P2P DMA",
+"A check fails, compat on: silent POSIX fallback",
+"A check fails, compat off: hard error",
+"A job that finishes does not prove GDS ran."
+],
+"note": "A job that finishes does not prove GDS ran.",
+"alt": "Three stacked boxes showing the outcomes of a cuFile read: direct peer-to-peer DMA, a silent POSIX fallback, or a hard error when compatibility mode is off.",
+"caption": "A cuFile job can finish cleanly on the slow fallback, so check the counters to prove the direct path."
+},
+{
+"id": 453,
+"skip": false,
+"title": "Four stages to verify GPUDirect Storage",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order the stages run on one node.",
+"labels": [
+"Four stages to verify GPUDirect Storage",
+"1. Driver, module, and filesystem present",
+"2. PCIe and NUMA topology audit",
+"3. Counters and perf prove the active path",
+"4. Nsight timeline shows overlap with compute",
+"Each stage points to where to look next."
+],
+"note": "Each stage points to where to look next.",
+"alt": "Four stacked boxes listing the verification stages for GPUDirect Storage: prerequisites, topology, proof of the active path, and timeline overlap.",
+"caption": "Verify GPUDirect Storage on one node in four stages before you roll it out across the cluster."
+},
+{
+"id": 454,
+"skip": false,
+"title": "How a Lustre read finds its bytes",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order a read happens.",
+"labels": [
+"How a Lustre read finds its bytes",
+"1. Client asks the MDS for the layout",
+"2. MDS returns the stripe map",
+"3. Client reads OSTs in parallel",
+"Every open hits the MDS, so a slow metadata step stalls the read."
+],
+"note": "Every open hits the MDS, so a slow metadata step stalls the read.",
+"alt": "Three stacked boxes showing a Lustre read: the client asks the metadata server for the layout, receives the stripe map, then reads the storage targets in parallel.",
+"caption": "Every Lustre read first asks the metadata server for a map, so a slow metadata step stalls the whole read."
+},
+{
+"id": 455,
+"skip": false,
+"title": "Round-robin striping: which OST holds each chunk",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the chunks are dealt out.",
+"labels": [
+"Round-robin striping: which OST holds each chunk",
+"Chunk 0 goes to OST 0",
+"Chunk 1 goes to OST 1",
+"Chunk 2 goes back to OST 0",
+"A 512 KiB read inside one chunk uses one OST."
+],
+"note": "A 512 KiB read inside one chunk uses one OST.",
+"alt": "Three stacked boxes showing round-robin striping: chunk 0 on OST 0, chunk 1 on OST 1, and chunk 2 back on OST 0.",
+"caption": "Chunks are dealt out round-robin across OSTs, so a small read inside one chunk uses only one target."
+},
+{
+"id": 456,
+"skip": false,
+"title": "One slow client slows the whole job",
+"layout": "One box labeled One slow client at the top, with arrows pointing down to a single row of three boxes below it.",
+"labels": [
+"One slow client slows the whole job",
+"One slow client",
+"Dataloader on the wrong NUMA socket",
+"MTU 1500 instead of MTU 9000",
+"Too few RPCs in flight",
+"Pin loaders to the NUMA node of the storage NIC."
+],
+"note": "Pin loaders to the NUMA node of the storage NIC.",
+"alt": "A central box for one slow client, with three outer boxes for a cross-socket dataloader, a small MTU, and too few RPCs in flight.",
+"caption": "Check NUMA placement, MTU, and RPC windows on every client, because one slow client holds back every all-reduce."
+},
+{
+"id": 457,
+"skip": false,
+"title": "BeeGFS stripe width and checkpoint stall",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), from fewest targets on the left to most targets on the right.",
+"labels": [
+"BeeGFS stripe width and checkpoint stall",
+"2 targets: about 312 s stall",
+"8 targets: about 78 s",
+"12 targets: about 52 s",
+"Set the pattern before the checkpoint lands."
+],
+"note": "Set the pattern before the checkpoint lands.",
+"alt": "Three boxes in a row showing how the checkpoint stall shrinks from about 312 seconds on two targets to about 52 seconds on twelve targets.",
+"caption": "Wider striping cuts checkpoint stall time, but the setting only applies to files created afterward."
+},
+{
+"id": 458,
+"skip": false,
+"title": "VAST DASE: four components",
+"layout": "Hub layout: a center box labeled VAST DASE, with four boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"VAST DASE: four components",
+"VAST DASE",
+"Stateless CNodes reach any drive",
+"Internal NVMe-oF fabric",
+"SCM tier absorbs random writes",
+"QLC flash takes wide, full stripes",
+"Random writes land in SCM first."
+],
+"note": "Random writes land in SCM first.",
+"alt": "A central box for the VAST DASE architecture, with four outer boxes for stateless CNodes, the NVMe-oF fabric, the SCM tier, and the QLC flash tier.",
+"caption": "A landing tier absorbs random writes, so the cheap flash only receives orderly, full stripes."
+},
+{
+"id": 459,
+"skip": false,
+"title": "Object store staging pipeline",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order the pipeline runs.",
+"labels": [
+"Object store staging pipeline",
+"1. Pin a versioned manifest, no LIST calls",
+"2. Shard object keys across prefixes",
+"3. Parallel workers stage to local NVMe",
+"4. Prefetch, then serve epochs from cache",
+"Fewer, bigger requests beat one request per object."
+],
+"note": "Fewer, bigger requests beat one request per object.",
+"alt": "Four stacked boxes showing the object store staging pipeline: a pinned manifest, prefix sharding, parallel staging workers, and prefetching from a local NVMe cache.",
+"caption": "Fetch fewer, larger requests and stage to local NVMe, because every object pays a fixed delay."
+},
+{
+"id": 460,
+"skip": false,
+"title": "Raw small files versus tar shards",
+"layout": "Two side-by-side panels compared. Left panel titled Raw small files: 1.2M files with three boxes stacked top to bottom. Right panel titled Tar shards: 120 files with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Raw small files versus tar shards",
+"Raw small files: 1.2M files",
+"Tar shards: 120 files",
+"125,000 opens/s, over MDS limit",
+"608 ms batch wait",
+"GPU idle about 86%",
+"10,000x fewer opens",
+"50 ms batch wait",
+"GPU mostly overlapped",
+"Repackaging turns many lookups into one lookup and a read."
+],
+"note": "Repackaging turns many lookups into one lookup and a read.",
+"alt": "Two side-by-side panels: raw small files overwhelm the metadata server and leave the GPU idle, while tar shards cut opens by ten thousand and keep batches flowing.",
+"caption": "Packing small files into shards removes most metadata round trips, so the GPU stops waiting on the loader."
+},
+{
+"id": 461,
+"skip": false,
+"title": "Pick a shard format that matches the loader",
+"layout": "Hub layout: a center box labeled Repackage samples into big shards, with four boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Pick a shard format that matches the loader",
+"Repackage samples into big shards",
+"Tar or WebDataset: stream through shards",
+"HDF5: jump to labeled rows",
+"Parquet or TFRecord: tables and text",
+"Megatron .bin and .idx: token sequences",
+"Pick the format your loader reads, not the newest one."
+],
+"note": "Pick the format your loader reads, not the newest one.",
+"alt": "A central box for repackaging samples into big shards, with four outer boxes for tar or WebDataset, HDF5, Parquet or TFRecord, and Megatron token files.",
+"caption": "Choose the shard format that matches how the loader reads: streaming, random access, or token sequences."
+},
+{
+"id": 462,
+"skip": false,
+"title": "DataLoader settings that keep the GPU fed",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to tune them.",
+"labels": [
+"DataLoader settings that keep the GPU fed",
+"1. num_workers: 4 to 8 processes per GPU",
+"2. prefetch_factor: 4 or 8 batches per worker",
+"3. pin_memory and persistent_workers: True",
+"The prefetch queue must fit in /dev/shm."
+],
+"note": "The prefetch queue must fit in /dev/shm.",
+"alt": "Three stacked boxes listing DataLoader settings: worker processes per GPU, prefetch depth, and pinned memory with persistent workers.",
+"caption": "Multiple worker processes and a deep prefetch queue keep batches ready, but the queue has to fit in shared memory."
+},
+{
+"id": 463,
+"skip": false,
+"title": "Three habits for storage-side checkpoints",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the habits apply.",
+"labels": [
+"Three habits for storage-side checkpoints",
+"1. Stage checkpoints to local NVMe first",
+"2. Publish them atomically",
+"3. Prune on a schedule",
+"The storage path can stall training even when the save logic is correct."
+],
+"note": "The storage path can stall training even when the save logic is correct.",
+"alt": "Three stacked boxes listing the storage-side checkpoint habits: stage to local NVMe, publish atomically, and prune on a schedule.",
+"caption": "Stage to NVMe, publish atomically, and prune on a schedule, so the filesystem sees steady writes instead of stalls."
+},
+{
+"id": 464,
+"skip": false,
+"title": "Staged checkpoint write path",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), from GPU memory on the left to the shared filesystem on the right.",
+"labels": [
+"Staged checkpoint write path",
+"GPU to pinned RAM: 1 to 2 s pause",
+"RAM to local NVMe: background",
+"NVMe to shared storage: background",
+"Only the snapshot blocks training."
+],
+"note": "Only the snapshot blocks training.",
+"alt": "Three boxes in a row showing the staged checkpoint path: GPU memory to pinned RAM with a short pause, then local NVMe, then the shared filesystem in the background.",
+"caption": "Only the snapshot blocks training, so the slow durable write moves to the background."
+},
+{
+"id": 465,
+"skip": false,
+"title": "Publish a checkpoint atomically",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the publish steps run.",
+"labels": [
+"Publish a checkpoint atomically",
+"1. Ranks write a temp directory, then fsync",
+"2. Rank 0 writes a manifest with checksums",
+"3. One atomic rename to the final name",
+"Readers see either no checkpoint or a finished one."
+],
+"note": "Readers see either no checkpoint or a finished one.",
+"alt": "Three stacked boxes showing atomic checkpoint publishing: write to a temporary directory, write the checksum manifest, then rename the directory in one step.",
+"caption": "A rename within one filesystem either completes or does not, so a crash never looks like a finished checkpoint."
+},
+{
+"id": 466,
+"skip": false,
+"title": "Six dimensions for storage sizing",
+"layout": "Hub layout: a center box labeled Six sizing dimensions, with four boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Six dimensions for storage sizing",
+"Six sizing dimensions",
+"Capacity: add 30% headroom",
+"Bandwidth: 200 MB/s per GPU",
+"Metadata: count opens per batch",
+"Cost: GPU stall is the big number",
+"Start from the symptom, then walk back to its dimension."
+],
+"note": "Start from the symptom, then walk back to its dimension.",
+"alt": "A central box for six sizing dimensions, with four outer boxes for capacity headroom, read bandwidth, metadata rate, and cost of GPU stall.",
+"caption": "Size storage on six dimensions, because capacity alone hides bandwidth, metadata, and cost limits."
+},
+{
+"id": 467,
+"skip": false,
+"title": "Three bandwidth rules to size",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to size them.",
+"labels": [
+"Three bandwidth rules to size",
+"1. Reads: 200 MB/s per GPU",
+"2. Writes: checkpoint size over the pause budget",
+"3. Metadata: opens per second with 40% headroom",
+"Size against the most demanding regime, not the average."
+],
+"note": "Size against the most demanding regime, not the average.",
+"alt": "Three stacked boxes listing bandwidth sizing rules: reads at 200 MB/s per GPU, writes as checkpoint size over the pause budget, and metadata opens with headroom.",
+"caption": "Size reads for the GPU rate, writes for the pause you can tolerate, and metadata for the file open rate."
+},
+{
+"id": 468,
+"skip": false,
+"title": "Raw flash needed for 1 PB usable",
+"layout": "Two side-by-side panels compared. Left panel titled 3x replication with two boxes stacked top to bottom. Right panel titled 146 + 4 wide stripe with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Raw flash needed for 1 PB usable",
+"3x replication",
+"146 + 4 wide stripe",
+"3,000 TB raw flash",
+"1,027 TB raw flash",
+"2,000 TB of replica overhead",
+"27.4 TB overhead, 2.67%",
+"A wider stripe costs less, but touches more machines per rebuild."
+],
+"note": "A wider stripe costs less, but touches more machines per rebuild.",
+"alt": "Two side-by-side panels: 3x replication needs 3,000 TB of raw flash for 1 PB usable, while a 146 plus 4 wide stripe needs about 1,027 TB.",
+"caption": "Erasure coding cuts raw flash by about two-thirds, but each rebuild must still finish within 24 hours."
+},
+{
+"id": 469,
+"skip": false,
+"title": "Storage triage: start at the GPU",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order to walk the checks.",
+"labels": [
+"Storage triage: start at the GPU",
+"1. GPU SM under 70%? Then check the queue",
+"2. Queue empty? Check metadata and network",
+"3. Targets full or skewed? Check placement",
+"4. PCIe and NUMA path? Check topo and GDS",
+"Never start at the storage array."
+],
+"note": "Never start at the storage array.",
+"alt": "Four stacked boxes walking the triage order from GPU utilization to the prefetch queue, metadata and network, storage target placement, and the PCIe and NUMA path.",
+"caption": "Start at the GPU and walk back toward storage, because a fast array cannot fix a starving pipeline."
+},
+{
+"id": 470,
+"skip": false,
+"title": "Batch-size test: which limit is it?",
+"layout": "Hub layout: a center box labeled Halve or double the batch size, watch the NIC, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Batch-size test: which limit is it?",
+"Halve or double the batch size, watch the NIC",
+"NIC stays flat: communication-bound",
+"NIC drops with batch: compute-bound",
+"Open rate doubles: storage-bound",
+"Change only the batch size; keep the model fixed."
+],
+"note": "Change only the batch size; keep the model fixed.",
+"alt": "A central box for the batch-size test, with three outer boxes for communication-bound, compute-bound, and storage-bound outcomes.",
+"caption": "A batch-size test shows whether the network, the GPUs, or the input pipeline is the real limit."
+},
+{
+"id": 471,
+"skip": false,
+"title": "The 5-minute golden baseline",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to capture the baseline.",
+"labels": [
+"The 5-minute golden baseline",
+"1. Capture healthy.txt on a good day",
+"2. Record storage, network, CPU, PCIe, NVMe",
+"3. Compare every future reading against it",
+"Without a baseline, no number tells you if it is high."
+],
+"note": "Without a baseline, no number tells you if it is high.",
+"alt": "Three stacked boxes showing the golden baseline steps: capture a healthy snapshot, record each stage, then compare future readings against it.",
+"caption": "A saved baseline from a healthy day tells you whether a future reading is high or low."
+},
+{
+"id": 472,
+"skip": false,
+"title": "Three kinds of AI, cheapest to costliest",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), from rules on the left to foundation models on the right.",
+"labels": [
+"Three kinds of AI, cheapest to costliest",
+"Symbolic rules: few hundred rules, auditable",
+"Classical ML: structured data, CPU or one GPU",
+"Foundation models: pretrain, then fine-tune on GPU clusters",
+"Choose the simplest model that meets the target."
+],
+"note": "Choose the simplest model that meets the target.",
+"alt": "Three boxes in a row ranking AI approaches from symbolic rules on the left, through classical machine learning, to foundation models on the right.",
+"caption": "Choose the simplest model that meets the target, because each step to the right costs more data and GPUs."
+},
+{
+"id": 473,
+"skip": false,
+"title": "Static training memory per parameter",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), with memory per parameter growing from top to bottom.",
+"labels": [
+"Static training memory per parameter",
+"SGD: 8 bytes per parameter",
+"SGD with momentum: 12 bytes per parameter",
+"Mixed-precision AdamW: 16 bytes per parameter",
+"A 7B model needs 112 GB of static state."
+],
+"note": "A 7B model needs 112 GB of static state.",
+"alt": "Three stacked boxes showing static training memory per parameter: 8 bytes for SGD, 12 bytes with momentum, and 16 bytes for mixed-precision AdamW.",
+"caption": "Optimizer state, not just the weights, drives training memory, so a 7B model needs far more than its 14 GB checkpoint."
+},
+{
+"id": 474,
+"skip": false,
+"title": "Warmup, cosine decay, and batch-size scaling",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the schedule applies them.",
+"labels": [
+"Warmup, cosine decay, and batch-size scaling",
+"1. Linear warmup from zero to peak",
+"2. Cosine decay down to a floor",
+"3. Scale peak LR by square root of batch growth",
+"Compare the logged rate with the schedule points."
+],
+"note": "Compare the logged rate with the schedule points.",
+"alt": "Three stacked boxes showing the learning-rate schedule: linear warmup to the peak, cosine decay to a floor, and a square-root scaling of the peak with batch size.",
+"caption": "Warm up slowly, decay on a cosine, and scale the peak rate by the square root of batch growth."
+},
+{
+"id": 475,
+"skip": false,
+"title": "Three Transformer families by attention mask",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), in the order encoder-only, decoder-only, encoder-decoder. Each box holds exactly one label and nothing else.",
+"labels": [
+"Three Transformer families by attention mask",
+"Encoder-only (BERT): reads whole input",
+"Decoder-only (GPT, Llama): writes left to right",
+"Encoder-decoder (T5): reads source, writes target",
+"The attention mask sets which way a model can look."
+],
+"note": "The attention mask sets which way a model can look.",
+"alt": "Three boxes in a row showing the three Transformer families: encoder-only models that read the whole input, decoder-only models that write left to right, and encoder-decoder models for translation.",
+"caption": "Decoder-only models generate left to right, which is why they need a KV cache at serving time."
+},
+{
+"id": 476,
+"skip": false,
+"title": "KV cache at 4K tokens for a 13B model",
+"layout": "One horizontal row of four boxes with arrows pointing right (arrowheads point right), from the largest cache on the left to the smallest on the right.",
+"labels": [
+"KV cache at 4K tokens for a 13B model",
+"MHA: 40 KV heads, 3.36 GB",
+"GQA-8: 8 KV heads, 0.671 GB",
+"MQA: 1 KV head, 0.084 GB",
+"MLA: latent vector, 0.189 GB",
+"Fewer KV heads per token means a smaller cache."
+],
+"note": "Fewer KV heads per token means a smaller cache.",
+"alt": "Four boxes in a row comparing KV cache sizes for a 13B model at 4K tokens: full multi-head attention, grouped-query, multi-query, and latent attention, shrinking from left to right.",
+"caption": "Sharing KV heads shrinks the cache, so one GPU can hold many more conversations."
+},
+{
+"id": 477,
+"skip": false,
+"title": "Dense versus mixture-of-experts",
+"layout": "Two side-by-side panels compared. Left panel titled Dense model with three boxes stacked top to bottom. Right panel titled Mixture of experts with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Dense versus mixture-of-experts",
+"Dense model",
+"Mixture of experts",
+"All parameters run for each token",
+"Compute scales with model size",
+"Simple to host",
+"Router picks top-k experts",
+"All experts stored in memory",
+"Needs AllToAll network traffic",
+"Size memory for total, compute for active."
+],
+"note": "Size memory for total, compute for active.",
+"alt": "Two side-by-side panels: a dense model runs all parameters for every token, while a mixture-of-experts router sends each token to a few experts.",
+"caption": "An MoE model stores all experts but computes only a few per token, so memory and compute are sized separately."
+},
+{
+"id": 478,
+"skip": false,
+"title": "Five GPU memory consumers",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), in the order the consumers are listed.",
+"labels": [
+"Five GPU memory consumers",
+"1. Model weights",
+"2. Gradients",
+"3. Optimizer states",
+"4. Forward activations",
+"5. Workspace and buffers",
+"Subtract 5 to 15 GB of overhead from HBM first."
+],
+"note": "Subtract 5 to 15 GB of overhead from HBM first.",
+"alt": "Five stacked boxes listing the GPU memory consumers in training: weights, gradients, optimizer states, forward activations, and workspace buffers.",
+"caption": "Five consumers compete for GPU memory, so budget for all of them, not only the weights on disk."
+},
+{
+"id": 479,
+"skip": false,
+"title": "One training step, memory over time",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order of one training step.",
+"labels": [
+"One training step, memory over time",
+"Forward pass: activations are allocated",
+"Backward pass: peak, activations and gradients coexist",
+"Optimizer step: activations freed, moments updated",
+"Most out-of-memory errors hit backward or the first step."
+],
+"note": "Most out-of-memory errors hit backward or the first step.",
+"alt": "Three stacked boxes showing one training step: the forward pass allocates activations, the backward pass peaks, and the optimizer step frees activations.",
+"caption": "Memory peaks while activations and gradients coexist in backward, which is where many crashes happen."
+},
+{
+"id": 480,
+"skip": false,
+"title": "Decide when one GPU is not enough",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order of the decisions.",
+"labels": [
+"Decide when one GPU is not enough",
+"1. State does not fit: shard it with FSDP or ZeRO",
+"2. Activations do not fit: AMP and checkpointing",
+"3. Still too slow: scale out with DDP or FSDP",
+"Use the cheap memory tools first; they cost less speed."
+],
+"note": "Use the cheap memory tools first; they cost less speed.",
+"alt": "Three stacked boxes for distributed-training decisions: shard the model state when it does not fit, enable cheap memory tools for activations, and then scale out.",
+"caption": "Shard the state first when it does not fit, then add cheap memory tools, and only then scale out."
+},
+{
+"id": 481,
+"skip": false,
+"title": "DataParallel versus DistributedDataParallel",
+"layout": "Two side-by-side panels compared. Left panel titled nn.DataParallel with three boxes stacked top to bottom. Right panel titled DistributedDataParallel with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"DataParallel versus DistributedDataParallel",
+"nn.DataParallel",
+"DistributedDataParallel",
+"One process, GIL contention",
+"GPU 0 is the hub: 168 GB traffic",
+"Asymmetric VRAM, GPU 0 fills first",
+"One process per GPU",
+"Ring AllReduce: 42 GB per GPU",
+"Symmetric memory on all ranks",
+"Always launch DDP with torchrun."
+],
+"note": "Always launch DDP with torchrun.",
+"alt": "Two side-by-side panels: nn.DataParallel funnels traffic and memory through GPU 0 in one process, while DistributedDataParallel runs one process per GPU with a balanced ring.",
+"caption": "DDP gives each GPU its own process and a balanced ring, while DataParallel funnels everything through GPU 0."
+},
+{
+"id": 482,
+"skip": false,
+"title": "How DDP overlaps AllReduce with backward",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the steps run during backward.",
+"labels": [
+"How DDP overlaps AllReduce with backward",
+"1. Pack gradients in reverse order into 25 MB buckets",
+"2. Autograd hooks mark each parameter ready",
+"3. Launch async AllReduce for each full bucket",
+"The network starts on early buckets while backward runs."
+],
+"note": "The network starts on early buckets while backward runs.",
+"alt": "Three stacked boxes showing how DDP overlaps communication: pack gradients into reverse-ordered buckets, mark them ready through hooks, and launch asynchronous AllReduce per bucket.",
+"caption": "DDP packs gradients into buckets in reverse order, so the network reduces early buckets while backward keeps computing."
+},
+{
+"id": 483,
+"skip": false,
+"title": "Gradient accumulation with DDP",
+"layout": "Two side-by-side panels compared. Left panel titled Naive accumulation with three boxes stacked top to bottom. Right panel titled With no_sync with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Gradient accumulation with DDP",
+"Naive accumulation",
+"With no_sync",
+"K AllReduce calls per step",
+"Every micro-batch triggers a sync",
+"Wastes K-1 transfers",
+"1 AllReduce per step",
+"Gradients add up locally first",
+"Same final gradient by linearity",
+"Wrap steps 0 to K-2 in no_sync."
+],
+"note": "Wrap steps 0 to K-2 in no_sync.",
+"alt": "Two side-by-side panels: naive accumulation triggers a collective on every micro-batch, while no_sync defers the sync to the final micro-batch.",
+"caption": "Wrapping early micro-batches in no_sync cuts gradient traffic by a factor of K with the same final gradient."
+},
+{
+"id": 484,
+"skip": false,
+"title": "Sharding ladder for a 70B model",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from no sharding at the top to full sharding at the bottom.",
+"labels": [
+"Sharding ladder for a 70B model",
+"DDP: full copy on every GPU",
+"ZeRO-1: shard optimizer states",
+"ZeRO-2: also shard gradients",
+"ZeRO-3: shard weights, grads, optimizer",
+"Activations are never sharded by FSDP."
+],
+"note": "Activations are never sharded by FSDP.",
+"alt": "Four stacked boxes showing the sharding ladder from DDP full copies through ZeRO-1 optimizer sharding and ZeRO-2 gradient sharding to ZeRO-3 full sharding.",
+"caption": "Each sharding stage removes another copy of the state, trading memory for more network traffic."
+},
+{
+"id": 485,
+"skip": false,
+"title": "FSDP1 versus FSDP2",
+"layout": "Two side-by-side panels compared. Left panel titled FSDP1 with FlatParameter with three boxes stacked top to bottom. Right panel titled FSDP2 with per-parameter DTensor with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"FSDP1 versus FSDP2",
+"FSDP1 with FlatParameter",
+"FSDP2 with per-parameter DTensor",
+"Flattens weights into one buffer",
+"One dtype per wrapped group",
+"Needs use_orig_params to compile",
+"Shards each weight on dim 0",
+"Mixes dtypes and frozen weights",
+"Default for new projects",
+"Use FSDP2 for new projects; FSDP1 for legacy code."
+],
+"note": "Use FSDP2 for new projects; FSDP1 for legacy code.",
+"alt": "Two side-by-side panels: FSDP1 flattens weights into one buffer with limits on dtypes and compilation, while FSDP2 shards each parameter as a DTensor.",
+"caption": "FSDP2 shards each parameter on its own, which avoids the flat-buffer limits of FSDP1."
+},
+{
+"id": 486,
+"skip": false,
+"title": "Wrapping granularity sets peak memory",
+"layout": "Two side-by-side panels compared. Left panel titled Root-only wrap holds exactly two boxes: One unit, all weights gathered; then 192.5 GB peak, CUDA OOM. Right panel titled Per-block wrap holds exactly three boxes: 80 units, one per block; then Gather one block at a time; then 56 GB peak, 24 GB free. Arrows point down inside each panel.",
+"labels": [
+"Wrapping granularity sets peak memory",
+"One unit, all weights gathered",
+"80 units, one per block",
+"192.5 GB peak, CUDA OOM",
+"56 GB peak, 24 GB free",
+"Gather one block at a time.",
+"Wrap each transformer block before the root model."
+],
+"note": "Wrap each transformer block before the root model.",
+"alt": "Two side-by-side panels: wrapping the whole model as one unit gathers 140 GB and runs out of memory, while per-block wrapping keeps the peak near 56 GB.",
+"caption": "Wrapping per transformer block limits how much weight is gathered at once, so the peak stays under the GPU limit."
+},
+{
+"id": 487,
+"skip": false,
+"title": "ZeRO stages: memory cut versus traffic",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from the replicated baseline at the top to the most-sharded stage at the bottom.",
+"labels": [
+"ZeRO stages: memory cut versus traffic",
+"Stage 0: replicate everything, DDP traffic",
+"Stage 1: shard optimizer, same traffic",
+"Stage 2: shard gradients too, same traffic",
+"Stage 3: shard weights, 1.5x traffic",
+"Read the traffic cost before choosing Stage 3."
+],
+"note": "Read the traffic cost before choosing Stage 3.",
+"alt": "Four stacked boxes showing ZeRO stages from full replication through optimizer and gradient sharding to full weight sharding, with the traffic cost of each.",
+"caption": "Stages 1 and 2 cut memory at DDP's traffic cost, while Stage 3 adds about 50 percent more traffic."
+},
+{
+"id": 488,
+"skip": false,
+"title": "Offload tiers and their speed",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), from GPU HBM on the left to NVMe on the right.",
+"labels": [
+"Offload tiers and their speed",
+"GPU HBM: 2 to 3 TB/s",
+"Host DRAM over PCIe: 32 to 64 GB/s",
+"NVMe SSD: 5 to 7 GB/s, for fit only",
+"Offload buys fit, not speed; price another GPU first."
+],
+"note": "Offload buys fit, not speed; price another GPU first.",
+"alt": "Three boxes in a row for offload tiers, from fast GPU HBM through host DRAM over PCIe to NVMe SSDs, with arrows pointing right.",
+"caption": "Each offload tier is slower than the one above it, so offload makes a model fit at a steep cost in speed."
+},
+{
+"id": 489,
+"skip": false,
+"title": "Pick the parallel axis by the limit you hit",
+"layout": "Hub layout: a center box labeled Pick the axis for the limit you hit, with four boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Pick the parallel axis by the limit you hit",
+"Pick the axis for the limit you hit",
+"Data: state sharding across replicas",
+"Tensor: split wide matrices in a node",
+"Pipeline: split layers across nodes",
+"Context or expert: long sequences and MoE",
+"Choose by the limit you hit, not by habit."
+],
+"note": "Choose by the limit you hit, not by habit.",
+"alt": "A central box for choosing a parallel axis, with four outer boxes for data, tensor, pipeline, and context or expert parallelism.",
+"caption": "Each parallel axis attacks a different limit, so choose the axis that matches the limit you hit."
+},
+{
+"id": 490,
+"skip": false,
+"title": "Tensor parallel MLP: one collective per block",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), in the order of the MLP steps.",
+"labels": [
+"Tensor parallel MLP: one collective per block",
+"Column split: no communication",
+"Row split: one AllReduce",
+"Sequence parallel: ReduceScatter and AllGather",
+"Keep tensor parallelism inside the NVLink node."
+],
+"note": "Keep tensor parallelism inside the NVLink node.",
+"alt": "Three boxes in a row for the tensor-parallel MLP: a column-split matmul with no communication, a row-split matmul ending in one AllReduce, and sequence parallelism swapping that for ReduceScatter and AllGather.",
+"caption": "Pairing a column split with a row split leaves one collective per block, and that collective must stay on NVLink."
+},
+{
+"id": 491,
+"skip": false,
+"title": "GPipe versus 1F1B pipeline schedules",
+"layout": "Two side-by-side panels compared. Left panel titled GPipe: all forwards, then all backwards with three boxes stacked top to bottom. Right panel titled 1F1B: alternate forward and backward with two boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"GPipe versus 1F1B pipeline schedules",
+"GPipe: all forwards, then all backwards",
+"1F1B: alternate forward and backward",
+"Keeps all m micro-batches of activations",
+"Caps stored micro-batches at the stage count",
+"Idle bubble, (PP-1)/(m+PP-1)",
+"Memory stays roughly flat",
+"At PP 4 and m 8, about 27% is idle."
+],
+"note": "At PP 4 and m 8, about 27% is idle.",
+"alt": "Two side-by-side panels: GPipe runs all forwards before backwards and keeps every micro-batch in memory, while 1F1B alternates the two and caps memory at the stage count.",
+"caption": "1F1B alternates forward and backward work, so memory stays capped at the stage count instead of the micro-batch count."
+},
+{
+"id": 492,
+"skip": false,
+"title": "Megatron parallel grid rules",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to check the grid.",
+"labels": [
+"Megatron parallel grid rules",
+"1. World size = DP x TP x PP x CP",
+"2. Tensor parallel innermost, inside one node",
+"3. Pipeline parallel across nodes over InfiniBand",
+"Check the grid multiplies to the GPU count before launch."
+],
+"note": "Check the grid multiplies to the GPU count before launch.",
+"alt": "Three stacked boxes listing the Megatron parallel grid rules: the world size equals the product of the parallel degrees, tensor parallelism stays inside a node, and pipeline parallelism spans nodes.",
+"caption": "The parallel degrees must multiply to the GPU count, and tensor parallelism must stay inside the NVLink node."
+},
+{
+"id": 493,
+"skip": false,
+"title": "Profile a steady-state step in order",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order to run the profiling steps.",
+"labels": [
+"Profile a steady-state step in order",
+"1. Run 5 warm-up steps, then profile one step",
+"2. Read the operator table: where GPU time goes",
+"3. Match the NVTX phase totals to the operators",
+"4. Check the host with perf before kernel tools",
+"Profile first, then tune only what the trace proves."
+],
+"note": "Profile first, then tune only what the trace proves.",
+"alt": "Four stacked boxes listing the profiling order: warm-up steps, the operator table, the NVTX phase totals, and the host check.",
+"caption": "Profile after warm-up, and match the operator view with the phase view before you tune any kernel."
+},
+{
+"id": 494,
+"skip": false,
+"title": "CUDA graph capture rules",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order of the capture steps.",
+"labels": [
+"CUDA graph capture rules",
+"1. Preallocate buffers at worst-case size",
+"2. Capture batch 8, then 4, 2, and 1",
+"3. Replay with copy into the static input",
+"Reuse one graph pool so smaller batches add no VRAM."
+],
+"note": "Reuse one graph pool so smaller batches add no VRAM.",
+"alt": "Three stacked boxes showing the CUDA graph capture steps: preallocate worst-case buffers, capture from largest to smallest batch, and replay with copies into static inputs.",
+"caption": "A CUDA graph replays a fixed set of kernels, so every buffer must exist at its worst-case size before capture."
+},
+{
+"id": 495,
+"skip": false,
+"title": "FSDP strategy by bottleneck",
+"layout": "Hub layout: a center box labeled Choose the FSDP strategy by bottleneck, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"FSDP strategy by bottleneck",
+"Choose the FSDP strategy by bottleneck",
+"FULL_SHARD: lowest memory, needs fast fabric",
+"HYBRID_SHARD: shard in node, replicate across nodes",
+"SHARD_GRAD_OP: no forward gather",
+"Start with the network: slow inter-node links favor hybrid."
+],
+"note": "Start with the network: slow inter-node links favor hybrid.",
+"alt": "A central box for choosing an FSDP strategy, with three outer boxes for full sharding, hybrid sharding, and gradient-and-optimizer sharding.",
+"caption": "Pick the FSDP strategy by its bottleneck: memory, slow inter-node links, or a weight gather that is not worth it."
+},
+{
+"id": 496,
+"skip": false,
+"title": "The four-stage torch.compile pipeline",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order the stages run.",
+"labels": [
+"The four-stage torch.compile pipeline",
+"1. TorchDynamo captures Python into an FX graph",
+"2. AOTAutograd builds a joint forward and backward graph",
+"3. PrimTorch reduces ops to about 250 primitives",
+"4. Inductor emits Triton and PTX",
+"Each stage can fail on its own; check its logs first."
+],
+"note": "Each stage can fail on its own; check its logs first.",
+"alt": "Four stacked boxes showing the torch.compile stages: TorchDynamo capture, AOTAutograd joint graph, PrimTorch primitives, and Inductor code generation.",
+"caption": "A graph break can silently fall back to eager speed, so know which of the four stages is the one that failed."
+},
+{
+"id": 497,
+"skip": false,
+"title": "Removing graph breaks from one function",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order of the fix.",
+"labels": [
+"Removing graph breaks from one function",
+"1. Break: print and a data-dependent if",
+"2. Guard side effects with is_compiling",
+"3. Replace the branch with torch.where or torch.cond",
+"Check with dynamo.explain before any long compiled run."
+],
+"note": "Check with dynamo.explain before any long compiled run.",
+"alt": "Three stacked boxes showing how to remove graph breaks: find the print and data-dependent branch, guard the side effect, and replace the branch with a tensor operation.",
+"caption": "Each graph break splits the model into subgraphs, so replace data-dependent Python branches with tensor operations."
+},
+{
+"id": 498,
+"skip": false,
+"title": "Three techniques for fast Triton GEMM",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the techniques layer on.",
+"labels": [
+"Three techniques for fast Triton GEMM",
+"1. TMA loads tiles asynchronously",
+"2. Warp specialization: producers load, consumers multiply",
+"3. Persistent grid loops over output tiles",
+"Keep strides at 16-byte multiples for TMA."
+],
+"note": "Keep strides at 16-byte multiples for TMA.",
+"alt": "Three stacked boxes listing the Triton GEMM techniques: asynchronous TMA tile loads, warp specialization of producers and consumers, and a persistent grid over output tiles.",
+"caption": "TMA loads, warp specialization, and a persistent grid keep Tensor Cores busy, but only when strides are aligned."
+},
+{
+"id": 499,
+"skip": false,
+"title": "Rail-optimized node design",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), from inside the node at the top to the rail fabric at the bottom.",
+"labels": [
+"Rail-optimized node design",
+"Inside a node: 8 GPUs on NVSwitch, 900 GB/s",
+"Each GPU gets its own NIC and PIX switch",
+"NIC k goes to rail leaf k, one hop",
+"Same-index ranks never reach the spine layer."
+],
+"note": "Same-index ranks never reach the spine layer.",
+"alt": "Three stacked boxes showing the rail-optimized design: GPUs joined by NVSwitch inside a node, each GPU paired with its own NIC, and each NIC going to its own rail leaf.",
+"caption": "Each GPU gets its own NIC and rail, so cross-node traffic never queues behind other GPUs on one uplink."
+},
+{
+"id": 500,
+"skip": false,
+"title": "Rendezvous: how processes find each other",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order the rendezvous runs.",
+"labels": [
+"Rendezvous: how processes find each other",
+"1. Master opens a TCP listening socket",
+"2. Ranks sign in with world size and rank",
+"3. Bootstrap handle shared, then NCCL takes over",
+"Never set MASTER_ADDR to 127.0.0.1 on a multi-node job."
+],
+"note": "Never set MASTER_ADDR to 127.0.0.1 on a multi-node job.",
+"alt": "Three stacked boxes showing the rendezvous steps: the master opens a listening socket, ranks sign in, and the bootstrap handle lets NCCL take over.",
+"caption": "Rendezvous is only the meeting; the heavy data moves over NVLink and RDMA, not over the TCP store."
+},
+{
+"id": 501,
+"skip": false,
+"title": "Rank order decides which links carry which traffic",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), in the order tensor, pipeline, and data parallel.",
+"labels": [
+"Rank order decides which links carry which traffic",
+"TP: stride 1, inside an NVLink node",
+"PP: stride 8, across nodes on one rail",
+"DP: stride 16, same local rank across nodes",
+"Put tensor parallelism innermost."
+],
+"note": "Put tensor parallelism innermost.",
+"alt": "Three boxes in a row showing rank strides: tensor parallel with stride 1 inside a node, pipeline with stride 8 across nodes, and data parallel with stride 16.",
+"caption": "Put tensor parallelism innermost so its traffic stays on NVLink, and let pipeline and data-parallel partners share a rail."
+},
+{
+"id": 502,
+"skip": false,
+"title": "Gather to rank 0 versus sharded writes",
+"layout": "Two side-by-side panels compared. Left panel titled Gather to rank 0 with three boxes stacked top to bottom. Right panel titled Every rank writes its shard with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Gather to rank 0 versus sharded writes",
+"Gather to rank 0",
+"Every rank writes its shard",
+"980 GB gathered into one node",
+"One writer at 5 GB/s, about 235 s",
+"Rank 0 out-of-memory risk",
+"7.66 GB shard per GPU",
+"Each GPU gets 3.1 GB/s",
+"About 2.5 s with a 400 GB/s ceiling",
+"Never gather a large model to rank 0."
+],
+"note": "Never gather a large model to rank 0.",
+"alt": "Two side-by-side panels: gathering the checkpoint to rank 0 takes about 235 seconds through one writer, while sharded writes finish in about 2.5 seconds.",
+"caption": "Sharded writes let every GPU write its own piece, so the filesystem ceiling replaces the single-writer bottleneck."
+},
+{
+"id": 503,
+"skip": false,
+"title": "Pick the save interval with Young-Daly",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to calculate the interval.",
+"labels": [
+"Pick the save interval with Young-Daly",
+"1. Measure MTBF M and blocking write time Tc",
+"2. Compute T_opt = sqrt(2 x M x Tc) - Tc",
+"3. Shorten the pause with asynchronous saves",
+"Round down to 30 to 40 minutes for bursty failures."
+],
+"note": "Round down to 30 to 40 minutes for bursty failures.",
+"alt": "Three stacked boxes showing how to choose a checkpoint interval: measure MTBF and write time, apply the Young-Daly formula, then shorten the pause with asynchronous saving.",
+"caption": "Measure your failure rate and write pause, apply the formula, then shorten the pause with asynchronous saves."
+},
+{
+"id": 504,
+"skip": false,
+"title": "Fixed-size versus elastic restarts",
+"layout": "Two side-by-side panels compared. Left panel titled Fixed size with three boxes stacked top to bottom. Right panel titled Elastic with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"Fixed-size versus elastic restarts",
+"Fixed size: --nnodes=4",
+"Elastic: --nnodes=2:4",
+"World size stays the same",
+"Batch and schedule unchanged",
+"Restarts up to three times",
+"Re-forms with the survivors",
+"Global batch shrinks",
+"Adjust accumulation or learning rate",
+"Choose the node range with the batch in mind."
+],
+"note": "Choose the node range with the batch in mind.",
+"alt": "Two side-by-side panels comparing fixed-size restarts, which keep world size and batch, with elastic restarts, which re-form with fewer nodes and must adjust the batch.",
+"caption": "Fixed-size restarts keep the batch unchanged, while elastic restarts keep running but must correct the batch size."
+},
+{
+"id": 505,
+"skip": false,
+"title": "Utilization versus MFU versus goodput",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to judge a run.",
+"labels": [
+"Utilization versus MFU versus goodput",
+"1. Do not trust nvidia-smi utilization alone",
+"2. MFU: achieved FLOPs over peak, target 40 to 50%",
+"3. Goodput: useful tokens per wall-clock second",
+"A GPU at 99% can still wait or run tiny kernels."
+],
+"note": "A GPU at 99% can still wait or run tiny kernels.",
+"alt": "Three stacked boxes ranking three ways to judge training speed: raw GPU utilization, model FLOPs utilization, and goodput over wall-clock time.",
+"caption": "GPU utilization counts waiting as busy, so judge the run by MFU and goodput instead."
+},
+{
+"id": 506,
+"skip": false,
+"title": "Three-level bottleneck funnel",
+"layout": "One horizontal row of three boxes with arrows pointing right (arrowheads point right), from system telemetry on the left to kernel profiling on the right.",
+"labels": [
+"Three-level bottleneck funnel",
+"Level 1: telemetry, is the job starved?",
+"Level 2: traces, which rank waits?",
+"Level 3: Nsight Compute, why is this kernel slow?",
+"Move down a level only when the one above names the problem."
+],
+"note": "Move down a level only when the one above names the problem.",
+"alt": "Three boxes in a row for the bottleneck funnel: telemetry at the left, multi-rank traces in the middle, and kernel roofline analysis at the right, with arrows pointing right.",
+"caption": "Hunt bottlenecks from the outside in, because a kernel profile cannot fix a starved input pipeline."
+},
+{
+"id": 507,
+"skip": false,
+"title": "Find the straggler by its zero wait",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to act on the straggler.",
+"labels": [
+"Find the straggler by its zero wait",
+"1. Find the one rank with zero NCCL wait",
+"2. Check that node for PCIe AER errors",
+"3. Cordon that node and rerun the job",
+"The busy-looking nodes are the innocent ones."
+],
+"note": "The busy-looking nodes are the innocent ones.",
+"alt": "Three stacked boxes for straggler triage: find the one rank with zero collective wait, check its node for hardware errors, and cordon it.",
+"caption": "The node that never waits is the straggler, because every other rank was already waiting for it."
+},
+{
+"id": 508,
+"skip": false,
+"title": "Form versus facts: pick the method",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), in the order to diagnose the failure.",
+"labels": [
+"Form versus facts: pick the method",
+"1. Facts missing or recent: use RAG",
+"2. Wrong format, tone, or DSL: fine-tune",
+"3. Failing both: combine into a hybrid",
+"Fine-tuning is for form, and RAG is for facts."
+],
+"note": "Fine-tuning is for form, and RAG is for facts.",
+"alt": "Three stacked boxes for choosing a method: use retrieval when facts are missing, fine-tune for format or tone problems, and combine both when both fail.",
+"caption": "Put facts in retrieval and form in fine-tuning, because retraining weights for fresh facts is slow and risky."
+},
+{
+"id": 509,
+"skip": false,
+"title": "SFT dataset cleanup pipeline",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), in the order the cleanup runs.",
+"labels": [
+"SFT dataset cleanup pipeline",
+"1. Rule-based filters: strip HTML, check JSON",
+"2. Deduplicate: exact hashes, then MinHash",
+"3. Decontaminate: remove test-set leakage",
+"4. Score quality and check topic coverage",
+"A small clean set beats a large noisy one."
+],
+"note": "A small clean set beats a large noisy one.",
+"alt": "Four stacked boxes showing the SFT dataset cleanup order: rule-based filters, deduplication, decontamination against test sets, and quality and coverage scoring.",
+"caption": "Filter, deduplicate, and decontaminate before training, because each bad example teaches the model a wrong lesson."
+},
+{
+"id": 510,
+"skip": false,
+"title": "LoRA versus QLoRA",
+"layout": "Two side-by-side panels compared. Left panel titled LoRA with three boxes stacked top to bottom. Right panel titled QLoRA with three boxes stacked top to bottom. Arrows point down inside each panel.",
+"labels": [
+"LoRA versus QLoRA",
+"LoRA",
+"QLoRA",
+"Base weights frozen in BF16",
+"Trainable A and B, rank 4 to 64",
+"7B peak VRAM about 15.6 GB",
+"Base weights frozen in 4-bit NF4",
+"Dequantize to BF16 on the fly",
+"7B peak VRAM about 9.3 GB",
+"Pick the precision that fits your card with room for activations."
+],
+"note": "Pick the precision that fits your card with room for activations.",
+"alt": "Two side-by-side panels comparing LoRA, with a 16-bit frozen base, against QLoRA, with a 4-bit NF4 frozen base that is dequantized on the fly.",
+"caption": "QLoRA saves memory by shrinking the frozen base, at roughly 30 percent more step time."
+},
+{
+"id": 511,
+"skip": false,
+"title": "Data before hyperparameters",
+"layout": "Hub layout: a center box labeled Six data quality checks, with four boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Data before hyperparameters",
+"Six data quality checks",
+"Relevant to the domain",
+"One rubric for all annotators",
+"Clean text, no stray HTML",
+"Unique, and allowed to train on",
+"Fix the data before the optimizer."
+],
+"note": "Fix the data before the optimizer.",
+"alt": "A central box for six data quality checks, with four outer boxes for domain relevance, consistent rubric, clean text, and uniqueness and licensing.",
+"caption": "Most bad fine-tuned behavior traces back to training examples, so fix the data before tuning hyperparameters."
+},
+{
+"id": 512,
+"skip": false,
+"title": "Four deduplication stages, cheapest first",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from the cheapest stage at the top to the most costly at the bottom.",
+"labels": [
+"Four deduplication stages, cheapest first",
+"1. Exact hash: MD5 or SHA-256",
+"2. Fuzzy: MinHash with LSH banding",
+"3. Semantic: embeddings and clustering",
+"4. Decontaminate against test prompts",
+"Start with the cheapest method that catches your problem."
+],
+"note": "Start with the cheapest method that catches your problem.",
+"alt": "Four stacked boxes showing deduplication stages from exact hashing at the top to semantic embeddings and test-set decontamination at the bottom.",
+"caption": "Run cheap exact hashing first, and add MinHash or embeddings only when the problem needs them."
+},
+{
+"id": 513,
+"skip": false,
+"title": "Synthetic data checks",
+"layout": "Hub layout: a center box labeled Verify synthetic data before training, with three boxes around it, arrows point out from the center box to each outer box.",
+"labels": [
+"Synthetic data checks",
+"Verify synthetic data before training",
+"Execution checks: unit tests and parsers",
+"Swap order, judge twice for position bias",
+"Watch length bias and family favoritism",
+"Never train on synthetic pairs that skip checks."
+],
+"note": "Never train on synthetic pairs that skip checks.",
+"alt": "A central box for verifying synthetic data, with three outer boxes for execution checks, order-swapped judging, and watching judge biases.",
+"caption": "Synthetic data earns its place only after execution or swapped-order judge checks, because judges have biases."
+},
+{
+"id": 514,
+"skip": false,
+"title": "Memory needed by fine-tuning method",
+"layout": "Table with 3 columns and 6 rows: a header row, then one row each for Full SFT, LoRA, QLoRA, DPO (full weights), and PPO. Read top to bottom.",
+"labels": [
+"Memory needed by fine-tuning method",
+"Method",
+"Memory need",
+"Main idea",
+"Full SFT",
+"16 bytes per parameter",
+"Every weight is trained",
+"LoRA",
+"14 to 18 GB for 7B",
+"Frozen base, small adapter",
+"QLoRA",
+"9.3 GB peak for 7B",
+"4-bit frozen base, small adapter",
+"DPO (full weights)",
+"18 bytes per parameter",
+"Policy plus frozen reference",
+"PPO",
+"36 bytes per parameter",
+"Four models in memory"
+],
+"note": "Byte counts exclude activations and rollout KV caches.",
+"alt": "Table comparing the memory needs of five fine-tuning methods, from full training to PPO.",
+"caption": "Full training needs the most memory per parameter, and LoRA and QLoRA cut it by freezing the base model."
+},
+{
+"id": 515,
+"skip": false,
+"title": "Five fine-tuning frameworks compared",
+"layout": "Table with 3 columns and 6 rows: a header row, then one row each for TRL, Unsloth, Axolotl, LLaMA-Factory, and DeepSpeed. Read left to right.",
+"labels": [
+"Five fine-tuning frameworks compared",
+"Framework",
+"Best for",
+"Key trait",
+"TRL",
+"Custom Python training scripts",
+"Core SFT, DPO, and GRPO trainers",
+"Unsloth",
+"Rapid single-GPU customization",
+"Up to 80% less VRAM",
+"Axolotl",
+"Reproducible YAML pipelines",
+"Declarative YAML config wrapper",
+"LLaMA-Factory",
+"Self-service launch portals",
+"Browser UI and command line",
+"DeepSpeed",
+"Sharding 70B+ full SFT",
+"ZeRO-1, 2, 3 and offload"
+],
+"note": "The training math is the same, so pick by how your team reads the code.",
+"alt": "Table comparing five fine-tuning frameworks by their best use and key trait.",
+"caption": "Choose a framework by who will read and maintain the job, because the training math is the same."
+},
+{
+"id": 516,
+"skip": false,
+"title": "Four levers that cut cloud spend",
+"layout": "Hub layout: a center box labeled Cut fine-tuning and evaluation spend, with four boxes around it, arrows point out from the center to each box.",
+"labels": [
+"Four levers that cut cloud spend",
+"Cut fine-tuning and evaluation spend",
+"Capacity tiers",
+"Spot up to 90% off",
+"Storage and network",
+"gp3 is 20% cheaper than gp2",
+"Evaluation sharing",
+"Time-slicing or MIG",
+"Idle cleanup",
+"Reap idle GPU pods",
+"Billing: one-second increments after a 60-second minimum."
+],
+"note": "Billing: one-second increments after a 60-second minimum.",
+"alt": "Hub diagram with four levers around a central box about cutting cloud spend.",
+"caption": "Cloud spend has four separate levers, and each one needs a named owner so the savings last."
+},
+{
+"id": 517,
+"skip": false,
+"title": "Who owns which part of the stack",
+"layout": "Table with 2 columns and 4 rows: a header row, then one row each for NeMo Framework, NVIDIA NIM, and NeMo Guardrails. Read top to bottom.",
+"labels": [
+"Who owns which part of the stack",
+"Component",
+"Owns",
+"NeMo Framework",
+"Model creation and customization",
+"NVIDIA NIM",
+"Production model serving",
+"NeMo Guardrails",
+"Runtime policy and safety",
+"Guardrails needs no model retraining."
+],
+"note": "Guardrails needs no model retraining.",
+"alt": "Table listing the three NVIDIA components and what each one owns in the AI stack.",
+"caption": "Training, serving, and runtime safety are separate owners, so a failure points to one of them."
+},
+{
+"id": 518,
+"skip": false,
+"title": "NeMo 2.0 stack, top to bottom",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from the top row NeMo Run to the bottom row Transformer Engine.",
+"labels": [
+"NeMo 2.0 stack, top to bottom",
+"NeMo Run and recipes",
+"Training set up as Python objects",
+"PyTorch Lightning",
+"Trainer lifecycle and checkpoints",
+"Megatron-Core",
+"Parallel Transformer building blocks",
+"Transformer Engine",
+"Fused attention and FP8 math",
+"Each layer sits on the one below it."
+],
+"note": "Each layer sits on the one below it.",
+"alt": "Four stacked boxes showing the layers of the NeMo 2.0 software stack.",
+"caption": "NeMo 2.0 replaces deeply nested config files with four Python layers that each have a clear job."
+},
+{
+"id": 519,
+"skip": false,
+"title": "Diagnose a stalled job, fastest check first",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 4 from the fastest check at the top to the profiler at the bottom.",
+"labels": [
+"Diagnose a stalled job, fastest check first",
+"1. dcgmi dmon",
+"Watch GPU use over time",
+"2. DataLoader benchmark",
+"Is input data too slow?",
+"3. nccl-tests",
+"Is GPU-to-GPU traffic too slow?",
+"4. Profiler trace",
+"Where does each step spend time?",
+"Slow tools run only when cheap checks pass."
+],
+"note": "Slow tools run only when cheap checks pass.",
+"alt": "Four stacked boxes showing a diagnostic order from fast GPU checks down to a profiler trace.",
+"caption": "Run the quick checks first, and use the slow tools only when the quick ones come back clean."
+},
+{
+"id": 520,
+"skip": false,
+"title": "Four latency numbers for one answer",
+"layout": "Horizontal row of 4 boxes joined by RIGHT arrows (arrowheads point right), in the order TTFT, ITL, TPOT, E2E, left to right.",
+"labels": [
+"Four latency numbers for one answer",
+"TTFT: gateway to first token",
+"ITL: gap between two tokens",
+"TPOT: average time per output token",
+"E2E: arrival to final token",
+"Check p50 with p90 and p99, not the average alone."
+],
+"note": "Check p50 with p90 and p99, not the average alone.",
+"alt": "Four boxes in a row showing the timing measures of a streamed chat answer.",
+"caption": "One answer has several timing numbers, and each one tells a different user-facing story."
+},
+{
+"id": 521,
+"skip": false,
+"title": "Prefill vs decode: what the GPU waits for",
+"layout": "Two side-by-side panels: the left panel is Prefill and the right panel is Decode, each with the same four lines stacked vertically from top to bottom.",
+"labels": [
+"Prefill vs decode: what the GPU waits for",
+"Prefill",
+"Many prompt tokens at once",
+"Math-heavy GEMM",
+"Weights loaded once",
+"Limit: compute",
+"Decode",
+"One new token per step",
+"Math-light GEMV",
+"Weights reloaded each token",
+"Limit: memory bandwidth",
+"Single-stream decode is about 1 FLOP per byte."
+],
+"note": "Single-stream decode is about 1 FLOP per byte.",
+"alt": "Two side-by-side panels comparing the prefill phase and the decode phase of an LLM request.",
+"caption": "Prefill is limited by math, and decode is limited by how fast weights move from memory."
+},
+{
+"id": 522,
+"skip": false,
+"title": "Three fixes for KV cache waste",
+"layout": "Three boxes side by side in one row, left to right, with no arrows between them; each box has a title line and a short detail line below it.",
+"labels": [
+"Three fixes for KV cache waste",
+"PagedAttention",
+"Fixed-size blocks of 16 or 32 tokens",
+"Continuous batching",
+"Check the batch every token",
+"Chunked prefill",
+"Long prompts split into 512-token chunks",
+"Old reservation wasted 60% to 80% of KV cache."
+],
+"note": "Old reservation wasted 60% to 80% of KV cache.",
+"alt": "Three side-by-side boxes naming three inference scheduling fixes for KV cache memory.",
+"caption": "Paging the cache, batching every token, and splitting long prompts keep memory and latency under control."
+},
+{
+"id": 523,
+"skip": false,
+"title": "How LLM batching evolved, three steps",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: Static batching, then Request-level dynamic, then Continuous batching.",
+"labels": [
+"How LLM batching evolved, three steps",
+"Static batching",
+"Waits until the batch is full",
+"Request-level dynamic",
+"Size or timer starts it, batch stays locked",
+"Continuous batching",
+"Checks the batch every token",
+"Continuous batching has zero padding waste."
+],
+"note": "Continuous batching has zero padding waste.",
+"alt": "Three boxes in a row showing batching styles from static to continuous for LLM serving.",
+"caption": "Continuous batching lets finished requests leave at once, which removes the wasted padding and the waiting."
+},
+{
+"id": 524,
+"skip": false,
+"title": "Where KV cache memory comes from",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), from Total GPU memory at the top to Left for KV cache at the bottom; arrows carry no words.",
+"labels": [
+"Where KV cache memory comes from",
+"Total GPU memory: 79.14 GiB",
+"Usable at 0.90 utilization: 71.23 GiB",
+"Minus model weights: 14.99 GiB",
+"Minus overhead and activations: 1.31 GiB",
+"Left for KV cache: 54.93 GiB",
+"Figures from a vLLM startup log on an 80 GB GPU."
+],
+"note": "Figures from a vLLM startup log on an 80 GB GPU.",
+"alt": "Five stacked boxes showing how an 80 GB GPU's memory is divided between weights, overhead, and the KV cache.",
+"caption": "Whatever memory remains after weights and overhead becomes the KV cache that serves users."
+},
+{
+"id": 525,
+"skip": false,
+"title": "Pick a quantization scheme by goal",
+"layout": "Table with 3 columns and 5 rows: a header row, then one row each for W8A8 FP8, W4A16 GPTQ or AWQ, W8A8 INT8 SmoothQuant, and NVFP4 or MXFP4. Read left to right.",
+"labels": [
+"Pick a quantization scheme by goal",
+"Scheme",
+"Best for",
+"Trade-off",
+"W8A8 FP8",
+"High-throughput and long prefills",
+"Needs an FP8-capable GPU",
+"W4A16 GPTQ or AWQ",
+"Fit 70B on one GPU, low-batch chat",
+"Slow TTFT at high concurrency",
+"W8A8 INT8 SmoothQuant",
+"High-batch compute on older GPUs",
+"Needs calibration, 0.2% to 0.5% loss",
+"NVFP4 or MXFP4",
+"Ultra-large MoE on Blackwell",
+"Best with QAT, about 0.5% to 1.0% loss",
+"Test accuracy on your own model."
+],
+"note": "Test accuracy on your own model.",
+"alt": "Table comparing four quantization schemes by their best use and trade-off.",
+"caption": "Choose the scheme by hardware and traffic, then measure the accuracy loss on your own model."
+},
+{
+"id": 526,
+"skip": false,
+"title": "How PagedAttention maps a sequence to memory",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: Logical blocks, then Block table, then Physical pool.",
+"labels": [
+"How PagedAttention maps a sequence to memory",
+"Logical blocks",
+"Neat token ranges per request",
+"Block table",
+"Maps each block to a physical page",
+"Physical pool",
+"Scattered 16-token pages in HBM",
+"Only the last block can be partly empty."
+],
+"note": "Only the last block can be partly empty.",
+"alt": "Three boxes in a row showing how logical token blocks map through a block table to scattered physical memory pages.",
+"caption": "The sequence sees a neat line of blocks, while the block table quietly points to scattered pages."
+},
+{
+"id": 527,
+"skip": false,
+"title": "Prefix caching: vLLM APC vs SGLang RadixAttention",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for Data structure, Matching, and Eviction. Read left to right.",
+"labels": [
+"Prefix caching: vLLM APC vs SGLang RadixAttention",
+"Caching dimension",
+"vLLM APC",
+"SGLang RadixAttention",
+"Data structure",
+"Hash table of full blocks",
+"Radix tree of token prefixes",
+"Matching",
+"Full 16 or 32-token blocks only",
+"Any token boundary",
+"Eviction",
+"LRU over free blocks",
+"LRU on leaf nodes",
+"The hash table cannot use a partly filled block."
+],
+"note": "The hash table cannot use a partly filled block.",
+"alt": "Table comparing how vLLM and SGLang store and match cached prompt prefixes.",
+"caption": "The radix tree can match prefixes that end mid-block, while the hash table only matches whole blocks."
+},
+{
+"id": 528,
+"skip": false,
+"title": "vLLM V1 splits work into two processes",
+"layout": "Two side-by-side panels, left Process 0 and right Process 1, with one horizontal arrow between them labeled Async ZeroMQ IPC (arrowhead points right, from left panel to right panel).",
+"labels": [
+"vLLM V1 splits work into two processes",
+"Process 0: client side",
+"HTTP server and tokenization",
+"Detokenize and stream SSE",
+"Async ZeroMQ IPC",
+"Process 1: engine side",
+"Scheduler and KV cache manager",
+"GPU workers run the model",
+"A slow HTTP client cannot delay the scheduler."
+],
+"note": "A slow HTTP client cannot delay the scheduler.",
+"alt": "Two side-by-side panels showing the client-facing process and the GPU-facing engine process linked by a queue.",
+"caption": "Splitting the client side from the GPU side keeps busy clients from stalling GPU work."
+},
+{
+"id": 529,
+"skip": false,
+"title": "How the radix tree changes over time",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: Insert, then Split, then Evict.",
+"labels": [
+"How the radix tree changes over time",
+"Insert: keep KV after each turn",
+"Split: branch at the diverging token",
+"Evict: oldest unused leaf first",
+"Nodes with active requests are never evicted."
+],
+"note": "Nodes with active requests are never evicted.",
+"alt": "Three boxes in a row showing how a radix tree stores, splits, and evicts cached prompt prefixes.",
+"caption": "The tree stores a shared prefix once and evicts the oldest unused leaf before anything still in use."
+},
+{
+"id": 530,
+"skip": false,
+"title": "Same JSON, three decoding costs",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for Naive CPU regex masking, Precompiled GPU FSM only, and XGrammar with Jump-Forward. Read left to right.",
+"labels": [
+"Same JSON, three decoding costs",
+"Method",
+"What happens",
+"Time",
+"Naive CPU regex masking",
+"Checks 23 steps on the CPU",
+"690.00 ms",
+"Precompiled GPU FSM only",
+"23 steps with GPU masking",
+"279.45 ms",
+"XGrammar with Jump-Forward",
+"Only 5 sampled steps, 18 tokens spliced",
+"65.55 ms",
+"Jump-forward skips 18 of 23 tokens."
+],
+"note": "Jump-forward skips 18 of 23 tokens.",
+"alt": "Table comparing three ways to decode the same 23-token JSON object and how long each takes.",
+"caption": "Jump-forward decoding skips the tokens the schema already fixes, so only the values need model steps."
+},
+{
+"id": 531,
+"skip": false,
+"title": "Prefill and decode on separate worker pools",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: Prefill workers, then the RDMA KV transfer, then Decode workers.",
+"labels": [
+"Prefill and decode on separate worker pools",
+"Prefill workers",
+"Read the whole prompt",
+"85% compute, 40% memory bandwidth",
+"KV transfer over RDMA",
+"Bypasses the router",
+"Decode workers",
+"Stream one token at a time",
+"25% compute, 90% memory bandwidth",
+"The router picks the decode worker."
+],
+"note": "The router picks the decode worker.",
+"alt": "Three boxes in a row showing prompt prefill, a direct cache transfer, and token decoding on separate worker pools.",
+"caption": "Separating prefill from decode stops long prompts from stalling users who are streaming answers."
+},
+{
+"id": 532,
+"skip": false,
+"title": "TensorRT five-stage compile pipeline",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 5 from the top row to the bottom row.",
+"labels": [
+"TensorRT five-stage compile pipeline",
+"1. Parse ONNX graph",
+"2. Fuse layers, fold constants",
+"3. Time kernel tactics on the GPU",
+"4. Save engine as a .plan file",
+"5. Run engine with the runtime",
+"Only stage 3 measures the real GPU."
+],
+"note": "Only stage 3 measures the real GPU.",
+"alt": "Five stacked boxes showing the steps that turn an ONNX model into a runnable TensorRT engine.",
+"caption": "TensorRT measures kernels once at build time, so the runtime only runs the choices already made."
+},
+{
+"id": 533,
+"skip": false,
+"title": "Attention plugins for each phase",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for contextFMHA, FlashDecoding, and XQA, written as plain text with no quote marks or apostrophes. Read left to right.",
+"labels": [
+"Attention plugins for each phase",
+"Plugin",
+"Phase",
+"What it fixes",
+"contextFMHA",
+"Prefill",
+"Tiles blocks, skips full score matrix",
+"FlashDecoding",
+"Decode",
+"Splits KV history across all SMs",
+"XQA",
+"Decode with GQA",
+"Reuses each KV block for 8 query heads",
+"Unsplit decode used 4 of 132 SMs in the example."
+],
+"note": "Unsplit decode used 4 of 132 SMs in the example.",
+"alt": "Table listing three TensorRT-LLM attention plugins, the phase each one serves, and what it fixes.",
+"caption": "Each attention plugin targets the phase where its bottleneck sits: prefill math or decode memory reads."
+},
+{
+"id": 534,
+"skip": false,
+"title": "70B weight memory by quantization format",
+"layout": "Table with 3 columns and 5 rows: a header row, then one row each for INT8 PTQ, FP8, INT4 AWQ or GPTQ, and NVFP4. Read top to bottom.",
+"labels": [
+"70B weight memory by quantization format",
+"Format",
+"70B weights",
+"Accuracy loss",
+"INT8 PTQ",
+"70 GB (INT8)",
+"0.5% to 3.0%",
+"FP8",
+"70 GB (FP8)",
+"Under 0.2%",
+"INT4 AWQ or GPTQ",
+"36.09 GB",
+"0.3% to 1.0%",
+"NVFP4",
+"39.38 GB",
+"Under 0.5% with QAT or PTQ",
+"4-bit weights include scale factors."
+],
+"note": "4-bit weights include scale factors.",
+"alt": "Table comparing weight memory and accuracy loss for four quantization formats on a 70B model.",
+"caption": "Smaller formats save memory, but each one carries a different accuracy risk."
+},
+{
+"id": 535,
+"skip": false,
+"title": "Path of one request through Triton",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 4 from the protocol frontend at the top to the backend at the bottom.",
+"labels": [
+"Path of one request through Triton",
+"1. Protocol frontend: HTTP 8000, gRPC 8001",
+"2. Model repository manager",
+"3. Per-model batch scheduler",
+"4. Backend: TensorRT, vLLM, ONNX Runtime",
+"Production: explicit control mode, never poll."
+],
+"note": "Production: explicit control mode, never poll.",
+"alt": "Four stacked boxes showing the path a single inference request takes through the Triton server.",
+"caption": "A request enters through one protocol door, passes the repository and scheduler, and reaches the backend that runs it."
+},
+{
+"id": 536,
+"skip": false,
+"title": "Triton's three batch schedulers",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for Dynamic batcher, Sequence batcher, and Decoupled continuous batching. Read left to right.",
+"labels": [
+"Triton's three batch schedulers",
+"Scheduler",
+"Built for",
+"Key idea",
+"Dynamic batcher",
+"Independent requests, like images",
+"Batch fills or delay timer expires",
+"Sequence batcher",
+"Stateful streams, like speech",
+"Same correlation_id goes to same slot",
+"Decoupled continuous batching",
+"Autoregressive LLMs",
+"Evict finished sequences every token",
+"Match the scheduler to the model type."
+],
+"note": "Match the scheduler to the model type.",
+"alt": "Table comparing Triton's three batch schedulers by the model type each one suits and its key idea.",
+"caption": "Match the scheduler to the model type: stateless, stateful, or token-by-token streaming."
+},
+{
+"id": 537,
+"skip": false,
+"title": "Three ways to chain models in Triton",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for Ensemble, Business logic scripting (BLS), and External client chaining. Read left to right.",
+"labels": [
+"Three ways to chain models in Triton",
+"Style",
+"Control flow",
+"Tensor path",
+"Ensemble",
+"Fixed chain, no branching",
+"In GPU memory via CUDA IPC",
+"Business logic scripting (BLS)",
+"Full if/else and loops",
+"In GPU memory via DLPack handle",
+"External client chaining",
+"Client decides each step",
+"Four PCIe crossings, two network trips",
+"Start with an ensemble when you can."
+],
+"note": "Start with an ensemble when you can.",
+"alt": "Table comparing three ways to chain models in Triton by control flow and where the tensors travel.",
+"caption": "Keep intermediate tensors inside the server so they never cross PCIe or the network."
+},
+{
+"id": 538,
+"skip": false,
+"title": "Five layers inside one NIM container",
+"layout": "Five stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 5 from the API frontend at the top to the CUDA userspace stack at the bottom.",
+"labels": [
+"Five layers inside one NIM container",
+"1. OpenAI-compatible API frontend",
+"2. Hardware profile orchestrator",
+"3. Triton core and tokenizer",
+"4. Optimized execution backend",
+"5. Certified CUDA userspace stack",
+"Your app only sees the OpenAI-style API."
+],
+"note": "Your app only sees the OpenAI-style API.",
+"alt": "Five stacked boxes showing the layers packaged inside one NVIDIA NIM container.",
+"caption": "A NIM container bundles five layers so the application only talks to one OpenAI-style API."
+},
+{
+"id": 539,
+"skip": false,
+"title": "Cold start with and without a cache",
+"layout": "Two side-by-side panels compared: the left panel without a persistent cache, the right panel with a persistent cache at NIM_CACHE_PATH, each with three lines stacked from top to bottom.",
+"labels": [
+"Cold start with and without a cache",
+"No persistent cache",
+"Download 140 GB from NGC",
+"About 20 minutes per new pod",
+"Persistent cache at NIM_CACHE_PATH",
+"Load weights from local NVMe",
+"About 45 seconds per new pod",
+"The cache does not make the GPU faster."
+],
+"note": "The cache does not make the GPU faster.",
+"alt": "Two side-by-side panels comparing pod startup time with and without a persistent model cache.",
+"caption": "A persistent cache removes the long download before a new pod can serve, but it does not speed up the GPU itself."
+},
+{
+"id": 540,
+"skip": false,
+"title": "Three core operator resources, in order",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: NIMCache, then NIMService, then NIMPipeline.",
+"labels": [
+"Three core operator resources, in order",
+"NIMCache",
+"Downloads models to a shared volume",
+"NIMService",
+"Serves one model with autoscaling",
+"NIMPipeline",
+"Chains embed, rerank, and LLM services",
+"NIMService waits until NIMCache is Ready."
+],
+"note": "NIMService waits until NIMCache is Ready.",
+"alt": "Three boxes in a row showing the NIM operator resources from cache to service to pipeline.",
+"caption": "The operator orders the work for you: the cache must be ready before any GPU serving pod starts."
+},
+{
+"id": 541,
+"skip": false,
+"title": "Four pillars of NVIDIA Dynamo",
+"layout": "Hub layout: a center box labeled Dynamo control layer, with four boxes around it, arrows point out from the center to each box.",
+"labels": [
+"Four pillars of NVIDIA Dynamo",
+"Dynamo control layer",
+"Smart Router: picks the best worker",
+"GPU Planner: sets prefill and decode counts",
+"NIXL: moves KV blocks between GPUs",
+"KV Cache Manager: tiers cold blocks down",
+"Engines such as vLLM and SGLang still do the token math."
+],
+"note": "Engines such as vLLM and SGLang still do the token math.",
+"alt": "Hub diagram with the Dynamo control layer at the center and four services around it.",
+"caption": "Dynamo adds four coordinating services above the inference engines, each solving one part of disaggregated serving."
+},
+{
+"id": 542,
+"skip": false,
+"title": "NCCL vs NIXL for moving KV cache",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for Pattern, Memory tiers, and Typical payload. Read left to right.",
+"labels": [
+"NCCL vs NIXL for moving KV cache",
+"Dimension",
+"NCCL",
+"NIXL",
+"Pattern",
+"Group barrier, all ranks join",
+"One-to-one, asynchronous",
+"Memory tiers",
+"GPU HBM",
+"HBM, DRAM, NVMe, remote storage",
+"Typical payload",
+"Gradient buckets, 25 to 100 MB",
+"KV slabs, hundreds of MB to GB",
+"Both GPUs keep decoding during a handoff."
+],
+"note": "Both GPUs keep decoding during a handoff.",
+"alt": "Table comparing NCCL and NIXL by communication pattern, memory tiers, and typical payload size.",
+"caption": "NCCL suits synchronized group math, while NIXL suits one-to-one cache moves that must not stall either GPU."
+},
+{
+"id": 543,
+"skip": false,
+"title": "Four tiers for KV cache, fastest first",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), from Tier 1 at the top, the fastest, to Tier 4 at the bottom, the coldest.",
+"labels": [
+"Four tiers for KV cache, fastest first",
+"Tier 1: GPU HBM",
+"Hot working set, 3.35 to 8.0 TB/s",
+"Tier 2: Host or superchip DRAM",
+"Warm session cache, about 3x HBM",
+"Tier 3: Local NVMe via GDS",
+"Cool multi-tenant cache, about 50x HBM",
+"Tier 4: Remote shared store",
+"Cold global pool, effectively unbounded",
+"Each tier adds room and costs load time."
+],
+"note": "Each tier adds room and costs load time.",
+"alt": "Four stacked boxes showing KV cache storage tiers from GPU memory down to remote shared storage.",
+"caption": "Each tier buys more room but costs more load time, so place a cache by how soon it will be reused."
+},
+{
+"id": 544,
+"skip": false,
+"title": "Match each parallelism to its link",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for NVLink 4 on H100, InfiniBand NDR or RoCEv2, and Standard 100GbE. Read left to right.",
+"labels": [
+"Match each parallelism to its link",
+"Link",
+"Bandwidth",
+"Parallelism it can carry",
+"NVLink 4 on H100",
+"900 GB/s per GPU",
+"Tensor Parallelism inside one node",
+"InfiniBand NDR or RoCEv2",
+"50 GB/s per port",
+"Pipeline Parallelism across nodes",
+"Standard 100GbE",
+"12.5 GB/s",
+"Data Parallel replicas only",
+"Never span Tensor Parallelism over Ethernet or PCIe."
+],
+"note": "Never span Tensor Parallelism over Ethernet or PCIe.",
+"alt": "Table matching three network links to the bandwidth they offer and the parallelism each can carry.",
+"caption": "Put each parallelism style on the fastest link it needs, because slow links turn 160 per-token barriers into the main cost."
+},
+{
+"id": 545,
+"skip": false,
+"title": "Two ways to group 8 GPUs for MoE",
+"layout": "Two side-by-side panels compared: Mode A on the left, Mode B on the right, each with four lines stacked from top to bottom.",
+"labels": [
+"Two ways to group 8 GPUs for MoE",
+"Mode A: TP=8 with EP",
+"All GPUs share one request batch",
+"KV cache copied 8 times",
+"AllReduce over NVLink",
+"Mode B: DP=8 with EP",
+"Each GPU serves its own requests",
+"KV cache stored once",
+"AllToAll token dispatch",
+"Trade cache memory against shuffle traffic."
+],
+"note": "Trade cache memory against shuffle traffic.",
+"alt": "Two side-by-side panels comparing tensor-parallel and data-parallel grouping of eight GPUs for mixture-of-experts serving.",
+"caption": "Data-parallel attention saves cache memory at the cost of shuffling tokens to the right experts."
+},
+{
+"id": 546,
+"skip": false,
+"title": "Draft, verify, accept: speculative decoding",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 3 from the draft step at the top to the accept step at the bottom.",
+"labels": [
+"Draft, verify, accept: speculative decoding",
+"1. Draft model guesses K tokens",
+"2. Target model checks all K at once",
+"3. Keep guesses up to the first rejection",
+"Accept with probability min(1, target / draft)",
+"Output matches normal sampling; only speed changes."
+],
+"note": "Output matches normal sampling; only speed changes.",
+"alt": "Three stacked boxes showing the draft, verify, and accept steps of speculative decoding.",
+"caption": "The target model checks several guesses in one pass, so a good draft saves memory reads without changing the answer."
+},
+{
+"id": 547,
+"skip": false,
+"title": "Two ways to route a disaggregated request",
+"layout": "Two side-by-side panels compared: the left panel is the router-centric pattern and the right panel is the decode-centric pattern, each with three lines stacked from top to bottom.",
+"labels": [
+"Two ways to route a disaggregated request",
+"Router-centric pattern",
+"Router sends prompt to prefill",
+"Prefill pushes KV over RDMA",
+"Decode streams tokens back",
+"Decode-centric pattern (Dynamo)",
+"Decode worker decides to offload",
+"Global queue hands task to prefill",
+"Prefill writes KV into decode GPU",
+"In router-centric, the router stays out of the KV path."
+],
+"note": "In router-centric, the router stays out of the KV path.",
+"alt": "Two side-by-side panels comparing a router-led and a decode-led flow for disaggregated prefill and decode.",
+"caption": "The two patterns differ mainly in who holds the queue: the router or the decode worker."
+},
+{
+"id": 548,
+"skip": false,
+"title": "Transfer time for one 4K Llama-3-70B KV cache",
+"layout": "Table with 3 columns and 6 rows: a header row, then one row each for Non-RDMA host TCP, 100GbE kernel TCP, InfiniBand NDR, ConnectX-8 XDR, and NVLink 4. Read top to bottom, slowest at the top.",
+"labels": [
+"Transfer time for one 4K Llama-3-70B KV cache",
+"Fabric",
+"Bandwidth",
+"Transfer time for 1.342 GB",
+"Non-RDMA host TCP",
+"10 GB/s",
+"134.22 ms, breaks 250 ms TTFT",
+"100GbE kernel TCP",
+"12.5 GB/s",
+"107.37 ms, breaks 250 ms TTFT",
+"InfiniBand NDR",
+"50 GB/s",
+"26.84 ms",
+"ConnectX-8 XDR",
+"100 GB/s",
+"13.42 ms",
+"NVLink 4",
+"900 GB/s",
+"1.49 ms",
+"Times are unpipelined; layer overlap hides most of them."
+],
+"note": "Times are unpipelined; layer overlap hides most of them.",
+"alt": "Table comparing how long one 1.342 GB KV cache transfer takes on five different fabrics.",
+"caption": "Only RDMA-class links keep the cache handoff small enough to fit inside a tight time-to-first-token budget."
+},
+{
+"id": 549,
+"skip": false,
+"title": "Heterogeneous pairings and their payoff",
+"layout": "Table with 2 columns and 4 rows: a header row, then one row each for Splitwise, Hopper, and Blackwell pairings. Read top to bottom.",
+"labels": [
+"Heterogeneous pairings and their payoff",
+"Pairing (prefill, then decode)",
+"Payoff",
+"Splitwise: 4x H100, then 4x A100",
+"2.35x requests per second at same cost",
+"Hopper: H100, then H200",
+"1.76x HBM capacity, 1.43x bandwidth",
+"Blackwell: 4x B200, then 8x B300",
+"KV pool grows to 218 GB after weights",
+"Pick each pool's GPU for its bottleneck."
+],
+"note": "Pick each pool's GPU for its bottleneck.",
+"alt": "Table listing three heterogeneous GPU pairings for prefill and decode and the payoff of each.",
+"caption": "Give prefill the compute-heavy card and decode the memory-heavy card, since each phase has a different bottleneck."
+},
+{
+"id": 550,
+"skip": false,
+"title": "Split-KV puts idle SMs to work",
+"layout": "Two side-by-side panels compared: the left panel is Standard FlashAttention-2 with exactly three lines stacked from top to bottom, and the right panel is FlashDecoding split-KV with exactly four lines stacked from top to bottom; no empty boxes.",
+"labels": [
+"Split-KV puts idle SMs to work",
+"Standard FlashAttention-2",
+"8 thread blocks",
+"6.06% of SMs busy",
+"Each block scans all KV",
+"FlashDecoding split-KV",
+"128 thread blocks, 256-token chunks",
+"96.97% of SMs busy",
+"Stage 2 merges partial results",
+"Merged output matches the unsplit result."
+],
+"note": "Merged output matches the unsplit result.",
+"alt": "Two side-by-side panels comparing how many thread blocks and GPU SMs are busy in standard decode versus split-KV decode.",
+"caption": "Splitting the history gives idle SMs work during single-token decode, and the math still gives the exact same answer."
+},
+{
+"id": 551,
+"skip": false,
+"title": "Five ways to move KV quickly",
+"layout": "Table with 2 columns and 6 rows: a header row, then one row each for Prefill-side push, Decode-side pull, CUDA IPC buffer, Connector abstraction, and Nonblocking overlap. Read top to bottom.",
+"labels": [
+"Five ways to move KV quickly",
+"Strategy",
+"How it works",
+"Prefill-side push",
+"Prefill RDMA-writes into a reserved decode buffer",
+"Decode-side pull",
+"Decode RDMA-reads from prefill GPU memory",
+"CUDA IPC buffer",
+"Same host, shared memory handle over NVLink",
+"Connector abstraction",
+"One Pipe or LookupBuffer hides the transport",
+"Nonblocking overlap",
+"Decode keeps running while KV moves",
+"Measure handoff time on your own hardware."
+],
+"note": "Measure handoff time on your own hardware.",
+"alt": "Table listing five strategies for moving a KV cache between prefill and decode workers.",
+"caption": "The handoff method decides who waits, so choose the one that keeps the decode GPU busy."
+},
+{
+"id": 552,
+"skip": false,
+"title": "Four runtime control loops for SLOs",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row each for Tiered QoS reservations, Instance flipping, Adaptive scaling, and Early rejection. Read top to bottom.",
+"labels": [
+"Four runtime control loops for SLOs",
+"Control loop",
+"What it does",
+"Tiered QoS reservations",
+"Reserve 10%, 30%, 60% of capacity by tier",
+"Instance flipping",
+"Switch nodes between roles, with cooldown",
+"Adaptive scaling (Arrow)",
+"Move capacity by token arrival rates",
+"Early rejection",
+"Reject low-priority work when TTFT estimate is too high",
+"Each loop watches a different signal."
+],
+"note": "Each loop watches a different signal.",
+"alt": "Table listing four runtime control loops that protect latency targets in disaggregated serving.",
+"caption": "Four control loops, each watching a different signal, cover cases that one fixed routing rule would miss."
+},
+{
+"id": 553,
+"skip": false,
+"title": "Fusing residual add and RMSNorm",
+"layout": "Two side-by-side panels compared: the left panel is Unfused eager and the right panel is Fused Triton kernel, each with three lines stacked from top to bottom.",
+"labels": [
+"Fusing residual add and RMSNorm",
+"Unfused eager",
+"4 separate kernels",
+"5 HBM passes",
+"Fused Triton kernel",
+"1 kernel, loads input once",
+"2 to 3 HBM passes",
+"CUDA Graphs remove launch gaps; fusion removes memory trips."
+],
+"note": "CUDA Graphs remove launch gaps; fusion removes memory trips.",
+"alt": "Two side-by-side panels comparing separate GPU kernels with one fused kernel for residual add and normalization.",
+"caption": "Fusing steps keeps intermediate values on the chip, which cuts the memory traffic that dominates decode."
+},
+{
+"id": 554,
+"skip": false,
+"title": "Four ways to skip work on easy tokens",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row each for Early exit, Layer skipping (DASH), Mixture of Depths, and LazyLLM. Read top to bottom.",
+"labels": [
+"Four ways to skip work on easy tokens",
+"Technique",
+"What gets skipped",
+"Early exit",
+"Upper layers, once confident",
+"Layer skipping (DASH)",
+"20% to 40% of layers per token",
+"Mixture of Depths",
+"Only top 25% of tokens run each block",
+"LazyLLM",
+"Low-impact tokens dropped from KV",
+"Mixture of Depths keeps shapes static for CUDA Graphs."
+],
+"note": "Mixture of Depths keeps shapes static for CUDA Graphs.",
+"alt": "Table listing four techniques that skip layers or tokens for easy inputs and what each one skips.",
+"caption": "Easy tokens can skip layers or tokens, but each shortcut needs its own validation so answer quality holds."
+},
+{
+"id": 555,
+"skip": false,
+"title": "Match parallelism to the traffic pattern",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row each for Many short requests, Few long requests, Mixed load, and Extremely large dense model. Read top to bottom.",
+"labels": [
+"Match parallelism to the traffic pattern",
+"Traffic pattern",
+"Parallelism",
+"Many short requests, high RPS",
+"Data parallel replicas",
+"Few long requests, 8K+ tokens",
+"Pipeline parallel with microbatches",
+"Mixed short chats and long contexts",
+"TP-only pool plus TP and PP pool",
+"Model larger than one GPU",
+"Tensor plus pipeline hybrid",
+"The router sends each request to the pool that fits it."
+],
+"note": "The router sends each request to the pool that fits it.",
+"alt": "Table mapping four traffic patterns to the parallelism layout that suits each one.",
+"caption": "Pre-built pools with different layouts beat one fixed layout, because short and long requests need different things."
+},
+{
+"id": 556,
+"skip": false,
+"title": "Three-layer profiling funnel, cheapest first",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 3 from the always-on telemetry at the top to the kernel profiler at the bottom.",
+"labels": [
+"Three-layer profiling funnel, cheapest first",
+"1. Serving telemetry: always on",
+"Prometheus and DCGM",
+"2. Framework profiler: targeted window",
+"PyTorch Profiler and perf",
+"3. Kernel microarchitecture: one hot kernel",
+"Nsight Compute",
+"Go down a layer only when the layer above points at something."
+],
+"note": "Go down a layer only when the layer above points at something.",
+"alt": "Three stacked boxes showing the profiling layers from always-on metrics down to kernel-level profiling.",
+"caption": "Start with cheap always-on metrics and drop to expensive profilers only when a specific clue points there."
+},
+{
+"id": 557,
+"skip": false,
+"title": "Why a zombie pod passes health checks",
+"layout": "Two side-by-side panels compared: the left panel is What the health check sees and the right panel is What the GPUs are doing, each with three lines stacked from top to bottom.",
+"labels": [
+"Why a zombie pod passes health checks",
+"What the health check sees",
+"CPU HTTP server returns 200 OK",
+"No forward pass is ever run",
+"Pod stays in rotation",
+"What the GPUs are doing",
+"GPU 3 halts with XID 62",
+"Other 7 GPUs spin in AllReduce",
+"12.5% of requests get no reply",
+"Never run a model forward pass in a liveness probe."
+],
+"note": "Never run a model forward pass in a liveness probe.",
+"alt": "Two side-by-side panels contrasting a passing HTTP health check with a GPU stuck inside a collective.",
+"caption": "A health check that only asks the web server can pass while the GPUs underneath are stuck."
+},
+{
+"id": 558,
+"skip": false,
+"title": "The precision ladder for weights",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: FP16 or BF16, then FP8, then FP4 (NVFP4), each step using fewer bits.",
+"labels": [
+"The precision ladder for weights",
+"FP16 or BF16: 1.0x memory",
+"FP8: 0.5x memory, under 0.1% loss",
+"FP4 (NVFP4): about 0.2x memory",
+"Each step down needs its own accuracy check."
+],
+"note": "Each step down needs its own accuracy check.",
+"alt": "Three boxes in a row showing weight memory shrinking from 16-bit to 8-bit to 4-bit precision.",
+"caption": "Each step down the precision ladder saves memory and speed, but needs a check that answers still hold up."
+},
+{
+"id": 559,
+"skip": false,
+"title": "Average hides the slow tail",
+"layout": "Two side-by-side panels compared: the left panel is System A and the right panel is System B, each with two lines stacked from top to bottom.",
+"labels": [
+"Average hides the slow tail",
+"System A",
+"Mean 100 ms",
+"P99 110 ms",
+"System B",
+"Mean 80 ms looks better",
+"P99 500 ms, 4.5x worse",
+"Report P50, P95, and P99 next to the mean."
+],
+"note": "Report P50, P95, and P99 next to the mean.",
+"alt": "Two side-by-side panels comparing a steady system with a faster-average system that has a much slower tail.",
+"caption": "A lower average can hide a much worse tail, so judge a service by its percentiles."
+},
+{
+"id": 560,
+"skip": false,
+"title": "Moving from GenAI-Perf to AIPerf",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row each for Command name, Removed flags, Fixed output setting, and Output files. Read top to bottom.",
+"labels": [
+"Moving from GenAI-Perf to AIPerf",
+"Item",
+"What to do",
+"Command name",
+"genai-perf profile becomes aiperf profile",
+"Removed flags",
+"Drop --service-type, --measurement-interval, --generate-plots",
+"Fixed output setting",
+"Keep --extra-inputs ignore_eos:true",
+"Output files",
+"profile_export_aiperf.json and .csv",
+"Check flags with aiperf profile --help first."
+],
+"note": "Check flags with aiperf profile --help first.",
+"alt": "Table listing what changes when moving a benchmark command from GenAI-Perf to AIPerf.",
+"caption": "Port old benchmark commands carefully: rename the tool, drop removed flags, and keep the fixed-output setting."
+},
+{
+"id": 561,
+"skip": false,
+"title": "Raw throughput can hide missed SLOs",
+"layout": "Two side-by-side panels compared: the left panel is the Raw throughput view and the right panel is the Goodput view, each with a title and two lines stacked below it.",
+"labels": [
+"Raw throughput can hide missed SLOs",
+"Raw throughput view",
+"180 tokens per second",
+"Looks like a win",
+"Goodput view",
+"P99 TTFT 1,200 ms vs 200 ms SLO",
+"Only 800 of 4,000 prefills on time",
+"Count only requests that meet both SLOs."
+],
+"note": "Count only requests that meet both SLOs.",
+"alt": "Two side-by-side panels contrasting a headline token rate with the share of requests that met their latency targets.",
+"caption": "A busy server can post high token counts while almost none of its work arrives on time."
+},
+{
+"id": 562,
+"skip": false,
+"title": "KV cache zones and what the scaler does",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), from the Safe zone at the top to the Emergency zone at the bottom.",
+"labels": [
+"KV cache zones and what the scaler does",
+"Safe: 0% to 80% cache used",
+"Scale down only after stabilization",
+"Warning: 80% to 90% cache used",
+"Scale up now, pods need warm-up time",
+"Emergency: above 90% cache used",
+"Preemption starts, shed load at gateway",
+"Scale up at 0.80, before preemption starts."
+],
+"note": "Scale up at 0.80, before preemption starts.",
+"alt": "Three stacked boxes showing KV cache usage zones from safe to emergency with the scaling action for each.",
+"caption": "Scale on the warning zone so new pods are ready before the cache runs out."
+},
+{
+"id": 563,
+"skip": false,
+"title": "Five stages of an LLM cold start",
+"layout": "Horizontal row of 5 boxes joined by RIGHT arrows (arrowheads point right), left to right: node provision, image pull, init, weight load, CUDA graph warmup.",
+"labels": [
+"Five stages of an LLM cold start",
+"1. Node provision",
+"180 to 480 s, or 0 if pre-warmed",
+"2. Image pull",
+"20 to 60 s uncached",
+"3. Init",
+"About 1 second",
+"4. Weight load",
+"Up to 280 s, down to 5 s",
+"5. CUDA graph warmup",
+"About 8 seconds",
+"Weight loading has the widest range, so tune it first."
+],
+"note": "Weight loading has the widest range, so tune it first.",
+"alt": "Five boxes in a row showing the sequential stages of starting a large language model replica.",
+"caption": "A cold start adds five stages in sequence, so the widest one, weight loading, is the first to shrink."
+},
+{
+"id": 564,
+"skip": false,
+"title": "Split Kubernetes probes by the question each answers",
+"layout": "Table with 3 columns and 4 rows: a header row, then one row each for startupProbe, readinessProbe, and livenessProbe. Read top to bottom.",
+"labels": [
+"Split Kubernetes probes by the question each answers",
+"Probe",
+"Endpoint and timing",
+"Job",
+"startupProbe",
+"/health, 60 tries of 10 s",
+"Allows 600 s for weight loading",
+"readinessProbe",
+"/health, timeout 5 s",
+"Pulls pod from traffic when slow",
+"livenessProbe",
+"/ping, timeout 3 s",
+"Restarts pod, never runs a GPU forward pass",
+"A liveness check must not depend on a free GPU."
+],
+"note": "A liveness check must not depend on a free GPU.",
+"alt": "Table listing three Kubernetes probes, the endpoint and timing each uses, and the job of each.",
+"caption": "Three probes each answer one question, so slow weight loading or a busy GPU does not trigger a needless restart."
+},
+{
+"id": 565,
+"skip": false,
+"title": "Request path through the production stack",
+"layout": "Horizontal row of 5 boxes joined by RIGHT arrows (arrowheads point right), left to right: gateway, semantic cache and input rails, GPU model pool, output rails, SSE stream back to the client.",
+"labels": [
+"Request path through the production stack",
+"Gateway: TLS, auth, rate limits",
+"Semantic cache and input rails",
+"Model pool on GPU replicas",
+"Output rails and audit log",
+"SSE stream back to client",
+"A circuit breaker sends traffic to fallback at 95% KV cache."
+],
+"note": "A circuit breaker sends traffic to fallback at 95% KV cache.",
+"alt": "Five boxes in a row showing a streamed chat request passing through the gateway, guardrails, GPU pool, and back to the client.",
+"caption": "A request crosses several layers outside the GPU, so latency problems often sit in the path rather than the kernels."
+},
+{
+"id": 566,
+"skip": false,
+"title": "Three layers that skip repeated GPU work",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: semantic cache at the gateway, prompt compression, then prefix caching in the engine.",
+"labels": [
+"Three layers that skip repeated GPU work",
+"Semantic cache at the gateway",
+"Hit in about 3 ms, no GPU",
+"Prompt compression",
+"Summarize oldest 25% past 75% context",
+"Prefix caching in the engine",
+"Reuse KV for shared system prompts",
+"A loose similarity threshold can return wrong answers."
+],
+"note": "A loose similarity threshold can return wrong answers.",
+"alt": "Three boxes in a row showing three places a serving stack can skip repeated work before or inside the GPU.",
+"caption": "The cheapest GPU request is the one you never send, so skip repeated work at the gateway, prompt, and engine layers."
+},
+{
+"id": 567,
+"skip": false,
+"title": "Canary rollout with an automatic gate",
+"layout": "Three stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 3 from the traffic shift at the top to the pass or rollback decision at the bottom.",
+"labels": [
+"Canary rollout with an automatic gate",
+"1. Send 10% of traffic to canary",
+"2. Compare errors and p95 to stable",
+"3. Pass: raise share; fail: back to 0%",
+"Rollback if errors rise 5% or p95 reaches 300 ms."
+],
+"note": "Rollback if errors rise 5% or p95 reaches 300 ms.",
+"alt": "Three stacked boxes showing a canary rollout from a small traffic share through a metric gate to promote or roll back.",
+"caption": "A canary earns more traffic only while its error rate and tail latency stay close to the stable version."
+},
+{
+"id": 568,
+"skip": false,
+"title": "Pick parallelism by the interconnect",
+"layout": "Two side-by-side panels compared: the left panel is the PCIe server and the right panel is the NVLink server, each with a title and two or three lines stacked below it.",
+"labels": [
+"Pick parallelism by the interconnect",
+"PCIe server, 4x L40S",
+"TP=1 gives best throughput and TTFT",
+"TP=2 and TP=4 slow down",
+"NVLink server, 8x A100",
+"TP=4 cuts TTFT from 66 to 33 ms",
+"Four replicas give 2.5x more throughput",
+"Default to replicas unless one GPU cannot hold the model."
+],
+"note": "Default to replicas unless one GPU cannot hold the model.",
+"alt": "Two side-by-side panels comparing tensor-parallel and replica results on a PCIe server and on an NVLink server.",
+"caption": "Tensor parallelism helps latency only when GPUs share a fast link; otherwise independent replicas give more throughput."
+},
+{
+"id": 569,
+"skip": false,
+"title": "Time to load a 28 GB checkpoint",
+"layout": "Table with 2 columns and 5 rows: a header row, then one row each for the uncached Hugging Face download, GKE GCS Fuse with local NVMe cache, Nebius shared filesystem, and Nebius NVMe with Run:ai Model Streamer. Read top to bottom.",
+"labels": [
+"Time to load a 28 GB checkpoint",
+"Loading strategy",
+"Time to load",
+"Uncached Hugging Face download",
+"448 s, about 7.5 min",
+"GKE GCS Fuse with NVMe cache",
+"11.2 s",
+"Nebius shared filesystem",
+"5.27 s",
+"Nebius NVMe with Run:ai Streamer",
+"4.67 s",
+"Standard safetensors files work as-is."
+],
+"note": "Standard safetensors files work as-is.",
+"alt": "Table comparing the time needed to load a 28 GB model checkpoint with four loading strategies.",
+"caption": "Caching weights on a shared volume and reading them in parallel turns a multi-minute download into seconds."
+},
+{
+"id": 570,
+"skip": false,
+"title": "Three pieces of the Gateway API Inference Extension",
+"layout": "Table with 2 columns and 4 rows: a header row, then one row each for InferencePool, InferenceObjective, and Endpoint Picker. Read top to bottom.",
+"labels": [
+"Three pieces of the Gateway API Inference Extension",
+"Object",
+"Role",
+"InferencePool",
+"Groups model pods on port 8000",
+"InferenceObjective",
+"Priority 1 for chat, 2 for batch",
+"Endpoint Picker",
+"Port 9002, picks replica by queue and cache",
+"The picker fails closed if it is unavailable."
+],
+"note": "The picker fails closed if it is unavailable.",
+"alt": "Table listing three components of the Gateway API Inference Extension and the role each one plays.",
+"caption": "The pool groups the pods, the objective sets priority, and the picker chooses the replica for each request."
+},
+{
+"id": 571,
+"skip": false,
+"title": "Input and output tokens cost very different amounts",
+"layout": "Two side-by-side panels compared: the left panel is Prefill and the right panel is Decode, each with two lines stacked below its title.",
+"labels": [
+"Input and output tokens cost very different amounts",
+"Prefill (input tokens)",
+"One parallel pass over the prompt",
+"$0.667 per 1M input tokens",
+"Decode (output tokens)",
+"One sequential step per token",
+"$5.556 per 1M output tokens",
+"Output costs about 8.3 times more on a $2.00/hr GPU."
+],
+"note": "Output costs about 8.3 times more on a $2.00/hr GPU.",
+"alt": "Two side-by-side panels comparing the cost of prefill input tokens with decode output tokens.",
+"caption": "Each output token needs its own memory-bound step, so long answers drive the bill far more than long prompts."
+},
+{
+"id": 572,
+"skip": false,
+"title": "Fleet sizing in four steps",
+"layout": "Four stacked rows joined by DOWN arrows (arrowheads point down), numbered 1 to 4 from the service time at the top to the growth forecast at the bottom.",
+"labels": [
+"Fleet sizing in four steps",
+"1. Service time: 150 tokens at 36 tok/s = 4.2 s",
+"2. Little's Law: 64 / 4.2 s = 15.2 QPS per replica",
+"3. N+1 across 3 regions: 51 nodes, 408 GPUs",
+"4. Growth forecast sets purchase tranches",
+"Rounding up to whole nodes is part of the margin."
+],
+"note": "Rounding up to whole nodes is part of the margin.",
+"alt": "Four stacked boxes showing the steps from per-request service time to a GPU fleet size.",
+"caption": "Fleet size follows from service time, batch size, and the spare region needed to survive a regional outage."
+},
+{
+"id": 573,
+"skip": false,
+"title": "Self-hosted vs managed API break-even",
+"layout": "Horizontal row of 3 boxes joined by RIGHT arrows (arrowheads point right), left to right: below break-even, at break-even, then well above break-even.",
+"labels": [
+"Self-hosted vs managed API break-even",
+"Below 41.5% utilization",
+"Managed API is cheaper",
+"Break-even at 41.5%",
+"Matches the $2.00 per 1M API price",
+"At 80% utilization",
+"Self-hosting saves 48.1%",
+"Count the engineers who run the stack."
+],
+"note": "Count the engineers who run the stack.",
+"alt": "Three boxes in a row showing when a managed API is cheaper and when self-hosted GPUs win on cost.",
+"caption": "Self-hosting pays off only when average utilization is high enough to beat the managed API price."
+}
+]

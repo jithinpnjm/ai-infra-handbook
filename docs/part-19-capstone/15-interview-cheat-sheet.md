@@ -88,6 +88,10 @@ If a chapter labelled a claim as unverified, the author's own reasoning, or not 
 
 You are on a call and the interviewer asks what Xid 79 means and what to do. You do not need a paragraph. You need the row: the code, the catalog action, and the chapter to open afterwards. The sheet below is arranged by the topic that the question will arrive under, so you can find a row by the kind of question you were asked rather than by the fact you are trying to recall.
 
+![A table of quick answers from the sheet.](./img/g-731.jpg)
+*Figure 19.15.V. Look up the row, not the paragraph.*
+
+
 Figures from worked examples are inputs, not measurements. Where chapters disagree, the row says so, as for Xid 79. A row that says the chapters disagree is more useful in an interview than a row that picks one side silently, because it shows you know where the uncertainty is.
 
 ### A. Linux triage
@@ -293,6 +297,10 @@ Use the omissions as well as the rows. A missing price is not a gap you should f
 
 The interviewer says: "Roughly how long to train a 70-billion-parameter model on 100 billion tokens with 128 H100s?" There is no table to read. You have to produce a number from three inputs and explain it. Candidates who memorised only the answer fail the follow-up, which changes one input. The skill being tested is the formula, because the formula survives a change in the question and a memorised answer does not.
 
+![A table of four worked arithmetic examples.](./img/g-732.jpg)
+*Figure 19.15.V. The formula survives a changed input and a memorised answer does not.*
+
+
 The sheet therefore stores formulas and one worked example for each. The script `c15_numbers.py` recomputes every example, and its tests pin each figure. The output below is from a real run. The inputs come from the cited chapters and are examples, not measurements. If the script and the sheet ever disagree, the script wins, because it is the one that was run.
 
 ```text
@@ -363,6 +371,10 @@ One test helps with all of this. Explain a row to someone who does not know the 
 ## 5. The order to say things aloud
 
 The interviewer asks, "A training job is slow. What do you do?" You name ten checks in ninety seconds, and none is tied to the symptom. The interviewer cannot tell whether you reason or recite. A list of checks with no order sounds like a person who is guessing very fast.
+
+![Five stacked speaking steps.](./img/g-733.jpg)
+*Figure 19.15.V. Follow a fixed order so the interviewer can follow your reasoning.*
+
 
 An answer needs an order that the interviewer can follow. The order below is this chapter's reasoning, shaped by the speaking plans in chapters 20.13, 20.26 and 20.29. It has five steps, and each one gives the interviewer something to check you against.
 

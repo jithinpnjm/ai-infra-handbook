@@ -48,6 +48,10 @@ The chapter walks through the file format choices that decide whether loading a 
 
 Your team inherits a checkpoint from an older training script, and a colleague asks whether it can be loaded on the production node today. A checkpoint is a saved copy of a model's weights and training state. Whether the answer is yes depends on the file format, long before anyone looks at the contents.
 
+![Two panels comparing pickle and safetensors.](./img/g-686.jpg)
+*Figure 18.7.V. The file format decides whether loading is safe.*
+
+
 ### 1.1 Pickle
 
 PyTorch checkpoints have traditionally been saved with pickle. Pickle rebuilds Python objects, and a malicious file can make it call any function. In practice that means a file can run code the moment it is loaded, before any of your checks have a chance to look at it. The Python documentation says the pickle module is not secure and that only trusted data should be unpickled.
@@ -96,6 +100,10 @@ Run verification in the deployment path, before weights reach a GPU node, and fa
 
 An auditor asks what happens to the weights if someone copies the disk they sit on. The honest answer depends on where the key lives, so this section starts there. Encryption at rest means the stored bytes are scrambled while they sit on a disk, and encryption in transit covers the same bytes while they move over a network.
 
+![Four stacked steps showing why key location matters.](./img/g-687.jpg)
+*Figure 18.7.V. Encryption fails if the key sits next to the data.*
+
+
 ### 3.1 Why keys matter more than ciphers
 
 A bucket holds encrypted weights, and the key sits in a file in the same bucket. Anyone who can read the bucket can read the key and decrypt the weights, so the encryption adds almost nothing. Encrypted weights on a disk are only as safe as the key. A key stored beside the data protects nothing. A key management service keeps keys apart from the data, controls who can use them, and records each use.
@@ -129,6 +137,10 @@ kubectl apply -f code/part18/networkpolicy_tls.yaml
 ## 4. Who read the weights: audit logs
 
 Last month a weights file was downloaded from a bucket, and the team now needs to know who did it. The only way to answer that later is to have turned on the right logs before the download happened. This section is about setting that up.
+
+![Four boxes about audit logging for weight access.](./img/g-688.jpg)
+*Figure 18.7.V. You can only answer who read it if logs were on beforehand.*
+
 
 ### 4.1 Turn the logs on
 

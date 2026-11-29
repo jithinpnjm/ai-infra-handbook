@@ -26,6 +26,10 @@ lab_venue: "GCP / GKE"
 
 Imagine a GPU training cluster that starts failing at two in the morning. Nobody knows who is in charge, so three engineers change things at the same time. Each of them is doing something reasonable on their own, and that is exactly the problem. Their changes collide, the outage runs longer, and the post-mortem never gets written. An incident response process prevents that. It decides ahead of time who responds, how fast they act, and what the team records afterwards.
 
+![Four boxes showing how an unowned incident gets worse.](./img/g-649.jpg)
+*Figure 17.11.V. Without a defined process, well-meant fixes collide.*
+
+
 The earlier chapters in Part 17 were about stopping incidents from starting. Alerting, failure modes, and cluster lifecycle all lower how often things break. They cannot bring the number to zero, because a GPU fleet is large and complicated enough that something will fail eventually. This chapter covers what you do once prevention has failed.
 
 Incident response is a skill you build by repetition. The process gives the team its steps, game days give it practice, and post-mortems turn each real incident into a change. A team that has drilled usually recovers faster, because nobody has to invent the steps during the outage. The steps have already been practised, so the energy goes into the problem instead of the procedure.
@@ -413,6 +417,10 @@ python code/part17/schedule_review.py \
 ## 6. Operating the incident response process
 
 Picture a SEV-1 declared in the middle of the night, and the paging service that should wake the team is itself down. A process is only as good as the tools behind it. Paging, chat, and the bridge call all need to work when an incident starts. This section lists those components, the roles that use them, and the signals that show whether the process is healthy.
+
+![A table of incident tools and example targets.](./img/g-651.jpg)
+*Figure 17.11.V. The process is only as good as the tools behind it.*
+
 
 ### 6.1 The components
 

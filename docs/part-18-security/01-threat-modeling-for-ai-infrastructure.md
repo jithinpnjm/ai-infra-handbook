@@ -74,6 +74,10 @@ A team that has never written a threat model usually starts with a meeting and n
 
 ## 1. The STRIDE methodology
 
+![A table of the six STRIDE categories with the generic threat.](./img/g-668.jpg)
+*Figure 18.1.V. STRIDE gives the review a fixed list of questions.*
+
+
 ### 1.1 STRIDE adapted for AI infrastructure
 
 Picture a security review that starts with the question "what could go wrong?" and nothing more. People answer that question from their own experience, so the answers pile up in no order. The risks that matter most are often the ones nobody thought to name, because they sit in a part of the system that belongs to someone else. STRIDE gives the review a fixed list of questions to work through, so every part of the system gets asked the same things.
@@ -150,6 +154,10 @@ The counts in this sample are placeholders that show the shape of the document. 
 
 ## 2. The asset inventory
 
+![A grid of seven asset categories.](./img/g-669.jpg)
+*Figure 18.1.V. List what would hurt most if lost, then protect it.*
+
+
 ### 2.1 What is in the asset inventory
 
 Consider two lost laptops. One holds only public documentation, and losing it is a small inconvenience. The other holds model weights that took months to train, and losing it is a serious incident. The two laptops look the same from across the room, so you need a list to tell them apart. You cannot protect what you have not listed, so the inventory starts by naming the things that would hurt most if they were copied, changed, or deleted.
@@ -204,6 +212,10 @@ Assign an owner to every asset before you list its threats, not after an inciden
 ---
 
 ## 3. The attack surface
+
+![A hub with the platform and four attack surfaces around it.](./img/g-670.jpg)
+*Figure 18.1.V. Group the places someone could act into four surfaces.*
+
 
 ### 3.1 The four attack surfaces
 

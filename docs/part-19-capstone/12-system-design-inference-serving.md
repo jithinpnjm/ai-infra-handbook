@@ -54,6 +54,10 @@ Picture the clock starting and the interviewer asking for your first number. The
 
 On Monday the finance team complains that the summaries are late. On Tuesday the support team complains that the assistant is slow at ten in the morning. Both teams use the same GPUs. Nobody wrote down what "fast" meant, so nobody can say who is right. Until someone writes the targets as numbers, every complaint is a feeling, and the platform team ends up arguing with feelings.
 
+![A hub with four platform parts around it.](./img/g-722.jpg)
+*Figure 19.12.V. Each part decides one thing, and requirements must be numbers.*
+
+
 So the first job is to write the requirements as numbers. Ask five questions. Which models and which teams use them? What are the peak requests per second, and what are the prompt and answer lengths? What latency and availability does each team need? Is the data allowed to leave the company? Who pays, and how is use measured? The answers turn the vague complaint into a table you can compute on.
 
 Then state your assumptions out loud. The table below is the worked example for the whole chapter. Every figure in it is my assumption for teaching, and none of it is a measurement of a real company. Read the table once as a set of inputs, and then ask which input would move the design most if it changed.
@@ -157,6 +161,10 @@ A server like Triton is a different layer from an engine. It can host many model
 
 The overnight summary job starts at midnight and takes every free GPU. At seven the assistant is slow because the batch pods are still holding the nodes. The team asks why a batch job can hurt an interactive service. It is a fair question, and the answer shows how scheduling works when the cluster is full.
 
+![A table of four model tiers and replica rules.](./img/g-723.jpg)
+*Figure 19.12.V. Name each workload tier so batch jobs cannot hurt interactive ones.*
+
+
 The answer is that nothing told the scheduler which workload matters more. Production Kubernetes, chapter 13, shows the pattern for cheap placeholder pods. Give them a lower priority, so any other pod pushes them out the moment it needs room. I use the same idea for the batch tier, with two priority classes, shown below.
 
 ```yaml
@@ -246,6 +254,10 @@ Kubernetes offers the pieces. Distributed AI Systems lists Services and Ingress 
 ## 6. Autoscaling policy as code (minutes 26 to 31)
 
 At nine in the morning the assistant's queue grows. The autoscaler adds two replicas. They take two and a half minutes to become ready, and by then the queue has doubled. Everyone agrees the policy is wrong, but no one can say which number to change. A policy that cannot be read as a set of numbers cannot be tuned, so the team needs the rule written down.
+
+![A table of four broken autoscaling policies.](./img/g-724.jpg)
+*Figure 19.12.V. A policy written as code can be read and tuned.*
+
 
 Writing the policy as code fixes that. The function `scaled_object()` in `c12_design_autoscaling.py` builds a KEDA ScaledObject from the sizing, and `check_policy()` rejects policies that break the rules. KEDA is a Kubernetes add-on that scales a workload on an external metric. Chapter [20.20](../part-20-nebius-sre-interview/20-autoscaling-gpu-inference.md) explains the signals and the stabilization windows in depth. This chapter applies them to the shared pool.
 

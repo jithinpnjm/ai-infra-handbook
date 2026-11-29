@@ -91,6 +91,10 @@ The lab produces three standing artifacts. Each one answers a different question
 
 A new engineer reads the nccl-tests output and files a ticket against every NIC in the rack. The AllReduce shows 24 GB/s in the algbw column, and the rails are rated at 400 Gbps. That looks like half the line rate. The busbw column on the same row says 45 GB/s, which is the number to compare with the link. The fabric was fine and the ticket was wrong. The mistake came from reading the wrong column, and it is an easy one to make on a first look.
 
+![Two panels comparing the algbw and busbw columns.](./img/g-701.jpg)
+*Figure 19.5.V. Compare busbw, not algbw, with the link speed.*
+
+
 Each nccl-tests binary times one collective in a loop, with no framework around it. A collective is an operation where all the GPUs take part together, such as summing their gradients. Data-parallel training ends each step with an AllReduce. Fully sharded training runs an AllGather before a layer and a ReduceScatter after it. Mixture-of-experts dispatch uses AllToAll, which sends a different piece of data from every GPU to every other GPU. The binaries are `all_reduce_perf`, `reduce_scatter_perf`, `all_gather_perf`, `alltoall_perf`, `broadcast_perf` and `reduce_perf`. Each one is a separate program, so each one needs its own reading.
 
 ### algbw and busbw
@@ -195,6 +199,10 @@ Two environment variables turn the NVLink path off, and both are meant only for 
 ## 4. The multi-node baseline: the RDMA fabric
 
 Two servers have the same GPUs, the same NICs and the same switch. A job runs at full speed on one and at half speed on the other. The difference was the slot population. On the slow node, the job's GPUs sat on the CPU socket that did not own the NIC, so each byte crossed the link between sockets. The hardware list was identical, and the layout was not. The multi-node baseline starts with an audit because this class of fault never shows in a link-state check. A link-state check only asks whether the port is up, not which socket its traffic has to cross.
+
+![A table of lab fabric values.](./img/g-702.jpg)
+*Figure 19.5.V. Identical hardware can still run slow, so audit the layout first.*
+
 
 ### The lab fabric
 
@@ -356,6 +364,10 @@ The reference for a healthy result is a busbw plateau near the per-rail rate and
 ## 5. Reading results with the analyser
 
 A sweep finishes and the team celebrates a record busbw. Nobody had turned the check on, so nobody noticed the reduced values were wrong. A collective can finish fast and still corrupt data. The model that trains on those gradients is quietly broken, and the failure appears months later as a model that will not converge. A bandwidth number is only as good as the check behind it. A record that came from a run with the check off is not a record at all.
+
+![A table of five analyser functions.](./img/g-703.jpg)
+*Figure 19.5.V. A bandwidth number is only as good as the check behind it.*
+
 
 The analyser `c05_nccl_parse.py` reads a saved table, so the judgments do not depend on someone's eyes at 2 a.m. Eyes get tired, and a tired reader is likely to accept a number that looks plausible. It handles both column layouts: the older one with `error` and no root column, and the newer one with `root` and `#wrong`. The root column names the rank that holds the result for rooted collectives. It recognises rows by shape and not by header text, so a changed header does not break it.
 

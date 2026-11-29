@@ -112,6 +112,10 @@ Notice that the two methods answer different questions. The trend band asks how 
 
 A research lead asks whether a 13 billion parameter model can be trained on 2 trillion tokens within 45 days. The platform team answers "probably". Then someone checks the cluster and finds 64 free GPUs, and the room goes quiet. Nobody had done the arithmetic. It takes about five lines, and this section walks through each one.
 
+![Four stacked parts of sizing a training run.](./img/g-713.jpg)
+*Figure 19.9.V. Do the arithmetic before promising a deadline.*
+
+
 Before you read the formulas, picture the answer that the research lead needs. Does the run finish in time, and what does it cost? Every step below answers one part of that question. The first part is how much compute the run needs. The second is how much of the hardware's rated speed you will actually get. The third is how many GPUs that takes, given the deadline. The fourth is what failures and checkpoints add on top.
 
 ### 2.1 From tokens to GPU-hours
@@ -185,6 +189,10 @@ The fine-tuning row is easy to underestimate. Ten small runs each month look har
 
 It is the third day of a new product launch. Traffic is running above forecast, one replica has crashed, and the autoscaler is waiting for a node that has not arrived yet. The service has capacity for the average load and almost nothing for this moment. Headroom and spare replicas exist for exactly this moment, and this section sizes them before the launch rather than during it.
 
+![A table of sizing parts for inference and notebooks.](./img/g-714.jpg)
+*Figure 19.9.V. Capacity for the average is not capacity for the bad moment.*
+
+
 ### 3.1 Inference
 
 Chapter 20.12 derived the per-GPU ceiling for Qwen3-8B on one H100 at batch 64, with 2,000 prompt tokens and 500 output tokens. The ceiling is the most requests one GPU can serve under the conditions that chapter assumes. The model imports that code and does not redo the work. The ceiling is 5.68 requests per second, with a mean time per output token of 22.4 milliseconds.
@@ -255,6 +263,10 @@ Read the table from the bottom line up. The peak is 161.2 GPUs in month 10. The 
 ## 4. Buy versus rent, reserved versus on-demand
 
 The pool is sized, and now finance asks how to pay for it. A cloud sales rep offers a discount for a one-year commitment. A hardware vendor offers a quote that arrives in four months. Someone in the room says renting is always cheaper at our size. Someone else says owning is always cheaper. Both are making a claim about utilisation without saying so. This section makes that claim visible, so you can test it.
+
+![A hub with four ways to buy GPU time.](./img/g-715.jpg)
+*Figure 19.9.V. Renting or owning is a claim about utilisation, so test it.*
+
 
 ### 4.1 Three ways to get a GPU-hour
 

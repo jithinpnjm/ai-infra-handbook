@@ -171,6 +171,10 @@ Capacity failures on GKE come in two kinds, and they need different fixes. `QUOT
 
 A platform team runs `helm install` for the GPU Operator and sees `STATUS: deployed`. Twenty minutes later the training queue is empty and the ClusterPolicy reports `notReady`. Five of six canary nodes are healthy. On the sixth, the driver pod crash-loops with a Secure Boot signing error. Helm said success because the API server accepted the objects. It said nothing about a kernel module, and the kernel module is the thing that matters.
 
+![Five stacked steps from a green install to a broken node.](./img/g-692.jpg)
+*Figure 19.2.V. A successful install does not mean the driver works.*
+
+
 Secure Boot is a firmware feature that refuses to load kernel modules unless they carry a valid signature. A driver that is not signed for that machine will fail to load, even though every Kubernetes object looks correct. So Helm success is one data point, and only one. The acceptance gate is an evidence chain, and you walk it in order.
 
 1. The node is in the intended pool and can run the operands.
@@ -334,6 +338,10 @@ Starvation needs a metric. Measure the pending time per class, and alert when it
 ## 5. The Kueue queue hierarchy: multi-tenant admission
 
 A team complains that the queue is unfair. Their large jobs run while others wait, and yet the quota was meant to cap them. The platform engineer finds that the jobs have no queue label. Kueue only manages work that enters through a LocalQueue, so unlabeled jobs bypass every quota. The cure was a one-line label and a process change, and the lesson is that a quota means nothing for work that never reaches it.
+
+![Four stacked steps showing how a missing label skips quotas.](./img/g-693.jpg)
+*Figure 19.2.V. Work must enter through a LocalQueue to be capped.*
+
 
 Kueue has three objects. A ResourceFlavor names a hardware tier through node labels. A ClusterQueue is cluster-scoped, and it carries the quota, the cohort, the queueing strategy, and the preemption rules. A LocalQueue lives in one namespace and points a team at a ClusterQueue. A ClusterQueue tries its flavors in order and uses the first one with room. Think of a flavor as a shelf in a warehouse and the ClusterQueue as the rule for which shelf a box goes on.
 
@@ -501,6 +509,10 @@ spec:
 ## 6. KAI: gang scheduling and topology-aware placement
 
 A team submits a two-node training job when only one node is free. The default scheduler places the first pod, which takes eight GPUs and then waits at the PyTorch rendezvous for a peer that never arrives. The rendezvous is the handshake where the training processes find each other before they start. The second pod stays `Pending`. Those eight GPUs sit at zero compute, and no other team can use that node while the job waits.
+
+![Two panels comparing default and gang scheduling.](./img/g-694.jpg)
+*Figure 19.2.V. Place all pods of a job together or not at all.*
+
 
 Scale the picture up. In a 12-node cluster, two teams each submit an eight-node job. A default scheduler places pods one at a time, so each job gets six nodes, and neither job can finish. `c02_queue_math.py` reproduces this. With the default behavior, 12 nodes are stranded, and with a gang the first job runs. The difference is the rule that says a group either starts whole or waits.
 

@@ -244,6 +244,10 @@ The first rule mutes any alert below critical severity that shares a cluster lab
 
 ## 3. Health checks
 
+![A table of three health check probes.](./img/g-635.jpg)
+*Figure 17.6.V. Three probes tell apart starting, not ready and dead.*
+
+
 ### 3.1 The Kubernetes health check primitives
 
 Picture a pod that is running in the cluster but answers every request with an error. Kubernetes sees a running process and does nothing. A running pod can still fail to serve a single request. Kubernetes uses three probes to tell those states apart: the readiness probe, the liveness probe, and the startup probe. A probe is a check that Kubernetes runs on a schedule, and its result decides what Kubernetes does with the pod. The three probes run at different times in a pod's life. The startup probe runs first, while the pod is starting. Once it passes, the liveness and readiness probes take over, and they keep running for as long as the pod exists.
@@ -435,6 +439,10 @@ The thresholds in this table are example values, so tune them to your alert volu
 ## 6. How it fails
 
 Picture the same week going wrong in six different ways. Each failure below shows up in a different place, so the first job is to match the symptom to a pattern. Most alerting and health-check problems fall into six patterns. When something misbehaves, you can match the symptom to one of these patterns and go straight to its fix. Each pattern has a telltale symptom, and each one points to a different fix.
+
+![Six alerting and health check failure names stacked.](./img/g-636.jpg)
+*Figure 17.6.V. Most alerting problems fit one of six patterns.*
+
 
 ### 6.1 "The on-call is paged for every alert"
 

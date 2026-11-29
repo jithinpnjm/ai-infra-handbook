@@ -75,6 +75,10 @@ This chapter covers five things. It shows how to write an evaluation method for 
 
 Suppose you ship a prompt that makes answers shorter. The accuracy test passes. Two weeks later, support tells you the answers no longer cite their sources. Evaluation is how you catch a problem like that before the change reaches customers. A single score can hide a second problem, so the suite has to look at several things at once.
 
+![A hub with three groups of LLM evaluation dimensions.](./img/g-598.jpg)
+*Figure 16.9.V. Measure task, safety and operational dimensions together, not one score.*
+
+
 ### 1.1 The dimensions to measure
 
 A product manager asks whether the new prompt is better, and the honest answer is "better at what?" *AI Engineering* Chapter 3 lists the dimensions an LLM application should measure. They fall into three buckets. Task-specific dimensions ask whether the LLM does the job. Safety dimensions ask whether it avoids harmful output. Operational dimensions ask whether it stays within budget. Each bucket answers a different question, and a change can pass one and fail another.
@@ -162,6 +166,10 @@ The workflow file reads like a recipe. It triggers when a prompt or model file c
 ---
 
 ## 2. Automated metrics vs LLM-as-judge vs human evaluation
+
+![A table comparing cost and speed of three evaluation modes.](./img/g-599.jpg)
+*Figure 16.9.V. Trade cost, speed and accuracy: scan, judge, then human expert.*
+
 
 ### 2.1 The three evaluation modes
 
@@ -335,6 +343,10 @@ Each refresh widens the suite's coverage and makes its gate more trustworthy. Ke
 ---
 
 ## 4. Guardrails
+
+![A table of four guardrail classes and where each runs.](./img/g-600.jpg)
+*Figure 16.9.V. Guardrails are rules around the model on what goes in or comes out.*
+
 
 ### 4.1 The four guardrail classes
 

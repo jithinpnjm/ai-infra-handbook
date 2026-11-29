@@ -134,6 +134,10 @@ Follow one request through the diagram to see why the arrows matter. A researche
 
 On Monday morning twenty researchers log in within ten minutes. Three of the notebooks ask for a GPU. By Tuesday, six notebooks hold GPUs that their owners are not using. The first problem is spawning, because the cluster has to start a pod for every login at once. The second is idle holding, because a notebook keeps its GPU until someone stops it. This section deals with both.
 
+![Four stacked questions the values file answers.](./img/g-725.jpg)
+*Figure 19.13.V. Read the config as four questions, and use the chart.*
+
+
 Zero to JupyterHub for Kubernetes, the Helm chart `jupyterhub`, is the standard way to run JupyterHub on Kubernetes. This chapter uses chart 4.4.5, which packages JupyterHub 5.5.5, fetched 2026-11-10. The chart already wires the hub, proxy and user scheduler together, so there is no hand-written Deployment to maintain. That matters in an interview, because a hand-written Deployment is a sign that the candidate will be maintaining plumbing that the chart already tests.
 
 The values file below is the whole configuration. Read it in four parts, because each part answers a different question: who may log in, what a researcher can choose, when an idle server stops, and how spare capacity is kept warm.
@@ -349,6 +353,10 @@ Read the output from the top. The good manifest passes every rule, so the run ca
 
 A model beats the baseline by two points. A reviewer asks which dataset version trained it. The researcher opens three tabs, finds two candidate files and cannot say which one it was. Tracking and data versioning exist to make that question take thirty seconds instead of an afternoon.
 
+![A table of MLflow server settings.](./img/g-726.jpg)
+*Figure 19.13.V. Tracking makes a which-dataset question take seconds.*
+
+
 Think about what a researcher does with a tracking server in a normal week. They compare last Tuesday's run with today's, they open the metrics of a colleague's run to see whether a change helped, and they look up which dataset fed a model that is now in staging. Each of those jobs needs the same record in the same place. Without one, every question becomes a search through chat logs and old folders.
 
 Machine Learning Platform Engineering explains why a tracking server beats committing parameters to git. A git commit can hold a config file, but it cannot hold the metrics of a run, the artifacts a run produced, or the link from a model to the data it saw. A tracking server keeps parameters, metrics, data references and artifacts for every run in one place. Chapter 16.2 teaches MLflow and DVC and 16.6 covers registries, so this section covers only the infrastructure decisions behind them.
@@ -398,6 +406,10 @@ v1 md5 in git: - md5: 611479d52709200acd2623a31c0463d2
 ## 6. Fair sharing, quotas, preemption and idle reclamation
 
 A team owns a quarter of the cluster and is not using it this week. Another team runs a hundred-run sweep on the idle quarter. On Wednesday the owners return with a 12-GPU training job and find every GPU taken. This is the central trade-off of shared hardware. Idle capacity is waste, and lending it makes owners wait. Your design has to say which of those two costs it accepts, and why.
+
+![A table of three GPU sharing policies.](./img/g-727.jpg)
+*Figure 19.13.V. Choose which cost you accept: idle waste or owners waiting.*
+
 
 Scalable Kubernetes Infrastructure for AI Platforms lists what a training queue system must do. It must create queues, assign quotas to groups, let groups share quotas when others are idle, manage priorities with preemption, and report by model, job and team. It names Kueue and Volcano as the two open source choices. This chapter uses Kueue, the same version as chapter 19.2, v0.20.5.
 

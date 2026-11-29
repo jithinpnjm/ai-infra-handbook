@@ -58,6 +58,10 @@ The chapter follows one upgrade from the first decision to the final check. It s
 
 Suppose your team has to move a GPU cluster to a newer Kubernetes version next month. The first decision is how much of the cluster to touch at once. Production Kubernetes sorts upgrade strategies into cluster replacement, node replacement and in-place upgrades. Cluster replacement costs the most and carries the least risk, because you build a new cluster and move workloads across. In-place upgrades sit at the other end, with the lowest cost and the highest risk. For a GPU fleet the same trade-off shows up at node level, where each choice decides how many GPUs are out of service at a time and how far back you can go if the change goes wrong.
 
+![Two panels listing pros and cons of an in-place upgrade.](./img/g-646.jpg)
+*Figure 17.10.V. In-place is cheapest but riskiest, so choose how much to touch at once.*
+
+
 ### 1.1 In-place upgrade
 
 Picture a development cluster that nobody depends on. You stop a workload, replace its software and start it again. That is an in-place upgrade. It is simple and fast, but the old software is overwritten once it is replaced, so going back usually means restoring from backup. A backup is a saved copy of the data and settings, kept so you can rebuild after a failure.
@@ -150,6 +154,10 @@ For each layer, ask what breaks and which signal tells you first. Xid errors are
 Do not combine the first and last rows in one window. A driver change and an image change together are the Saturday-night story from the opening. When both go out together, a slow job has several suspects and you cannot tell which one to roll back.
 
 ## 3. The GPU driver upgrade with canary pools
+
+![A table of three upgrade stages and soak times.](./img/g-647.jpg)
+*Figure 17.10.V. Upgrade a few nodes first and let each stage soak before the next.*
+
 
 ### 3.1 Who runs the upgrade
 
@@ -363,6 +371,10 @@ python code/part17/verify_upgrade.py \
 ```
 
 ## 6. The rollback plan
+
+![A table of five rollback triggers and their signals.](./img/g-648.jpg)
+*Figure 17.10.V. Decide rollback triggers ahead of time so nobody argues at night.*
+
 
 ### 6.1 The rollback triggers
 

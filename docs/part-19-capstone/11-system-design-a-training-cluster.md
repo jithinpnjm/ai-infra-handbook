@@ -102,6 +102,10 @@ A scope boundary also protects you from a trap. Interviewers sometimes add a new
 
 On day one of a real run, the finance lead asks how many GPUs you need, and "a lot" is not an answer. The answer is a chain of four lines that anyone can check. It starts with a rule of thumb that Distributed AI Systems ch. 2 gives for a dense transformer: about six floating point operations per parameter per token, counting the forward and backward passes together.
 
+![A table of interview follow-ups and short answers.](./img/g-719.jpg)
+*Figure 19.11.V. Know how the GPU count moves when one input changes.*
+
+
 ```text
 FLOPs = 6 x parameters x tokens
 GPUs  = FLOPs / (peak FLOPS x MFU x seconds available)
@@ -170,6 +174,10 @@ State the cost in one sentence too, because the finance lead will ask. Holding 3
 
 A facilities engineer reads your design and asks how many kilowatts each rack draws. If you guess, the project stops, and the engineer stops trusting the rest of the diagram too. The DGX B200 SuperPOD data center document gives the numbers, so quote them and do not invent any. When a number comes from a document, say which document it came from.
 
+![A table of B200 and GB300 power and cooling facts.](./img/g-720.jpg)
+*Figure 19.11.V. Quote numbers from the document and name the source.*
+
+
 Power and cooling are where a design meets the building. A rack that draws more power than its circuits can supply will trip a breaker, and a rack that is not cooled will throttle the GPUs inside it. Both problems appear only after the racks are installed, when moving equipment is expensive. That is why a designer quotes these numbers early and checks them against the vendor document.
 
 A DGX B200 draws up to 14.3 kW, is 10 rack units tall, and is air cooled, according to that document. A scalable unit holds up to 32 systems and 458 kW. A management appliance takes the place of one node, so a full SuperPOD tops out at 127 DGX B200 servers. The typical rack holds two systems. That rack needs 28.6 kW and about 4,290 cubic feet per minute of supply air, at the document's assumed 150 cubic feet per minute per kilowatt at sea level. A high-density option holds four systems at 57.2 kW and 8,580 cubic feet per minute in a 52U rack.
@@ -201,6 +209,10 @@ Cables matter as much as watts. The same B200 document warns that central manage
 ## 4. Fabric topology
 
 At step 40,000 the loss curve flattens, and nodes in one corner of the cluster run 15 percent slower. The cause turns out to be a leaf switch whose uplinks are oversubscribed. This is why the fabric section needs counts and not adjectives. A word like "fast" cannot tell you where the bottleneck sits, but a count of ports can.
+
+![A table of GPU counts and switch counts.](./img/g-721.jpg)
+*Figure 19.11.V. A count of ports tells you where the bottleneck sits.*
+
 
 Start with rails. AI Data Center Network Design and Technologies ch. 3 calls the layout where each of a server's 8 GPUs connects to a different leaf switch a rail-optimised design. GPU 1 on every server meets GPU 1 on every other server on the same leaf, so the most frequent traffic stays one hop away. The DGX GB300 reference architecture describes the same idea, as a rail-optimised, non-blocking, full fat tree on InfiniBand, with each SU holding eight leaf switches. Traffic between different rails crosses the spine.
 

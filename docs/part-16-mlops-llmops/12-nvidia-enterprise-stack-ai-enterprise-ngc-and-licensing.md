@@ -70,6 +70,10 @@ Picture the team lead who asks for the NVIDIA layer in one afternoon. This chapt
 
 ## 1. The NVAIE software stack
 
+![Five stacked layers, hardware at the bottom and applications on top.](./img/g-607.jpg)
+*Figure 16.12.V. A driver problem shows up as an application error, so trace down the layers.*
+
+
 ### 1.1 The layers
 
 Suppose a NeMo job fails and the error points at the driver. Which layer is at fault? The application is only the top of the picture, and the failure could start several layers below it. The stack is easier to debug once you see it as layers, from the hardware up to the application. The diagram below shows five. Read it from the bottom up, because each layer depends on the one beneath it. A driver problem shows up as an application error, so you need the diagram to trace the error back down.
@@ -228,6 +232,10 @@ Production Kubernetes, chapter 7, also uses a three-month rotation as its exampl
 ---
 
 ## 3. NIM: the inference microservice
+
+![A left-to-right row of five NIM lifecycle stages.](./img/g-608.jpg)
+*Figure 16.12.V. NIM is one signed container that goes from pull to retire under platform control.*
+
 
 ### 3.1 What NIM is
 
@@ -442,6 +450,10 @@ Speedups depend on your data and your pipeline, so this chapter does not quote o
 ## 6. Operating NVAIE on GKE
 
 Picture the night a pull fails and the first question is which of the five pieces is down. Running NVAIE on GKE means watching five components, and each one can fail without the others noticing. The sections below cover where each piece runs, who may touch it, and which signals warn you before a license or a pull goes wrong.
+
+![A table of five NVAIE components and where they run.](./img/g-609.jpg)
+*Figure 16.12.V. Five parts, each needing an owner and a target.*
+
 
 ### 6.1 The components
 

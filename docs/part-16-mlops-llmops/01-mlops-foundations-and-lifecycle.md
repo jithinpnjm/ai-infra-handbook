@@ -82,6 +82,10 @@ The chapter then follows a model through the full lifecycle, from problem framin
 
 ## 1. The failure mode MLOps exists to prevent
 
+![Stacked boxes showing a model going from a good notebook score to an unreproducible retrain.](./img/g-574.jpg)
+*Figure 16.1.V. If nothing is written down, you cannot retrain or explain a model later.*
+
+
 ### 1.1 The classic incident: a notebook, a lucky seed, an unrecoverable dataset
 
 Picture a small team that builds a churn model for a subscription product. Churn means customers who cancel. One data scientist writes the model in a notebook on a laptop. The notebook reads a CSV file that a colleague pulled from the data warehouse and saved to shared storage as `churn_q3.csv`. The notebook cleans the columns, encodes the categories, fits a gradient boosted tree, and reports a 0.92 AUC. AUC, short for area under the ROC curve, is a score for how well the model ranks likely churners above everyone else. A higher AUC means the ranking is better, and 0.92 looks like a model worth shipping.
@@ -277,6 +281,10 @@ The cheapest mechanism is not always the right one for an enterprise. It is alwa
 ---
 
 ## 3. The four pillars of MLOps
+
+![A hub box for data versioning with three problem boxes around it.](./img/g-575.jpg)
+*Figure 16.1.V. Data is big, changes, and is shared, so it needs its own versioning system.*
+
 
 ### 3.1 Data: the artifact that is hardest to version
 
@@ -532,6 +540,10 @@ Notice what the gate does not do. It does not judge whether the model is wise, f
 ---
 
 ## 5. From MLOps to LLMOps
+
+![Two panels comparing what stays and what is added when moving from MLOps to LLMOps.](./img/g-576.jpg)
+*Figure 16.1.V. Keep your MLOps platform and add new artifacts and checks for language models.*
+
 
 ### 5.1 What stays the same
 

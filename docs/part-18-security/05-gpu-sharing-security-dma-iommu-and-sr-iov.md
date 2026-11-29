@@ -83,6 +83,10 @@ flowchart LR
 
 A common question from a tenant sounds like this: two data scientists share a GPU, and one asks whether the other can see her model weights in memory. The honest answer depends on which memory is meant, so the next two subsections take the memories one at a time.
 
+![Two panels comparing GPU memory and host RAM.](./img/g-681.jpg)
+*Figure 18.5.V. Ask which memory is meant before answering a tenant.*
+
+
 ### 2.1 Two different memories
 
 A support ticket often reads like this: a pod was killed for running out of memory, yet the node still shows plenty of free RAM. The answer depends on which memory ran out. A GPU node has two memories. Host memory is the node's ordinary RAM, which the operating system and every container share. GPU memory is the high-bandwidth memory on the card. A tenant worries about both, but different hardware protects each.
@@ -117,6 +121,10 @@ Notice what this does not protect. Two containers sharing one GPU are not separa
 ## 3. Host escape through the container runtime
 
 A tenant pulls an image from a registry, starts it on a GPU node, and the container toolkit runs its setup code on the host before the first line of the job executes. That setup step is the moment this section is about.
+
+![Four stacked steps of a container runtime escape.](./img/g-682.jpg)
+*Figure 18.5.V. The container runtime, not GPU sharing, is the realistic way in.*
+
 
 ### 3.1 Why this is the realistic threat
 

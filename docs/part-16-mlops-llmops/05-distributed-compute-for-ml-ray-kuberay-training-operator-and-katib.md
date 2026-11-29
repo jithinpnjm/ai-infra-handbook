@@ -67,6 +67,10 @@ Picture the first multi-node job your team has to launch on a Friday afternoon, 
 
 ## 1. The four tools and the workloads they fit
 
+![A table of Ray libraries and what each does.](./img/g-586.jpg)
+*Figure 16.5.V. One framework, six libraries, each for one ML job.*
+
+
 ### 1.1 Ray: general-purpose distributed Python
 
 Suppose your feature code runs fine on a laptop, but the dataset no longer fits there. You want the same Python to run on many machines without a rewrite. That is the problem Ray is built for. Ray gives you a small set of primitives: tasks, actors and objects. A task is a function that runs somewhere in the cluster, an actor is a long-lived worker that keeps its state between calls, and an object is a value that Ray stores and passes between them. Libraries sit on top of those primitives, and each one targets a specific ML job.
@@ -357,6 +361,10 @@ Both Volcano and KAI support this pattern. Once the rule is in place, the schedu
 
 ## 3. Fault tolerance and elastic training
 
+![A table of three fault tolerance patterns.](./img/g-587.jpg)
+*Figure 16.5.V. Plan for node loss so a failure does not cost the whole run.*
+
+
 ### 3.1 What happens when a node dies
 
 Suppose a 14-day run on 64 GPUs loses a few nodes over its life. The causes include disk failures, ECC errors, network blips and scheduled maintenance. ECC errors are memory errors that the hardware detects. The naive response is to restart the job. The cost of that restart is the full 14-day run, lost, and the team starts the clock again from the beginning.
@@ -613,6 +621,10 @@ GPU utilisation matters most. Put the utilisation panel on the same dashboard as
 ## 6. How it fails
 
 Six failure patterns come up often enough to learn by name. Each one below gives you a symptom you can spot, a likely cause, and a fix. Start from the symptom, because it is the only thing the on-call engineer can see at first, and only move to the diagnosis once the symptom matches what you are looking at.
+
+![Six distributed training failure names stacked.](./img/g-588.jpg)
+*Figure 16.5.V. Know the failure names and match symptoms first.*
+
 
 ### 6.1 "The job is stuck waiting for a worker"
 

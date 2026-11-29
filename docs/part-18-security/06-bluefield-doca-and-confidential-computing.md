@@ -48,6 +48,10 @@ The chapter walks through which attacker confidential computing stops and which 
 
 Your team already encrypts the model on disk and on the network. The auditor still asks what protects the model while a GPU is computing with it. That question is the reason this section exists.
 
+![Three deployment modalities in a row.](./img/g-683.jpg)
+*Figure 18.6.V. Choose by who controls the host.*
+
+
 ### 1.1 Data in use
 
 A model is loaded into GPU memory at the start of a job and stays there for hours. For that whole stretch, the data is neither on disk nor on the wire. Data can be encrypted at rest on disk and in transit on the network. The gap is data in use, while the CPU and GPU are working on it. Confidential computing closes that gap by running the workload inside a hardware-protected environment. NVIDIA's documentation says it protects AI workloads, model weights and sensitive data during processing.
@@ -101,6 +105,10 @@ Read that as a design rule. A job with a lot of computation per byte it receives
 ## 2. Attestation: the step that makes the guarantee usable
 
 A key service is about to hand a model decryption key to a VM that has just booted. Before it does, it needs proof that the machine is what it claims to be. Attestation is that proof. Attestation answers one question: is this machine really what it claims to be? The GPU collects and signs measurements, and a verifier compares them with known-good reference values. NVIDIA's documentation states that attestation provides evidence for a trust decision and does not replace the policy that decides whether a workload may receive secrets.
+
+![Four boxes showing how evidence leads to key release.](./img/g-684.jpg)
+*Figure 18.6.V. The key is released only if every check passes.*
+
 
 ```mermaid
 flowchart LR
@@ -180,6 +188,10 @@ What a DPU does not do is also important. It does not encrypt the host's memory,
 ## 6. How it fails
 
 Confidential designs can fail quietly. The job still runs, and the dashboards look normal. Each case below starts from a symptom that someone might actually see, and then shows where to look first.
+
+![Five confidential computing failure names stacked.](./img/g-685.jpg)
+*Figure 18.6.V. These designs fail quietly, so know the first place to look.*
+
 
 ### 6.1 The workload started with CC mode off
 

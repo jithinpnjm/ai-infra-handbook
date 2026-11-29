@@ -157,6 +157,10 @@ A dashboard built during an incident tends to have wrong queries, missing labels
 
 ## 2. The roofline model
 
+![A center box with two outcomes, memory bound or compute bound.](./img/g-641.jpg)
+*Figure 17.8.V. One number tells you whether memory or math limits the kernel.*
+
+
 ### 2.1 The roofline model in detail
 
 Picture a kernel that runs far slower than the GPU's spec sheet promises. You need to know whether the limit is the arithmetic units or the memory system, because the fixes are different. Suppose a kernel runs well below what the GPU can deliver. The roofline model answers that question with one number, the arithmetic intensity, which is how much math a kernel does for each byte it moves. A kernel is a small program that runs on the GPU, and each one has its own intensity.

@@ -70,6 +70,10 @@ Picture the first time your team has to explain a pipeline that ran overnight an
 
 Your team has a notebook that trains a model. The model now has to retrain on a schedule, and every run needs a record that someone can read later. Four orchestrators are common answers to that need. They look different on the surface, but they share one conceptual model, so once you understand that model the differences become easier to judge.
 
+![A comparison table of four ML orchestrators.](./img/g-583.jpg)
+*Figure 16.4.V. Pick by caching and language needs, since all run on Kubernetes.*
+
+
 ### 1.0 The orchestrator as the surface where Kaizen happens
 
 Think about a team that changes its churn model every few weeks and keeps asking whether each change helped. That habit of small, measured improvement has a name. *Practical MLOps* Chapter 5 introduces AutoML and KaizenML as continuous improvement. The orchestrator is where that idea becomes a working habit. Each pipeline run is a hypothesis. The orchestrator records the hypothesis, runs the experiment, and feeds the result into the next iteration.
@@ -323,6 +327,10 @@ Choosing among these four is rarely about features. Most of them can do what you
 ## 2. Building a DAG that actually runs
 
 A DAG that draws neatly on a whiteboard can still fail on its first night in production. The usual reason is a step nobody checked, such as a column that quietly changed type upstream. This section turns the whiteboard into a pipeline with checks, resource requests, artefacts, caches and retries, so that each of those failures has a place to be caught.
+
+![A table pairing pipeline stages with their gates.](./img/g-584.jpg)
+*Figure 16.4.V. Every step needs a gate so a bad input stops the run early.*
+
 
 ### 2.1 The shape of a production pipeline
 
@@ -654,6 +662,10 @@ The stuck-workflow metric matters most. A DAG that has been running with no stag
 ## 6. How it fails
 
 Six failures come up again and again. Each one has a name, a symptom, a diagnosis, and a fix. The name is the sentence an engineer would type into a chat channel, so it is written the way the failure is heard. Start with the symptom, since that is what you or the on-call engineer sees first, and move to the cause only after you have confirmed the symptom matches.
+
+![A stacked list of six orchestration failure names.](./img/g-585.jpg)
+*Figure 16.4.V. Learn the six symptoms by name, then trace each to its cause.*
+
 
 ### 6.1 "Two pods got GPUs, six are pending"
 

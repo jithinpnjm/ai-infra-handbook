@@ -315,6 +315,10 @@ An async run with two processes produced committed, verified checkpoints. Commit
 
 ## 5. Resume validation
 
+![Five stacked steps of a broken checkpoint causing a restart loop.](./img/g-698.jpg)
+*Figure 19.4.V. Retrying cannot fix a broken folder chosen every time.*
+
+
 ### The checkpoint that looked fine
 
 A node loses power during a checkpoint write. The directory exists. Most of its files are there. One shard is 40 percent short. The scheduler restarts the job, the script picks the newest directory, and the load fails with an error about tensor sizes. A second restart does the same. The job is now in a restart loop that no amount of retrying can fix, because the same broken folder is chosen every time.
@@ -684,6 +688,10 @@ The detector needs enough history: with fewer than 20 steps it returns no verdic
 
 ## 9. Running the job on Slurm
 
+![Four stacked steps from time limit to lost work.](./img/g-699.jpg)
+*Figure 19.4.V. SIGKILL gives no warning, so plan the save ahead of time.*
+
+
 ### The job that hit its time limit
 
 A 24-hour allocation ends in the middle of a step. An allocation is the block of time and GPUs that the scheduler grants the job. When the time runs out, Slurm sends SIGKILL, the signal that stops a process at once with no chance to clean up. The last checkpoint is 14 minutes old, and the job restarts from there next time, losing the 14 minutes. Nobody asked the job to save before it died, and the job had no way to know that its time was almost gone.
@@ -797,6 +805,10 @@ Chapter 6.14 covers drain reasons and health checks, chapter 6.12 the multi-node
 ---
 
 ## 10. Running the job on Kubernetes
+
+![Four stacked steps showing why a plain Job is not enough.](./img/g-700.jpg)
+*Figure 19.4.V. Training needs a controller that restarts all pods together.*
+
 
 ### The pod that was evicted at lunch
 
