@@ -65,6 +65,10 @@ The chapter follows one investigation from the outside in. It starts with the th
 
 ## 1. The Three-Layer Inference Profiling Funnel and Observability Stack
 
+![Three stacked boxes showing the profiling layers from always-on metrics down to kernel-level profiling.](./img/g-556.jpg)
+*Figure 15.13.V. Start with cheap always-on metrics and drop to expensive profilers only when a specific clue points there.*
+
+
 ### 1.1 The Observe-Hypothesize-Tune Loop and Three-Layer Profiling Funnel
 
 Modern inference clusters combine API gateways, asynchronous tokenizers, continuous batching schedulers, PagedAttention block allocators, and multi-GPU collectives. Each of those parts can become the slow one, and they interact in ways that are hard to predict from the design docs. When tail latency breaches its Service Level Objective, running a heavyweight kernel profiler blindly across hundreds of nodes wastes hours. It also perturbs live customer traffic, because profilers add overhead, and the extra load can change the very behavior you are trying to measure.
@@ -630,6 +634,10 @@ SGLang's example runs two chat sessions through one tree. Each new prompt and re
 
 ## 5. Multi-GPU NCCL Tail Latency, CUDA Graph Bugs, and Hardware Fault Triage
 
+![Two side-by-side panels contrasting a passing HTTP health check with a GPU stuck inside a collective.](./img/g-557.jpg)
+*Figure 15.13.V. A health check that only asks the web server can pass while the GPUs underneath are stuck.*
+
+
 ### 5.1 Diagnosing NCCL AllReduce and MoE AllToAll Tail Latency
 
 Picture a token-by-token stream that stutters every few words on a multi-GPU server, even though each GPU looks lightly loaded. The stutter comes from the GPUs waiting on each other. When a model is sharded with Tensor Parallelism across multiple GPUs, every Transformer layer executes **two synchronous AllReduce collectives** on the critical path. An AllReduce is a step where every GPU contributes its partial result and receives the combined total, so no GPU can move on until the slowest partner has finished. The critical path is the chain of steps that sets the total time, and a collective sits right on it. An eighty-layer model therefore executes **160 synchronous AllReduces per generated token**, or **8,000 AllReduces per second** at a streaming rate of fifty tokens per second. At eight-way Tensor Parallelism, each ring AllReduce executes 14 sequential transfer steps and moves 28,672 bytes per rank per call for a single token.
@@ -746,6 +754,10 @@ Prometheus Alertmanager rules can catch many of these problems early. Configure 
 ---
 
 ## 6. Full-Stack Quantization and Application-Level Tuning at Scale
+
+![Three boxes in a row showing weight memory shrinking from 16-bit to 8-bit to 4-bit precision.](./img/g-558.jpg)
+*Figure 15.13.V. Each step down the precision ladder saves memory and speed, but needs a check that answers still hold up.*
+
 
 ### 6.1 Real-Time Inference Quantization: FP8, NVFP4, GPTQ, AWQ, SmoothQuant, and W4A8
 

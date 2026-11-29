@@ -144,6 +144,10 @@ Before you pick a path, run the two calculations above. The break-even query vol
 ---
 
 ## 2. VRAM Sizing Across Full SFT, LoRA, QLoRA, DPO, GRPO, and PPO
+
+![Table comparing the memory needs of five fine-tuning methods, from full training to PPO.](./img/g-514.jpg)
+*Figure 14.15.V. Full training needs the most memory per parameter, and LoRA and QLoRA cut it by freezing the base model.*
+
 ### 2.1 Full Supervised Fine-Tuning vs LoRA Low-Rank Decomposition
 
 Picture a team that wants to fine-tune an eight-billion-parameter model and gets an out-of-memory error on a midrange card, even though LoRA runs fine on the same card. Why does full supervised fine-tuning require a multi-GPU node for an eight-billion-parameter model while LoRA fits on a single midrange card? During backpropagation, every trainable parameter requires memory not just for its weight, but also for its gradient and its optimizer states. The gradient is the direction and size of the change the weight should make, and the optimizer states are the running numbers the optimizer keeps for each weight.
@@ -343,6 +347,10 @@ Turn on sequence packing and FlashAttention for every fine-tuning job before you
 ---
 
 ## 5. Fine-Tuning Framework Ecosystem and Kubernetes Orchestration
+
+![Table comparing five fine-tuning frameworks by their best use and key trait.](./img/g-515.jpg)
+*Figure 14.15.V. Choose a framework by who will read and maintain the job, because the training math is the same.*
+
 ### 5.1 Comparing TRL, Unsloth, Axolotl, Torchtune, LLaMA-Factory, and DeepSpeed
 
 Picture an engineer who has the memory math and the GPU choice done, and who now has to pick the software stack. Once you size your memory footprint and pick the right GPU, you must select a software framework to execute the training loop. Writing raw PyTorch loops by hand is error-prone when combining four-bit NF4 quantization, FlashAttention, sequence packing, and distributed sharding. Six open-source stacks dominate production post-training. Each one makes a different trade between control and convenience. Some hide the training loop behind a single command, and others expose every line of it. Pick the stack by asking who will maintain the job after the first run, not by which logo looks best on the slide.
@@ -579,6 +587,10 @@ After submission, the job is a normal Kubernetes object. You can watch its statu
 
 ---
 ## 6. Cloud Capacity Procurement, FinOps Governance, and Failure Modes
+
+![Hub diagram with four levers around a central box about cutting cloud spend.](./img/g-516.jpg)
+*Figure 14.15.V. Cloud spend has four separate levers, and each one needs a named owner so the savings last.*
+
 ### 6.1 Cloud Capacity Tiers, Spot Checkpointing, and GPU Sharing
 
 Picture a monthly cloud invoice that doubled after the team started fine-tuning. Compute is the dominant line item in AI infrastructure. Cloud instances are billed in one-second increments after a 60-second minimum. Combining the right cloud capacity tier with Kubernetes storage, networking, and GPU partitioning cuts fine-tuning and evaluation spend by 50 to 90 percent. Read that billing rule before you start a short test job, because a job that finishes early still pays for the minimum period.

@@ -70,6 +70,10 @@ Picture a team that has to decide what to build before anyone opens a notebook. 
 ---
 
 ## 1. When to Fine-Tune vs Prompt Engineering and RAG
+
+![Three stacked boxes for choosing a method: use retrieval when facts are missing, fine-tune for format or tone problems, and combine both when both fail.](./img/g-508.jpg)
+*Figure 14.13.V. Put facts in retrieval and form in fine-tuning, because retraining weights for fresh facts is slow and risky.*
+
 ### 1.1 Form vs Facts: Diagnosing Information vs Behavioral Failures
 
 Picture a support team that spends a month and a training budget on a fine-tuned model, only to find that the bot still quotes last quarter's prices. The team did not have a training problem. It had a missing-facts problem. Teams often spend weeks of GPU time fine-tuning a model to fix a problem that fine-tuning cannot solve. Before you start a training job, decide whether the failure is about information or about behavior.
@@ -154,6 +158,10 @@ If you are unsure which path fits, start cheap. Try prompt engineering and RAG f
 ---
 
 ## 2. Supervised Fine-Tuning (SFT), Dataset Engineering, and Chat Templates
+
+![Four stacked boxes showing the SFT dataset cleanup order: rule-based filters, deduplication, decontamination against test sets, and quality and coverage scoring.](./img/g-509.jpg)
+*Figure 14.13.V. Filter, deduplicate, and decontaminate before training, because each bad example teaches the model a wrong lesson.*
+
 ### 2.1 Instruction Dataset Curation, Deduplication, Decontamination, and Synthesis
 
 Imagine a folder of support transcripts that nobody has read in years. Someone wants to turn them into training data before the next model run. Supervised Fine-Tuning trains a base model on curated instruction and output demonstration pairs. Through these pairs, the model learns to follow instructions rather than merely continuing web documents. Three properties of the dataset decide the quality of an SFT model: accuracy, diversity, and complexity. A small, clean dataset beats a large, noisy one. A useful way to think about it is that each bad example teaches the model a wrong lesson that it must later unlearn, so a clean set teaches more per example. The LIMA study demonstrated that just 1,000 carefully curated instruction pairs are sufficient to align a seventy-billion-parameter model. Smaller models around seven billion to eight billion parameters require more examples. They typically need 10,000 or more examples just to reliably internalize the chat template and stop-token behavior without overfitting. The chat template is the fixed pattern that wraps each message, and the stop token is the marker that tells the model to end its answer.
@@ -225,6 +233,10 @@ Before you train, curate, deduplicate, and decontaminate your instruction pairs,
 ---
 
 ## 3. Parameter-Efficient Fine-Tuning (PEFT): LoRA, DoRA, and QLoRA Internals
+
+![Two side-by-side panels comparing LoRA, with a 16-bit frozen base, against QLoRA, with a 4-bit NF4 frozen base that is dequantized on the fly.](./img/g-510.jpg)
+*Figure 14.13.V. QLoRA saves memory by shrinking the frozen base, at roughly 30 percent more step time.*
+
 ### 3.1 Why Full Fine-Tuning Blows Up VRAM and Why Low-Rank Adaptation Works
 
 Start with a question about GPU memory. Why does a model that fits comfortably for inference fail when you start training it? During backpropagation, which is the backward pass that works out how each weight should change, every trainable parameter requires memory not just for its weight value, but also for its gradient and its optimizer states. Think of each parameter as a seat in a theatre. Every seat needs a ticket for its gradient and tickets for its optimizer states as well. In standard mixed-precision training with the AdamW optimizer, each parameter consumes 4 bytes for the weight, 4 bytes for the gradient, and 8 bytes for the first and second Adam moments. That baseline totals **16 bytes per parameter**. It translates to 112.0 GB of VRAM for a 7B model and 1,120.0 GB for a 70B model before allocating a single byte for activations. Even if you store weights, gradients, and both Adam states purely in 16-bit precision, each trainable parameter still requires 2 bytes for the weight plus 6 bytes for its gradient and two Adam states. That pure 16-bit setup totals 56.0 GB for a 7B model and 104.0 GB for a 13B model.

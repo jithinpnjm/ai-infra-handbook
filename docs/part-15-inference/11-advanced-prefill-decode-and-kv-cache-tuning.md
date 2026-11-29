@@ -75,6 +75,10 @@ A decode kernel that runs at a fraction of the GPU's speed is the kind of proble
 
 ## 1. Split-KV Parallel Decode Attention and Fused Decode Megakernels
 
+![Two side-by-side panels comparing how many thread blocks and GPU SMs are busy in standard decode versus split-KV decode.](./img/g-550.jpg)
+*Figure 15.11.V. Splitting the history gives idle SMs work during single-token decode, and the math still gives the exact same answer.*
+
+
 ### 1.1 Why Standard FlashAttention Underutilizes SMs During Decode
 
 Suppose you are watching a GPU dashboard during a quiet hour. One user is chatting with a long-context model, and the GPU utilization graph looks surprisingly low. Why is a powerful chip barely working? The answer starts with how the attention kernel splits work across the chip, and the split looks very different in prefill and in decode.
@@ -281,6 +285,10 @@ flowchart LR
 
 ## 4. Zero-Copy KV Cache Transfer, Page Collation, and Phase-Specific Parallelism
 
+![Table listing five strategies for moving a KV cache between prefill and decode workers.](./img/g-551.jpg)
+*Figure 15.11.V. The handoff method decides who waits, so choose the one that keeps the decode GPU busy.*
+
+
 ### 4.1 KV Transfer Bandwidth Math and LMCache RDMA Page Collation
 
 Think of a relay where the baton has to be passed before the next runner can start. In a disaggregated cluster, every prompt processed on a prefill worker must ship its KV cache across the fabric to a decode worker before token streaming can continue. The decode GPU is waiting at the handoff. If that transfer stalls, the handoff penalty erases the benefit of disaggregation.
@@ -437,6 +445,10 @@ Prefix caching works best with a unified view of KV across requests, stored in a
 ---
 
 ## 6. Heterogeneous Hardware Economics and SLO-Aware Adaptive Schedulers
+
+![Table listing four runtime control loops that protect latency targets in disaggregated serving.](./img/g-552.jpg)
+*Figure 15.11.V. Four control loops, each watching a different signal, cover cases that one fixed routing rule would miss.*
+
 
 ### 6.1 Heterogeneous Prefill/Decode Pools: Splitwise and HexGen-2
 

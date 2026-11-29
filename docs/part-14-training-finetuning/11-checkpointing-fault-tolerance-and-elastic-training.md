@@ -90,6 +90,10 @@ The planning figure in this chapter is 14 bytes per parameter. A 70-billion-para
 
 Your 980 GB checkpoint is sitting on one server, the rank 0 machine, while every other GPU waits for it to finish. That is the usual shape of the first save a team writes by hand. Under FSDP or ZeRO-3, each GPU holds only its own slice of the model. If you ask for a full state dictionary, every shard is sent to rank 0 first, and rank 0 writes one big file. For a small model this works. For a large one, it is a bottleneck in two places: the network into rank 0 and the single writer out of it. It can also run rank 0 out of memory, because that machine has to hold the whole model at once.
 
+![Two side-by-side panels: gathering the checkpoint to rank 0 takes about 235 seconds through one writer, while sharded writes finish in about 2.5 seconds.](./img/g-502.jpg)
+*Figure 14.11.V. Sharded writes let every GPU write its own piece, so the filesystem ceiling replaces the single-writer bottleneck.*
+
+
 Think of the save as a group of people each carrying boxes to the same warehouse. The warehouse door is the filesystem, and it has a limit on how fast it can take boxes in. If one person carries every box, the walk becomes the bottleneck. If everyone carries a box, the door becomes the bottleneck, which is a much better problem to have.
 
 The diagram shows the two shapes side by side. The top path funnels everything through one node. The bottom path lets every GPU write its own piece to the same filesystem at the same time.
@@ -134,6 +138,10 @@ Read the sharded result carefully. The sharded write is limited by the filesyste
 ## 3. How often to save: failure arithmetic and the Young-Daly interval
 
 A job that ran for a week on one node may fail about once a day when it grows to 1,024 GPUs. Nothing in the code changed. The number of parts grew, and the chance that one of them breaks grew with it. This section turns that observation into a number you can use to choose a save interval.
+
+![Three stacked boxes showing how to choose a checkpoint interval: measure MTBF and write time, apply the Young-Daly formula, then shorten the pause with asynchronous saving.](./img/g-503.jpg)
+*Figure 14.11.V. Measure your failure rate and write pause, apply the formula, then shorten the pause with asynchronous saves.*
+
 
 ### 3.1 Why failures cluster at scale
 
@@ -252,6 +260,10 @@ Each new rank reads a larger slice than it wrote before, and each slice is assem
 ## 6. Fault tolerance and elastic training
 
 A rank dies in the middle of an AllReduce, and every other GPU in the job waits for it. This section covers how the job notices, how it recovers and how it comes back on fewer GPUs without losing its place.
+
+![Two side-by-side panels comparing fixed-size restarts, which keep world size and batch, with elastic restarts, which re-form with fewer nodes and must adjust the batch.](./img/g-504.jpg)
+*Figure 14.11.V. Fixed-size restarts keep the batch unchanged, while elastic restarts keep running but must correct the batch size.*
+
 
 ### 6.1 Why try and except cannot repair a broken NCCL group
 

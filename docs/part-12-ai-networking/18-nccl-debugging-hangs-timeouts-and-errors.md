@@ -158,6 +158,10 @@ Each layer has one question, one command to run and one signature to look for. T
 
 ## 2. `ncclResult_t` Error Codes (`0..6`), `/dev/shm` Exhaustion, and Layer 1–2 Bootstrap Failures
 
+![Three stacked boxes showing the 64 MiB container shared memory default, the roughly 1,056 MiB NCCL request, and the fix of mounting a 16 GiB volume.](./img/g-424.jpg)
+*Figure 12.18.V. A 64 MiB default /dev/shm can crash NCCL at startup, so size the mount before the job starts.*
+
+
 ### 2.1 Complete `ncclResult_t` Error Taxonomy (`0..6`)
 
 When an unrecoverable fault hits, NCCL usually aborts with an explicit status code instead of hanging in silence. That code matters. Misread it, and you will send an application bug to the network team, or a hardware fault to the software developers.
@@ -257,6 +261,10 @@ Read the two groups of lines as two separate failures. The memlock lines point t
 ---
 
 ## 3. Layer 3 Triage: Watchdog Timeouts, PyTorch Flight Recorder, NCCL RAS (`28028`), and Active Diagnostics
+
+![A central box for comparing flight recorder dumps, with three outer boxes for a missing rank, a collective desync, and an in-flight hang.](./img/g-425.jpg)
+*Figure 12.18.V. Compare per-rank collective records to tell a missing rank from a code desync or a fabric hang.*
+
 
 ### 3.1 Understanding the `ProcessGroupNCCL` Watchdog and Heartbeat Monitor
 
@@ -462,6 +470,10 @@ When you present one of these changes to a team, show the before and after timel
 ---
 
 ## 5. Layer 4 Cross-Layer Hardware, Xid, NVLink, Straggler, and Fabric Triage
+
+![Four stacked boxes grouping Xid codes by urgency: trend-tracked informational codes, an NVLink link fault, process-restart codes, and node-drain codes.](./img/g-426.jpg)
+*Figure 12.18.V. Match each Xid code to its tier before acting, because a warning and a dying GPU need different responses.*
+
 
 ### 5.1 The Three-Tier Xid Classification and Precursor Chains (`92` → `45` → `79`)
 

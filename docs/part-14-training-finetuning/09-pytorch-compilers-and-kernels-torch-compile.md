@@ -73,6 +73,10 @@ Suppose a fine-tuning job with variable sequence lengths runs slower than the ea
 
 Wrapping a model in `torch.compile` replaces step-by-step eager interpretation with a four-stage compilation pipeline. Each stage can fail on its own. One unexpected graph break can quietly bring your training throughput back to eager speed, and nothing in the training loop will tell you so. Think of the diagram below as a map of where to look when that happens. Figures 14-1 through 14-4 in *AI Systems Performance Engineering* Chapter 14 show how a model moves through the four stages.
 
+![Four stacked boxes showing the torch.compile stages: TorchDynamo capture, AOTAutograd joint graph, PrimTorch primitives, and Inductor code generation.](./img/g-496.jpg)
+*Figure 14.9.V. A graph break can silently fall back to eager speed, so know which of the four stages is the one that failed.*
+
+
 ```mermaid
 flowchart TB
     subgraph S1["Stage 1: TorchDynamo (PEP 523)"]
@@ -224,6 +228,10 @@ When you train a large Transformer with variable sequence lengths, start with `"
 ---
 
 ## 2. Dynamic Shapes, Graph Breaks, and Compiler Diagnostics
+
+![Three stacked boxes showing how to remove graph breaks: find the print and data-dependent branch, guard the side effect, and replace the branch with a tensor operation.](./img/g-497.jpg)
+*Figure 14.9.V. Each graph break splits the model into subgraphs, so replace data-dependent Python branches with tensor operations.*
+
 
 ### 2.1 Dynamic Shapes, `mark_dynamic`, and the 10 to 20 Percent Bucket-Padding Rule
 
@@ -437,6 +445,10 @@ Wrap every custom training kernel with `@triton_op`, `wrap_triton`, and `registe
 ---
 
 ## 4. Advanced Triton GEMM Kernels, Proton Profiling, and OpenXLA
+
+![Three stacked boxes listing the Triton GEMM techniques: asynchronous TMA tile loads, warp specialization of producers and consumers, and a persistent grid over output tiles.](./img/g-498.jpg)
+*Figure 14.9.V. TMA loads, warp specialization, and a persistent grid keep Tensor Cores busy, but only when strides are aligned.*
+
 
 ### 4.1 TMA Tensor Descriptors, Warp Specialization, and `matmul_kernel_persistent`
 

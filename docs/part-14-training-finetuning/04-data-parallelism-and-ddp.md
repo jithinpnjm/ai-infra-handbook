@@ -54,6 +54,10 @@ The chapter follows one data-parallel job from its first forward pass to a produ
 
 ## 1. The data-parallel contract and why DDP replaced DataParallel
 
+![Two side-by-side panels: nn.DataParallel funnels traffic and memory through GPU 0 in one process, while DistributedDataParallel runs one process per GPU with a balanced ring.](./img/g-481.jpg)
+*Figure 14.4.V. DDP gives each GPU its own process and a balanced ring, while DataParallel funnels everything through GPU 0.*
+
+
 ### 1.1 When data parallelism applies: the memory vs. compute boundary
 
 Distributed training exists because of two separate limits, and it helps to name them before you touch any code. Think of them as two walls that a job can hit one after the other. The first is the memory wall. Model states and activations are everything a GPU must hold while it trains: the weights, the gradients, the optimizer's running averages, and the intermediate results of the forward pass. When those states outgrow the GPU's HBM, which is the high-bandwidth memory packaged next to the GPU die, the job cannot start at all. The second is the compute wall. Even when the model fits, one GPU may need months or years to work through the dataset. The job runs without errors, but it never finishes in time.
@@ -156,6 +160,10 @@ A two-GPU workstation can feel too small to matter, so the shortcut is tempting 
 ---
 
 ## 2. DDP internals: autograd hooks, reverse bucketing, and overlap
+
+![Three stacked boxes showing how DDP overlaps communication: pack gradients into reverse-ordered buckets, mark them ready through hooks, and launch asynchronous AllReduce per bucket.](./img/g-482.jpg)
+*Figure 14.4.V. DDP packs gradients into buckets in reverse order, so the network reduces early buckets while backward keeps computing.*
+
 
 ### 2.1 Forward pass state synchronization
 
@@ -363,6 +371,10 @@ Call `sampler.set_epoch(epoch)` at the top of every epoch loop. Also wrap uneven
 ---
 
 ## 4. Optimization levers: AMP, `no_sync()`, static graphs, and hooks
+
+![Two side-by-side panels: naive accumulation triggers a collective on every micro-batch, while no_sync defers the sync to the final micro-batch.](./img/g-483.jpg)
+*Figure 14.4.V. Wrapping early micro-batches in no_sync cuts gradient traffic by a factor of K with the same final gradient.*
+
 
 ### 4.1 Mixed precision with DDP
 

@@ -61,6 +61,10 @@ The chapter walks you through the switch decisions in order. You size the port r
 
 Suppose you are choosing switches for a new AI cluster. The datasheet quotes a port speed, and it is tempting to stop there. But port speed alone does not guarantee collective throughput. If a switch has low port radix, the fabric needs extra spine tiers, and each tier adds hop latency and optics cost. Worse, if the switch splits its packet buffer into rigid per-port slices, synchronized GPU microbursts overflow individual slices. That overflow causes packet drops or pause storms, even while most of the switch memory sits unused. A pause storm is a cascade where one congested port asks its neighbors to stop sending, and they ask theirs, until a large part of the fabric is frozen.
 
+![Two side-by-side panels: a sliced buffer drops a microburst while idle slices sit unused, and a shared buffer absorbs the same burst with no drops.](./img/g-403.jpg)
+*Figure 12.11.V. A shared buffer lets a hot port borrow idle memory, so one microburst does not cause drops.*
+
+
 ### 1.1 Spectrum-4 51.2 Tbps ASIC, port radix, breakout modes, and SN2201 OOB switches
 
 In an AI Ethernet fabric, headline switching capacity only helps as far as the radix and buffer architecture let you use it. Radix is the number of independent ports you can fan out to servers and spines without adding another switching tier. Think of radix as the number of doors in a building. A building with many doors lets people leave without climbing through extra floors. The NVIDIA Spectrum-4 switch ASIC delivers 51.2 Tbps of bidirectional switching capacity. A single monolithic chip reaches that figure with 512 lanes of 100G PAM4 SerDes. Monolithic here means one chip rather than several chips stitched together, and that matters for the buffer story in the next section.
@@ -181,6 +185,10 @@ Always size and validate leaf-to-spine cuts under both normal and degraded spine
 ## 2. End-to-end Spectrum-X platform: Spectrum-4, BlueField-3, ConnectX, and DOCA
 
 A switch cannot fix a bad endpoint on its own. Picture a leaf port that reports UP at full speed with zero physical errors. The GPU server behind it still cannot be reached, because an embedded DPU service failed during boot. A downgraded host PCIe slot can cap RDMA throughput at a fraction of line rate, and the switch counters still look clean. You need to check the endpoint as well as the switch. A good rule is to check each side of a link before you blame the link itself. The switch and the adapter are two halves of one conversation. If only one half is listening, the link looks dead from both ends, and the cable is the last thing to suspect. Section 2 covers how to check both halves in a fixed order, starting with the card's operating mode and ending with the host's view of its own rails.
+
+![Three stacked boxes listing host checks: PCIe negotiated speed, GPU to NIC placement, and per-rail traffic.](./img/g-404.jpg)
+*Figure 12.11.V. Check the endpoint's PCIe speed, NUMA placement, and per-rail traffic before you blame the switch.*
+
 
 ### 2.1 BlueField-3 operating modes and three-layer fault isolation
 
@@ -311,6 +319,10 @@ The TCAM rule is how the switch tells the two kinds of traffic apart, and you ca
 ## 4. BlueField-3 hardware out-of-order Direct Data Placement and telemetry-driven congestion control
 
 Spraying the packets of one Queue Pair across several spines means those packets take paths with slightly different queue depths and fiber lengths. They therefore reach the destination out of Packet Sequence Number order. The Packet Sequence Number, or PSN, is a counter on each packet that tells the receiver where it belongs in the stream. On a standard RDMA NIC, one out-of-sequence packet is enough to trigger a sequence-gap Negative Acknowledgment. That NAK starts a Go-Back-N retransmission storm, and throughput collapses. A storm here means the sender resends a long run of packets because one gap was seen, and the resent packets add load to the same congested links.
+
+![Two side-by-side panels: a legacy NIC drops an early packet and triggers NAKs, while a BlueField-3 DDP engine writes each packet to its computed address with no NAKs.](./img/g-405.jpg)
+*Figure 12.11.V. Hardware placement uses the packet number as an address, so late packets still land in the right place.*
+
 
 ### 4.1 Why per-packet spraying breaks standard RDMA NICs and how hardware DDP solves it
 

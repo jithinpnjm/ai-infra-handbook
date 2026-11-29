@@ -66,6 +66,10 @@ Imagine a new engineer asks why the GPUs on last week's job sat idle for most of
 
 ## 1. The Small-File Metadata Bottleneck: Quantifying Why GPUs Starve
 
+![Two side-by-side panels: raw small files overwhelm the metadata server and leave the GPU idle, while tar shards cut opens by ten thousand and keep batches flowing.](./img/g-460.jpg)
+*Figure 13.6.V. Packing small files into shards removes most metadata round trips, so the GPU stops waiting on the loader.*
+
+
 ### 1.1 The Library Catalog Analogy and Per-File Syscall Anatomy
 
 Picture reading ten thousand single pages, each one from a different book scattered across a huge library. Every page means walking to the front desk for its call number. Then you walk to a shelf, read one page, and return the book before you can ask for the next. Most of your time goes to walking, not reading. If someone packs those ten thousand pages into one binder ahead of time, you need one lookup and then read straight through. The binder is the shard, and the walking is the metadata.
@@ -160,6 +164,10 @@ Use the three checks together. Suppose you ran only the first one. You would lea
 
 ## 2. Dataset Repackaging and Sequential Storage Layouts
 
+![A central box for repackaging samples into big shards, with four outer boxes for tar or WebDataset, HDF5, Parquet or TFRecord, and Megatron token files.](./img/g-461.jpg)
+*Figure 13.6.V. Choose the shard format that matches how the loader reads: streaming, random access, or token sequences.*
+
+
 ### 2.1 Tar Archives, WebDataset, HDF5, and Columnar Shards
 
 Small-file stalls come from per-file metadata calls and from random disk seeks, which means the drive jumping to a new position for each small read. The fix that production teams treat as mandatory is dataset repackaging. You pack thousands of samples into one contiguous shard file, each between 100 MB and 10 GB. The storage client then opens a single file and issues large sequential reads of 1 MiB to 2 MiB. A sequential read is one that follows the bytes in order, which lets the drive and the network move at their full speed.
@@ -198,6 +206,10 @@ The 32x multiplier is simply 4,096 KB divided by 128 KB. If your dataset is stil
 ---
 
 ## 3. PyTorch DataLoader Architecture, Memory Pinning, and `/dev/shm` Sizing
+
+![Three stacked boxes listing DataLoader settings: worker processes per GPU, prefetch depth, and pinned memory with persistent workers.](./img/g-462.jpg)
+*Figure 13.6.V. Multiple worker processes and a deep prefetch queue keep batches ready, but the queue has to fit in shared memory.*
+
 
 ### 3.1 Multi-Process Prefetching, Pinned Memory, and Dedicated Copy Streams
 

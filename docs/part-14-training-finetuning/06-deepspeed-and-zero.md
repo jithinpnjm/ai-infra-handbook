@@ -72,6 +72,10 @@ The chapter starts with the per-GPU static memory for ZeRO Stage 0 through Stage
 
 Picture a team that buys a larger cluster to fix an out-of-memory error and finds the job still fails. The cluster has more total memory, but each GPU still stores the same full copy. When engineers scale training with standard DDP, every GPU holds an identical copy of all model parameters, gradients, and optimizer states. That replication wastes massive amounts of high-bandwidth memory on tensors that sit idle during most of the training step. Microsoft's Zero Redundancy Optimizer paper solved this problem by observing a simple execution truth. Every GPU needs the active layer's weights during forward and backward compute. However, no GPU ever needs to store all parameters, gradients, and optimizer states simultaneously at rest. The paper's answer is to store one share per GPU and fetch the rest only when a layer needs it.
 
+![Four stacked boxes showing ZeRO stages from full replication through optimizer and gradient sharding to full weight sharding, with the traffic cost of each.](./img/g-487.jpg)
+*Figure 14.6.V. Stages 1 and 2 cut memory at DDP's traffic cost, while Stage 3 adds about 50 percent more traffic.*
+
+
 ### 1.1 Eliminating Redundancy Across Data-Parallel Ranks
 
 ZeRO eliminates memory redundancy progressively across three distinct stages. Stage 0 corresponds to baseline DDP with full replication across all data-parallel ranks. Each stage removes one more kind of copy, so you can read the stages as a sequence of cuts. Stage 1 partitions only the optimizer states across the data-parallel group. Each GPU stores and updates only its assigned shard of the AdamW moments. Stage 2 partitions both the gradients and the optimizer states while keeping model weights replicated on every device. Stage 3 partitions the model weights, gradients, and optimizer states across all ranks. It materializes full layer weights on the fly only when a layer executes. Materialize here means the full weights are rebuilt in memory for that layer and then thrown away.
@@ -209,6 +213,10 @@ Read the volume breakdown as three rows of a ledger. The first row is the forwar
 
 Sometimes even ZeRO Stage 3 exceeds available GPU memory. This happens when fine-tuning a 70B model on a single 8-GPU A100 node or on consumer 24 GB RTX 4090 cards. Picture the engineer who turns on offload late at night to get past an out-of-memory error. The job starts, the error is gone, and the throughput has dropped to a crawl. When engineers enable CPU or NVMe offloading blindly to avoid out-of-memory errors, training throughput often collapses by an order of magnitude. Host PCIe links are far slower than GPU HBM. You must calculate the exact host bus bottleneck before deciding whether to offload state or add more GPUs. The three subsections below go from the simplest tier to the most exotic one, and each one ends with the cost it carries.
 
+![Three boxes in a row for offload tiers, from fast GPU HBM through host DRAM over PCIe to NVMe SSDs, with arrows pointing right.](./img/g-488.jpg)
+*Figure 14.6.V. Each offload tier is slower than the one above it, so offload makes a model fit at a steep cost in speed.*
+
+
 ### 2.1 ZeRO-Offload: Extending Optimizer and Gradient State to Host CPU RAM
 
 Consider a 70B model under the twelve-byte convention running with ZeRO-3 across eight 80 GB A100 GPUs. The total model state is 840 GB, which divides into 105 GB per GPU and leaves a 25 GB per-GPU shortfall. The shortfall is the amount that does not fit, and it is what offload has to cover. ZeRO-Offload resolves this shortfall by moving the FP32 AdamW optimizer states out of GPU HBM and into host CPU DRAM. The optimizer states are the biggest slice of the twelve bytes, so they are the natural thing to move. It can also optionally offload gradients or Stage 3 parameters, but each extra item you move adds more traffic on the same slow road.
@@ -321,6 +329,10 @@ Compare the two rows of the Ulysses table with a simple question. Which one woul
 ## 4. Beyond State Sharding: Combining ZeRO/FSDP with Megatron Computation Sharding
 
 A pervasive mistake among infrastructure teams is assuming that ZeRO-3 or FSDP2 can replace Megatron-LM for frontier models. The mistake is easy to make, because the sharded memory numbers look so good on a slide. When engineers try to train a 175B dense model or a large Mixture-of-Experts model using ZeRO-3 alone, single layers overflow GPU memory during AllGather or suffer severe communication stalls. A Mixture-of-Experts model routes each token to a few specialist sub-networks, called experts, instead of one dense block. You must treat state sharding and computation sharding as two orthogonal axes that work together. The rest of this section explains why, and shows how the two axes combine.
+
+![A central box for choosing a parallel axis, with four outer boxes for data, tensor, pipeline, and context or expert parallelism.](./img/g-489.jpg)
+*Figure 14.6.V. Each parallel axis attacks a different limit, so choose the axis that matches the limit you hit.*
+
 
 ### 4.1 Why State Sharding Cannot Replace Computation Sharding
 

@@ -93,6 +93,10 @@ A quick way to sort a workload is to ask three questions. How big is each reques
 
 Suppose your team runs between 100 and 500 GPUs and needs multi-node parallel storage bandwidth. You probably do not have an HPC storage team to look after Lustre's patched kernels and complex failover pairs. When a parallel filesystem is hard to operate, small configuration mistakes pile up. A checkpoint directory is left unstriped, or a metadata server quietly overloads. Nobody notices until the first slow epoch.
 
+![Three boxes in a row showing how the checkpoint stall shrinks from about 312 seconds on two targets to about 52 seconds on twelve targets.](./img/g-457.jpg)
+*Figure 13.5.V. Wider striping cuts checkpoint stall time, but the setting only applies to files created afterward.*
+
+
 BeeGFS avoids much of that burden. It runs as ordinary Linux user-space daemons on top of an existing XFS or EXT4 filesystem. A daemon is a background service, and user-space means it runs as normal programs rather than inside the kernel. It was originally developed at the Fraunhofer Center for High Performance Computing. Its servers pair with a lightweight client kernel module, which supports InfiniBand and RoCEv2 RDMA as well as GPUDirect Storage. Because the servers are ordinary services, your team can use the same tools it already uses to manage the rest of the Linux fleet.
 
 ### 2.1 The Four Decoupled BeeGFS Services
@@ -249,6 +253,10 @@ Some teams find it useful to write the decision down as a short list, with one l
 
 Consider what happens on a shared-nothing storage cluster when many clients write at once. Each server owns specific drives and metadata shards, so a write that spans nodes forces those servers to exchange lock and cache-coherency messages across the network. Cache coherency means every server agrees on the current contents of a file, even when several of them hold a copy. At multi-terabyte-per-second scale, that east-west coordination and the host OS page caches become the main bottlenecks. The page cache is the memory the operating system uses to hold recently read file data.
 
+![A central box for the VAST DASE architecture, with four outer boxes for stateless CNodes, the NVMe-oF fabric, the SCM tier, and the QLC flash tier.](./img/g-458.jpg)
+*Figure 13.5.V. A landing tier absorbs random writes, so the cheap flash only receives orderly, full stripes.*
+
+
 Two modern architectures remove those bottlenecks in different ways. VAST Data uses a Disaggregated Shared-Everything architecture, which removes east-west lock traffic between protocol servers. DeepSeek's Fire-Flyer File System bypasses the Linux page cache completely. It uses `O_DIRECT`, `io_uring` and RDMA to saturate NVMe drives on random-read AI workloads. `O_DIRECT` is a file open flag that asks the kernel to skip the page cache, and `io_uring` is a Linux interface that lets an application submit many I/O requests in one batch.
 
 ### 4.1 VAST Data Disaggregated Shared-Everything Architecture
@@ -313,6 +321,10 @@ Picture a team that reads that 3FS result and asks whether it can copy the desig
 ## 5. Object Storage and Dataset Staging Pipelines
 
 Many AI teams keep their source-of-truth data in object storage. Systems such as AWS S3, Google Cloud Storage, Azure Blob Storage, and on-premises MinIO or VAST S3 offer nearly unlimited capacity and strong durability. They also cost a fraction of what an all-flash parallel filesystem costs. Object storage is not a POSIX filesystem, though. Pointing a PyTorch DataLoader straight at millions of individual S3 keys is one of the costliest mistakes you can make in AI infrastructure. A key is the name of one object, and each object is fetched with its own request. The rest of this section explains why that single habit hurts, and what the staging pipeline does to avoid it. Keep the picture of one request per object in mind, because every fix below is a way of making fewer, bigger requests or of hiding the waits behind work that is already happening.
+
+![Four stacked boxes showing the object store staging pipeline: a pinned manifest, prefix sharding, parallel staging workers, and prefetching from a local NVMe cache.](./img/g-459.jpg)
+*Figure 13.5.V. Fetch fewer, larger requests and stage to local NVMe, because every object pays a fixed delay.*
+
 
 ### 5.1 The S3 Small-Object Latency Trap
 

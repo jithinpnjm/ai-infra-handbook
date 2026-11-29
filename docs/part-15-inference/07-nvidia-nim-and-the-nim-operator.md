@@ -68,6 +68,10 @@ A customer's NIM pods start slowly, a new LoRA adapter never shows up, and the a
 
 ## 1. NVIDIA NIM Container Anatomy and Enterprise Support Boundary
 
+![Five stacked boxes showing the layers packaged inside one NVIDIA NIM container.](./img/g-538.jpg)
+*Figure 15.7.V. A NIM container bundles five layers so the application only talks to one OpenAI-style API.*
+
+
 ### 1.1 Inside the NIM Container: Unifying API, Triton, and Execution Engines
 
 Suppose your team decides to build its own serving container for a chat model. Within a week you are gluing together a web framework, a request scheduler, an execution engine, and low-level CUDA libraries. Triton Inference Server, TensorRT-LLM, and vLLM come up in every design review, and people often describe them as competitors. A point Volume 09 and Volume 12 both make is that they actually sit at different layers. Triton is the protocol and multi-model serving wrapper, the part that accepts requests and decides which model handles them. TensorRT-LLM is a graph compiler and C++ execution runtime tied to one GPU architecture, so it turns the model into a fast program for one specific chip. vLLM is an execution engine built around PagedAttention, a way of storing the model's working memory in small blocks so that many requests can share the GPU.
@@ -238,6 +242,10 @@ During capacity planning, run `list-model-profiles` so you know ahead of time wh
 
 ## 3. Model Caching, NGC Entitlements, and Air-Gapped Supply Chains
 
+![Two side-by-side panels comparing pod startup time with and without a persistent model cache.](./img/g-539.jpg)
+*Figure 15.7.V. A persistent cache removes the long download before a new pod can serve, but it does not speed up the GPU itself.*
+
+
 ### 3.1 Solving the 20-Minute Cold Start with `NIM_CACHE_PATH`
 
 Picture a rolling update that starts several new replicas at once. Each one has to get its model before it can answer a single request. A NIM image does not carry 140 GB of weights in its Docker layers. Docker layers are the stacked file snapshots that make up an image. Baking the weights in would force 150 GB image pulls and copy terabytes of identical weights across every minor software patch. Instead, the image stays small and fetches the chosen profile's weights, or its pre-built TensorRT-LLM engine, from NGC at startup.
@@ -407,6 +415,10 @@ Here is the rule of thumb. If several fine-tuned variants share one base model, 
 ---
 
 ## 5. The Kubernetes NIM Operator, NeMo Microservices CRDs, and Autoscaling
+
+![Three boxes in a row showing the NIM operator resources from cache to service to pipeline.](./img/g-540.jpg)
+*Figure 15.7.V. The operator orders the work for you: the cache must be ready before any GPU serving pod starts.*
+
 
 ### 5.1 Declarative Orchestration with `NIMCache`, `NIMService`, and `NIMPipeline`
 

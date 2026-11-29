@@ -60,6 +60,10 @@ This chapter follows the order you would use during an incident. It starts with 
 
 Picture a training job that stalls in the middle of the night, or loses more than half of its throughput. Your first instinct may point at the storage array, since it is the component most people blame first. Resist it. The cardinal rule of production troubleshooting is simple: never start at the storage array. Start at the GPU instead, and walk backward toward the storage media, one falsifiable signal at a time. A falsifiable signal is a measurement that can prove your guess wrong. If a measurement cannot prove you wrong, it is not much help.
 
+![Four stacked boxes walking the triage order from GPU utilization to the prefetch queue, metadata and network, storage target placement, and the PCIe and NUMA path.](./img/g-469.jpg)
+*Figure 13.9.V. Start at the GPU and walk back toward storage, because a fast array cannot fix a starving pipeline.*
+
+
 Suppose the GPU is already 94 percent busy in a matrix kernel (the small program the GPU runs for matrix math). The GPU is clearly not waiting on storage. If you guess that Lustre is slow anyway, you can lose hours of incident response time. Adding more DataLoader workers (the processes that prepare batches for training) while a top-of-rack switch drops packets only makes the congestion worse. Checking eight ordered gates, from the accelerator down to the PCIe root complex, lets you rule out whole subsystems in minutes. Each gate answers one yes-or-no question, so you never have to guess which subsystem is responsible.
 
 ### 1.1 The End-to-End Decision Tree
@@ -144,6 +148,10 @@ Wrong fixes also leave scars. A rewritten augmentation pipeline has to be tested
 
 Before you dig into filesystem counters, prove that the slowdown is not caused by GPU compute kernels or by multi-GPU collective communication. A kernel is the small program a GPU runs for one operation. Consider a data-parallel job, one that copies the model onto every GPU and gives each copy a different slice of the data. It scales from 1 GPU to 8 GPUs. Ideal linear scaling delivers 8x throughput, which means eight times the work in the same time. If 8 GPUs deliver only 5x, the job reaches 62.5 percent scaling efficiency. Scaling efficiency is the speedup you got divided by the speedup you hoped for. The remaining 37.5 percent of cluster capacity is lost to synchronization, network collectives, or I/O stalls.
 
+![A central box for the batch-size test, with three outer boxes for communication-bound, compute-bound, and storage-bound outcomes.](./img/g-470.jpg)
+*Figure 13.9.V. A batch-size test shows whether the network, the GPUs, or the input pipeline is the real limit.*
+
+
 A useful way to hold this in your head is to ask who is idle. When the GPUs are idle, the wait is in the input or the network. When the GPUs are busy and the network is idle, the wait is in the compute.
 
 ### 2.1 The Batch-Size Halving and Doubling Diagnostic
@@ -219,6 +227,10 @@ Profilers also work well as a pair. A system-wide timeline shows when the GPU we
 ## 3. Evidence Gathering: The 5-Minute Golden Baseline
 
 A slow storage path is hard to diagnose during an outage if you never measured a healthy one. Picture a stranger who has never seen your node. Without a baseline, they cannot tell whether a number is high or low. Think of the golden baseline as a photograph of the node on a good day. Before you launch production workloads, capture a reproducible five-minute baseline and save it as `healthy.txt`. Reproducible means you can run the same script again later and compare the results line by line. The baseline covers five domains: network and PCIe topology, filesystem mounts and target health, raw network versus storage bandwidth, local NVMe versus shared storage workload profiles, and host memory state.
+
+![Three stacked boxes showing the golden baseline steps: capture a healthy snapshot, record each stage, then compare future readings against it.](./img/g-471.jpg)
+*Figure 13.9.V. A saved baseline from a healthy day tells you whether a future reading is high or low.*
+
 
 ### 3.1 Layer-by-Layer Latency and Bandwidth Reference
 

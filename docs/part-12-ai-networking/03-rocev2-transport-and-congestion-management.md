@@ -63,6 +63,10 @@ The chapter moves from the wire format to the fabric. It starts with how RoCEv1,
 
 Suppose you try to carry early RDMA traffic across a Layer 3 leaf-spine boundary. The packets either fail to route or suffer from static hash polarization. Hash polarization means every switch makes the same hash choice, so traffic piles onto one path. Platform operators feel this at once, because Layer 2 domains are non-routable and cannot scale beyond a single pod without broadcast storms. RoCEv2 solves this by replacing the InfiniBand network layer with standard UDP and IP headers. That encapsulation lets RDMA cross Layer 3 routers and helps switches balance elephant flows.
 
+![Two side-by-side panels: RoCEv1 stays inside one Layer 2 domain, while RoCEv2 adds IP and UDP headers so it can route.](./img/g-379.jpg)
+*Figure 12.3.V. RoCEv2 wraps RDMA in IP and UDP so it can cross data center routers.*
+
+
 ### 1.1 Comparing InfiniBand, RoCEv1, RoCEv2, and iWARP
 
 When a collective communication library such as NCCL, RCCL, Gloo, or OpenUCX starts a transfer, it posts a Work Queue Element through the Verbs API. A Work Queue Element is a structure that holds a pointer to a registered, pinned memory buffer. The RDMA driver places that work request onto a Send Queue, Receive Queue, or Completion Queue. From there, the RDMA NIC handles segmentation and reliability in hardware, and it does so across four transport variants. Segmentation means cutting a large message into packets that fit the link.
@@ -197,6 +201,10 @@ Treat MTU and DSCP as path-wide settings. A single hop that differs is enough to
 
 If you design a non-blocking, 1:1 non-oversubscribed Clos fabric with 400 Gbps or 800 Gbps links, you may expect congestion to disappear. During distributed training, however, synchronized GPUs burst elephant flows at line rate, and only a few flows are involved. Those bursts cause hash collisions and endpoint incast bottlenecks at six distinct locations across 3-stage and 5-stage Clos fabrics. A non-oversubscribed design guarantees enough total capacity, but it does not guarantee that the capacity is spread evenly across the links that a burst happens to use.
 
+![Two side-by-side panels sorting congestion points: endpoint fixes for local and single-NIC incast, and path fixes for the uplinks, downlinks, and super spine links.](./img/g-380.jpg)
+*Figure 12.3.V. Endpoint congestion needs sender throttling, while path congestion needs smarter routing.*
+
+
 ### 3.1 The six Clos congestion points in 3-stage and 5-stage AI fabrics
 
 RoCEv2 flows carry large payloads over a small number of parallel Queue Pairs. Because of that, static 5-tuple ECMP hashing often maps several line-rate flows onto the same physical link. Worse, when multiple senders target one receiver at once, the traffic converges onto a single south-facing port, where fabric load balancing cannot help at all. Every stage of a 3-stage leaf-spine or 5-stage super-spine fabric has its own failure mechanism. A south-facing port is one that points down the tree, toward the servers.
@@ -280,6 +288,10 @@ As you read the three watchdog blocks, notice that you move from detection to mi
 ## 4. DCQCN, Go-Back-N vs Selective Repeat, Source Flow Control, and CSIG
 
 Suppose you have tuned a fabric with ECN and PFC, and a training run still shows short stalls during bursts. Relying on ECN alone risks buffer overflow drops during microbursts. Relying on PFC alone freezes entire switch ports with Head-of-Line blocking. Network engineers need one control loop that throttles only the offending sender early, and that saves link-level pauses for emergencies. Data Center Quantized Congestion Notification and newer hardware signaling standards solve this coordination problem. The stalls you see are often the gap where the two mechanisms are not yet working together.
+
+![Three boxes in a row showing the buffer thresholds from calm to full: below XON, the ECN band, and above XOFF.](./img/g-381.jpg)
+*Figure 12.3.V. ECN should act before PFC pauses, so only the offending sender slows down.*
+
 
 ### 4.1 Data Center Quantized Congestion Notification
 

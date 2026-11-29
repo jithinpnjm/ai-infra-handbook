@@ -69,6 +69,10 @@ Keep the four-part contract in mind as you read. Each later section tests one pa
 
 ## 1. End-to-end QoS architecture and the small class model for AI fabrics
 
+![A table listing four traffic lanes: best effort, control, RoCEv2, and storage, with the traffic each carries and its loss rule.](./img/g-385.jpg)
+*Figure 12.5.V. Give each kind of traffic its own lane, and make only the RoCE lane lossless.*
+
+
 ### 1.1 The highway lanes mental model and why every control has a single job
 
 Picture one physical link carrying very different kinds of traffic. On a converged AI Ethernet fabric, a single wire can carry storage, control and RDMA collectives at the same time, and each kind has its own loss and latency needs. Suppose a large storage checkpoint or bulk image pull shares a queue with the RDMA collectives. The training steps then stall behind packets that are paused or dropped, even though the collective traffic itself was healthy.
@@ -206,6 +210,10 @@ Keep the trust-mode check in the same routine as the counter check. The two chec
 
 ## 3. IEEE 802.1Qaz Enhanced Transmission Selection, Strict Priority, and CBWFQ scheduling math
 
+![Three stacked boxes showing the scheduler order: the strict CNP queue first, then the weighted split, then idle share reused by busy classes.](./img/g-386.jpg)
+*Figure 12.5.V. Strict queues go first, weights share the rest, and idle bandwidth is reused.*
+
+
 ### 3.1 How IEEE 802.1Qaz ETS combines Strict Priority (TSA 0) and DWRR (TSA 2)
 
 Once a packet lands in its egress Traffic Class queue, the port scheduler decides which non-empty queue transmits next. Think of the scheduler as the person who calls the next car at a busy junction. If every queue has equal priority, 9,000-byte data frames delay urgent CNP feedback frames behind them. If the data queues use unpoliced strict priority instead, they starve routing and management traffic during collective bursts. The scheduler has to balance both risks.
@@ -287,6 +295,10 @@ A rate cap on the strict queue is not an optional tuning step. It is what turns 
 ---
 
 ## 4. IEEE 802.1Qaz DCBX TLV negotiation and switch buffer pool carving
+
+![A table with four Willing bit combinations and the outcome for each, marking two as production patterns and two as errors.](./img/g-387.jpg)
+*Figure 12.5.V. DCBX goes smoothly only when exactly one side leads, or both follow one written plan.*
+
 
 ### 4.1 DCBX over LLDP (`EtherType 0x88CC`, `OUI 00:80:C2`, Subtypes 9..12) and the Willing bit
 

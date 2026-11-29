@@ -79,6 +79,10 @@ Imagine a training job that has to survive a node failure in the middle of the n
 
 Imagine you are asked to run one training job across a row of GPU servers. Your first instinct is to plug every server into one large switch and let the traffic sort itself out. This section explains why that instinct fails and what the reference designs do instead.
 
+![Three stacked boxes showing the rail-optimized design: GPUs joined by NVSwitch inside a node, each GPU paired with its own NIC, and each NIC going to its own rail leaf.](./img/g-499.jpg)
+*Figure 14.10.V. Each GPU gets its own NIC and rail, so cross-node traffic never queues behind other GPUs on one uplink.*
+
+
 ### 1.1 The Hardware Hierarchy: Why Standard Top-of-Rack Networks Fail
 
 Your first multi-server plan probably looks like the one you use for web servers. Each machine gets one network port, and all of them share a Top-of-Rack switch in the same rack. In a traditional enterprise data center, each server has one or two network ports connected to that shared switch. That design works well for web traffic, because web requests are small and spread out in time.
@@ -174,6 +178,10 @@ Read the table as a set of trade-offs rather than a winner list. InfiniBand is l
 ## 2. Distributed Rendezvous (`c10d` `TCPStore`) and Slurm / Container Orchestration
 
 A job starts, the logs show every process launching, and then nothing moves for a long time. Nothing in the training code is wrong. The processes simply cannot find each other. This section explains how they find each other, and how the launcher decides which process is which.
+
+![Three stacked boxes showing the rendezvous steps: the master opens a listening socket, ranks sign in, and the bootstrap handle lets NCCL take over.](./img/g-500.jpg)
+*Figure 14.10.V. Rendezvous is only the meeting; the heavy data moves over NVLink and RDMA, not over the TCP store.*
+
 
 ### 2.1 How `c10d` Rendezvous and `RANK` Assignment Actually Work
 
@@ -286,6 +294,10 @@ Standardize on `--ntasks-per-node=1` with `srun torchrun --nproc_per_node=8`, an
 ## 3. Multi-Dimensional Rank Assignment (3D/4D Parallelism) Across NVLink and Network Rails
 
 You have a model that needs four kinds of parallelism at once, and a list of hostnames in a file. The question is which GPU gets which slice of the work, and whether the slices talk to each other over fast or slow links. This section shows how the rank order answers that question.
+
+![Three boxes in a row showing rank strides: tensor parallel with stride 1 inside a node, pipeline with stride 8 across nodes, and data parallel with stride 16.](./img/g-501.jpg)
+*Figure 14.10.V. Put tensor parallelism innermost so its traffic stays on NVLink, and let pipeline and data-parallel partners share a rail.*
+
 
 ### 3.1 Mapping `(DP, PP, CP, TP)` onto Physical Hardware
 

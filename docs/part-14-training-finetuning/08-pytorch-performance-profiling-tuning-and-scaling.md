@@ -52,6 +52,10 @@ Suppose a training run that used to finish overnight now runs long after a teamm
 
 ## 1. Holistic PyTorch Profiling: From Operator Traces to Host and Interconnect PMUs
 
+
+![Four stacked boxes listing the profiling order: warm-up steps, the operator table, the NVTX phase totals, and the host check.](./img/g-493.jpg)
+*Figure 14.8.V. Profile after warm-up, and match the operator view with the phase view before you tune any kernel.*
+
 ```mermaid
 flowchart LR
   subgraph S1["1. Profile (138.0 ms MoE Step)"]
@@ -231,6 +235,10 @@ Put the pieces together. Compile the repeated blocks with regional compilation, 
 
 ## 3. Concurrency, CUDA Graphs, and Memory Hierarchy Tuning
 
+![Three stacked boxes showing the CUDA graph capture steps: preallocate worst-case buffers, capture from largest to smallest batch, and replay with copies into static inputs.](./img/g-494.jpg)
+*Figure 14.8.V. A CUDA graph replays a fixed set of kernels, so every buffer must exist at its worst-case size before capture.*
+
+
 ### 3.1 Overlapping H2D Transfers and MoE Experts with CUDA Streams and Events
 
 By default, PyTorch launches every operation onto the default CUDA stream. A stream is an ordered queue of GPU work. Because there is only one queue, host-to-device memory copies and independent MoE expert kernels run one after another. Modern GPUs have dedicated DMA copy engines, which move data without using the compute cores, and they also have many Streaming Multiprocessors. Single-stream serialization leaves the copy engines idle during compute, and the compute units idle during copies. Both sit waiting for each other.
@@ -322,6 +330,10 @@ Before you scale a dynamic MoE or long-context job, do two things. Enable expand
 ---
 
 ## 4. Scaling Distributed Training (`DDP`, `FSDP`, `TorchTitan`, `SimpleFSDP`, `AsyncTP`) and CI Governance
+
+![A central box for choosing an FSDP strategy, with three outer boxes for full sharding, hybrid sharding, and gradient-and-optimizer sharding.](./img/g-495.jpg)
+*Figure 14.8.V. Pick the FSDP strategy by its bottleneck: memory, slow inter-node links, or a weight gather that is not worth it.*
+
 
 ### 4.1 Composing `torch.compile` with DDP and Block-Wrapped FSDP
 

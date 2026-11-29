@@ -172,6 +172,10 @@ Parallel Generation Memory Math with s.fork(4) (code/part15/sglang_cross_request
 
 Picture a cache that is full in the middle of a busy afternoon. Some entries must go, and the order of removal decides whether the next request is fast or slow.
 
+![Three boxes in a row showing how a radix tree stores, splits, and evicts cached prompt prefixes.](./img/g-529.jpg)
+*Figure 15.4.V. The tree stores a shared prefix once and evicts the oldest unused leaf before anything still in use.*
+
+
 ### 2.1 How RadixAttention Differs from Block-Hash Prefix Caching
 
 Picture a team that already runs vLLM with its built-in prefix caching and asks why SGLang needs a separate tree at all. The answer depends on how each system indexes tokens and what it does when memory runs short.
@@ -273,6 +277,10 @@ Chunked Prefill & Effective Speedup Reference (Volume 12 Ch. 8):
 
 Picture a server that must emit valid JSON on every reply and also keep its GPUs busy. Two separate problems have to be solved for that to work, and this section takes them one at a time.
 
+![Table comparing three ways to decode the same 23-token JSON object and how long each takes.](./img/g-530.jpg)
+*Figure 15.4.V. Jump-forward decoding skips the tokens the schema already fixes, so only the values need model steps.*
+
+
 ### 3.1 The 128K Vocabulary Masking Bottleneck and Precompiled Finite-State Machines
 
 Picture a tool-calling pipeline that must return JSON with exactly the right fields every time. One stray character breaks the parser downstream, and the whole request fails. Agentic applications, tool-calling pipelines, and data-extraction services need guaranteed-valid JSON, SQL, or domain-specific schemas. A schema is the fixed shape the output must follow. Under unconstrained decoding, the model produces a logit vector over its entire vocabulary at every decode step and samples from the resulting softmax probabilities. A logit is the raw score the model gives each possible token, and softmax turns those scores into probabilities.
@@ -373,6 +381,10 @@ The saving from overlap depends on the CPU work being shorter than the GPU work 
 ## 4. Distributed SGLang: Model Gateway, Prefill/Decode Disaggregation, and DP Attention
 
 Picture a rack of GPUs that must serve many users behind one front door. The gateway and the parallel layout decide how well that works, and a poor choice in either one shows up as slow replies.
+
+![Three boxes in a row showing prompt prefill, a direct cache transfer, and token decoding on separate worker pools.](./img/g-531.jpg)
+*Figure 15.4.V. Separating prefill from decode stops long prompts from stalling users who are streaming answers.*
+
 
 ### 4.1 The SGLang Model Gateway (Router) Architecture
 

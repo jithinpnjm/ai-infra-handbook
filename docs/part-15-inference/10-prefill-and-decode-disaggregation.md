@@ -150,6 +150,10 @@ Read the 2P1D result slowly, because the arithmetic is simple once you see where
 
 ## 2. Disaggregated Serving Architectures: DistServe, Splitwise, TetriInfer, Mooncake, SGLang, and Dynamo
 
+![Two side-by-side panels comparing a router-led and a decode-led flow for disaggregated prefill and decode.](./img/g-547.jpg)
+*Figure 15.10.V. The two patterns differ mainly in who holds the queue: the router or the decode worker.*
+
+
 ### 2.1 Control Plane and Data Plane Topologies: Router-Centric vs Decode-Centric
 
 Imagine you are on call and a request is stuck. Someone asks where it is. The answer depends on which part of the system holds it, because a disaggregated platform has two separate layers. The first is the **control plane**, which decides where each request goes and exchanges small pieces of metadata about buffers. The second is the **data plane**, which moves the large KV cache tensors, sometimes several gigabytes for a long prompt, directly from one GPU to another. Keeping these two layers apart is what lets the system stay fast. Small decisions go through one path, and the heavy bytes take another.
@@ -381,6 +385,10 @@ Systems like NVIDIA Dynamo handle this with an on-the-fly **KV layout transpose 
 
 ## 4. KV Cache Transfer Bandwidth Math and NIXL / RDMA Transport
 
+![Table comparing how long one 1.342 GB KV cache transfer takes on five different fabrics.](./img/g-548.jpg)
+*Figure 15.10.V. Only RDMA-class links keep the cache handoff small enough to fit inside a tight time-to-first-token budget.*
+
+
 ### 4.1 Per-Request KV Cache Sizing Across MHA, GQA, MQA, and MLA
 
 In a colocated engine, the prefill and decode steps share the same GPU memory, so the KV cache never has to leave the card. Disaggregation changes that. The cache is computed on one machine and then has to travel to another. Every remote prefill pass must transmit the prompt's computed Key-Value cache from the prefill worker to the decode worker before the first decode step can run. The cost of that trip is paid in bytes, so the first step in sizing the network is to find out how many bytes one request's cache really is. That depends on the model's attention design, and this section compares four modern designs: Multi-Head Attention (MHA), Grouped-Query Attention (GQA), Multi-Query Attention (MQA), and DeepSeek's Multi-Head Latent Attention (MLA). Sizing the network fabric requires calculating the exact KV cache byte footprint across all four.
@@ -485,6 +493,10 @@ One example puts weights at 70 GB on a 180 GB GPU, which leaves about 122 GB for
 ---
 
 ## 5. Heterogeneous GPU Pairing and Dynamic Cluster Scaling
+
+![Table listing three heterogeneous GPU pairings for prefill and decode and the payoff of each.](./img/g-549.jpg)
+*Figure 15.10.V. Give prefill the compute-heavy card and decode the memory-heavy card, since each phase has a different bottleneck.*
+
 
 ### 5.1 Matching Silicon to Phase Physics
 

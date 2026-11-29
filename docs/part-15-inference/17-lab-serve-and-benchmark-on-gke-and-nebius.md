@@ -67,6 +67,10 @@ You reach this lab when a cluster exists on paper and the next question is wheth
 
 ## 1. GKE and Nebius MK8s GPU Cluster Architecture and Parallelism Trade-offs
 
+![Two side-by-side panels comparing tensor-parallel and replica results on a PCIe server and on an NVLink server.](./img/g-568.jpg)
+*Figure 15.17.V. Tensor parallelism helps latency only when GPUs share a fast link; otherwise independent replicas give more throughput.*
+
+
 ### 1.1 Selecting Node Pools and Verifying Hardware Topology
 
 Suppose you have a model to serve and a budget to spend. The first real decision is not the model or the engine, but the node pool, because the hardware sets the ceiling for everything after it. Match the model size and the latency target to the hardware. Both GKE and Nebius MK8s offer two classes of GPU server.
@@ -167,6 +171,10 @@ Multi-GPU Interconnect & Parallelism Comparison (Hands-On LLM Serving and Optimi
 ---
 
 ## 2. Weight Caching and Fast Model Loading on GKE and Nebius
+
+![Table comparing the time needed to load a 28 GB model checkpoint with four loading strategies.](./img/g-569.jpg)
+*Figure 15.17.V. Caching weights on a shared volume and reading them in parallel turns a multi-minute download into seconds.*
+
 
 ### 2.1 The Six-Stage Startup Pipeline and Cold-Start Multipliers
 
@@ -333,6 +341,10 @@ Before you commit to an engine, read its startup log and check that the KV cache
 ---
 
 ## 4. Gateway API Inference Extension, Observability, and KEDA Autoscaling
+
+![Table listing three components of the Gateway API Inference Extension and the role each one plays.](./img/g-570.jpg)
+*Figure 15.17.V. The pool groups the pods, the objective sets priority, and the picker chooses the replica for each request.*
+
 
 ### 4.1 LLM-Aware Routing with Gateway API Inference Extension
 

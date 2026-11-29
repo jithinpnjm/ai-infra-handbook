@@ -53,6 +53,10 @@ You should arrive with the earlier networking chapters behind you. This chapter 
 
 ## 1. Workload-backward design: AI training versus inference fabrics
 
+![Two side-by-side panels comparing AI training, which needs a non-blocking east-west fabric, with AI inference, which serves north-south queries on standard Ethernet.](./img/g-406.jpg)
+*Figure 12.12.V. Training is judged by when the job finishes, while inference is judged by the next response a user sees.*
+
+
 ### 1.1 Why synchronized collectives expose the fabric on the critical path
 
 Think about an ordinary enterprise data center. Thousands of independent web flows start and finish at random times. A brief queue spike delays one user request while the rest of the fleet runs normally. Distributed AI training does not work that way. It behaves like a synchronized military convoy, where every participating GPU reaches a collective barrier at the same moment. No rank can start the next step until the slowest rank finishes, so tail latency governs Job Completion Time. Tail latency means the slowest few percent of the waits, and Job Completion Time is how long the whole job takes to finish. One straggler sets the pace for thousands of GPUs.
@@ -151,6 +155,10 @@ InfiniBand wins on latency and credit-based losslessness, while Ethernet wins on
 ---
 
 ## 2. Four-way architectural deep dive: InfiniBand vs Standard RoCEv2 vs Spectrum-X vs UET
+
+![A table pairing four fabric types with the main congestion tool each one uses.](./img/g-407.jpg)
+*Figure 12.12.V. Each fabric controls congestion with a different loop, and each one has its own trade-offs.*
+
 
 ### 2.1 End-to-end protocol stack and congestion-control comparison
 
@@ -263,6 +271,10 @@ The delivery mode is negotiated rather than fixed, so one fabric can carry sever
 ---
 
 ## 3. ConnectX VPI adapters, BlueField-3 DPUs, and host locality
+
+![Two side-by-side panels comparing the InfiniBand port personality, which waits for a Subnet Manager, with the Ethernet personality, which links up on its own.](./img/g-408.jpg)
+*Figure 12.12.V. A port's personality is set in firmware, and it decides whether a Subnet Manager is needed.*
+
 
 ### 3.1 ConnectX VPI personality switching and BCM precedence
 

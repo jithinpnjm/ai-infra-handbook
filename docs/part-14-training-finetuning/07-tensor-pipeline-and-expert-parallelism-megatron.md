@@ -135,6 +135,10 @@ A useful rule of thumb follows from this. Use pure state sharding while one laye
 
 ## 2. Tensor Parallelism, Sequence Parallelism, and Context Parallelism
 
+![Three boxes in a row for the tensor-parallel MLP: a column-split matmul with no communication, a row-split matmul ending in one AllReduce, and sequence parallelism swapping that for ReduceScatter and AllGather.](./img/g-490.jpg)
+*Figure 14.7.V. Pairing a column split with a row split leaves one collective per block, and that collective must stay on NVLink.*
+
+
 ### 2.1 Megatron Tensor Parallelism: Pairing `ColumnParallelLinear` and `RowParallelLinear`
 
 Picture a weight matrix so wide that one GPU cannot hold it, or cannot finish the multiply in time. The obvious fix is to cut the matrix into pieces, one per GPU. But if you cut every linear layer and then gather the results after each one, the GPUs have to talk after every projection. That extra collective doubles the network traffic in the naive design. It also stalls the work around non-linear activations such as GeLU or SwiGLU, because each GPU needs the complete result before it can apply them.
@@ -275,6 +279,10 @@ Keep Tensor Parallelism and Sequence Parallelism inside the NVLink domain. Add C
 ---
 
 ## 3. Pipeline Parallelism: Micro-batching, Bubble Math, 1F1B, Interleaved VPP, and DualPipe
+
+![Two side-by-side panels: GPipe runs all forwards before backwards and keeps every micro-batch in memory, while 1F1B alternates the two and caps memory at the stage count.](./img/g-491.jpg)
+*Figure 14.7.V. 1F1B alternates forward and backward work, so memory stays capped at the stage count instead of the micro-batch count.*
+
 
 ### 3.1 Naive Pipeline vs. GPipe vs. 1F1B
 
@@ -420,6 +428,10 @@ Keep a close eye on per-expert token histograms during MoE training. A skewed ro
 ---
 
 ## 5. Megatron Core Architecture, Hybrid 5D Parallelism, and FP8 Optimization
+
+![Three stacked boxes listing the Megatron parallel grid rules: the world size equals the product of the parallel degrees, tensor parallelism stays inside a node, and pipeline parallelism spans nodes.](./img/g-492.jpg)
+*Figure 14.7.V. The parallel degrees must multiply to the GPU count, and tensor parallelism must stay inside the NVLink node.*
+
 
 ### 5.1 Orthogonal Process Groups and the Two-Axis View
 

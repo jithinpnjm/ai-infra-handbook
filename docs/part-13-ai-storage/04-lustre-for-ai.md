@@ -81,6 +81,10 @@ Suppose your manager asks why last week's training slowed down, and you have to 
 
 Picture an engineer editing code in a shared home directory while a training job flushes a checkpoint. The login session freezes, and the terminal stalls for several seconds each time thousands of GPUs save state. The same congestion can also delay Slurm heartbeats and Base Command Manager health probes. The cluster manager may then fence healthy compute nodes in the middle of an epoch. Fencing means the manager cuts a node off from the cluster so that it cannot damage shared state, and a healthy node that gets fenced by mistake loses work it was doing.
 
+![Three stacked boxes showing a Lustre read: the client asks the metadata server for the layout, receives the stripe map, then reads the storage targets in parallel.](./img/g-454.jpg)
+*Figure 13.4.V. Every Lustre read first asks the metadata server for a map, so a slow metadata step stalls the whole read.*
+
+
 Modern AI factories prevent this with physical network isolation. Storage traffic runs on its own network, separate from the east-west GPU compute fabric and from the in-band management network. East-west traffic is the server-to-server traffic inside the cluster, such as GPU-to-GPU exchanges during training. The in-band management network carries control traffic such as scheduler and monitoring messages. That holds whether the cluster uses air-cooled DGX B200 nodes or liquid-cooled DGX GB300 NVL72 racks. Reference architectures split external storage into two tiers, and each tier gets dedicated switch ports. Two tiers means one tier for bulk data and one for ordinary shared files, so that a burst on one cannot starve the other.
 
 ```text
@@ -168,6 +172,10 @@ Wide striping adds metadata and lock overhead for small files. Creating a file, 
 ## 2. Progressive File Layouts (PFL), Data-on-MDT (DoM), and Striping Math
 
 Consider a shared AI workspace at `/lustre/ai-workspace`. Data scientists and training jobs write files that span seven orders of magnitude. In plain words, that means the sizes run from a few kilobytes to hundreds of gigabytes. Those files run from tiny YAML configuration files and JPEG images up to multi-gigabyte WebDataset tar shards and huge checkpoints. A single static stripe count cannot serve that whole range. Whatever value you pick will fail at one end of it.
+
+![Three stacked boxes showing round-robin striping: chunk 0 on OST 0, chunk 1 on OST 1, and chunk 2 back on OST 0.](./img/g-455.jpg)
+*Figure 13.4.V. Chunks are dealt out round-robin across OSTs, so a small read inside one chunk uses only one target.*
+
 
 Start with the default stripe count of one. A large checkpoint or dataset shard is pinned to a single OST, so sequential throughput hits the speed of that one target while twenty-three other OSTs sit idle. Sequential throughput is the speed at which you read or write one file from start to finish. Now flip the setting and stripe every file across all twenty-four OSTs. A tiny image smaller than the stripe size still lands inside the first chunk on one OST. It gains no read parallelism, yet the client and MDS must allocate, stat, and clean up two dozen object references for it. That is a lot of paperwork for a file that fits in one chunk.
 
@@ -309,6 +317,10 @@ A practical way to check your own dataset is to count its files and divide by th
 ## 4. LNet Multi-Rail Networking, Client RPC BDP Tuning, and GPUDirect Storage
 
 Even after you clear the metadata bottlenecks and stripe shards across two dozen OSTs, one misconfigured GPU node can still read five times slower than its peers. Distributed training runs at the pace of its slowest worker at every all-reduce barrier. An all-reduce is the step where every GPU shares its gradients with every other GPU, and no GPU can move on until all of them finish. One throttled client therefore slows the whole multi-node job. Once the layout is right, data-plane throughput depends on three client-to-OSS layers: LNet multi-rail RDMA networking, Object Storage Client RPC queue depth, and GPUDirect Storage. The data plane is the path the bytes take, as opposed to the control plane that carries the decisions.
+
+![A central box for one slow client, with three outer boxes for a cross-socket dataloader, a small MTU, and too few RPCs in flight.](./img/g-456.jpg)
+*Figure 13.4.V. Check NUMA placement, MTU, and RPC windows on every client, because one slow client holds back every all-reduce.*
+
 
 ### 4.1 LNet Multi-Rail (`o2ib` / `RoCEv2`), Port `988`, and NUMA/PCIe Affinity
 

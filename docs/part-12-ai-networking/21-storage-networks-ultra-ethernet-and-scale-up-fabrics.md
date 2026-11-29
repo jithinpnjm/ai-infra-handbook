@@ -361,6 +361,10 @@ Confirm GDS registration on a real node, using the check in the commands section
 
 Picture an Ethernet network team whose AI cluster grows from a few racks to a whole building. The team already knows its switches, but it now needs the fabric to behave like a supercomputer interconnect. The specification discussed here is the industry's answer to that need.
 
+![A table listing the four Ultra Ethernet delivery modes and what each one does with ordering and retries.](./img/g-433.jpg)
+*Figure 12.21.V. Pick the delivery mode per traffic type, so control messages stay ordered and bulk gradient writes stay fast.*
+
+
 The Ultra Ethernet Specification v1.0 is a major step for Ethernet. The Ultra Ethernet Consortium (UEC) released it on June 11, 2025, under the Linux Foundation. It was built for HPC, AI, cloud infrastructure, and data-intensive enterprise environments. Its goal is simple to state: make Ethernet fit the demands of modern GPU clusters. The hard part is the list of details that must all change together, and the rest of this chapter walks through that list one part at a time.
 
 Ethernet and IP fabrics have already proven themselves in AI data centers. Operators know how to run them, how to monitor them, and how to buy them from many vendors. The open question is how to make them behave like a dedicated interconnect for training. Production deployments have reached 100,000-GPU server clusters, and thousands of 400 Gbps and 800 Gbps ports connect those servers together.
@@ -593,6 +597,10 @@ Path isolation can also help. Think of a separate overlay as a second road built
 
 Flexible delivery modes still need congestion management. Picture a highway where every car can choose its own lane. Without a speed sign and a way to slow the flow at the on-ramps, the lanes still jam. Congestion control is that speed sign, and it works on both ends of the trip. You want the initiator and the target to react to congestion quickly, because that cuts retransmissions. A slow reaction lets the queue grow, and a growing queue turns a small burst into a long stall for every job that shares the link. The response must not slow an AI workload for longer than necessary, and it must not slow workloads that caused none of the congestion. RoCEv2 AI workloads suffered on this point, because PFC backpressure also hit servers that were not part of the congestion. You can see why that matters for any shared rack.
 
+![A central box for UEC congestion control, with three outer boxes for NSCC sender windows, RCCC receiver credits, and CBFC per-link credits.](./img/g-434.jpg)
+*Figure 12.21.V. Each UEC guard watches a different point on the path, so one jam does not freeze unrelated traffic.*
+
+
 UEC has two main types of congestion management. Think of them as a city's traffic lights and its road signs. One part tells the drivers at each intersection what to do, and the other part keeps each segment of the road from filling up. The first is end-to-end, using either NSCC, which is managed at the originator, or RCCC, which is managed at the target. The second is segment or link-level control, which uses CBFC. Each PDC gets a congestion control context, `CCC_ID`, that stays in place for the life of that PDC. When you read a trace, you can match each flow to its context by that ID. Keep the ID in your notes for the whole capture, so you can tell two busy flows apart when they share the same link. The three UEC profiles must support NSCC on lossy networks. That rule matters because a lossy network is the one that most deployments start with, and NSCC is the control that keeps it usable. As of mid-2025, RCCC is optional for lossy IP fabrics.
 
 ### 4.1 Two-Tier Congestion Management: NSCC, RCCC (256B Credits), and Link-Level CBFC (32 VCs)
@@ -749,6 +757,10 @@ You do not have to switch on every UEC feature at once. A phased rollout lets yo
 ---
 
 ## 5. Scale-Up Systems: Architecture, OCP SUE-T (ESUN), UALink 1.0, and Memory Coherence
+
+![Two side-by-side panels comparing scale-out fabrics of external NICs and multi-tier leaf-spine networks with scale-up pods that use single-hop switches.](./img/g-435.jpg)
+*Figure 12.21.V. Scale-up pods put many accelerators one switch hop apart so they can share one fast memory view.*
+
 
 ### 5.1 Why Scale-Up Pods Exist: Latency, Bandwidth, and the 4-Rack / 1,000-xPU Boundary
 

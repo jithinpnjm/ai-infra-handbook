@@ -75,6 +75,10 @@ Use the table as a checklist. Each row names one outcome area and the formulas o
 
 ## 1. Hardware, Parallelism Taxonomy, and the Six Core NCCL Collectives
 
+![Three stacked boxes showing AllReduce: local gradients go through ReduceScatter, which leaves each rank one reduced shard, then AllGather, which gives every rank the full sum.](./img/g-415.jpg)
+*Figure 12.15.V. AllReduce is two pipelined phases, so each GPU moves a shard at a time instead of the whole tensor.*
+
+
 ### 1.1 Cluster Hardware Context, SIMT Execution, and Parallelism Classification
 
 Suppose you try to train a frontier transformer on one GPU. The weights, gradients, optimizer states, and activations will not fit in local HBM. HBM is the high-bandwidth memory on the GPU package. Training would also take far too long. So you spread the model across dozens or thousands of GPUs. That solves the memory problem, but it moves the bottleneck to the interconnect between GPU SMs, NVSwitches, and RDMA NICs. An SM is a streaming multiprocessor, the unit of the GPU that runs the threads. From then on, the network usually limits performance.
@@ -217,6 +221,10 @@ Convert to bus bandwidth before you compare two cluster sizes. Otherwise the rin
 
 ## 3. NCCL Communication Algorithms: Ring, Double Binary Tree, CollNet/SHARP, NVLS, and PAT
 
+![Two side-by-side panels comparing the ring algorithm, which is bandwidth-optimal for big messages, with the double binary tree, which needs fewer steps and suits small messages.](./img/g-416.jpg)
+*Figure 12.15.V. Ring wins on bandwidth for big messages, while the tree wins on latency for small ones.*
+
+
 ### 3.1 Ring vs Double Binary Tree and the Latency-Bandwidth Crossover
 
 Ring is bandwidth-optimal. Every GPU sends and receives one chunk on every step, so no link sits idle. That property is why Ring stays the default for big messages. Once the pipeline is full, every link carries data on every step, and the link speed is the only limit. The downside appears only when the pipeline is long, which is the case at large rank counts. The cost is startup latency, which grows linearly with the number of GPUs. On a thousand-GPU job, or even across a 72-GPU NVL72 rack that needs 142 sequential steps for an AllReduce, that linear hop latency dominates small and medium messages. A small message finishes its arithmetic quickly, but it still waits for every hop before the last GPU sees the result.
@@ -357,6 +365,10 @@ If your job reuses the same buffers on every step, register them once and keep t
 ---
 
 ## 5. Compute-Communication Overlap, Wave Scheduling, Communicator Lifecycle, and NIXL
+
+![Two side-by-side panels: NCCL is a lockstep group call for collectives, while NIXL is a non-blocking one-to-one transfer for KV cache handoffs.](./img/g-417.jpg)
+*Figure 12.15.V. Use NCCL when the whole group must move together, and NIXL when one sender hands data to one receiver.*
+
 
 ### 5.1 Pipelining, Wait-Free Backpropagation (`DDP` vs `DP`), and Bucketing Math
 

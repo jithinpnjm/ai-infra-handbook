@@ -67,6 +67,10 @@ This chapter follows the path a dataset takes before it reaches a training job. 
 ---
 
 ## 1. Data-Centric AI, Curation Principles, and Domain Composition
+
+![A central box for six data quality checks, with four outer boxes for domain relevance, consistent rubric, clean text, and uniqueness and licensing.](./img/g-511.jpg)
+*Figure 14.14.V. Most bad fine-tuned behavior traces back to training examples, so fix the data before tuning hyperparameters.*
+
 ### 1.1 The Six Pillars of Data Quality and the Data-Centric Shift
 
 Picture a fine-tuned assistant that starts adding unsolicited style rewrites to every answer. The team blames the optimizer, then the learning rate, then the batch size. When a fine-tuned model hallucinates, ignores formatting rules, or adopts an arrogant tone, engineers often blame the optimizer or learning rate. In practice, the root cause almost always lives in the training examples. If human annotators include unsolicited style rewrites during fact-checking tasks, the fine-tuned assistant will annoy production users with the same rewrites. Removing those flawed examples and adding clean demonstrations fixes the behavior immediately, without changing a single hyperparameter. A hyperparameter is a setting, such as the learning rate, that you choose before training starts.
@@ -178,6 +182,10 @@ Before you spend money on annotation or synthetic generation, test the pipeline 
 ---
 
 ## 2. Deduplication, Decontamination, and NVIDIA NeMo Curator
+
+![Four stacked boxes showing deduplication stages from exact hashing at the top to semantic embeddings and test-set decontamination at the bottom.](./img/g-512.jpg)
+*Figure 14.14.V. Run cheap exact hashing first, and add MinHash or embeddings only when the problem needs them.*
+
 ### 2.1 Why Duplicate Data Destroys Model Capacity
 
 Picture a product catalog where the model has learned that every red item costs twenty dollars. The cause is one row that was pasted into the training file three times. Duplicate training examples do far more damage than merely wasting GPU hours. A model might assume every red product in a catalog costs twenty dollars because one row was pasted three times. First, repeated examples skew the empirical loss distribution and teach the model spurious correlations. The empirical loss distribution is the spread of loss values the model sees across the data, so a few repeated rows can tilt it. Second, duplicates across train and test splits cause benchmark contamination. That leakage turns validation loss into a measure of memorization rather than generalization.
@@ -301,6 +309,10 @@ Automated checks are fast, but they are not the final word. Think of the three e
 ---
 
 ## 4. Synthetic Data Generation, Augmentation, and Verification
+
+![A central box for verifying synthetic data, with three outer boxes for execution checks, order-swapped judging, and watching judge biases.](./img/g-513.jpg)
+*Figure 14.14.V. Synthetic data earns its place only after execution or swapped-order judge checks, because judges have biases.*
+
 ### 4.1 Why Synthesize Data: From Seed Prompts to Self-Correcting Code Pipelines
 
 Picture a team with a set of hard math problems and no time to write answers by hand. Human annotation is slow, expensive, and surprisingly inconsistent on complex multi-step tasks. Synthetic data generation uses capable models, simulators, or rule engines to scale data quantity and target rare edge-case coverage. An edge case is a rare situation that ordinary data seldom contains. Synthetic generation also enforces consistent preference grading, protects patient or financial privacy, and distills large teacher models into compact student models. Distillation here means the student learns from the outputs of the teacher.

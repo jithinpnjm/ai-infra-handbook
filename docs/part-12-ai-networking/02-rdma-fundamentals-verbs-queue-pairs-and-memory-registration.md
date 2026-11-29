@@ -80,6 +80,10 @@ Start with the first idea, and keep it in view as you read. The rest of the chap
 
 When a distributed training job synchronizes gradients across nodes, network latency and throughput decide how long you wait. That wait is called Job Completion Time, the total elapsed time from job start to job completion. Synchronous collective operations wait for every parallel worker to finish before the job moves to the next layer or step. A single slow transfer therefore stalls the entire cluster.
 
+![Two side-by-side panels: the TCP path copies data through the kernel on both hosts, while the RDMA path lets the NIC write straight into memory.](./img/g-376.jpg)
+*Figure 12.2.V. RDMA skips the CPU copies, but the network must stay nearly lossless.*
+
+
 ![The TCP/IP path through the kernel compared with the RDMA path from NIC to memory](./img/pre-rdma-vs-tcp.jpg)
 
 *Figure 12.2.1. TCP goes through the kernel and CPU. RDMA lets the NIC move data straight to memory.*
@@ -311,6 +315,10 @@ The first two rows fail on the local side, before anything reaches the wire. The
 
 You can post RDMA operations without understanding completion signaling or Receive Queue replenishment. If you do, you risk one of two failures: a silent Send Queue overflow or a receiver-not-ready crash. You must match work request flags, verb semantics, and transport service types to the communication pattern of your workload. Get the pattern wrong and the job still runs for a while, which is why these failures often show up hours into a run.
 
+![Two side-by-side panels comparing two-sided Send and Receive with one-sided Write, Read, and Atomics.](./img/g-377.jpg)
+*Figure 12.2.V. One-sided RDMA is fast and quiet, so the sender must tell the receiver the data arrived.*
+
+
 ### 4.1 Work Requests, Work Queue Elements, and Scatter-Gather Entries
 
 Your application submits work by building a Send or Receive Work Request structure, `struct ibv_send_wr` or `struct ibv_recv_wr`. It then passes that structure to `ibv_post_send` or `ibv_post_recv`. The user-space provider driver turns the software Work Request into a hardware Work Queue Element descriptor inside the Queue Pair ring buffer, and it rings the HCA doorbell. Think of the Work Request as a form you fill in, the Work Queue Element as the same form written in the adapter's own language, and the doorbell as the bell that tells the adapter a new form is waiting.
@@ -420,6 +428,10 @@ Production communication libraries avoid full-mesh explosion by using Ring and T
 ## 5. Queue Pair State Machine, Completion Queues, and Wire-Level Packet Headers
 
 A newly created Queue Pair cannot send or receive packets right away. If you skip a required state transition, or supply mismatched MTU or GID attributes during connection setup, the kernel verbs provider fails with `EINVAL`. That happens even when the physical links are up. The error is usually a mismatch in a setting that the two ends were supposed to agree on, not a broken cable.
+
+![Four boxes in a row showing the Queue Pair states RESET, INIT, RTR, and RTS, with arrows pointing right.](./img/g-378.jpg)
+*Figure 12.2.V. A Queue Pair must move through each setup state before it can send data.*
+
 
 ### 5.1 The 6-state Queue Pair lifecycle
 

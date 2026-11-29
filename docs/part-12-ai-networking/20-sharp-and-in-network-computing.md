@@ -73,6 +73,10 @@ Picture a SHARP job that is fast on one Tuesday and slow the next, even though n
 
 ## 1. Mathematical Foundations: Endpoint Ring/Tree Collectives vs In-Network Reduction
 
+![Two side-by-side panels: a host-driven ring where GPUs add shards in many steps, and an in-network design where the switch adds partial sums and each GPU sends a small slice.](./img/g-430.jpg)
+*Figure 12.20.V. In-network reduction lets the switch do the adding, so each GPU moves a small slice instead of the whole tensor.*
+
+
 ### 1.1 Why Host-Driven Ring Collectives Multiply Traffic by (N - 1)
 
 Picture training a large model across $N$ GPUs or $N$ compute nodes. Every rank holds a local gradient tensor of $B$ bytes. Those tensors must be summed across all ranks before the optimizer step can proceed. If the network switches only forward packets from port to port, the GPUs have to pass slices of that tensor among themselves. Think of a switch that only forwards as a postal sorter that never opens the envelope. The letters still reach their addresses, but every recipient must open and add up the contents themselves. Each extra hop adds serialization latency, and it uses link bandwidth that other collectives could have used. Picture a bucket brigade where each person must wait for a full bucket before passing it on. The brigade is only as fast as its slowest handoff, and it keeps every person busy with carrying instead of with the real work.
@@ -168,6 +172,10 @@ Notice the last row, because it is the one you will feel in your job. Volume fig
 ## 2. Two Domains of In-Network Computing: NVLink SHARP (NVLS) vs InfiniBand SHARP (CollNet)
 
 Say a multi-node job runs slower than you expected, yet it appears to succeed. The cause may be an environment variable you enabled for the wrong path. That leaves inter-node traffic on a host-driven ring. During cluster bring-up and production debugging, engineers mix up NVLink SHARP and InfiniBand SHARP all the time. Both belong to the NVIDIA Magnum IO in-network compute pillar, and both use switch-resident reduction units. The shared name hides the difference, which is the layer where the reduction runs and the software that controls it. They still run on different physical fabrics, and they use separate control planes. A team that treats them as one feature will set the wrong variable, read the wrong log, and then wonder why nothing changed. Keeping the two domains separate in your runbook saves that confusion.
+
+![Two side-by-side panels comparing NVLink SHARP inside an NVSwitch domain with InfiniBand SHARP across nodes and racks, each with its own enable variable.](./img/g-431.jpg)
+*Figure 12.20.V. NVLS works inside a node or rack, while CollNet SHARP works across the InfiniBand fabric between them.*
+
 
 ### 2.1 Intra-Node and Intra-Rack NVLink SHARP (NVLS and NVLSTree)
 
@@ -390,6 +398,10 @@ With a fixed SHARP tree topology and rank placement, repeated runs are 100% bit-
 ---
 
 ## 5. Software Stack Integration: NCCL (CollNet, NVLS, ncclCommRegister), HPC-X OpenMPI (HCOLL), and UEC INC
+
+![Five stacked boxes listing the prerequisites for SHARP: switch firmware, the SHARP aggregation manager, host daemons and GPUDirect RDMA, the NCCL plugin, and the NCCL environment variables.](./img/g-432.jpg)
+*Figure 12.20.V. A missing SHARP gate does not fail the job; NCCL quietly uses the slower ring path instead.*
+
 
 ### 5.1 Enabling InfiniBand SHARP (CollNet) and NVSwitch NVLS in NCCL
 

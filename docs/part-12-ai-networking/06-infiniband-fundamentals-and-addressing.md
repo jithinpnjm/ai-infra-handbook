@@ -198,6 +198,10 @@ As you read the table, remember that application data moves only after the logic
 
 InfiniBand uses five distinct identifiers. Each one covers a different job: hardware identity, switch forwarding inside a subnet, routing between subnets, bootstrap discovery, and multi-tenant isolation. Think of them as five kinds of address. One is a name stamped on the box, one is a street number inside a single city, and one is a postal route between cities. Another is a way to knock on a door nobody has labeled yet, and the last is a locked gate for each tenant. Confuse them, and you get broken inventory databases and silent connection failures.
 
+![A table listing four InfiniBand identifiers, who sets each one, and whether it stays stable across Subnet Manager sweeps.](./img/g-388.jpg)
+*Figure 12.6.V. Anchor inventory on the PortGUID, because LIDs can change after a sweep.*
+
+
 Mixing these identifiers in code is a common source of bugs. A script that reads a LID where it should read a GUID will work on the day it is written and fail after the next sweep. Name the variables for the identifier they hold, and keep the types distinct in any inventory tool you write.
 
 ```mermaid
@@ -351,6 +355,10 @@ A practical test follows from this. For every pair of node roles, write down whe
 
 ## 4. InfiniBand frame format, Virtual Lanes, and Credit-Based Flow Control
 
+![Stacked boxes showing the native InfiniBand frame: local route header, optional routing header, transport header, payload, and two CRC checks.](./img/g-389.jpg)
+*Figure 12.6.V. Native InfiniBand drops the Ethernet wrapper, so switches parse less per hop.*
+
+
 ### 4.1 Native InfiniBand data frame headers
 
 Think about what a switch has to read on every frame. With Ethernet-based RDMA, the transport headers sit inside Ethernet, IP and UDP headers. That wrapping adds framing overhead, and switches must parse deep into each packet. Native InfiniBand drops that legacy encapsulation. Switches can then forward frames in roughly three hundred nanoseconds, using a compact eight-byte local header. Less to parse means less time per hop, and that is the whole point of the design.
@@ -440,6 +448,10 @@ In Case B, the port halts VL1 and the `PortXmitWait` counter starts to climb. Th
 ---
 
 ## 5. Verbs execution model, IP over InfiniBand, storage transports, and alternatives
+
+![Two side-by-side panels: RoCEv2 wraps the NVMe capsule in Ethernet, IP, and UDP headers, while native InfiniBand carries it with only a local route header.](./img/g-390.jpg)
+*Figure 12.6.V. Native InfiniBand skips the IP and UDP headers, but it needs a fully InfiniBand fabric.*
+
 
 ### 5.1 Verbs resource hierarchy and `ibv_devinfo -v`
 

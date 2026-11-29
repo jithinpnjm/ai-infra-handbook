@@ -70,6 +70,10 @@ Picture a job that reads a shard from disk and then copies it to the GPU, and a 
 
 Section 1 sets up the problem in concrete terms. It starts with the path a normal read takes, then counts what that path costs in PCIe traffic, CPU work, and latency. The last subsection lists the conditions that must hold before the direct path pays off. Each subsection builds on the previous one, so reading in order saves you from guessing at the numbers.
 
+![Two side-by-side panels: the CPU bounce path crosses PCIe twice through host DRAM, while GPUDirect Storage moves data once through the PCIe switch into GPU memory.](./img/g-451.jpg)
+*Figure 13.3.V. GPUDirect Storage halves the PCIe trips and the CPU copies, roughly doubling transfer speed in this example.*
+
+
 ### 1.1 Anatomy of the Traditional CPU Bounce Path
 
 Suppose a training job starts and loads its dataset shards from disk. A model loader does the same thing when it reads weights. When the process uses standard POSIX calls such as `open()` and `read()`, the GPU cannot talk to the storage device directly. The data must land in host memory first, because the CPU owns the file. Calling `torch.load("/storage/model.pt", map_location="cpu")` followed by `.cuda()` runs into the same wall. Every byte has to take a detour through host memory first, and the detour is invisible in the code.
@@ -264,6 +268,10 @@ Section 2 described the happy path. Section 3 covers what goes wrong when a rule
 
 Section 3 is about the failures that look like success. The first subsection covers the silent fallback. The second covers the alignment rules that trigger the fallback. The third explains why a FUSE mount can never take the direct path at all. Keep the three subsections in mind while you read the failure table near the end of the chapter, since most rows trace back to one of them.
 
+![Three stacked boxes showing the outcomes of a cuFile read: direct peer-to-peer DMA, a silent POSIX fallback, or a hard error when compatibility mode is off.](./img/g-452.jpg)
+*Figure 13.3.V. A cuFile job can finish cleanly on the slow fallback, so check the counters to prove the direct path.*
+
+
 ### 3.1 Direct Path vs Silent Compatibility-Mode Fallback
 
 One of the most common traps in GPUDirect Storage is assuming GDS is active because a cuFile job finishes without errors. A job that completes cleanly feels successful, but completion does not show which path moved the bytes. By default, `/etc/cufile.json` ships with `"allow_compat_mode": true`. Whenever a hardware, kernel, filesystem, or alignment check fails, libcufile.so falls back to POSIX compatibility mode, and it does so without telling you. It allocates a host DRAM buffer, calls standard `pread()` or `pwrite()`, and copies the data into GPU memory with `cudaMemcpyAsync`. The fallback is designed to keep jobs running, which is exactly why it hides problems.
@@ -426,6 +434,10 @@ Section 4 gave you the numbers for one node. Section 5 is the process for gettin
 ## 5. Production Verification, `/etc/cufile.json` Tuning, and Profiling with `nsys`
 
 The four stages below are meant to run in order on one node. Each stage has its own signal, and each one points to the next place to look when the signal is wrong.
+
+![Four stacked boxes listing the verification stages for GPUDirect Storage: prerequisites, topology, proof of the active path, and timeline overlap.](./img/g-453.jpg)
+*Figure 13.3.V. Verify GPUDirect Storage on one node in four stages before you roll it out across the cluster.*
+
 
 ### 5.1 Four-Stage Production Verification Workflow
 

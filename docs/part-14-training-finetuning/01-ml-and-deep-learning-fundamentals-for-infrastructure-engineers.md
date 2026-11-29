@@ -59,6 +59,10 @@ Suppose a capacity review lands on your desk next week, and you must say whether
 
 Picture a team that spends months building a deep model for a problem a SQL query or a small tree model could have solved. Product managers feel this mistake as blown cloud budgets and missed launch dates, and site reliability engineers inherit the fragile serving pipeline afterward. Before anyone provisions GPU racks, an infrastructure architect should ask what kind of model the workload actually needs. The answer might be symbolic rules, a classical tabular model that runs on CPUs, or a foundation model that needs an InfiniBand cluster. As statistician George Box observed, all models are wrong, but some are useful, because every model leaves out some real-world detail. The useful question is whether the detail left out matters for this job.
 
+![Three boxes in a row ranking AI approaches from symbolic rules on the left, through classical machine learning, to foundation models on the right.](./img/g-472.jpg)
+*Figure 14.1.V. Choose the simplest model that meets the target, because each step to the right costs more data and GPUs.*
+
+
 ### 1.1 Symbolic AI vs Data-Driven ML vs Foundation Models
 
 Imagine a bank that must explain to an auditor exactly why a loan was declined. A rules engine suits that job, because every decision traces back to a rule a person wrote. *Engineering AI Systems* divides artificial intelligence techniques into rule-based symbolic AI and data-driven non-symbolic or sub-symbolic AI. Symbolic systems rely on explicit human-authored rules and need no training dataset at all. They remain the right choice when the domain is well understood and the scope fits within a few hundred rules. They also excel when strict regulatory compliance demands complete audit traceability. Once rule counts grow into the thousands, however, human-maintained rule bases become brittle and contradictory, because each new rule can clash with an older one.
@@ -196,6 +200,10 @@ Here is the rule of thumb that falls out of the table. Take your forward-pass es
 
 Here is a scene that repeats on many teams. An engineer opens a 7B model checkpoint, sees that it occupies 14 GB on disk in 16-bit precision, and assumes it will train on a single 80 GB H100. The job starts, and within seconds it crashes with an out-of-memory error. The mistake is treating training like inference. Inference stores static weights and a small key-value cache, which is the memory that holds past attention results during generation. Training dynamically allocates five distinct memory consumers in GPU HBM, the high-bandwidth memory on the GPU card. Those five consumers are model weights, gradients, optimizer states, forward activations, and temporary workspace buffers. Each one has its own size, and the peak depends on how they overlap in time.
 
+![Three stacked boxes showing static training memory per parameter: 8 bytes for SGD, 12 bytes with momentum, and 16 bytes for mixed-precision AdamW.](./img/g-473.jpg)
+*Figure 14.1.V. Optimizer state, not just the weights, drives training memory, so a 7B model needs far more than its 14 GB checkpoint.*
+
+
 ### 3.1 Optimizer State Memory: Vanilla SGD vs Momentum SGD vs Mixed-Precision AdamW
 
 Picture two optimizers competing for the same model. The first is plain SGD, and the second is SGD with momentum. The cost per parameter decides which one fits, because the optimizer is the component that remembers things between steps. After backpropagation produces the gradients, the optimizer uses them to move each parameter. Different algorithms keep different amounts of history per parameter. Vanilla Stochastic Gradient Descent, or SGD, subtracts the scaled gradient directly from each weight and keeps no history. In 32-bit precision it needs only 8 bytes per parameter, which is 4 bytes for the weight and 4 bytes for its gradient. Adding momentum introduces one 32-bit velocity buffer per parameter. Momentum is a running average of past gradients, so the updates keep moving in a steady direction. That buffer raises the static footprint to 12 bytes per parameter.
@@ -258,6 +266,10 @@ When a run dies with a CUDA out-of-memory error, start with the stack trace, the
 ## 4. Optimization Dynamics: Learning Rate Schedules, Critical Batch Size, and Loss/Perplexity
 
 Picture a training job that runs fine on one GPU and then misbehaves on 64. An infrastructure engineer who scales a job from 1 GPU to 64 GPUs often sees one of two failures. Either the loss suddenly explodes into NaN values after a few hundred steps, or the 64-GPU cluster converges no faster than 16 GPUs. Both failures stem from the coupling between global batch size, gradient noise, and the learning rate schedule. Each of the three settings pushes on the others, so changing one without the rest often breaks the run.
+
+![Three stacked boxes showing the learning-rate schedule: linear warmup to the peak, cosine decay to a floor, and a square-root scaling of the peak with batch size.](./img/g-474.jpg)
+*Figure 14.1.V. Warm up slowly, decay on a cosine, and scale the peak rate by the square root of batch growth.*
+
 
 ### 4.1 Linear Warmup, Cosine Decay, and Batch-Size LR Scaling
 

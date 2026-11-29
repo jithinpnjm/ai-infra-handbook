@@ -25,6 +25,10 @@ lab_venue: "GCP / GKE"
 
 Picture a training team that has done everything right. Their job saves a checkpoint every thirty minutes, and it resumes cleanly after a crash. Then the storage graphs show the problem. Every save takes eight minutes, the GPUs sit idle for all of it, and the filesystem is 90 percent full after three weeks. The checkpoint logic is correct. The storage path under it is not.
 
+![Three stacked boxes listing the storage-side checkpoint habits: stage to local NVMe, publish atomically, and prune on a schedule.](./img/g-463.jpg)
+*Figure 13.7.V. Stage to NVMe, publish atomically, and prune on a schedule, so the filesystem sees steady writes instead of stalls.*
+
+
 A checkpoint is a snapshot of a training job's state, written to disk so the job can pick up where it stopped. You can think of it as a save file for a very large program. The training engineer asks what belongs in that file and how often to write it. The storage engineer asks a different question. What does each save cost the cluster, and what does it leave behind on the filesystem? This chapter answers the second question.
 
 This chapter is the storage side of checkpointing. Chapter 14.11 owns the training side: what a checkpoint must contain, how often to save, failure detection and elastic restart. Read it for the five components, the sharded-versus-gathered argument and the Young-Daly interval. Chapter 19.4 combines both halves in a capstone. Here we answer the questions that the storage engineer owns.
@@ -123,6 +127,10 @@ A useful habit is to read the barrier number before you touch the storage. If th
 
 How do you cut the blocking pause from minutes to seconds? Split the save. The snapshot stays on the critical path, because the weights must not change while they are copied. The durable write moves off it. Think of it as a relay race. The first runner must take the baton directly from the GPU, so that runner stands still while the handoff happens. The later runners can carry the baton at their own pace, because the training loop has already moved on.
 
+![Three boxes in a row showing the staged checkpoint path: GPU memory to pinned RAM with a short pause, then local NVMe, then the shared filesystem in the background.](./img/g-464.jpg)
+*Figure 13.7.V. Only the snapshot blocks training, so the slow durable write moves to the background.*
+
+
 ```mermaid
 flowchart LR
     HBM["GPU memory<br/>sharded weights and Adam"]
@@ -180,6 +188,10 @@ On top of the storage fabric, NVIDIA Mission Control provides an autonomous reco
 ## 5. Striping, atomic publication and retention
 
 A new run starts, and its first save takes much longer than the earlier runs did. Nothing in the code changed, only the directory is new. That is often a striping problem, and it is the first place to look.
+
+![Three stacked boxes showing atomic checkpoint publishing: write to a temporary directory, write the checksum manifest, then rename the directory in one step.](./img/g-465.jpg)
+*Figure 13.7.V. A rename within one filesystem either completes or does not, so a crash never looks like a finished checkpoint.*
+
 
 ### 5.1 Stripe the checkpoint directory
 

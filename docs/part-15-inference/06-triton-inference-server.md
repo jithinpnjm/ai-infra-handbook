@@ -73,6 +73,10 @@ A serving team usually turns to Triton once a single model is working but the fl
 
 Picture a request that enters Triton on one port, waits in a queue, runs on a GPU, and leaves on another port. Each hop has a configuration setting, and this section names each one.
 
+![Four stacked boxes showing the path a single inference request takes through the Triton server.](./img/g-535.jpg)
+*Figure 15.6.V. A request enters through one protocol door, passes the repository and scheduler, and reaches the backend that runs it.*
+
+
 ### 1.1 Internal Server Architecture and Multi-Framework Execution
 
 Picture a node that hosts a few small models. In a naive setup, each model gets its own container and its own copy of the runtime, so the same overhead is paid three times. When a client sends an inference request to a naive Python web server, the same Python process parses the network socket, allocates host tensors, and calls the framework runtime. If multiple models share the node, each model runs in its own isolated container with duplicate runtime overhead. The *Hands-On LLM Serving and Optimization* book, in its Chapter 3, contrasts this single-model service pattern with cost-efficient multi-model serving. In that multi-model architecture, a unified serving backend shares GPU memory and reduces cold starts across many models.
@@ -239,6 +243,10 @@ Always run production Triton deployments in `--model-control-mode=explicit` and 
 ## 2. Batch Schedulers: Dynamic, Sequence, and Decoupled Continuous Batching
 
 Picture a GPU that is busy with one request at a time and still feels slow. The cause is usually the way requests are grouped, or not grouped, before they reach the model. Triton offers three schedulers for three kinds of models, and choosing the right one is the most important tuning decision in this chapter.
+
+![Table comparing Triton's three batch schedulers by the model type each one suits and its key idea.](./img/g-536.jpg)
+*Figure 15.6.V. Match the scheduler to the model type: stateless, stateful, or token-by-token streaming.*
+
 
 ### 2.1 Stateless Dynamic Batching (`dynamic_batching`)
 
@@ -412,6 +420,10 @@ Keep the instance group count at 1 or 2 per GPU for heavy Transformer models. Re
 ## 4. Multi-Model Pipelines: Ensembles vs Business Logic Scripting, Transport Protocols, and Shared Memory
 
 Picture a retrieval assistant that runs five steps for every question, and each step sends its output to the next over the network. The steps themselves are fast, yet the answer is slow. Production AI features rarely invoke a single model in isolation. An image classification pipeline runs preprocessing, a TensorRT backbone, and postprocessing. A retrieval-augmented generation pipeline runs query tokenization, embedding generation, vector reranking, and conditional LLM generation. Suppose an external client orchestrates those steps over separate HTTP or gRPC calls. Every intermediate tensor must then be serialized on the server, sent over the network, deserialized on the client, and uploaded back across the PCIe bus to the GPU. PCIe is the bus that links the CPU to the GPU.
+
+![Table comparing three ways to chain models in Triton by control flow and where the tensors travel.](./img/g-537.jpg)
+*Figure 15.6.V. Keep intermediate tensors inside the server so they never cross PCIe or the network.*
+
 
 ### 4.1 Declarative Ensembles vs Imperative Business Logic Scripting (BLS)
 

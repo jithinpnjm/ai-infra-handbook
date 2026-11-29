@@ -112,6 +112,10 @@ Before you deploy an LLM for a multilingual or domain-specific workload, measure
 
 Picture a machine translation job from the recurrent era. The model reads a sentence one word at a time, and the GPU sits mostly idle while each step waits for the previous one. Before 2017, sequence tasks like machine translation relied on Recurrent Neural Networks, Long Short-Term Memory networks, and Gated Recurrent Units. Recurrent networks had two problems that hurt on GPUs. They processed tokens one at a time, so the thousands of parallel cores sat idle. They also squeezed a whole input sequence into one fixed-size hidden vector. The 2017 Transformer of Vaswani and colleagues removed recurrence. During training, every token is processed in parallel and can attend directly to any earlier token, which keeps the GPU busy.
 
+![Three boxes in a row showing the three Transformer families: encoder-only models that read the whole input, decoder-only models that write left to right, and encoder-decoder models for translation.](./img/g-475.jpg)
+*Figure 14.2.V. Decoder-only models generate left to right, which is why they need a KV cache at serving time.*
+
+
 ### 2.1 Why Transformers Replaced RNNs and Seq2Seq
 
 Here is why the old design was slow. In a recurrent network, step 200 of a 200-token sentence cannot begin until steps 1 through 199 have finished, one after another. The GPU's thousands of cores cannot help with that chain. Adding bidirectional passes and dropout gates in LSTMs improved accuracy and halved the required training epochs compared to vanilla RNNs. Those gates came at a price. They made training 10 to 12 times more compute-expensive than a simple multilayer perceptron. Worse, vanilla sequence-to-sequence models forced the encoder to cram an entire document into one final hidden state vector. That compression was like trying to answer detailed questions about a book using only a one-paragraph summary. Self-attention replaced that bottleneck with direct all-to-all token lookups across the entire context window, so every token can reach every other token in a single step.
@@ -236,6 +240,10 @@ When a vendor brings you a new backbone, ask one question first. Does its attent
 
 Picture a serving cluster that runs out of GPU memory on a Friday afternoon, just as the long-document customers arrive. The Time to First Token target, which is the wait before the first word appears, slips at the same time. Self-attention is usually the cause. At short sequence lengths, dense matrix multiplications in the linear projections dominate compute, and the key-value cache is small. As prompts stretch from 4,096 tokens to 128,000 or 250,000 tokens, quadratic attention FLOPs take over the compute budget. Simultaneously, the key-value cache balloons to hundreds of gigabytes per conversation.
 
+![Four boxes in a row comparing KV cache sizes for a 13B model at 4K tokens: full multi-head attention, grouped-query, multi-query, and latent attention, shrinking from left to right.](./img/g-476.jpg)
+*Figure 14.2.V. Sharing KV heads shrinks the cache, so one GPU can hold many more conversations.*
+
+
 ### 3.1 Scaled Dot-Product Attention and Quadratic vs. Linear FLOPs
 
 Start with what attention does. Scaled dot-product attention projects the input into Query, Key, and Value matrices. A Query asks a question, each Key describes what a token offers, and each Value carries the content. The model compares every Query with every Key through dot products, then divides by the square root of the head dimension to prevent softmax saturation. Softmax turns those scores into weights that add up to one, so the output reads as a weighted mix of Values. A causal mask blocks future positions, and the probabilities then multiply the Values. From a hardware perspective, a Transformer layer's forward pass combines two distinct scaling regimes. The Q, K, V, O, and SwiGLU matrix projections scale linearly with sequence length and quadratically with hidden dimension. By contrast, the core attention matrix multiplications scale quadratically with sequence length and linearly with hidden dimension.
@@ -332,6 +340,10 @@ Before you buy more GPUs for long-context traffic, check that FlashAttention and
 ## 4. Model Scaling Laws, Dense vs. Mixture-of-Experts, and Alignment
 
 Picture a team that doubled its model size last year and watched its cluster bill climb even faster. Its checkpoints were large and expensive to serve, yet they were under-trained. Organizations that scale model parameters without balancing training token volume or inference economics waste millions of dollars in cluster compute. First-generation foundation models scaled parameters aggressively while starving the models of training tokens. That imbalance produced bloated checkpoints that were both under-trained and expensive to serve. Modern frontier engineering replaces brute-force dense scaling with sparse Mixture-of-Experts routing, Chinchilla-informed over-training, and targeted post-training alignment. The rest of section 4 explains each of those three ideas.
+
+![Two side-by-side panels: a dense model runs all parameters for every token, while a mixture-of-experts router sends each token to a few experts.](./img/g-477.jpg)
+*Figure 14.2.V. An MoE model stores all experts but computes only a few per token, so memory and compute are sized separately.*
+
 
 ### 4.1 Dense vs. Sparse Mixture-of-Experts Architectures
 

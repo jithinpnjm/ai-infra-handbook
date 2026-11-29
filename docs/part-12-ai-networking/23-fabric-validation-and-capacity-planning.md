@@ -48,6 +48,10 @@ Start with the acceptance ladder, because the capacity model assumes its evidenc
 
 Imagine a colleague says a link is fine because a ping went through. You know the test passed, but you do not yet know what it proved. On a typical enterprise network, a passing `ping` or a green switch LED is good enough to call a link ready. An AI fabric needs more. A `ping` only shows that the host CPU can send one small ICMP packet over the default kernel route. It says nothing about RDMA Verbs Queue Pairs, RoCEv2 encapsulation, the lossless Priority 3 queues, GPUDirect RDMA locality, or whether a thousand GPUs can synchronize across the spine cuts.
 
+![Five stacked boxes showing the acceptance gates from physical layer checks at the top through full-scale collectives and burn-in at the bottom.](./img/g-439.jpg)
+*Figure 12.23.V. Commission bottom-up, because a passing benchmark cannot excuse a failing cable below it.*
+
+
 Commissioning has to climb the ladder from the bottom: Stage L1 first, then L2, all the way to L5. A later stage cannot make up for an earlier one. If you skip ahead, you have no proof for the lower layers. Suppose `all_reduce_perf` passes at Stage L4, but a transceiver shows rising uncorrected FEC blocks at Stage L1. Forward error correction (FEC) is the error correction built into the link, and uncorrected blocks are the ones it could not repair. The cluster must still be rejected and quarantined. Each lower gate has to keep its raw passing evidence before anyone signs. Keep the output of every gate, because you will need it at sign-off.
 
 Think of the ladder as a building inspection. The electrician checks the wiring before the plumber connects the water, and the plumber checks the pipes before anyone hangs a door. Nobody accepts the finished house because the front door closes. Each trade signs its own sheet, and the final walk-through relies on all of them. The same logic applies here. A full-scale benchmark is the final walk-through, and it only means something when the wiring and the pipes were checked first.
@@ -164,6 +168,10 @@ Sign-off is also a handover. The person who signs takes on the responsibility fo
 
 Picture a thousand-GPU cluster with thousands of point-to-point cables. Nobody can check each one by eye, and the mistakes are easy to make. Manual visual inspection misses human wiring errors. During installation, a technician can cross-patch a cable between rails, swap two ports on the same leaf switch, or leave a connector partly unlatched. In a Rail-Optimized Design, a Rail 0 NIC plugged into a Rail 1 leaf pushes traffic that should stay one hop inside the rail across two spine hops. It can also blackhole the subnet. A blackhole is a path that accepts traffic and never delivers it, so the job simply waits.
 
+![A table pairing four cable diff findings with what each one means: missing link, rail mismatch, port swap, and downtrained speed or width.](./img/g-440.jpg)
+*Figure 12.23.V. Each wiring error maps to one work-order type, so a technician knows exactly what to fix.*
+
+
 The fix is to compare the wiring you intended with the wiring you have. Keep the intended wiring in a cable matrix, which is a table of every expected link. Then let the fabric tell you what it actually sees, and diff the two.
 
 ```mermaid
@@ -253,6 +261,10 @@ A simple routine works well here. Regenerate the topology file after every cabli
 ## 3. Switch, transceiver, and cable BOM sizing
 
 Order too few optical transceivers, or miss the jump from two-tier to three-tier Clos cabling, and the build can stall on the data center floor for weeks. A Clos fabric is a layout of leaf and spine switches in which every leaf connects to every spine. Two tiers mean leaves and spines. Three tiers add a layer of super-spines above them. Capacity planning turns a target GPU count and oversubscription ratio into an exact Bill of Materials. That BOM covers switches, point-to-point cables, standalone optical transceivers, rack power budgets, and field spares. A field spare is a part kept on site so a failed unit can be swapped without waiting for a shipment.
+
+![Three stacked boxes showing how to size leaves, spines, and super-spines from the GPU count and switch radix.](./img/g-441.jpg)
+*Figure 12.23.V. Size the bill of materials from the GPU count and switch radix, then add spares before ordering.*
+
 
 ### General 2-tier and 3-tier Clos BOM equations
 

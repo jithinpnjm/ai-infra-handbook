@@ -52,6 +52,10 @@ The chapter starts with the memory math for DDP, ZeRO-1, ZeRO-2, ZeRO-3, and HSD
 
 ## 1. How FSDP Works: From DDP Replication to ZeRO State Sharding
 
+![Four stacked boxes showing the sharding ladder from DDP full copies through ZeRO-1 optimizer sharding and ZeRO-2 gradient sharding to ZeRO-3 full sharding.](./img/g-484.jpg)
+*Figure 14.5.V. Each sharding stage removes another copy of the state, trading memory for more network traffic.*
+
+
 ### 1.1 Why Replication Fails: The 7B and 70B Memory Math
 
 Picture a team that moves from a small prototype to a 7B language model and then to a 70B one. The DDP job that ran on the prototype now crashes right away. Every GPU runs out of memory during model initialization or the first optimizer step, even when the cluster has terabytes of aggregate HBM. The cluster has enough memory in total, but DDP does not pool it. Data-parallel replication forces every single GPU to store a complete, redundant copy of all parameters, gradients, and AdamW optimizer states. Understanding the exact byte breakdown of that replicated state lets you calculate how many GPUs are required once sharding is enabled.
@@ -158,6 +162,10 @@ Put the numbers from this block into one sentence. A 70B model's weights are 140
 
 You will find two generations of the GPU FSDP API in real code, and a third name on Google's TPU hardware. A team that inherits an older training script often has to decide which generation to keep. PyTorch provides two generations of GPU FSDP APIs alongside `SpmdFullyShardedDataParallel` for TPU and XLA devices. Understanding why PyTorch replaced FSDP1's internal storage engine in FSDP2 helps engineers choose the right API and avoid subtle bugs with mixed data types, frozen layers, and compiler graph breaks. A graph break here means the compiler gives up on a region and runs it in ordinary Python.
 
+![Two side-by-side panels: FSDP1 flattens weights into one buffer with limits on dtypes and compilation, while FSDP2 shards each parameter as a DTensor.](./img/g-485.jpg)
+*Figure 14.5.V. FSDP2 shards each parameter on its own, which avoids the flat-buffer limits of FSDP1.*
+
+
 ```mermaid
 flowchart LR
     subgraph FSDP1["FSDP1: FlatParameter Wrapper (~14k LoC)"]
@@ -217,6 +225,10 @@ Read the benchmark as a tradeoff, not as a win. On the 3B model, the single GPU 
 ---
 
 ## 3. Hierarchical Wrapping, DeviceMesh, and Hybrid Sharding (HSDP)
+
+![Two side-by-side panels: wrapping the whole model as one unit gathers 140 GB and runs out of memory, while per-block wrapping keeps the peak near 56 GB.](./img/g-486.jpg)
+*Figure 14.5.V. Wrapping per transformer block limits how much weight is gathered at once, so the peak stays under the GPU limit.*
+
 
 ### 3.1 Why Wrapping Granularity Determines Peak Memory (2 Psi_layer)
 

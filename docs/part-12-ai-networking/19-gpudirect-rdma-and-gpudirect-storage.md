@@ -70,6 +70,10 @@ Picture a new GPU node that a colleague hands you on a Monday morning with one q
 
 Consider a training run on two nodes that runs slower than the spreadsheet predicted. The GPUs look busy on the dashboard, yet each step takes longer than it should. The first question to ask is where the bytes actually travel.
 
+![Two side-by-side panels: standard RDMA copies data through host RAM on both nodes, while GPUDirect RDMA moves it between GPU memory and the NICs with three steps.](./img/g-427.jpg)
+*Figure 12.19.V. GPUDirect RDMA lets the NIC read GPU memory directly, which skips two trips through host RAM.*
+
+
 Picture a traditional CPU-centric server. The host operating system treats the GPU and the network or storage controller as separate PCIe endpoints, and they cannot exchange data directly. Every transfer between them has to go through system DRAM. On a multi-rail AI node, that memory becomes a severe bottleneck.
 
 ### 1.1 The 5-Step Traditional Network Bounce-Buffer Path
@@ -150,6 +154,10 @@ Walk through the arithmetic once more, since it explains the slow rails. The eig
 ## 2. GPUDirect RDMA Under the Hood: BAR1, `nvidia-peermem`, and `dma-buf`
 
 Suppose an NCCL job fails with an `ibv_reg_mr` error, or NCCL quietly stops using GPUDirect RDMA. The fault usually sits in one of three layers. For an RDMA NIC to run a one-sided RDMA WRITE or RDMA READ straight against GPU HBM, three hardware and kernel mechanisms have to cooperate. If any one of them is missing or disabled in BIOS, `ibv_reg_mr` fails on device pointers, or NCCL silently turns GPUDirect RDMA off.
+
+![Three stacked boxes listing the requirements for GPUDirect RDMA: BAR1 exposure of GPU memory, driver pinning, and a kernel bridge that builds the address list.](./img/g-428.jpg)
+*Figure 12.19.V. If any one of the three is missing, ibv_reg_mr fails or NCCL quietly turns GPUDirect off.*
+
 
 Think of the three steps as a relay race. The first runner hands the GPU's memory to the PCIe bus, the second runner pins that memory so it cannot move, and the third runner hands an address list to the RDMA stack. If the first runner drops the baton, the later steps have nothing to work with. Each step is short on its own, but the chain only works when all three are present.
 
@@ -379,6 +387,10 @@ After you clear `ECAP_ACS+0x6.w=0000`, `ACSCtl` shows minus signs across all red
 ## 5. GPUDirect Storage (`GDS`), `NVMe-oF`, and the `cuFile` Pipeline
 
 Picture a dataloader where the GPUs spend most of each minute waiting for the next batch. The GPUs are not slow. The batch is still on its way through the host.
+
+![Two side-by-side panels: the POSIX path copies storage data through the page cache and user buffer, while GPUDirect Storage DMAs it directly into GPU memory.](./img/g-429.jpg)
+*Figure 12.19.V. GPUDirect Storage lets storage DMA straight into GPU memory, so the CPU only sets up the read.*
+
 
 GPUDirect RDMA moves data between GPUs across the training fabric. An AI cluster also has to move data to and from storage. It ingests petabytes of training samples and writes multi-terabyte checkpoints. When those reads and writes go through the host CPU page cache, dataloader workers saturate the host cores while the GPUs sit idle, waiting for batches.
 

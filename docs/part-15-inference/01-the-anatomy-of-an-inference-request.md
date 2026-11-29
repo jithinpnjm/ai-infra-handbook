@@ -73,6 +73,10 @@ The chapter covers five areas, in order. It starts with how offline training dif
 
 ## 1. Why Inference Infrastructure Is Different from Training
 
+![Four boxes in a row showing the timing measures of a streamed chat answer.](./img/g-520.jpg)
+*Figure 15.1.V. One answer has several timing numbers, and each one tells a different user-facing story.*
+
+
 ### 1.1 The Paradigm Shift from Offline Batch Learning to Online Interactive Serving
 
 Think about the last time a training run finished on a Friday evening. Nobody outside the team noticed. The job wrote a checkpoint, the scheduler freed the GPUs, and the next run started on Monday. Training a foundation model, which is a large model trained once on broad data and then reused for many tasks, is an offline throughput problem. A scheduler allocates a fixed pool of GPUs, loads uniform micro-batches from disk, and runs forward and backward passes for days or weeks. Every rank executes the same sequence length and batch size on every step. If a node fails, the orchestrator restores the last sharded checkpoint and resumes the run, and a customer never notices.
@@ -258,6 +262,10 @@ The reference block above is the case study that ties these three choices togeth
 
 Your team notices something odd on a monitoring screen. The same GPU looks very busy while it writes a long summary, and it looks almost idle during some short answers. Both observations come from the same model, so the difference has to be in the work itself. The two phases of generation run different math, and that math decides what the hardware is waiting for.
 
+![Two side-by-side panels comparing the prefill phase and the decode phase of an LLM request.](./img/g-521.jpg)
+*Figure 15.1.V. Prefill is limited by math, and decode is limited by how fast weights move from memory.*
+
+
 ### 3.1 Inside a Decoder-Only Forward Pass: Why Prefill Is GEMM and Decode Is GEMV
 
 Suppose you open a profiler while one chat request runs. The first burst of work looks dense and steady, with the compute units fully loaded. The bursts after that look thin and repeated, with the same weights read again and again. Why would one request look like two different programs? To answer that, we need to look at what a decoder-only model does with each token.
@@ -397,6 +405,10 @@ Use the table to match a card to a job, not to pick the biggest number. The memo
 ## 4. KV Cache Memory Anatomy, Continuous Batching, and Chunked Prefill
 
 Picture a model server that starts cleanly on Monday. By Thursday it crashes with an out-of-memory error during the busiest hour of the day. Nobody changed the model. What changed was the number of conversations held in memory at the same time, and the KV cache is the part of memory that grows with each of them.
+
+![Three side-by-side boxes naming three inference scheduling fixes for KV cache memory.](./img/g-522.jpg)
+*Figure 15.1.V. Paging the cache, batching every token, and splitting long prompts keep memory and latency under control.*
+
 
 ### 4.1 Why the KV Cache Exists and How It Grows Linearly with Context and Concurrency
 

@@ -66,6 +66,10 @@ The chapter moves in the order a real investigation moves. It starts with the KP
 
 ## 1. AI data center performance KPIs: JCT, scaling, power, and MLCommons / MLPerf
 
+![Five stacked boxes showing the MLPerf benchmark steps, from choosing the division through setup, timed runs, publication, and peer review.](./img/g-436.jpg)
+*Figure 12.22.V. A benchmark result counts as a measurement only after others can rerun the same test under the same rules.*
+
+
 ### 1.1 Evolution of benchmarking and the model-plus-data KPI duality
 
 Suppose one team tells you its new training run finished faster than last month. Was the switch fabric the reason? Or did the team lower numeric precision, or pick an easier dataset? Without standardized benchmarks, you cannot tell. The same question comes up whenever a vendor shows a fast result on a slide. A faster number may come from better hardware, from a smaller model, or from a test that skipped the slow parts. You need one yardstick that everyone agrees to use.
@@ -226,6 +230,10 @@ Notice what the forecast does and does not tell you. It assumes the growth rate 
 
 ## 3. In-Band Flow Analyzer: architecture, packet headers, and nanosecond residence time
 
+![Three stacked boxes showing the In-Band Flow Analyzer flow: the ingress leaf clones a packet, transit switches add metadata entries, and the egress switch exports the record.](./img/g-437.jpg)
+*Figure 12.22.V. IFA clones live training packets, so the measurement follows the same path as the real job.*
+
+
 ### 3.1 Why synthetic probes miss elephant-flow congestion—and how IFA solves it
 
 Imagine you run a probe every second from one GPU server to another, and the probe shows a clean path with almost no delay. Meanwhile, the training job that shares the same fabric is stalling. The probe is not lying. It is simply not the same traffic. Active agent probes such as TWAMP or `ping` send synthetic UDP, TCP, or ICMP packets. TWAMP, the Two-Way Active Measurement Protocol, is a standard for measuring round-trip delay with test packets. Those packets have artificial payloads and their own 5-tuple headers. A 5-tuple is the set of source address, destination address, source port, destination port, and protocol that identifies one flow. An AI fabric spreads packets across Equal-Cost Multi-Path links, or Dynamic Load Balancing links, by hashing on L3, L4, and RoCEv2 Queue Pair fields. Hashing here means running a formula over header fields to pick a path. A synthetic probe therefore often hashes onto an idle spine link. Meanwhile, a 400 Gbps RoCEv2 collective elephant flow on UDP port 4791 can stall behind a congested queue on a neighboring link.
@@ -328,6 +336,10 @@ In practice, that means you check the ECN setting on each egress port before you
 ---
 
 ## 4. Correlating InfiniBand, RoCEv2, and GPU host telemetry: signals, PromQL, and alerting
+
+![A central box for checking ECN and CNP counters, with three outer boxes for sender rate, missing CNPs, and CRC or FEC errors.](./img/g-438.jpg)
+*Figure 12.22.V. Check whether the feedback loop works and whether the cable is clean before you touch switch thresholds.*
+
 
 ### 4.1 InfiniBand counter semantics: state, cumulative totals, rates, and PortXmitWait
 

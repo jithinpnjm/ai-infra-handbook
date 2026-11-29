@@ -117,6 +117,10 @@ Before you build staging logic into a pipeline, measure the shared-link utilizat
 
 Imagine a node that reboots after a kernel update, and the training job vanishes with it. Which disks survive that reboot? Every modern NVIDIA system keeps two local NVMe tiers strictly apart, because the answer must be different for each. The first tier holds the operating system, and it must survive a reboot. The second tier holds ephemeral training scratch, which does not have to. Chapter 9.2 covers the DGX H100 and H200 layout, and Chapter 9.5 covers the DGX GB200 and GB300 NVL72 compute tray. This section explains why the split exists and how to size and align it.
 
+![Two side-by-side panels: an aligned 4 MB read splits across all eight drives, while an unaligned 64 KB read fits in one chunk and uses one drive.](./img/g-448.jpg)
+*Figure 13.2.V. Align reads to the full stripe, or a single small read will use only one drive.*
+
+
 Two tiers means two jobs. The first tier must survive a reboot, and the second may be erased without lasting harm. The subsection below shows the drives for each tier and the RAID choice behind them.
 
 ### 2.1 The two-tier physical layout: OS RAID 1 vs `/raid` RAID 0 scratch
@@ -279,6 +283,10 @@ Staging decides which data sits on the local drives. Tuning decides whether thos
 
 Picture a `/raid` array that wins every benchmark and still leaves the GPUs waiting. A `/raid` array can be fast on paper and still feed the GPUs too slowly. The usual reason is the stock Linux install. Its block devices are tuned for general-purpose virtual machines and databases, not for multi-gigabyte-per-second GPU pipelines. A block device is the kernel's view of a drive, and the block layer is the code that queues requests for it. Getting full bandwidth out of `/raid` means adjusting four layers of the host stack.
 
+![Three stacked boxes listing block-layer settings: no I/O scheduler, a deep request queue, and larger read-ahead for streaming reads.](./img/g-449.jpg)
+*Figure 13.2.V. Match the block layer to streaming reads with no scheduler, deep queues, and larger read-ahead.*
+
+
 This section has two parts. The first covers the block layer and its three queue settings. The second covers the filesystem and the data loader above it, where the last bit of throughput is either won or lost.
 
 ### 4.1 `blk-mq` scheduler (`none` vs `mq-deadline`), queue depth (`nr_requests`), and `read_ahead_kb`
@@ -318,6 +326,10 @@ Section 4 tuned the stack. Section 5 checks the result. It asks whether the driv
 ## 5. Benchmarking local NVMe vs shared storage, SMART endurance, and Slurm lifecycle
 
 Picture a job that will run for weeks on a node that was set up in an afternoon. A `/raid` volume deserves a few checks before you trust it with a multi-week job. Benchmark it under the access patterns that training really produces. Confirm that checkpoint traffic will not wear the drives out early. And make sure cleanup between jobs happens automatically.
+
+![A central box for benchmarking the four training access patterns, with four outer boxes for model load, batch streaming, random and metadata, and checkpoint bursts.](./img/g-450.jpg)
+*Figure 13.2.V. A single sequential number hides the patterns training uses, so benchmark each phase separately.*
+
 
 ### 5.1 The four AI storage benchmark profiles (`fio` and `dd` baseline vs shared PFS)
 

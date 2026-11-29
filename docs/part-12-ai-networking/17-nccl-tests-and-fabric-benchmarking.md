@@ -150,6 +150,10 @@ When you compare a node with the reference, look at the three parts in order. Ch
 
 When you need to measure collective throughput without Python, autograd or storage getting in the way, run `nccl-tests` (`https://github.com/NVIDIA/nccl-tests`). The suite compiles standalone C++ and CUDA binaries for each collective operation. That includes `sendrecv_perf`, `gather_perf`, `scatter_perf` and `hypercube_perf`. Each binary allocates device buffers, sets up the NCCL communicators and times the collective kernels in a tight loop.
 
+![Three stacked boxes showing the steps from algorithmic bandwidth to bus bandwidth to the comparison with rated link speed.](./img/g-421.jpg)
+*Figure 12.17.V. Compare busbw, not algbw, with the hardware's rated link speed, and always note the rank count.*
+
+
 Think of `nccl-tests` as a bench press for the collectives. The weight is the message size, the reps are the iterations and the rest between sets is the warmup. Nothing else is in the room, so when the bar moves slowly, you know the problem is in the collective and not in the training script.
 
 ### Core `nccl-tests` CLI flags
@@ -404,6 +408,10 @@ The result is a warning about planning. A job that looks fine at eight GPUs can 
 
 In synchronous data-parallel training (DDP, FSDP, ZeRO) and in tensor or expert-parallel training, every collective is a global barrier. A thousand-GPU cluster runs at the exact speed of its slowest rank. When one GPU throttles thermally, starves on a CPU dataloader thread or sits on a degraded network rail, the other 999 GPUs spin inside `ncclKernel_AllReduce`. They wait for that one rank to arrive.
 
+![A central box for a slow training step, with three outer boxes for a late rank, a slow node or rail, and many tiny messages.](./img/g-422.jpg)
+*Figure 12.17.V. A post-collective timer hides the straggler, so measure each rank's arrival before the collective.*
+
+
 Picture a relay where every runner must hand off to the next before any of them can move on. The slowest runner sets the pace for the whole team. In training, the handoff is a collective, and the runner is a GPU. That is why one slow GPU can slow a cluster of hundreds.
 
 The flowchart below turns that symptom into a decision. Start at the symptom and follow the evidence until one branch fits.
@@ -531,6 +539,10 @@ Bisection gives the biggest benefit on large clusters, where a linear search wou
 ## 5. Profiling tools (`torch.profiler`, `nsys`, `NCCL_PROFILER_PLUGIN`), inference benchmarking (`genai-bench`), and accuracy validation
 
 Once the physical fabric and `nccl-tests` pass their acceptance gates, any remaining slowness lives inside the application runtime. At this level, compute kernels, communication streams, memory allocators and serving schedulers all interact directly.
+
+![Three stacked boxes for profiling tools, from the PyTorch profiler at the top to Nsight Systems and the NCCL profiler plugin below.](./img/g-423.jpg)
+*Figure 12.17.V. Start with the coarsest profiler, and go deeper only when it points to a problem.*
+
 
 Think of the earlier tiers as the foundation of a house. Once the foundation passes inspection, any cracks you see later are in the walls, the wiring or the furniture. The profiling tools in this section look inside the house, so you can tell which room is causing the trouble.
 

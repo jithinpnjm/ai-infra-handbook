@@ -121,6 +121,10 @@ Before you configure any autoscaler for an LLM service, remove CPU, memory, and 
 
 ## 2. Custom Prometheus Metrics: Queue Depth, KV Cache, and Latency SLIs
 
+![Three stacked boxes showing KV cache usage zones from safe to emergency with the scaling action for each.](./img/g-562.jpg)
+*Figure 15.15.V. Scale on the warning zone so new pods are ready before the cache runs out.*
+
+
 ### 2.1 Scaling on Scheduler Queue Depth (`vllm:num_requests_waiting`)
 
 Every production LLM serving engine maintains two internal scheduling queues. The `RUNNING` queue holds sequences actively using PagedAttention KV blocks in the current continuous batch. The `WAITING` queue holds newly arrived requests waiting for either token budget or free KV cache blocks. In vLLM, these queues are exported on `/metrics` as `vllm:num_requests_running` and `vllm:num_requests_waiting`.
@@ -369,6 +373,10 @@ Use scale-to-zero only for bursty, non-critical, or small-to-medium models where
 
 ## 5. Cold-Start Anatomy: Image Pulls, Node Provisioning, and Weight Streaming
 
+![Five boxes in a row showing the sequential stages of starting a large language model replica.](./img/g-563.jpg)
+*Figure 15.15.V. A cold start adds five stages in sequence, so the widest one, weight loading, is the first to shrink.*
+
+
 ### 5.1 Deconstructing the Five Phases of an LLM Cold Start
 
 Picture the on-call engineer watching the scaler add pods during a spike, and the new pods still not answering after a long wait. Dynamic autoscaling fails if a newly requested replica takes seven minutes to serve its first token. The scaler did its job, but the user waited anyway. To engineer sub-minute scale-out, you must decompose cold-start latency into its five sequential physical stages. Decomposing it means timing each stage separately, so you know which one to attack first. The stages run one after another, so their times add up.
@@ -427,6 +435,10 @@ Eliminate network downloads from the scaling path by caching weights on local NV
 ---
 
 ## 6. Production Failure Modes, Probe Design, and FinOps Cost Engineering
+
+![Table listing three Kubernetes probes, the endpoint and timing each uses, and the job of each.](./img/g-564.jpg)
+*Figure 15.15.V. Three probes each answer one question, so slow weight loading or a busy GPU does not trigger a needless restart.*
+
 
 ### 6.1 Failure Mode 1: Queue-Depth Thrashing on Fast Models
 

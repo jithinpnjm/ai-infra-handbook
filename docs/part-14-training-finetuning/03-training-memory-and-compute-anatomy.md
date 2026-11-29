@@ -79,6 +79,10 @@ Suppose a training run has crashed on step one, and you need to decide what to c
 
 When a training script crashes with a CUDA out-of-memory error, engineers often blame the model weights alone. That instinct is understandable, because the weights are the one number everyone can see on disk. In reality, five distinct consumers compete for GPU HBM during every training iteration. If you only budget for the parameter file size on disk, the job will crash before it completes its first step.
 
+![Five stacked boxes listing the GPU memory consumers in training: weights, gradients, optimizer states, forward activations, and workspace buffers.](./img/g-478.jpg)
+*Figure 14.3.V. Five consumers compete for GPU memory, so budget for all of them, not only the weights on disk.*
+
+
 The five consumers fall into three groups: static model state, dynamic intermediate tensors, and runtime scratchpads. Each consumer is listed below with its role, so you can match a crash message to the group that caused it.
 1. Model weights hold the learnable parameters of the neural network. They are the largest fixed block, and they stay resident for the whole job.
 2. Gradients store the partial derivatives of the loss with respect to every learnable parameter. They match the shape of the trainable weights, so they are about as large as the weights themselves.
@@ -206,6 +210,10 @@ When you size a training cluster, always start with the mixed-precision AdamW st
 ## 2. Dynamic Memory Anatomy: Activations, FlashAttention, and the Step Timeline
 
 A model whose static weights and optimizer states fit inside GPU memory can still crash when you increase the batch size or the sequence length. Static model state depends only on the parameter count. **Dynamic activation memory is independent of parameter count at a single layer and scales with micro-batch size, sequence length, hidden dimension, and layer count.** That is why two jobs with the same model can behave very differently when one of them doubles its context window.
+
+![Three stacked boxes showing one training step: the forward pass allocates activations, the backward pass peaks, and the optimizer step frees activations.](./img/g-479.jpg)
+*Figure 14.3.V. Memory peaks while activations and gradients coexist in backward, which is where many crashes happen.*
+
 
 ### 2.1 Why Backpropagation Requires Stored Forward Activations
 
@@ -447,6 +455,10 @@ Track MFU rather than raw `nvidia-smi` utilization on every training run. MFU di
 ---
 
 ## 4. From Single-GPU Limits to Distributed Parallelism and Collectives
+
+![Three stacked boxes for distributed-training decisions: shard the model state when it does not fit, enable cheap memory tools for activations, and then scale out.](./img/g-480.jpg)
+*Figure 14.3.V. Shard the state first when it does not fit, then add cheap memory tools, and only then scale out.*
+
 
 ### 4.1 Decision Framework: Training vs Inference vs Serving and When to Distribute
 

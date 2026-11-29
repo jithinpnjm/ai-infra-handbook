@@ -63,6 +63,10 @@ Treat this table as a checklist. Before you start the labs, make sure each row m
 
 ## 1. Per-flow load balancing: from static hashing to global path awareness
 
+![Four boxes in a row for load balancing methods, each one adding a signal, from static hashing on the left to per-packet spraying on the right.](./img/g-412.jpg)
+*Figure 12.14.V. Each load-balancing step adds one more signal, from header hashing to live path quality.*
+
+
 ### Why AI traffic has low entropy
 
 Picture a leaf switch with several uplinks and a single elephant flow arriving on one of its server ports. The switch must choose one uplink for every packet of that flow. Every packet that leaves a switch has to take one uplink, and load balancing is the rule that picks it. In most data centers a simple rule works well enough. AI training changes that. A large language model has natural language understanding (NLU) and natural language generation (NLG) parts, and it trains across many GPUs at the same time. Those GPUs must exchange huge amounts of data, which creates heavy east-west traffic inside the data center.
@@ -294,6 +298,10 @@ Read the table from left to right. Each column adds one signal that the mechanis
 
 ## 3. IP routing for AI fabrics: eBGP unnumbered, ASN design, WCMP, and BGP DPF
 
+![Two side-by-side panels: unique spine ASNs let failed links create a valley trombone, while a shared spine ASN lets loop detection reject the looped route.](./img/g-413.jpg)
+*Figure 12.14.V. A shared spine ASN lets BGP loop detection block the valley paths that saturate a leaf.*
+
+
 ### 3.1 Dynamic IP routing options: OSPF vs IS-IS vs eBGP across backend and frontend networks
 
 Imagine you are asked to pick one routing protocol for the whole AI data center. A clear way to decide is to write down the three things that matter most for each domain. For the backend, the list is usually failure response, path control and simplicity of cabling. For the frontend, it is tenant separation, policy control and familiarity for the operations team. Once the lists are written, the protocol choice follows from them rather than from habit.
@@ -403,6 +411,10 @@ Before you trust a colored path, check the session colors on each link. A correc
 ---
 
 ## 4. Interior gateway protocols (`RIFT` and `IS-IS Flex Algo`), multi-tenancy, host BGP, and `SRv6 uSID`
+
+![A central box for RIFT hybrid routing, with three outer boxes for northbound link-state, southbound default routes, and specific prefixes pushed down on failure.](./img/g-414.jpg)
+*Figure 12.14.V. RIFT sends the full map up to the spines and a default route down, then pushes specific routes on failure.*
+
 
 ### 4.1 RIFT (`RFC 9692`) for Fat-Tree and DragonFly Sparse topologies
 

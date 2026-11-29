@@ -68,6 +68,10 @@ You arrive here when a product is live and someone needs a defensible cost per a
 
 ## 1. Decomposing Inference Cost: Input Tokens, Output Tokens, and 3-Year TCO
 
+![Two side-by-side panels comparing the cost of prefill input tokens with decode output tokens.](./img/g-571.jpg)
+*Figure 15.18.V. Each output token needs its own memory-bound step, so long answers drive the bill far more than long prompts.*
+
+
 ### 1.1 The Fundamental Cost-per-Million-Tokens Equation
 
 Picture two GPU rentals that look different on the invoice. One costs more per hour than the other, and a manager is ready to pick the cheaper one. Hourly instance price is an input variable, not a unit economics metric. An H100 SXM GPU that costs three times more per hour than an older accelerator is still cheaper per request if it generates five times more tokens per second. The hourly price tells you what you pay for a moment, and the token rate tells you what that moment buys. To normalize hardware cost against useful output, platform architects express unit cost as dollars per one million tokens.
@@ -295,6 +299,10 @@ Look closely at the comparison between the 24 GB A10 and the 48 GB L40S serving 
 
 ## 4. GPU Fleet Capacity Planning from Peak RPS and Diurnal Traffic Curves
 
+![Four stacked boxes showing the steps from per-request service time to a GPU fleet size.](./img/g-572.jpg)
+*Figure 15.18.V. Fleet size follows from service time, batch size, and the spare region needed to survive a regional outage.*
+
+
 ### 4.1 Little's Law Concurrency, Replica Throughput, and Regional N+1 Failover
 
 Picture a product manager who says the system must handle 2,000 peak queries per second. That sentence is a requirement, not a bill of materials. How do you translate a product requirement of 2,000 peak queries per second into an exact bill of materials of GPU nodes. Fleet sizing proceeds in four mathematical steps using Little's Law. Little's Law says the number of requests in flight equals the arrival rate times the average time each request spends in the system. That single relationship lets you go from a service time to a replica count.
@@ -419,6 +427,10 @@ Four empirical rules govern multi-GPU hardware selection in production. Each rul
 ---
 
 ## 6. Algorithmic Multipliers and Self-Hosted vs. Managed API Break-Even
+
+![Three boxes in a row showing when a managed API is cheaper and when self-hosted GPUs win on cost.](./img/g-573.jpg)
+*Figure 15.18.V. Self-hosting pays off only when average utilization is high enough to beat the managed API price.*
+
 
 ### 6.1 Economic Impact of Quantization, Prefix Caching, Speculative Decoding, and P/D Disaggregation
 

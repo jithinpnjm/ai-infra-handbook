@@ -70,6 +70,10 @@ The chapter covers five areas. It starts with KV cache footprints and the way Pa
 
 ## 1. Autoregressive KV Cache Mechanics and PagedAttention Internals
 
+![Three boxes in a row showing how logical token blocks map through a block table to scattered physical memory pages.](./img/g-526.jpg)
+*Figure 15.3.V. The sequence sees a neat line of blocks, while the block table quietly points to scattered pages.*
+
+
 ### 1.1 Decoder-Only Transformers: Prefill vs Decode and the KV Cache Footprints
 
 Imagine you are reading a long contract with a colleague who answers questions about it one word at a time. Your colleague reads the whole contract once, then writes the answer slowly, and each new word depends on the words before it. Modern foundation models such as Llama, Qwen, Mistral, and DeepSeek use a decoder-only Transformer stack, which works in much the same way. A seven-billion-parameter model typically stacks 32 identical Transformer layers, while a seventy-billion-parameter model stacks 80 layers. Each layer applies pre-normalization, a causally masked self-attention sub-layer, and a gated feed-forward network such as SwiGLU. A causally masked layer is one that cannot look at tokens that come later in the text.
@@ -205,6 +209,10 @@ Because the PagedAttention CUDA kernel iterates over each request's Block Table 
 ## 2. Copy-on-Write, Automatic Prefix Caching (APC), and RadixAttention
 
 Picture a product that asks the model for four alternative answers to the same question, so the user can pick the best one. Each of those four answers starts from the same prompt. If the server stored four full copies of that prompt, it would waste memory on four copies of the same text. The sections below show how vLLM shares those blocks, and how it extends the same sharing to requests that arrive at different times.
+
+![Table comparing how vLLM and SGLang store and match cached prompt prefixes.](./img/g-527.jpg)
+*Figure 15.3.V. The radix tree can match prefixes that end mid-block, while the hash table only matches whole blocks.*
+
 
 ### 2.1 Copy-on-Write Block Sharing for Parallel Sampling and Beam Search
 
@@ -382,6 +390,10 @@ Why does V1 recompute anyway? The transfer time is not the whole cost. Swapped b
 ## 4. vLLM Engine Architecture, V1 Dual-Process Design, and Distributed Parallelism
 
 Picture an engineer who opens a vLLM stack trace for the first time and sees a dozen class names in a row. Each name stands for a part that has a job. Once you know the jobs, the trace reads like a route map instead of a wall of text. The sections below walk through the layers in the order a request travels, then through the parallelism choices for models too big for one card, and then through the engines you might compare vLLM against.
+
+![Two side-by-side panels showing the client-facing process and the GPU-facing engine process linked by a queue.](./img/g-528.jpg)
+*Figure 15.3.V. Splitting the client side from the GPU side keeps busy clients from stalling GPU work.*
+
 
 ### 4.1 Internal Component Hierarchy and the 4-Layer Optimization Strategy
 

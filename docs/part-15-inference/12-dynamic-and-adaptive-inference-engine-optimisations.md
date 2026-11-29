@@ -407,6 +407,10 @@ Adaptive batching and prefill-decode disaggregation can lift utilization and thr
 
 ## 2. TorchCompile, TorchInductor, Kernel Autotuning, and Custom Triton Fused Kernels
 
+![Two side-by-side panels comparing separate GPU kernels with one fused kernel for residual add and normalization.](./img/g-553.jpg)
+*Figure 15.12.V. Fusing steps keeps intermediate values on the chip, which cuts the memory traffic that dominates decode.*
+
+
 ### 2.1 The PyTorch Compilation Pipeline and Inference Modes
 
 A common surprise is that a team adds CUDA Graphs, sees the CPU go quiet, and expects a large speedup that never arrives. Picture a profiler trace where the gaps between kernels have closed, but the kernels themselves still take the same time. That is the situation this paragraph explains. While CUDA Graphs remove CPU launch overhead, they do not change the efficiency of the GPU kernels inside the graph. If a model executes five separate elementwise PyTorch operations in a row, each operation still reads its inputs from HBM and writes its outputs back to HBM.
@@ -784,6 +788,10 @@ The reason for separate streams is simple. A stream is an ordered queue of GPU w
 
 ## 4. Early Exit, Layer Skipping, Mixture of Depths, and Dynamic Precision Scaling
 
+![Table listing four techniques that skip layers or tokens for easy inputs and what each one skips.](./img/g-554.jpg)
+*Figure 15.12.V. Easy tokens can skip layers or tokens, but each shortcut needs its own validation so answer quality holds.*
+
+
 ### 4.1 Dynamic Early-Exit Networks, DASH Layer Skipping, Mixture of Depths, and LazyLLM
 
 Think about how you read a sentence. Some words, like a filler "the" after a clear noun, carry little information, and you skim them. A model that runs every layer on every token has no way to skim. Standard Transformer inference executes every layer for every token, spending the exact same compute on a predictable punctuation mark as on a complex mathematical deduction. Adaptive depth and token-pruning architectures break that rigid allocation along four axes.
@@ -1141,6 +1149,10 @@ A useful habit is to keep a small test set of prompts with known good answers, l
 ---
 
 ## 5. Adaptive Parallelism, Congestion-Aware Scheduling, and Semantic Model Cascades
+
+![Table mapping four traffic patterns to the parallelism layout that suits each one.](./img/g-555.jpg)
+*Figure 15.12.V. Pre-built pools with different layouts beat one fixed layout, because short and long requests need different things.*
+
 
 ### 5.1 Traffic-Driven Adaptive Parallelism Switching and NVL72 Congestion Scheduling
 

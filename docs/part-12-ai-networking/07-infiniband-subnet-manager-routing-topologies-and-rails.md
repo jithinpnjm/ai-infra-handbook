@@ -49,6 +49,10 @@ The chapter follows the path of a fabric from first power-on to a tuned, tenant-
 
 Every InfiniBand cluster starts in the same state, with cables connected and no one yet in charge of the paths. The first job of the Subnet Manager is to change that state. This section explains who does that job, what it does in order, and how you can tell from the outside whether it has finished.
 
+![A central box for counting Subnet Manager masters, with three outer boxes for zero masters, two masters, and one healthy master.](./img/g-391.jpg)
+*Figure 12.7.V. Exactly one Subnet Manager should be Master, or ports never get LIDs and traffic stays blocked.*
+
+
 ### 1.1 Why InfiniBand requires a Subnet Manager
 
 Consider a switch or server that reboots on an InfiniBand cluster while no Subnet Manager is working. Its ports negotiate a physical link, but they never receive a Local Identifier or a forwarding path. Any distributed PyTorch or NCCL job that touches those nodes hangs right away, during rendezvous or Queue Pair initialization. A rendezvous is the start-up handshake where the processes in a job find each other, and a Queue Pair is the pair of send and receive queues that one RDMA connection uses.
@@ -259,6 +263,10 @@ Here is how that habit looks in practice. Start by sketching the switch tiers an
 
 Suppose a team plans a new AI pod on a whiteboard. They draw the servers, the leaves and the spines, and they count the ports. The counting decides how much the pod can do before the first job starts. This section shows the arithmetic behind that count, so you can check a design before you buy it.
 
+![Three boxes in a row showing fabric scale growing from one 256-GPU rail row to a 3-stage Clos and then a 32-block five-stage design.](./img/g-392.jpg)
+*Figure 12.7.V. Bigger AI fabrics add a super-spine tier once the spine ports run out.*
+
+
 ### 3.1 Leaf oversubscription and its exact cost on AllReduce
 
 Picture a leaf switch with twice as many server downlinks as spine uplinks. Every single-pair bandwidth test inside the rack still runs at full line rate. The trouble starts when a multi-rack training job runs an AllReduce across the spine tier. An AllReduce is the collective where every GPU ends up with the sum of everyone's gradients, so every GPU sends and receives a large share of the data. Each GPU's effective network bandwidth drops in half. Losing one of two spine switches then cuts throughput in half again.
@@ -359,6 +367,10 @@ Before you pick a non-Clos fabric, price the routing work and the vendor lock-in
 ## 4. Rail-optimized, Rail-Only, Rail-Unified, and Multi-Planar designs
 
 A leaf switch fails in the middle of a training run. Some servers keep running at reduced speed, and others drop out of the job completely. How far the damage spreads depends on how you wired the eight network adapters of each eight-GPU server. The wiring decision happens months before the failure, and it is easy to make without thinking about this question.
+
+![Two side-by-side panels comparing rail-optimized wiring, where each NIC goes to a different leaf, with rail-unified wiring, where all NICs go to one leaf.](./img/g-393.jpg)
+*Figure 12.7.V. Spreading each GPU's NIC across leaves keeps the job running after one leaf fails.*
+
 
 ### 4.1 ROD versus Rail-Only versus RUD: GPU-to-leaf cabling and failure blast radius
 

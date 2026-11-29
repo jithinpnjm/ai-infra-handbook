@@ -71,6 +71,10 @@ A team has a model that fits on a single node and wants to serve a larger one wi
 
 ## 1. The 5D Parallelism Taxonomy for Multi-Node Inference
 
+![Table matching three network links to the bandwidth they offer and the parallelism each can carry.](./img/g-544.jpg)
+*Figure 15.9.V. Put each parallelism style on the fastest link it needs, because slow links turn 160 per-token barriers into the main cost.*
+
+
 ### 1.1 Why Inference Parallelism Differs from Training Parallelism
 
 A colleague who ran a training cluster last year is now on your inference team, and she asks why the same parallelism settings feel wrong. The answer starts with the workload. Distributed training and distributed inference solve different equations. Training processes massive batches of tokens where forward and backward computation dominates communication time. Inference serves interactive requests where batch sizes are small. Every generated token must stream back to the user immediately, so there is no large batch to hide a slow transfer behind.
@@ -226,6 +230,10 @@ Start with the smallest set of strategies that fits the model in memory. Then ad
 
 ## 2. Wide Expert Parallelism, DeepSeek-R1 671B, and GB200 NVL72
 
+![Two side-by-side panels comparing tensor-parallel and data-parallel grouping of eight GPUs for mixture-of-experts serving.](./img/g-545.jpg)
+*Figure 15.9.V. Data-parallel attention saves cache memory at the cost of shuffling tokens to the right experts.*
+
+
 ### 2.1 Sparse Mixture-of-Experts Mechanics and DeepSeek-R1 671B
 
 A product team wants a smarter model, but the budget for each answer is fixed. The obvious move, a bigger dense model, makes every answer more expensive, because every parameter does work on every token. Dense models activate every parameter for every token, causing compute cost and memory bandwidth to grow linearly with model size. Sparse **Mixture-of-Experts** models decouple total parameter capacity from per-token compute. They replace each dense feed-forward network with dozens or hundreds of specialist expert MLPs controlled by a lightweight gating router. An MLP is a small feed-forward network, and the gating router is the small step that picks which experts see each token.
@@ -358,6 +366,10 @@ Adaptive MoE systems can scale close to linearly when routing overhead stays low
 ---
 
 ## 3. Speculative Decoding, Parallel Token Generation, and Constrained Decoding
+
+![Three stacked boxes showing the draft, verify, and accept steps of speculative decoding.](./img/g-546.jpg)
+*Figure 15.9.V. The target model checks several guesses in one pass, so a good draft saves memory reads without changing the answer.*
+
 
 ### 3.1 The Sequential Decode Bottleneck and Draft-Verify Rejection Math
 

@@ -145,6 +145,10 @@ Use the table as a checklist. Each row is one layer, and each cell lists what to
 
 Suppose an InfiniBand training job hangs halfway through a collective, or one that starts slowly and never recovers. Guessing at software flags wastes hours in that moment. A better approach is a strict bottom-up sequence. Check the physical signal, the Subnet Manager, routing, host RDMA, GPUDirect RDMA, fabric congestion and rank health, in that order. Do not move to the next gate until the current one passes with concrete counter evidence. The order matters because each gate assumes the gates below it already passed.
 
+![Five stacked boxes showing the InfiniBand gates from physical link at the top through Subnet Manager, routes, host RDMA, and GPU RDMA.](./img/g-442.jpg)
+*Figure 12.24.V. Check the physical link, then the Subnet Manager, then the routes, before touching NCCL settings.*
+
+
 ```mermaid
 flowchart TD
     S["Symptom: Job Hang / Slow Collective"] --> G1{"Gate 1: Physical<br/>ibstat LinkUp, 400G 4x,<br/>SymbolError delta = 0?"}
@@ -252,6 +256,10 @@ A short walkthrough helps here. Take the two snapshots, subtract the earlier fro
 ## 3. RoCEv2 and AI Ethernet Production Troubleshooting Playbook (6-Gate Decision Tree)
 
 An AI Ethernet fabric runs RoCEv2 over UDP port 4791. The RDMA transport runs directly inside the ConnectX NIC hardware. Standard Linux tools like `tcpdump`, `ping` and `traceroute` see only kernel control packets, so they miss the hardware Queue Pair completions. Operators therefore follow a six-gate decision tree. It inspects NIC and switch counters, starting from the physical FEC blocks and ending at the collective ranks. The tree is built this way because a fault low in the stack, such as a bad cable, can look like a fault high in the stack, such as a slow job.
+
+![Six stacked boxes listing the RoCEv2 gates from FEC and CRC checks at the top to GPU locality and rank health at the bottom.](./img/g-443.jpg)
+*Figure 12.24.V. A passing ping does not prove RoCEv2 works, so walk the six gates from the physical layer up.*
+
 
 ```mermaid
 flowchart TD
@@ -377,6 +385,10 @@ Tracing the chain is slower than turning off a feature, but it is the only path 
 ## 4. Host, PCIe, DMA Engine, NVLink, and Xid Hardware Triage
 
 After every network gate has passed, a training run can still crash or stall. The fault now most likely lives inside the server hardware. A GPU that falls off the PCIe bus, an NVLink lane that silently degrades to PCIe, or a down-trained PCIe slot will halt every rank in the collective. You need a fast hardware triage workflow. It has to separate recoverable application faults from hardware failures that call for an immediate node drain and an RMA.
+
+![Three stacked boxes for isolating a silent NVLink fallback: find the PIX pair, confirm MIG is disabled, and compare link error counters on both GPUs.](./img/g-444.jpg)
+*Figure 12.24.V. Open the RMA on the GPU whose link counters show errors, not on the victim that only reports the fallback.*
+
 
 Hardware faults are harder to spot than network faults because the server keeps answering. The GPU still responds to a query, the process still holds its memory, and the logs fill with messages that look routine. The triage workflow in this section is designed for that quiet kind of failure, where the first clue is often a number that is slightly wrong. An RMA is a return merchandise authorization, the vendor process for replacing faulty hardware.
 

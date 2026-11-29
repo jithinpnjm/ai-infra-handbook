@@ -113,6 +113,10 @@ Your on-call channel fills up with complaints about stalls at p99, the slowest t
 
 ## 2. NVIDIA Dynamo Architecture: Control Plane, Smart Router, and GPU Planner
 
+![Hub diagram with the Dynamo control layer at the center and four services around it.](./img/g-541.jpg)
+*Figure 15.8.V. Dynamo adds four coordinating services above the inference engines, each solving one part of disaggregated serving.*
+
+
 ### 2.1 The Four Pillars of NVIDIA Dynamo
 
 A team splits prefill and decode onto two pools and expects a big speed-up on the first day. Instead, two problems show up in the traces. Disaggregating prefill and decode turns a single-node engine into a distributed pipeline. That pipeline loses its gains in two ways. A router can send a prompt to a worker that lacks the cached prefix, so the worker recomputes what was already known. Or the KV cache transfer can stall on TCP sockets, which are ordinary network connections that go through the operating system and are much slower than a direct GPU path.
@@ -349,6 +353,10 @@ This matters most at very large scale, where load rises and falls often. You wan
 
 ## 3. NIXL: The NVIDIA Inference Transfer Library
 
+![Table comparing NCCL and NIXL by communication pattern, memory tiers, and typical payload size.](./img/g-542.jpg)
+*Figure 15.8.V. NCCL suits synchronized group math, while NIXL suits one-to-one cache moves that must not stall either GPU.*
+
+
 ### 3.1 Why Disaggregated Serving Needs NIXL Alongside NCCL
 
 A prefill worker has just finished a long prompt, and its KV cache is several gigabytes. It has to hand that cache to a decode GPU, and both GPUs must keep working while the handoff happens. Why not use the library you already use for multi-GPU work? In training and in intra-node Tensor Parallelism, every GPU takes part in synchronized group operations such as AllReduce, where every GPU contributes and every GPU receives the result. NVIDIA NCCL is built for those many-to-many barriers. Disaggregated inference has a different pattern. When a prefill worker finishes a prompt, it must push a multi-gigabyte KV cache to one decode worker, or move cold KV blocks to CPU DRAM or NVMe storage. Both GPUs keep running their own forward passes while that happens.
@@ -451,6 +459,10 @@ Before you enable cross-node prefill-decode disaggregation, collate PagedAttenti
 ---
 
 ## 4. Distributed KV Cache Manager, Tiered Offloading, and Heterogeneous Pools
+
+![Four stacked boxes showing KV cache storage tiers from GPU memory down to remote shared storage.](./img/g-543.jpg)
+*Figure 15.8.V. Each tier buys more room but costs more load time, so place a cache by how soon it will be reused.*
+
 
 ### 4.1 The Four-Tier KV Cache Memory Hierarchy
 

@@ -71,6 +71,10 @@ Picture yourself asked to certify a chat endpoint before a launch. You first nee
 
 ## 1. Deconstructing GenAI Latency Percentiles and Throughput Metrics
 
+![Two side-by-side panels comparing a steady system with a faster-average system that has a much slower tail.](./img/g-559.jpg)
+*Figure 15.14.V. A lower average can hide a much worse tail, so judge a service by its percentiles.*
+
+
 ### 1.1 Time to First Token, Inter-Token Latency, Time Per Output Token, and End-to-End Latency
 
 A user types a long question into a chat window and presses Enter, then stares at a blank reply box. Somewhere behind that box, a client has sent an HTTP POST request to your inference endpoint, and the request now travels through four timing stages before the first word appears. HTTP POST is the standard web request for sending data to a server, and here the data is the prompt. First, the payload crosses the network and waits in the admission queue, which is the line of requests that have not yet been given a slot, until scheduler slots and Key-Value cache blocks become available. The Key-Value cache is the memory that holds the attention data for every token seen so far, and it is split into fixed-size blocks. Second, the CPU tokenizes the prompt text, which means it turns words into numeric token IDs, and transfers those IDs to GPU memory. Third, the GPU executes the parallel prefill forward pass across all input tokens to fill the initial Key-Value cache and pick the first output token. Fourth, the engine runs an autoregressive decode loop, which means it feeds each new token back into the model and appends one more token per iteration until generation completes. Each of those four stages leans on a different part of the hardware, so a slow answer can come from any one of them.
@@ -239,6 +243,10 @@ The choice between the two modes changes the story you tell. If you only run the
 
 ## 3. Benchmarking Tooling: GenAI-Perf, Perf Analyzer, AIPerf, vLLM, and genai-bench
 
+![Table listing what changes when moving a benchmark command from GenAI-Perf to AIPerf.](./img/g-560.jpg)
+*Figure 15.14.V. Port old benchmark commands carefully: rename the tool, drop removed flags, and keep the fixed-output setting.*
+
+
 ### 3.1 NVIDIA GenAI-Perf and AIPerf
 
 Your team runs several different serving engines, and each one has its own home-made benchmark script. Each script reports latency a little differently, so the numbers cannot be compared. That is the problem NVIDIA's tools try to solve. To standardize load testing across Triton Inference Server, TensorRT-LLM, vLLM, SGLang, and NVIDIA NIM endpoints, NVIDIA provides **GenAI-Perf** (`genai-perf`) and its next-generation successor **AIPerf** (`aiperf`). AIPerf is an open-source, multiprocess Python benchmarking toolkit designed for disaggregated and multimodal AI endpoints. Multiprocess means it runs several worker processes at once, so the load generator itself does not become the bottleneck. Unlike traditional HTTP load testers that only time complete responses, GenAI-Perf and AIPerf parse Server-Sent Events token by token to compute exact TTFT, ITL, TPOT, and token throughput percentiles. Server-Sent Events is the streaming format where the server pushes each token to the client as soon as it is ready.
@@ -400,6 +408,10 @@ Dataset Inspection & Locust Load Testing Reference (HLS Chapter 9, DAI Chapter 1
 When you are choosing a tool, match it to the layer you want to test. Pick `genai-perf` or `vllm bench serve` when you want engine-level token streaming numbers. Pick `genai-bench` when you need a whole matrix of scenarios for one engine. Pick Locust when the thing you are testing is the full API gateway and its rate limiters, because those parts sit in front of the engine and can be the real bottleneck.
 
 ## 4. Goodput, the Latency-Throughput Pareto Frontier, and MLPerf Inference
+
+![Two side-by-side panels contrasting a headline token rate with the share of requests that met their latency targets.](./img/g-561.jpg)
+*Figure 15.14.V. A busy server can post high token counts while almost none of its work arrives on time.*
+
 
 ### 4.1 Defining Goodput vs Raw Headline Throughput
 

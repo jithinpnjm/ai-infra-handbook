@@ -61,6 +61,10 @@ If you have access to a test fabric, run each command as you reach it. If you do
 
 Think of a fabric as a stack of layers, where each layer depends on the one below it. A problem in a lower layer can look like a problem in a higher one. The first section explains how to walk that stack from the bottom, how to read the data each layer gives you, and why identifiers matter as much as the numbers themselves.
 
+![Six stacked boxes for the observability layers, from asset inventory at the bottom up to GPUDirect and collectives at the top, with arrows pointing up.](./img/g-397.jpg)
+*Figure 12.9.V. A port showing Active is not enough, so check each layer against its healthy baseline in order.*
+
+
 ### 1.1 The six-layer observability stack and why "port Active" is never enough
 
 Picture a Friday afternoon when a team notices that a large job is running about a fifth slower than it did last week. The port dashboard is green everywhere. A simple up-or-down port check misses the failures that hurt most AI clusters. A four-lane cable that trains down to one lane still shows an active link, but it has lost three quarters of its bandwidth. A transceiver with a rising pre-FEC bit error rate looks green on basic dashboards too, and so does a switch with imbalanced static routes. FEC is forward error correction, the extra coding that repairs small bit errors before they reach the software. Production observability has to connect six layers, from physical inventory up to distributed collectives. Each layer needs an explicit baseline check, so you can prove it is not the source of performance drift.
@@ -177,6 +181,10 @@ A useful test is to ask what happens to your dashboard after a failover. If ever
 ## 2. The complete InfiniBand diagnostic toolkit (`OFED`, `rdma-core`, and `MFT`)
 
 During a live outage, the wrong diagnostic tool can stall the management plane, or erase the evidence you need. Picture a technician who runs a reset command on a switch port to clear a noisy counter, and then finds that the evidence of the earlier fault is gone. Some utilities read local kernel files in microseconds. Others crawl the whole subnet over the management Virtual Lane. Two utilities can change live port states or non-volatile adapter firmware. Call one of them carelessly, and it can trigger a fabric-wide rerouting sweep. Learn the mechanism and the safety profile of all twenty-seven core utilities, and you can inspect any layer without causing harm.
+
+![Three boxes in a row for diagnostic tools, rising in risk from local host reads to subnet mapping to tools that change state.](./img/g-398.jpg)
+*Figure 12.9.V. Most InfiniBand tools only read state, but a few can change the fabric or erase evidence.*
+
 
 ### 2.1 Functional taxonomy of the 27 InfiniBand utilities
 
@@ -353,6 +361,10 @@ Work through the rows in order, and write down which one matched before you touc
 ## 3. Deep counter semantics (`perfquery`, `ibqueryerrors`) and optical/SERDES telemetry (`mlxlink`, `ibdiagnet`)
 
 When a distributed training job slows down, you need to know quickly whether the bottleneck is a bad optical cable, a routing black hole or lossless credit congestion. Each of those three causes leaves a different trace in the counters, and each trace points to a different fix. This section explains how to read the counters that matter, how to read the optical and SERDES telemetry, and how to run one audit across the whole subnet.
+
+![Two side-by-side panels: rising symbol and link-down counters point to a physical fault, while rising wait counters with clean error counters point to congestion.](./img/g-399.jpg)
+*Figure 12.9.V. Rising error counters point to hardware, while rising wait counters with clean errors point to congestion.*
+
 
 ### 3.1 `perfquery` and `ibqueryerrors`: counter families, units, and diagnostic matrix
 

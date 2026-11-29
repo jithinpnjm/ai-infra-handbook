@@ -86,6 +86,10 @@ Use the cross-reference map as your guide. It tells you which earlier chapters t
 
 ## 1. AI Workloads, 3D Parallelism, Job Completion Time (JCT), and Tail Latency
 
+![A table comparing Data, Pipeline, and Tensor Parallelism by what gets split and how much network traffic each creates.](./img/g-373.jpg)
+*Figure 12.1.V. Tensor parallelism talks most often, so it must stay on the fastest link.*
+
+
 ### 1.1 The AI model lifecycle and the training iteration loop
 
 Suppose you design a network the way you would for a web service. Users send independent requests north-south, between clients and servers, and that model works well. Carry the same design onto an AI cluster, though, and congestion appears as soon as petabyte-scale training pipelines start running. Storage ingest stalls, or east-west collective synchronization saturates the spine switches. To see why, look at the whole lifecycle. A generative AI factory runs as a continuous five-stage cycle that moves massive datasets through preprocessing, training, deployment, retrieval, and retraining.
@@ -197,6 +201,10 @@ Before you size the network for a job, decide which parallelism dimensions it us
 ---
 
 ## 2. RDMA, RoCEv2 (UDP 4791), Elephant Flows, Flowlets, and Incast
+
+![Five stacked boxes showing the layers of a RoCEv2 packet, from Ethernet frame at the top down to payload and checksums.](./img/g-374.jpg)
+*Figure 12.1.V. RoCEv2 wraps RDMA headers inside normal Ethernet, IP, and UDP packets.*
+
 
 ### 2.1 Host TCP/IP vs RDMA and transport headers
 
@@ -312,6 +320,10 @@ Before you choose a fabric, decide which of these trade-offs you can live with, 
 ---
 
 ## 3. Proactive and Reactive Fabric Defense: Load-Balancing Pyramid, DCQCN, and Fat-Tree Sizing
+
+![Four boxes in a row, each a load-balancing level, getting smarter from left to right.](./img/g-375.jpg)
+*Figure 12.1.V. Smarter load balancing levels spread AI traffic across more links and avoid collisions.*
+
 
 ### 3.1 The four-tier load-balancing pyramid (SLB, DLB, GLB, sDLB)
 

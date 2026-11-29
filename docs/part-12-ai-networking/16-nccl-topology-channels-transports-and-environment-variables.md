@@ -87,6 +87,10 @@ If the prerequisites feel shaky, go back to Chapter 12.15 before you start the t
 
 ## 1. NCCL Topology Discovery, Path Cost Scoring, and XML Graph Overrides
 
+![Four boxes in a row showing NCCL path tiers from direct NVLink on the left to the cross-socket SYS path on the right, with arrows pointing right.](./img/g-418.jpg)
+*Figure 12.16.V. NCCL ranks every GPU-to-NIC path by distance, and cross-socket SYS paths cost the most.*
+
+
 ### 1.1 Logical GPU Indices versus Physical Locality
 
 Picture a launch script that pairs adjacent device indices in round-robin order. On paper the pairing looks tidy. GPU runtimes number accelerators from zero, but that number says nothing about how close two accelerators sit. Enumeration order can shift after a BIOS update, a PCIe bus scan, or a motherboard replacement. When that happens, the script can map high-volume collective rings across a slow inter-socket CPU link.
@@ -324,6 +328,10 @@ Adding these numbers up before the run is cheap. It takes a few minutes with a c
 
 Once NCCL has its topology graph and channel rings, it has to pick a transport for every link between two ranks. There are six transport engines, all under `src/transport/`. Suppose a fast transport is blocked by a missing kernel module, a BIOS setting, or an environment flag. NCCL does not stop the job. It silently drops down the fallback ladder to a slower transport.
 
+![Four stacked boxes listing NCCL transports from fastest to slowest: NVLS or P2P, shared memory, GPUDirect RDMA, and TCP sockets.](./img/g-419.jpg)
+*Figure 12.16.V. NCCL drops to a slower transport without failing, so a job can run but quietly slow down.*
+
+
 Think of transport selection as a sequence of doors. NCCL tries the fastest door first. If that door is locked, it tries the next one, and so on until it finds an open door or runs out of options. The job keeps running through every door, which is why a fallback is easy to miss. Nothing is reported as an error. The log line for the chosen door is the only evidence.
 
 The flowchart below follows that choice for one pair of ranks, from the first question to the last fallback.
@@ -526,6 +534,10 @@ The arithmetic is a sanity check. When someone proposes a larger socket setting,
 ---
 
 ## 5. CPU/GPU NUMA Affinity, Kubernetes Topology Manager, and Rail-Aligned Multi-Tenancy
+
+![Two side-by-side panels: split placement puts the CPU, GPU, and NIC on different NUMA nodes, while single-NUMA placement keeps them together.](./img/g-420.jpg)
+*Figure 12.16.V. Split NUMA placement sends every transfer across the slow socket link, so keep each pod on one node.*
+
 
 ### 5.1 `NCCL_IGNORE_CPU_AFFINITY=1` and Dual-Socket NUMA Binding
 

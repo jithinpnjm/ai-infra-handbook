@@ -65,6 +65,10 @@ The chapter covers five areas, in order. It starts with the roofline math for pr
 
 ## 1. Prefill vs Decode Roofline Mechanics and Batching Paradigms
 
+![Three boxes in a row showing batching styles from static to continuous for LLM serving.](./img/g-523.jpg)
+*Figure 15.2.V. Continuous batching lets finished requests leave at once, which removes the wasted padding and the waiting.*
+
+
 ### 1.1 The Roofline Dichotomy: Why Single-Stream Decode Starves the GPU
 
 Think about a request that arrives with a long document and a short question. The GPU does not treat those two parts the same way. The first part is read all at once, while the answer is written one word at a time. Autoregressive language models generate responses in two distinct computational stages that stress completely different parts of the GPU silicon. When a prompt arrives, the engine executes the **Prefill** phase. It processes all input tokens in parallel to compute initial hidden states and populate the KV Cache. Once the first output token is emitted, the engine enters the **Decode** phase. It then generates one token per step conditioned on all prior tokens.
@@ -224,6 +228,10 @@ Before you expose an LLM endpoint to multi-tenant traffic, enable Continuous Bat
 
 ## 2. The KV Cache: Attention Architectures, PagedAttention and Capacity Planning
 
+![Five stacked boxes showing how an 80 GB GPU's memory is divided between weights, overhead, and the KV cache.](./img/g-524.jpg)
+*Figure 15.2.V. Whatever memory remains after weights and overhead becomes the KV cache that serves users.*
+
+
 ### 2.1 KV Cache Memory Math: MHA vs GQA vs MQA vs DeepSeek MLA
 
 Imagine a chat that has run for an hour. Each new reply has to look back at everything said so far, and the server cannot afford to redo that work from scratch every time. During autoregressive decoding, self-attention at each step multiplies the current token's Query vector against the Key and Value vectors of every preceding token. Recomputing those historical Key and Value projections from scratch at every step would require quadratic work per token. By caching past Key and Value tensors in GPU HBM, the **KV Cache** reduces per-step projection work to constant time. Even on a small model, enabling the KV Cache speeds up 100-token generation by 2.9x.
@@ -378,6 +386,10 @@ Put simply, a fixed amount of memory cannot be stretched by moving work to the b
 ## 3. Quantization Fundamentals: PTQ vs QAT, FP8, SmoothQuant, AWQ/GPTQ, NVFP4 and KV Cache Quantization
 
 Picture a finance review of the same 70B model on a new contract. The model is too large for one card in its usual form, and the team wants to know whether a smaller number format will fit it on fewer GPUs without ruining the answers. Quantization is the set of methods that answer that question. The sections below explain the number formats first, then the weight-only and weight-and-activation families, and last the training-time and cache-level options.
+
+![Table comparing four quantization schemes by their best use and trade-off.](./img/g-525.jpg)
+*Figure 15.2.V. Choose the scheme by hardware and traffic, then measure the accuracy loss on your own model.*
+
 
 ### 3.1 Number Formats, Rounding vs Clamping Error and Calibration
 

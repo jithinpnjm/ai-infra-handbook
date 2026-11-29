@@ -69,6 +69,10 @@ Each line in this block is verified later in the chapter. Use it as a checklist 
 
 A fabric that never drops a packet still has to explain why a job slowed down. The answer starts with the credit system, because the credits decide when a sender may transmit at all. This section builds that system from the bottom up. It shows how credits work on one link, how one busy port spreads its backlog across tiers, and how Virtual Lanes keep unrelated traffic from paying for that backlog.
 
+![Five stacked boxes showing how a congested leaf port causes backpressure that traps an unrelated victim flow.](./img/g-394.jpg)
+*Figure 12.8.V. Backpressure spreads upstream, so unrelated jobs can slow down without any packet loss.*
+
+
 ### 1.1 Link-level Credit-Based Flow Control and 64-byte credit blocks
 
 Picture a burst of RDMA writes hitting a switch port faster than the egress link can drain. Dropping even one packet forces transport timeouts and costly retransmissions across the synchronized GPU ranks. A timeout is the wait the sender spends before it decides a packet was lost, and every rank that waits for the lost packet waits too. Standard Ethernet sends frames without checking first, and relies on reactive IEEE 802.1Qbb Priority Flow Control pause frames when a downstream ingress buffer nears overflow. InfiniBand takes the opposite approach. It prevents buffer overflow on every hop before it happens, using link-level Credit-Based Flow Control between HCAs, leaf switches and spine switches. Think of it as a parking garage that counts the free spaces before any car is allowed to enter the ramp, rather than one that lets cars in and then has to tow the ones that do not fit.
@@ -224,6 +228,10 @@ If a job slows with clean links, trace the congestion tree before you replace an
 
 Routing is the part of the fabric that decides which path each packet takes. When routing is static, the path is fixed in advance, and a busy path stays busy even when a free one sits next to it. This section shows how a static table creates a hot uplink, how Adaptive Routing spreads the load, how the switches heal around a failed link, and how the adapters put out-of-order packets back into order.
 
+![Two side-by-side panels: static forwarding pins a flow to an overloaded port, while adaptive routing sends it to the least-loaded port.](./img/g-395.jpg)
+*Figure 12.8.V. Adaptive routing avoids hot uplinks by picking the least-loaded port for each flow.*
+
+
 ### 3.1 Why static Linear Forwarding Tables create 20-to-1 uplink hot spots
 
 Picture a fully nonblocking fat-tree with plenty of idle spine bandwidth. Static routing can still starve a distributed training job. Under classic InfiniBand forwarding, OpenSM programs a deterministic Linear Forwarding Table (LFT) on every switch. The LFT is a flat lookup array. It is indexed by the 16-bit Destination LID, and it maps each destination to one fixed egress port. A deterministic table gives the same answer every time, which makes it easy to debug and easy to overload:
@@ -337,6 +345,10 @@ Before you enable aggressive Adaptive Routing settings, confirm that hardware re
 ## 4. InfiniBand Congestion Control
 
 Adaptive Routing moves traffic to free paths, but a free path is not always there. Some bottlenecks sit at the very end of the route, where no other path exists. This section explains why routing cannot fix those cases, and it walks through the hardware loop that slows the senders down instead.
+
+![Four stacked boxes showing the InfiniBand congestion control loop: the switch marks FECN, the destination returns BECN, the source slows down, and a timer recovers the rate.](./img/g-396.jpg)
+*Figure 12.8.V. The sender slows on congestion marks and recovers slowly, which avoids swinging between full speed and stalls.*
+
 
 ### 4.1 Why Adaptive Routing needs Congestion Control
 

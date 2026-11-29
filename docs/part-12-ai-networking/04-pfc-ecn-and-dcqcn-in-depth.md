@@ -63,6 +63,10 @@ As you read, keep both mechanisms in mind. The rest of the chapter treats them a
 
 Suppose several GPU servers start sending at line rate, which means at the full speed of their network link. That link might run anywhere from 100 Gbps to 800 Gbps. When they all start at the same moment, short microbursts appear. Equal-Cost Multi-Path, or ECMP, is the switch feature that spreads flows across equal parallel paths by hashing each flow's identifiers. When two heavy flows hash onto the same path, that path overloads, and the switch egress queues, which are the waiting lines for each outgoing port, start to overflow. Engineers usually notice this first as a spike in collective latency, even on a Clos topology that is not oversubscribed. A topology is oversubscribed when its downlinks can carry more traffic than its uplinks can pass on.
 
+![A central box where many flows converge, surrounded by four boxes naming the local leaf link, the uplink, the downlink, and the leaf-to-server link.](./img/g-382.jpg)
+*Figure 12.4.V. Congestion appears where many flows share one port, long before packets start to drop.*
+
+
 Engineers often ask why the latency spike shows up before any drop counter moves. The reason is that a queue fills and slows traffic well before it overflows. Latency is the first symptom, and drops come only after the buffer runs out of room. Watch latency and the queue depth together, and you will often see the problem before the drops start.
 
 RoCEv2 wraps InfiniBand transport headers inside connectionless UDP packets, so the network sees ordinary datagrams sent to destination port 4791. Plain Ethernet offers neither the windowing that limits how many packets can be in flight nor the reliable retransmission that InfiniBand has built in. That gap matters. Congestion can build at six distinct points in a Clos fabric, in both two-tier and three-tier designs. A two-tier fabric has leaf and spine layers. A three-tier fabric adds a super-spine layer above them.
@@ -127,6 +131,10 @@ A useful test for any proposed change is to ask which mechanism it affects and w
 ---
 
 ## 2. Priority Flow Control frame format, quanta math, and buffer headroom
+
+![Two side-by-side panels: the XOFF frame pauses Priority 3 with a maximum timer, and the XON frame resumes it with a zero timer.](./img/g-383.jpg)
+*Figure 12.4.V. PFC pauses one priority class at a time, and XON lets it resume right away.*
+
 
 ### 2.1 From Global Pause to Per-Priority Pause
 
@@ -241,6 +249,10 @@ A quick way to check a profile is to write down its ordering, from the lowest le
 ---
 
 ## 3. Explicit Congestion Notification and DCQCN closed-loop rate control
+
+![Four stacked boxes showing the DCQCN loop: the sender transmits, the switch marks, the receiver returns a CNP, and the sender cuts its rate.](./img/g-384.jpg)
+*Figure 12.4.V. DCQCN slows only the sender that caused the congestion, using a marked packet and a CNP.*
+
 
 ### 3.1 IP header DSCP + ECN bits and CNP packet format
 

@@ -87,6 +87,10 @@ The chapter follows the order you would use on a real project. It starts with th
 
 Picture a storage plan built by adding up the terabytes in your dataset. It looks tidy on paper, and it is one of the most expensive mistakes in AI infrastructure engineering. A five-terabyte vision dataset easily fits on a single consumer hard drive. But 256 GPUs training across a hundred concurrent jobs on that dataset need gigabytes per second of sustained read and write bandwidth. They also generate tens of thousands of metadata operations per second at every epoch boundary. The disk is never the whole story.
 
+![A central box for six sizing dimensions, with four outer boxes for capacity headroom, read bandwidth, metadata rate, and cost of GPU stall.](./img/g-466.jpg)
+*Figure 13.8.V. Size storage on six dimensions, because capacity alone hides bandwidth, metadata, and cost limits.*
+
+
 Capacity is only the first of six things you have to size. The diagram below shows how the six dimensions depend on one another. Capacity feeds the metadata rate, read and write traffic feed the burst rule, and metadata and burst together feed the cost. Read it as a chain of cause and effect, not as six separate checks.
 
 A simple way to use the diagram is to start at the top box and follow each arrow in turn. Each box is a question you must answer before the next one makes sense. If you skip a box, the later numbers may look fine while resting on a wrong input.
@@ -166,6 +170,10 @@ Example B shows why pruning matters. A hundred jobs that each keep twenty rollin
 ---
 
 ## 2. Read, Write, Metadata, and Burst Bandwidth Sizing
+
+![Three stacked boxes listing bandwidth sizing rules: reads at 200 MB/s per GPU, writes as checkpoint size over the pause budget, and metadata opens with headroom.](./img/g-467.jpg)
+*Figure 13.8.V. Size reads for the GPU rate, writes for the pause you can tolerate, and metadata for the file open rate.*
+
 
 ### 2.1 Dimension 2: Sustained Read Bandwidth
 
@@ -315,6 +323,10 @@ Teams often ask whether they can start on the Standard tier and move up later. T
 ---
 
 ## 4. Usable-to-Raw Efficiency, Erasure Coding, and Multi-Tier FinOps
+
+![Two side-by-side panels: 3x replication needs 3,000 TB of raw flash for 1 PB usable, while a 146 plus 4 wide stripe needs about 1,027 TB.](./img/g-468.jpg)
+*Figure 13.8.V. Erasure coding cuts raw flash by about two-thirds, but each rebuild must still finish within 24 hours.*
+
 
 ### 4.1 Converting Usable TB to Raw Flash TB: Replication vs Erasure Coding
 

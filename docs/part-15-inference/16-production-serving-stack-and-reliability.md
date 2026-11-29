@@ -66,6 +66,10 @@ You arrive here when a serving platform is already running and someone asks why 
 
 ## 1. End-to-End Production Serving Architecture and AI Gateways
 
+![Five boxes in a row showing a streamed chat request passing through the gateway, guardrails, GPU pool, and back to the client.](./img/g-565.jpg)
+*Figure 15.16.V. A request crosses several layers outside the GPU, so latency problems often sit in the path rather than the kernels.*
+
+
 ### 1.1 The Nine-Stage Request Lifecycle and Non-GPU Latency
 
 Suppose the latency dashboard shows a slow API, and the first instinct on the team is to blame the GPU kernels. In production clusters that instinct is often wrong. Up to 60 percent of total end-to-end request latency can occur outside the GPU. A request must cross network proxies, admission queues, CPU tokenizers, host memory allocators, PCIe buses, and streaming socket buffers before a single token reaches the user.
@@ -205,6 +209,10 @@ Always verify your container volume mounts in local testing before promoting Hel
 
 ## 2. Admission Control, Token-Based Rate Limiting, Caching, and Guardrails
 
+![Three boxes in a row showing three places a serving stack can skip repeated work before or inside the GPU.](./img/g-566.jpg)
+*Figure 15.16.V. The cheapest GPU request is the one you never send, so skip repeated work at the gateway, prompt, and engine layers.*
+
+
 ### 2.1 Dual Token-Bucket Rate Limiting (RPM and TPM) and Tenant Quotas
 
 Imagine two customers sharing one API key on a busy afternoon. The first sends fifty tiny classification prompts in a minute, and each one is quick to answer. The second sends a handful of huge document analyses, and each one keeps the GPU busy for a long time. A gateway that counts only calls sees the first customer as the heavy user, which is backwards. The second sends a handful of huge document analyses. A simple limit of requests per minute treats them the same, even though the second customer is consuming far more of the GPU. In a traditional REST API, limiting each client to a fixed number of requests per second protects the backend because every request performs similar work. In an LLM serving stack, request-based rate limiting alone is dangerous. One client might send fifty short classification prompts of ten tokens each, consuming 500 tokens total. Another client might send ten requests that each contain an 8,000-token context window and generate 2,000 output tokens, consuming 100,000 tokens of GPU time. Furthermore, generating a single output token during memory-bound decoding has roughly the same latency impact as processing 100 input tokens during parallel prefill.
@@ -299,6 +307,10 @@ Layering five synchronous rails increases latency from 45 ms to 250 ms, which is
 ---
 
 ## 3. Safe Model Rollouts, Traffic Governance, and SSE Streaming Drain
+
+![Three stacked boxes showing a canary rollout from a small traffic share through a metric gate to promote or roll back.](./img/g-567.jpg)
+*Figure 15.16.V. A canary earns more traffic only while its error rate and tail latency stay close to the stable version.*
+
 
 ### 3.1 Canary, A/B Testing, Shadow, and Blue-Green Model Rollouts
 

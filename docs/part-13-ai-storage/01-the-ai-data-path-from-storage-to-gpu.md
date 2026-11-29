@@ -48,6 +48,10 @@ Here is the path through the chapter. We begin with why AI storage fails in its 
 
 Think about the storage array your company already runs for its databases and file shares. Those arrays were built for two predictable jobs. Some serve transactional databases with small 4 KB random I/O, where I/O means input and output, and random means the reads land at scattered positions. Others serve media servers that stream large contiguous files to a few clients. An AI factory breaks both assumptions at once. Over one training and serving lifecycle, the storage system faces five conflicting access patterns, one after another, and it has to handle each of them well.
 
+![Two side-by-side panels: unsharded small files overload the metadata server and starve the GPUs, while packed shards cut opens sharply and restore throughput.](./img/g-445.jpg)
+*Figure 13.1.V. Packing small files into large shards cuts metadata opens, so the GPUs get data instead of waiting in line.*
+
+
 ### 1.1 The three failure modes of standard IT storage in AI
 
 Picture a standard enterprise NAS, or an untuned storage array, attached to a GPU cluster. A NAS, or network-attached storage, is a file server that clients mount over the network. A system like this tends to fail in three repeatable ways, and each one leaves a different trail.
@@ -115,6 +119,10 @@ Keep that habit with every slow job. Before you blame storage bandwidth, check t
 ## 2. The AI storage hierarchy and the 8-layer data path
 
 No single storage medium can meet the cost, capacity, and latency needs of all five workload phases at once. Think of a warehouse with one kind of shelf. A shelf near the loading dock is quick to reach but holds little, while a big rack at the back holds a lot but takes a long walk to reach. Production AI factories face the same trade-off, so they split storage into four tiers. A single read or write can cross up to eight hardware and software layers, from the physical drives to the GPU cores.
+
+![Four stacked boxes showing the AI storage tiers, from GPU HBM at the top through local NVMe and the parallel file system to the object store at the bottom.](./img/g-446.jpg)
+*Figure 13.1.V. Each storage tier trades capacity for speed, so data moves up or down as the job needs it.*
+
 
 ### 2.1 The four-tier AI factory storage hierarchy
 
@@ -239,6 +247,10 @@ Before you assume GPUDirect Storage is speeding up your job, disable compatibili
 ## 4. Bandwidth math, NUMA/PCIe locality, and page cache pollution
 
 Suppose the array is sharded properly and GPUDirect Storage is enabled. The harder questions still come next. Three sizing and placement questions remain. How much steady read bandwidth and checkpoint write bandwidth do you need? Are your CPU workers on the right NUMA socket? Will large shuffled datasets thrash the Linux page cache? A socket is one physical CPU package on the motherboard. Answer these three questions before the first big job, not after it stalls.
+
+![Four boxes in a row ranking PCIe topology codes from PIX, the best path, to SYS, the cross-socket path, with arrows pointing right.](./img/g-447.jpg)
+*Figure 13.1.V. Keep storage and GPU traffic on the local socket, because cross-socket SYS paths can lose 20 to 30 percent of throughput.*
+
 
 ### 4.1 Per-GPU, per-node, and per-rack bandwidth scaling
 

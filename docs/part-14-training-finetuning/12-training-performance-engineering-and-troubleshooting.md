@@ -73,6 +73,10 @@ Imagine a slow job on a Monday morning, with a manager asking whether the cluste
 
 Imagine a car whose tachometer is pinned at eight thousand revolutions per minute while its tires spin in deep mud. The engine is busy, but the car is barely moving. That is the trap the utilization column sets, and it is the first thing to unlearn when you read a training dashboard.
 
+![Three stacked boxes ranking three ways to judge training speed: raw GPU utilization, model FLOPs utilization, and goodput over wall-clock time.](./img/g-505.jpg)
+*Figure 14.12.V. GPU utilization counts waiting as busy, so judge the run by MFU and goodput instead.*
+
+
 ### 1.1 Why `nvidia-smi` Lies About Training Speed
 
 You open a dashboard, see 99 percent GPU utilization on every rank, and assume the job is in good shape. Nothing on that screen tells you how much of the chip is doing matrix math. The utilization column in `nvidia-smi` is the tachometer in the story above. It measures the share of time slices in which at least one CUDA kernel was resident on any Streaming Multiprocessor. It tells you the GPU is busy, not that it is doing useful matrix math.
@@ -167,6 +171,10 @@ The efficiency formula compares the speed you got with the speed the cluster sho
 
 When a 512-GPU job runs slowly, the temptation is to open the kernel profiler and start reading kernel names. That habit wastes hours. You might spend an afternoon studying matrix multiply tile sizes on rank 0 while the real problem is a single-threaded Python DataLoader, or a dirty fiber transceiver on node 14. The fix for each of those problems sits in a different place, so the first job is to find out which place holds the problem.
 
+![Three boxes in a row for the bottleneck funnel: telemetry at the left, multi-rank traces in the middle, and kernel roofline analysis at the right, with arrows pointing right.](./img/g-506.jpg)
+*Figure 14.12.V. Hunt bottlenecks from the outside in, because a kernel profile cannot fix a starved input pipeline.*
+
+
 ### 2.1 The Three-Level Diagnostic Funnel and Decision Tree
 
 Hunt the bottleneck from the outside in, in three levels. Each level costs more time than the one before it, so you only move down when the level above has narrowed the problem. Start with system telemetry in Prometheus, Grafana, DCGM, and `nvidia-smi`. It tells you whether the host CPU starves the job, the network blocks it, or the GPU runs inefficiently. Next, capture a multi-rank timeline in PyTorch Profiler, Nsight Systems, or Holistic Trace Analysis, to find idle gaps, transfers that do not overlap, and straggler ranks. Last, run Nsight Compute on the hot kernels the timeline revealed, and read the Roofline chart to see whether each one is memory-bound or compute-bound.
@@ -250,6 +258,10 @@ The Roofline chart is a simple picture with two limits. A kernel that moves a lo
 ## 3. Distributed Communication Profiling, Straggler Detection, and Overlap
 
 Even when every kernel is compute-bound, training stalls if collective communication is set up badly. This section covers three habits that cause those stalls, and the tools that find them. The first is rebuilding communicators, the second is hunting one slow rank, and the third is hiding communication behind compute.
+
+![Three stacked boxes for straggler triage: find the one rank with zero collective wait, check its node for hardware errors, and cordon it.](./img/g-507.jpg)
+*Figure 14.12.V. The node that never waits is the straggler, because every other rank was already waiting for it.*
+
 
 ### 3.1 NCCL Collectives, Communicator Lifecycle, and In-Network SHARP
 

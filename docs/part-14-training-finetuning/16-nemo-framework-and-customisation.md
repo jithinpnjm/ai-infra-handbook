@@ -70,6 +70,10 @@ This chapter follows one customization project from the first pinned input to th
 ---
 
 ## 1. The Enterprise Customization Lifecycle: NeMo vs NIM
+
+![Table listing the three NVIDIA components and what each one owns in the AI stack.](./img/g-517.jpg)
+*Figure 14.16.V. Training, serving, and runtime safety are separate owners, so a failure points to one of them.*
+
 ### 1.1 Separation of Concerns Across Training and Serving
 
 In a production AI factory, training workloads and inference services have opposite operational profiles. Picture the training cluster as a batch kitchen that runs for days, and the serving tier as a counter that must answer every order in seconds. Training and customization are throughput-oriented batch jobs. They allocate gang-scheduled GPU clusters for hours or weeks, stream terabytes of training tokens, synchronize gradients over NVLink and InfiniBand, and write multi-gigabyte checkpoints to parallel storage. Gang-scheduled means the job gets all of its GPUs at once or none of them. Inference serving is a latency-bound, long-running microservice. It must satisfy strict Time To First Token and Time Per Output Token objectives while scaling elastically with user traffic.
@@ -181,6 +185,10 @@ Read the manifest from the top down. A short manifest also makes the handover ea
 ---
 
 ## 2. NeMo 2.0 Architecture: Megatron-Core, Transformer Engine, and NeMo Run
+
+![Four stacked boxes showing the layers of the NeMo 2.0 software stack.](./img/g-518.jpg)
+*Figure 14.16.V. NeMo 2.0 replaces deeply nested config files with four Python layers that each have a clear job.*
+
 ### 2.1 Inside the NeMo 2.0 Software Stack
 
 Early releases of NeMo relied on deeply nested Hydra YAML files that were hard to type-check or combine across multi-stage pipelines. Picture a config file with forty layers of overrides that nobody can read back. **NeMo 2.0** replaces that sprawl with a modular, Pythonic design in four layers. The layers stack like floors in a building, and each one hands a clean interface to the floor above it.
@@ -517,6 +525,10 @@ After the commands finish, you have three artifacts to keep. The pinned commit a
 ## 6. How It Fails: Production NeMo and Customization Troubleshooting
 
 When a NeMo training or customization pipeline stalls, runs at low MFU, or rejects valid traffic in production, follow a strict fastest-to-slowest diagnostic order. Check `dcgmi dmon` first, then run an isolated DataLoader benchmark, then run `nccl-tests`, and finally capture a profiler trace. The fast checks rule out the common causes in seconds, so the slow tools are used only when the cheap ones come back clean.
+
+![Four stacked boxes showing a diagnostic order from fast GPU checks down to a profiler trace.](./img/g-519.jpg)
+*Figure 14.16.V. Run the quick checks first, and use the slow tools only when the quick ones come back clean.*
+
 
 | Failure Mode | Symptom | Root Cause & Diagnosis | Remediation |
 |---|---|---|---|

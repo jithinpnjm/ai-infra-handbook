@@ -71,6 +71,10 @@ A serving team usually meets TensorRT because a model is too slow or too large f
 
 Picture a model that spends most of its time moving numbers between memory and the GPU cores, while the cores themselves sit idle. Compilation is the process that cuts those trips. This section explains how TensorRT does it, one stage at a time.
 
+![Five stacked boxes showing the steps that turn an ONNX model into a runnable TensorRT engine.](./img/g-532.jpg)
+*Figure 15.5.V. TensorRT measures kernels once at build time, so the runtime only runs the choices already made.*
+
+
 ### 1.1 The Five-Stage Compilation Lifecycle
 
 Picture a single small layer, such as a convolution followed by a normalization and an activation. In eager mode, the framework runs those three operations one after another. Each one reads its inputs from GPU High Bandwidth Memory, computes a result inside Streaming Multiprocessor registers, and writes the output tensor back to High Bandwidth Memory before the next kernel launches. The round-trip repeats for every layer. For both convolutional pipelines and transformer blocks, memory bandwidth saturation and kernel launch latency dominate execution time long before the Tensor Cores reach peak utilization.
@@ -232,6 +236,10 @@ Before you deploy compiled TensorRT engines in Kubernetes, tag every engine arti
 
 Picture a team that tries to serve a 70-billion-parameter model with plain TensorRT and discovers that the model does not fit on one card. The problem is not the compiler alone. Language models change the shape of the work, and the design of TensorRT-LLM follows from that change.
 
+![Table listing three TensorRT-LLM attention plugins, the phase each one serves, and what it fixes.](./img/g-533.jpg)
+*Figure 15.5.V. Each attention plugin targets the phase where its bottleneck sits: prefill math or decode memory reads.*
+
+
 ### 3.1 Why Autoregressive LLMs Broke Standard TensorRT
 
 Picture a long chat session whose answer keeps growing one token at a time. Standard TensorRT was designed for feed-forward vision, speech, and encoder networks, where input tensors flow through a fixed graph in a single pass. Large language models broke that execution model in three ways. Autoregressive means the model writes one token at a time, and each new token depends on all the tokens before it.
@@ -350,6 +358,10 @@ When configuring `trtllm-build` for production LLMs, enable paged context FMHA, 
 ## 4. Quantization with TensorRT and NVIDIA ModelOpt: INT8, FP8, INT4 AWQ, SmoothQuant, and NVFP4
 
 Picture a model that is accurate in its float format and wrong once it is squeezed into 8 bits. Quantization is the trade that makes a model smaller and faster, and it can also break it. This section explains the tools TensorRT gives you to make that trade safely.
+
+![Table comparing weight memory and accuracy loss for four quantization formats on a 70B model.](./img/g-534.jpg)
+*Figure 15.5.V. Smaller formats save memory, but each one carries a different accuracy risk.*
+
 
 ### 4.1 TensorRT INT8 Entropy Calibration vs Explicit Q/DQ Precision
 

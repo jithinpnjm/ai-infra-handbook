@@ -57,6 +57,10 @@ Along the way you calculate per-lane baud rate, raw bit rate, line coding effici
 
 When you size an AI cluster, you balance two networks that grow at different speeds. Picture a relay team. The runners inside one stadium pass the baton very quickly, and the handoff between stadiums is slower. Inside the server, GPUs exchange activation tensors and partial gradients over fast local links. Across the data hall, network cards and leaf-spine switches tie hundreds of racks into one scale-out fabric. If the scale-out optics fall behind the GPU bandwidth inside a server, every multi-node collective stalls the whole training job. For example, if your scale-out ports run slower than the local links, the GPUs finish their local work and then wait on the network. The slowest handoff sets the pace for the whole team.
 
+![Four stacked boxes listing the four checks that cap InfiniBand payload: lane rate, lane width, host PCIe, and topology cut.](./img/g-400.jpg)
+*Figure 12.10.V. Your payload is limited by the narrowest of four ceilings, so fix the lowest one first.*
+
+
 ### 1.1 Scaling intra-server NVLink and inter-server scale-out bandwidth
 
 Suppose a training job slows down the moment it spans two servers, even though it ran fine on one. That symptom usually means the traffic left the fast internal path and reached a slower external one. Modern AI servers split their communication in two. Scale-up traffic stays inside the server, and scale-out traffic leaves it. Inside an eight-GPU node, the GPUs talk to each other through an internal NVSwitch fabric over NVLink. NVLink is NVIDIA's high-speed link between GPUs, and NVSwitch is the chip that connects many of those links together. Each GPU also pairs one-to-one with a dedicated scale-out Network Interface Card. That adapter connects to external leaf switches, next to the storage and management links.
@@ -154,6 +158,10 @@ Before you sign off on a cluster build or a link upgrade, confirm both the negot
 ## 2. Packet flow, SerDes mux/demux, and DSP physics
 
 Switch silicon keeps getting denser as transistors shrink. Copper traces and optical fibers do not scale as easily. As port speeds climb into the multi-hundred-gigabit and terabit range, the signal hits severe physical limits. Think of a phone call in a noisy train station. You can speak louder, but the crowd noise rises with you. High-speed signals face the same trouble. Ignore what happens inside the optical cage, and high-frequency signal loss, heat and forward error correction delay can destabilize an otherwise healthy fabric. Forward error correction is extra redundancy the receiver uses to repair bit errors, and it adds a small delay each time it runs.
+
+![Two side-by-side panels comparing NRZ, which has two levels and one bit per symbol, with PAM4, which has four levels and two bits per symbol.](./img/g-401.jpg)
+*Figure 12.10.V. PAM4 doubles the bit rate per symbol, and the transceiver DSP recovers the lost margin.*
+
 
 ### 2.1 Four core challenges in high-speed optical innovation
 
@@ -254,6 +262,10 @@ Three transmission modes cover the distance tiers in an AI data center. Each mod
 ## 4. AI server connectivity, transceiver reach classes, connectors, and the 90 percent cable rule
 
 Even with the right switch silicon and fiber grade, cabling mistakes can delay a cluster's bring-up by weeks. Picture a crew that orders cables from a floor plan drawn as the crow flies. The straight line looks short on paper, but the real cable has to climb down a rack, cross a tray and wind around a corner. If you plan the layout, measure the full routed path, not the straight line between two racks. Cables ordered to the straight-line distance between two racks come up meters short once vertical drops and overhead trays are added. Patch panels create a second trap. An optical patch panel in an InfiniBand run adds reflection loss, which makes PAM4 links flap under load. A flap is a link that drops and returns over and over, and it usually shows up only when the job is heavy.
+
+![Three stacked boxes showing a 30 meter cable multiplied by 0.90, giving a maximum routed run of 27 meters.](./img/g-402.jpg)
+*Figure 12.10.V. Measure the real routed path, not the straight line, and keep it under 90 percent of the rated length.*
+
 
 ### 4.1 AI server connectivity topologies and ToR versus MoR/EoR layouts
 

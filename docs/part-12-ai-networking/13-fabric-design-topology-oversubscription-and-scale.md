@@ -54,6 +54,10 @@ The chapter then works through five questions in order. First, how the three lif
 
 ## 1. AI workload lifecycle, server port roles, and Rail-Optimized vs Rail-Only vs RUD architectures
 
+![A central box for AI server port classes, with three outer boxes for training, storage, and inference traffic.](./img/g-409.jpg)
+*Figure 12.13.V. Give training, storage, and inference traffic their own fabrics so one cannot jam the others.*
+
+
 ### 1.1 The three AI/ML processing stages and three server-attached fabrics
 
 Put dataset ingestion, gradient synchronization, and live user queries on one converged network, and they all compete for the same switch queues. A training job that needs its gradients on time gets slowed down by a data loader that is copying files at the same moment. An inference request that needs a fast reply waits behind both. Before you fix that, it helps to see how an AI workload moves through its lifecycle. The lifecycle shows why modern GPU servers split these flows across separate physical ports.
@@ -298,6 +302,10 @@ Read the table from the top down, one ratio at a time. At 1:1, the super-spine p
 
 ## 4. Beyond standard Clos: Scheduled Fabrics, Dragonfly, Torus, and Multi-Planar Scale-Out
 
+![A central box for beyond standard Clos, with three outer boxes for scheduled fabric, Dragonfly, and Torus.](./img/g-410.jpg)
+*Figure 12.13.V. Non-Clos designs cut hops or optics, but they add routing work and vendor lock-in.*
+
+
 ### 4.1 Scheduled Fabric: fixed-size cells and Virtual Output Queueing
 
 Picture two large RDMA flows that hash onto the same spine link. That link congests while its neighbors sit idle. Worse, when one destination port congests, packets waiting at the front of an ingress buffer block unrelated packets behind them. This blocking at the front of a queue is called head-of-line blocking. A Scheduled Fabric addresses both problems.
@@ -436,6 +444,10 @@ A simple way to use the gate is to write the seven inputs on one page and fill e
 ---
 
 ## 6. Thermal and power efficiency considerations for AI network fabrics
+
+![Two side-by-side panels comparing front-to-back airflow, which cools the optics first, with back-to-front airflow, which preheats the optics.](./img/g-411.jpg)
+*Figure 12.13.V. Put the most heat-sensitive optics in the coolest air, and use one fan direction for the whole rack.*
+
 
 ### 6.1 Global data center power split, PUE, DGX H100 PSUs, and switch + optics power
 
