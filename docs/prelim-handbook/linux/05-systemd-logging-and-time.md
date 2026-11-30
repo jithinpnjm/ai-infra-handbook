@@ -293,6 +293,10 @@ Before you touch a vendor unit, check whether a drop-in can make the same change
 
 ### 6. Targets
 
+![systemd targets and timers](/img/linux-prelims/50a-targets-timers.jpg)
+
+*Figure: targets, isolate, default target, timer units and OnCalendar.*
+
 A boot that stalls at one point is hard to read unless you know what each target means. Targets are the named milestones systemd reaches on the way up. A **target** is a unit with no process of its own. Think of it as a flag on a hill: it is a named synchronisation point and a grouping of other units, and it is raised once its dependencies are up. Unlike SysV runlevels, several targets can be active at the same time, and you can request each one on its own.
 
 | Target | Meaning |
@@ -667,6 +671,10 @@ Either create `/var/log/journal`, so that `Storage=auto` keeps the journal on di
 
 ### 1. System logging
 
+![System logging, searching logs and log rotation](/img/linux-prelims/52a-logging.jpg)
+
+*Figure: syslog/rsyslog, /var/log, searching logs and logrotate.*
+
 ![Cheat sheet of where logs live, log rotation, time synchronisation, cron fields and cron versus systemd timers](./img/pre-linux-logs-cron.jpg)
 
 *Figure: logs, rotation, time sync, cron and timers.*
@@ -825,6 +833,10 @@ Contemporary syslog servers offer encryption for each message and authentication
 Before you ship a log, check that a machine can parse each line without help from a person.
 
 ### 6. Time
+
+![Time on Linux, NTP/chrony and cron](/img/linux-prelims/51a-time-cron.jpg)
+
+*Figure: system vs hardware clock, chrony, timedatectl, cron syntax and cron vs timers.*
 
 Two nodes disagree about the time by a few minutes, and jobs that land on the wrong one are rejected by authentication. Nothing looks broken on either machine, and nothing points at the clock. This section is about why that happens and how to stop it.
 

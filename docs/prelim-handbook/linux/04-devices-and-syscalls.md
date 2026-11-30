@@ -12,6 +12,10 @@ description: "Device files, sysfs, procfs, udev, and how a program runs: ELF, sy
 
 ### 1. Device files: hardware as files
 
+![Device files, common /dev nodes and sysfs](/img/linux-prelims/46a-device-files-sysfs.jpg)
+
+*Figure: block vs character devices, major/minor, common device files and sysfs.*
+
 
 Think about what a program must do to talk to a hard disk. One option is to learn that disk's own protocol. The other is to open a file and write bytes to it. The second is the Unix way, and Linux follows it, which is why so much of this chapter looks familiar.
 
@@ -152,6 +156,10 @@ echo none | sudo tee /sys/block/nvme0n1/queue/scheduler  # change I/O scheduler 
 Decide how each sysfs change will persist before you make it, because a plain write is lost at the next reboot.
 
 ### 5. procfs and `sysctl`
+
+![procfs, sysctl, hardware inventory and driver binding](/img/linux-prelims/47a-procfs-inventory-drivers.jpg)
+
+*Figure: procfs and sysctl, PCI/USB/CPU inventory tools, driver bind/unbind and rescans.*
 
 Where do you look for a machine's pulse? The load average, the memory counters, the interrupts each CPU is serving. All of that lives in `/proc`, the third window, and much of it changes every second.
 
@@ -540,6 +548,10 @@ First make sure you have stopped every process that uses the device. Then write 
 
 ### 1. From keystroke to `main()`
 
+![From keystroke to main(): fork, exec, loader and the process address space](/img/linux-prelims/48a-process-address-space.jpg)
+
+*Figure: fork/exec/loader flow and the process address space, /proc/PID/maps.*
+
 
 Suppose a program fails before it prints its first log line. None of your own code has run yet, so the fault must sit in the machinery that starts it. To find the broken step, you need the whole sequence in order. It starts when you type `./train` in a shell. The diagram below shows every hand-off, from the shell to the kernel, then to the dynamic linker, and finally to your program.
 
@@ -668,6 +680,10 @@ You have several ways to reduce this. You can recycle processes by restarting wo
 Before you call a process a leak, watch its RSS over time. Virtual size on its own tells you very little.
 
 ### 4. System calls
+
+![System calls, shared libraries and strace in practice](/img/linux-prelims/49a-syscalls-libs-strace.jpg)
+
+*Figure: syscall mechanics, shared libraries and ld.so, strace and ltrace usage.*
 
 A program that opens a file, sends a packet or asks the GPU to do work crosses the same line every time. That line is the system call boundary. Once you can see it, most questions about what a program is doing become answerable. This section explains the crossing, then shows how to read it in `strace`.
 

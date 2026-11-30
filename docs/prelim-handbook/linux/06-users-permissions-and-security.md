@@ -12,6 +12,10 @@ description: "Users, groups, permissions, ACLs, sudo, PAM, capabilities, seccomp
 
 ### 1. Users and groups: names for numbers
 
+![Users, groups and managing accounts](/img/linux-prelims/53a-users-groups.jpg)
+
+*Figure: UID/GID, passwd/shadow/group files, useradd/usermod and sudoers.*
+
 Picture two cluster nodes that disagree about who alice is. On the login node, her files show the owner alice. On the second node, the same files seem to belong to somebody else. The puzzle is not a bug in either machine. It is the first idea of this chapter showing through. To the **kernel**, a user is a number: the **user ID (UID)**. Files record the UID of their owner, and a process carries the UID of the user it runs for. The name alice does not exist in the kernel at all. It is a convenience in user space. A **group** works the same way. It is a number, the **group ID (GID)**, and groups exist mainly to share file access among several users. The only UID with a special meaning to the kernel is 0, the superuser, conventionally called root. Everything else, including the pseudo-users described below, is policy in user space.
 
 This fact returns in the cluster failures later in the chapter. When two machines disagree about which number belongs to alice, they disagree about who owns every file she created. Names are labels. Numbers are identity.
@@ -216,6 +220,10 @@ With `2770` and `umask 002`, anything created in the directory belongs to the gr
 Before you hand a directory to a team, set the setgid bit and check that members' umasks allow group write.
 
 ### 4. Access control lists (ACLs)
+
+![ACLs, process identity, setuid and sudo](/img/linux-prelims/54a-acl-setuid-sudo.jpg)
+
+*Figure: getfacl/setfacl, real/effective/saved UID, setuid bits and sudo.*
 
 A teammate from another team needs to read one project directory, and nothing else. Classic permissions give you one owner, one group and "everyone else", so there is nowhere obvious to put her. Real teams often need a rule like this: alice and bob can read and write, carol can only read, and nobody else gets in. Without ACLs, you would need a special group for every combination. **POSIX ACLs** solve the problem. They add lists of extra users and groups, each with its own permissions, to a file or directory. Common Linux filesystems support them. ext4 and XFS support them by default, and others need the `acl` mount option. NFSv4 has its own form of ACLs. Not every network or parallel filesystem supports them, so check before you depend on them.
 

@@ -14,3 +14,14 @@ Owner asked (late): ch01 lacks images for Signals (### 4), Shell job control (##
 seed=ch04 ELF/syscalls(### 3/4 of 04); tab-1=ch05 journald/time/cron; tab-3=ch10 shell/text tools; tab-4=ch01 What a process(### 2); tab-5=ch01 Signals(### 4); tab-6=ch01 First resource monitoring(### 8); tab-7=ch01 init PID1(### 6); tab-8=ch02 virtual memory+hardware(### 2,3); tab-2=ch02 observing memory+tuning(### 6,10).
 Order policy (owner): finish chapter-by-chapter so study isn't broken if ChatGPT Go plan hits an image limit. Queue file: planning/linux_queue.json (119 heads without figure).
 Grab: window.GRAB(false) in each tab returns SAME/NOT_READY/dataURL; decode+insert via /tmp/fin.sh (dec.py + ins.py).
+
+## 2026-11-30 end of day: ChatGPT image limit hit
+Limit message: image creation unavailable until 2026-12-01 ~15:00. Go plan allowed roughly 55 images in one day.
+DONE (figures inserted): ch01 all; ch02 all; ch03 all; ch04 all; ch05 all; ch06 sections 1,3,4/5 (users, permissions, ACLs+setuid+sudo); ch07 section 2 (namespace types); ch09; ch10 sections 2-7 (text tools) and SSH+tmux and streams.
+TODO (resume tomorrow after 15:00, same chats or fresh):
+- ch06: capabilities + seccomp (sec 4,5 of security part); security overview + PAM + SELinux/AppArmor (sec 1,3,6); SSH hardening + failure modes (sec 7, 13)
+- ch07: mount ns/OverlayFS + network ns (sec 4,5); PID/user/UTS-IPC-cgroup-time ns (sec 3,6,7); runtime + observing + failure modes (sec 8,10,13)
+- ch08: performance method (sec 1-8 of 08), USE method/60-second checklist, tools (tool types, sar, perf, BPF/bpftrace)
+- ch10: shell basics (sec 1-5, 7-10 of 10-shell-text-and-ssh.md: terminal/shell, command anatomy, survival kit, help, expansion+quoting, exit status, env/PATH, history, errors)
+- Last: remove old Gemini images (docs/prelim-handbook/linux/img/pre-linux-*) in ch05-10 where a new figure covers the topic.
+Prompts were sent as short follow-ups: "Next image, same format and style. Topic: ... Sections N of docs/prelim-handbook/linux/NN-....md in the ai-infra-handbook repo." Helper: planning/image_tools/ (SEND/GRAB JS in browser; fin.sh decode+insert).

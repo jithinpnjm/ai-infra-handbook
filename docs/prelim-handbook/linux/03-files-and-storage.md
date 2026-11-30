@@ -96,6 +96,10 @@ When you meet a path you do not recognise, check the layout before you search. `
 
 ### 3. File types and what `ls -l` really shows
 
+![Paths, file types, inodes and timestamps](/img/linux-prelims/40a-paths-types-inodes.jpg)
+
+*Figure: paths, ls -l file types, inode contents, timestamps and names vs inodes.*
+
 Picture the first time you run `ls -l` on a directory you have never seen. Each line starts with a character that looks like noise: a dash, a `d`, an `l`, a `c`. The kernel knows several kinds of file, and that first character tells you which kind you are looking at. Learn the set once, and every listing on every machine becomes readable.
 
 ```
@@ -472,6 +476,10 @@ Before you blame the disk, decide which layer your measurements can actually see
 
 ### 2. Disks and their behaviour
 
+![Disks and their behaviour, and creating filesystems](/img/linux-prelims/41a-disks-mkfs.jpg)
+
+*Figure: HDD, SSD and NVMe behaviour, mkfs, UUIDs and labels.*
+
 Before you plan anything, look at what kind of disk you have, because the disk type decides how your data behaves under load. An archive you append to once a week and a dataset many jobs read at once ask very different things of storage. Each type has its own strengths and weaknesses, so read both columns of the table below.
 
 #### Disk types
@@ -804,6 +812,10 @@ Running with no swap on a general-purpose machine is risky. When memory and swap
 
 ### 6. Inside a traditional filesystem
 
+![Inside a filesystem: superblock, inodes, journal, extents, and the read path](/img/linux-prelims/42a-inside-fs-readpath.jpg)
+
+*Figure: filesystem layout, journal, extents, file descriptors and the read path.*
+
 Open any directory on a Linux machine and you see file names. Underneath sits a structure that explains `df -i`, hard links, `fsck`, and many failure modes. It is worth knowing, because it turns up again in every storage incident. A Unix-style filesystem has two parts. The first is a **pool of data blocks**. The second is a **database** that manages those blocks, and it centres on the **inode**.
 
 An **inode** is a record, found by a number in an inode table, that describes one filesystem object. It stores the object's **type** (regular file, directory, symlink, device, socket, FIFO), its **permissions and owner**, its **size**, and its **timestamps** (modify, change, access; ext4 adds creation). It also stores its **link count** and **where its data blocks are**. An inode does *not* contain the file's name. Names live in **directories**. A directory is itself a file, and its data is a list of `(name, inode number)` entries, including `.` (itself) and `..` (its parent).
@@ -888,6 +900,10 @@ The diagram below shows what happens when an application calls `read()`. The pat
 `read()` hides everything below the VFS. A profiler that traces only the application shows "this call took 400 ms", and nothing more. The call alone cannot tell you whether the cause is an overloaded NVMe drive, an overloaded NFS server or a cold cache. To find out, look at the block layer or the network RPC layer.
 
 ### 9. Filesystem performance: the concepts
+
+![Filesystem performance, tuning and tools](/img/linux-prelims/43a-fs-perf-tuning-tools.jpg)
+
+*Figure: filesystem performance concepts, mount options, fsync and measurement tools.*
 
 #### Latency, caching and the page cache
 
@@ -1184,6 +1200,10 @@ All 64 nodes issue `open`, `create`, `write`, `fsync` and `close` calls at the s
 
 ### 1. Logical Volume Manager (LVM)
 
+![LVM and md software RAID](/img/linux-prelims/44a-lvm-raid.jpg)
+
+*Figure: PV/VG/LV, snapshots, online extend, md RAID levels and degraded arrays.*
+
 
 #### The problem LVM solves
 
@@ -1437,6 +1457,10 @@ Some habits make an `md` array much easier to live with. Refer to the array by i
 Use the table to match a RAID level to the job the volume does. For scratch space, RAID 0 is fine when the data can be rebuilt. For anything you cannot lose, choose a redundant level and keep a separate backup.
 
 ### 4. NVMe in depth
+
+![NVMe in depth and block-layer tools](/img/linux-prelims/45a-nvme-block-tools.jpg)
+
+*Figure: NVMe queues and namespaces, nvme-cli, I/O schedulers and block-layer tools.*
 
 The datasets, caches and checkpoints from the chapter opener sit on the drives this section is about. **NVMe**, Non-Volatile Memory Express, is a host-controller interface built for flash. A drive connects straight to **PCIe**, the high-speed bus that links cards and drives to the CPU. It can come as a U.2 drive, an M.2 stick, an E1.S or E3.S module, or an add-in card. It speaks the NVMe command set directly, instead of going through the SCSI and SATA layers that older drives needed.
 
