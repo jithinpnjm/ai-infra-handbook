@@ -17,6 +17,6 @@ This is not a summary. Every chapter here is the original text from the full vol
 1. **Linux** (10 chapters): boot and processes, memory and CPU, files and storage, devices and syscalls, systemd and logs, security, namespaces, performance, modules and sysctl, shell and SSH.
 2. **Networking** (7 chapters): packet journey and layers, Ethernet and IP, TCP and tools, DNS, DHCP, NAT and TLS, fabric and load balancing, Linux networking, troubleshooting method.
 3. **Kubernetes** (6 chapters): control plane, pods and kubelet, services and networking, config and storage, scheduling, operations and troubleshooting.
-4. **Python** (3 chapters): core and idioms, classes and modules, scripting and concurrency.
+4. **Python** (3 revision chapters plus a 40-problem practice set): core and idioms, classes, errors, files and scripting, then practice.
 5. **IaC** (Ansible, Terraform) and **Observability** (metrics, SLOs, incidents, on-call).
-6. **Nebius prelims** (8 chapters): the loop and role, triage drills, the console round, the coding round, a 40-problem practice set, Kubernetes drills, Terraform, PromQL traps and post-mortems.
+6. **Nebius prelims** (7 chapters): the loop and role, triage drills, the console round, the coding round, Kubernetes drills, Terraform, PromQL traps and post-mortems.

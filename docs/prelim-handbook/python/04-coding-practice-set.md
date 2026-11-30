@@ -1,8 +1,8 @@
 ---
-id: "ph-n20-06"
+id: "ph-py-04"
 title: "Coding practice set: 40 problems"
-sidebar_label: "6. Coding practice set"
-sidebar_position: 6
+sidebar_label: "4. Practice problems"
+sidebar_position: 4
 description: "Forty practice problems with tested solutions."
 ---
 
