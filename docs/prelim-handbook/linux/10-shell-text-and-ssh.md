@@ -238,6 +238,10 @@ Before you run a line that uses `$` or `*`, predict exactly what the program wil
 
 ### 6. Standard streams, redirection and pipes
 
+![Standard streams, redirection, pipes, exit status and text tools grep sed awk](/img/linux-prelims/35-shell-text-pipelines.jpg)
+
+*Figure: streams and redirection, pipes, exit status, quoting, and grep, sed, awk, cut, sort, uniq, xargs in a log pipeline.*
+
 Picture a command whose output you are logging to a file. The file fills with results, the errors still flash past on your screen, and you wonder why the log is incomplete. The reason is that the shell gives every program three separate channels, and most people only watch one of them.
 
 Every process starts with three open **file descriptors**. A file descriptor is a small integer the kernel uses to refer to an open file, pipe, terminal or socket. By convention, the first three are these.
@@ -617,6 +621,10 @@ A habit worth building right away is to build pipelines one stage at a time. Run
 Before you write any pipeline, run its first stage alone and confirm the output looks right.
 
 ### 2. Regular expressions from scratch
+
+![Regular expressions, grep and text tools: cut, sort, uniq, sed, awk, find, xargs](/img/linux-prelims/37a-text-tools.jpg)
+
+*Figure: regex basics, grep, cut/sort/uniq, sed, awk, find and xargs pipelines.*
 
 Suppose you want every line that begins with a date, or every line that mentions `ERROR` or `FATAL`. A plain word search cannot describe a request like that. You need a way to describe the *shape* of the text rather than one exact piece of text.
 
@@ -1070,6 +1078,10 @@ Windows text files end each line with `CRLF`, the `\r\n` pair. From Linux's view
 ## 1.5 Working remotely: SSH keys, file transfer, tmux and editors
 
 ### 1. How SSH works
+
+![SSH: handshake, keys, agent, config, tunnels, file transfer and tmux](/img/linux-prelims/35b-ssh-tmux.jpg)
+
+*Figure: SSH handshake and trust, keys, agent, config, tunnels, scp/rsync and tmux sessions.*
 
 Picture your first connection to a GPU server. You type the hostname and press Enter, and instead of a login prompt your terminal stops to ask you a question about a fingerprint. Many newcomers click through it without reading a word. That question is there to protect you, so this section explains what it is really asking.
 

@@ -12,6 +12,10 @@ description: "Virtual memory, swap, the OOM killer, NUMA, the CPU scheduler and 
 
 ### 1. Memory at a glance
 
+![Linux memory at a glance: virtual versus physical, page cache, anonymous memory, free -h and /proc/meminfo](/img/linux-prelims/11-memory-overview.jpg)
+
+*Figure: virtual versus physical memory, memory types, free and available, key commands and troubleshooting.*
+
 Before the details, follow one process's memory to where it actually lives. A process sees one large, private block of addresses, but those addresses land in several places. Some sit in RAM, some wait on disk, and some are only promises. The diagram shows the paths a page can take.
 
 Four ideas carry the chapter. Keep them in mind as you read, because most later sections return to one of them.
@@ -24,6 +28,11 @@ Four ideas carry the chapter. Keep them in mind as you read, because most later 
 When a process is slow or killed, ask which of these four ideas explains it before you touch any setting. In practice, the answer is usually the second or the fourth.
 
 ### 2. Virtual memory and paging
+
+![Virtual memory, paging, overcommit and memory hardware](/img/linux-prelims/11b-virtual-memory-hw.jpg)
+
+*Figure: virtual memory, page tables, TLB, page faults, overcommit and memory hardware.*
+
 
 A program can ask for far more memory than the machine has free, and the request still succeeds. To see why, you need two ideas. Main memory is the physical RAM in the machine, also called DRAM. Virtual memory is something else: an abstraction that each process and the kernel see as their own address space.
 
@@ -152,6 +161,10 @@ When a node reports low free memory, check the page cache and reclaim counters b
 
 ### 5. The OOM killer
 
+![Reclaim and the OOM killer: kswapd, swap, oom_score, cgroup OOM, exit code 137 and dmesg evidence](/img/linux-prelims/12-oom-killer.jpg)
+
+*Figure: memory reclaim, swap, oom_score tuning, cgroup OOM, exit 137 and where to look.*
+
 A training job disappears in the middle of the night, and the application logs show nothing useful. There is no traceback, no error, no goodbye. The reason is often the OOM killer. It is the kernel's last resort when memory runs out, and it leaves its trace in the kernel log rather than the application log. That is why the first place to look is `dmesg`, not your Python output.
 
 When reclaim fails, the kernel invokes the **out-of-memory (OOM) killer**. Reclaim has already tried the gentler options: dropping cache, swapping, shrinking slab. When none of them frees enough, something has to give, and the kernel chooses a process to end. It selects that process using a "badness" score and kills it with `SIGKILL`. The event goes to the kernel ring buffer, which you can read with `dmesg` or `journalctl -k`. The key line looks like `Out of memory: Killed process 1234 (python) total-vm:... anon-rss:...`. The log also shows `oom-kill:constraint=...` and a dump of all candidate processes.
@@ -177,6 +190,14 @@ An OOM report tells you a story if you know where to look. Start with the `invok
 Each part points to a different consumer. If `shmem` or `tmpfs` is huge, an in-memory filesystem is the consumer, such as `/dev/shm`, `/tmp` on tmpfs, or an `emptyDir` with the Memory medium. If `slab_unreclaimable` is huge, suspect a kernel or driver leak. If the `anon_rss` of one process dominates, the application is the consumer. Before you raise a memory limit, find which of these three grew.
 
 ### 6. Observing memory
+
+![Observing memory and tuning parameters](/img/linux-prelims/11c-observe-tune-memory.jpg)
+
+*Figure: observing memory and the main tuning knobs.*
+
+![Observing and tuning memory](/img/linux-prelims/11c-observe-tune-memory.jpg)
+
+*Figure: observing memory and the main tuning knobs.*
 
 When a node feels slow, memory is one of the first places to look. The tools in this section answer three different questions, and it helps to keep them apart. How much memory is there? Is anything waiting for it? And which process or cache is using it? Work from the summary down to the suspect, and do not start with a guess about a leak.
 
@@ -253,6 +274,10 @@ Plan capacity for a training node by adding up its needs. Each data-loader worke
 
 ### 7. NUMA in practice
 
+![NUMA and huge pages: nodes, numactl, numastat, local versus remote access, THP versus explicit huge pages](/img/linux-prelims/13-numa-hugepages.jpg)
+
+*Figure: NUMA topology, local and remote access, numactl policies, THP versus explicit huge pages.*
+
 NUMA settings only help once you know the layout of your machine. Start by discovering the topology, and read the distance matrix before you bind anything. Binding to the wrong node is worse than not binding at all, because it looks deliberate.
 
 #### Discover the topology
@@ -303,6 +328,10 @@ Grace-based systems, such as GH200 and GB200, expose CPU memory as NUMA nodes. D
 Bind by topology rather than by habit, and check `numactl -H` on every new platform. The machine will tell you where its memory and its GPUs live; the mistake is assuming they live in the same place.
 
 ### 8. Huge pages and transparent huge pages
+
+![Huge pages, THP and memory in cgroups, containers and GPU workloads](/img/linux-prelims/13b-hugepages-cgroup-mem.jpg)
+
+*Figure: huge pages, THP modes, memory.max/high, pinned memory and host RAM vs GPU VRAM.*
 
 A database team once asked for huge pages on every node, and the reason was simple. Their working set was large and their TLB was thrashing. Here is the problem a huge page solves. A 256 GiB dataset mapped with 4 KiB pages needs 67 million page-table entries. The TLB can cache only a few dozen of them, so the program misses constantly and pays for a page walk on most accesses.
 
@@ -567,6 +596,10 @@ Budget the host RAM as a sum. Start with the OS and daemon reserve, about `~16 G
 
 ### 1. CPU basics
 
+![CPU basics and observing CPUs: cores, threads, load, run queue, iowait, steal](/img/linux-prelims/14b-cpu-basics-observe.jpg)
+
+*Figure: CPU topology, load average, run queue, iowait and steal, and how to read mpstat.*
+
 Suppose two identical nodes run the same job, and one of them is consistently slower. Same image, same data, same GPU model. Before you blame the code, look at how the CPU is built, because the layout decides which threads compete for which resources.
 
 Start with the names, since people use them loosely. A **processor**, also called a socket, is the physical chip, and it holds several cores. Each core may offer two or more hardware threads. That trick is **SMT**, short for simultaneous multithreading, and Intel calls its version Hyper-Threading. The hardware threads on one core share its execution units and caches, so they are not two full cores. The operating system sees each hardware thread as a **logical CPU**, and you can count them with `nproc` and `lscpu`.
@@ -598,6 +631,10 @@ Priority inversion happens when a low-priority thread holds a lock that a high-p
 Microarchitecture bugs, such as the Spectre and Meltdown family, can cost CPU performance. Setting `mitigations=off` trades security for speed. That is a security decision, not a tuning knob, so make it deliberately.
 
 ### 2. The Linux scheduler
+
+![The Linux scheduler: run queues, load average, context switches, steal time, cgroup CPU control and diagnostic flow](/img/linux-prelims/14-cpu-scheduler.jpg)
+
+*Figure: scheduler run queues, load average, saturation, steal, cgroup v2 CPU control and a diagnostic flow.*
 
 #### Run queues, time sharing, preemption, load balancing
 
@@ -753,6 +790,10 @@ A few pitfalls catch people out. Pinning on a shared host can collide with other
 
 ### 5. Control groups: the idea
 
+![cgroups v2: hierarchy, controllers, systemd slices and Kubernetes requests and limits mapping](/img/linux-prelims/15-cgroups.jpg)
+
+*Figure: cgroups v2 hierarchy and rules, cpu and memory controllers, systemd slices, and Kubernetes mapping.*
+
 Suppose you want to give a whole service a fixed CPU budget, but that service forks many helper processes. A `nice` value acts on one process at a time, so it cannot express a budget for the group.
 
 A **control group**, or **cgroup**, is a kernel mechanism. It groups processes and applies resource accounting and limits to the group as a whole. Where `nice` and `ulimit` act on a single process, a cgroup gives a set of processes a combined budget. These 40 processes together may use at most 4 CPUs and 16 GiB. The difference is like telling one person to work more slowly versus giving a whole department a fixed number of hours for the week.
@@ -798,6 +839,10 @@ Older container tooling expects v1. That includes old Docker, Kubernetes before 
 
 ### 6. cgroups v2 by hand
 
+![cgroups v2 by hand and the CPU controller: weight, quota, throttling](/img/linux-prelims/15b-cgroups-v2-cpu-controller.jpg)
+
+*Figure: cgroup v2 files, delegation, cpu.weight, cpu.max, cpu.stat throttling.*
+
 Before you trust a container runtime with your cgroups, build one yourself. The files are plain text, and once you have created a group by hand you will know which file to read when a pod behaves strangely. The steps below need root, so work in a throwaway VM.
 
 ```bash
@@ -842,6 +887,7 @@ Never run a second manager of the same cgroup tree. A custom script that writes 
 Before you write to any cgroup file, check who owns that part of the tree.
 
 ### 7. The CPU controller: weight, quota and throttling
+
 
 #### Weight (shares): relative fairness
 
@@ -929,6 +975,10 @@ Before you raise a limit, check the group's pressure file to confirm which resou
 
 ### 8. Systemd, Docker, Slurm and the cgroup tree
 
+![Systemd, Docker, Slurm and the cgroup tree](/img/linux-prelims/16a-cgroup-tree.jpg)
+
+*Figure: how systemd, Docker and Slurm place workloads in the cgroup tree.*
+
 Most of the time you do not create cgroups yourself. systemd, Docker and Slurm create them for you, and you need to know where they land. You may never have written a line under `/sys/fs/cgroup`, yet every service and every container on your node lives in a group that someone else created.
 
 systemd owns the tree on most systems. It organises the tree into **slices**. `-.slice` is the root, `system.slice` holds services, `user.slice` holds login sessions, and `machine.slice` holds VMs and containers. Services and **scopes** sit inside the slices. A scope groups processes that were created outside systemd, such as a container or a login session. The diagram shows one part of this layout. Every process on the node ends up in one of these branches, so the tree is also your first map when a limit looks wrong.
@@ -948,6 +998,10 @@ Inside the container, `/proc/self/cgroup` shows `0::/`. That is the cgroup names
 Before you blame a limit for odd behaviour, look at the cgroup tree from inside the container and from the host.
 
 ### 9. Kubernetes and cgroups
+
+![Kubernetes and cgroups: QoS classes, requests and limits mapped to cgroup files, throttling and OOM](/img/linux-prelims/16b-k8s-cgroups.jpg)
+
+*Figure: Kubernetes QoS, requests/limits to cgroup files, throttling, pod OOM and troubleshooting.*
 
 A pod asks for a certain amount of CPU and memory. On the node, that request turns into a number in one of the files you met in section 6. The kubelet and the container runtime do the translation, and they do it differently depending on the cgroup version.
 

@@ -12,6 +12,10 @@ description: "Kernel modules, DKMS, and how sysctl parameters are read, set and 
 
 ### 1. What a kernel module is
 
+![Kernel modules, DKMS and sysctl: lifecycle, persistent config and tuning](/img/linux-prelims/36a-modules-sysctl.jpg)
+
+*Figure: module lifecycle, modprobe, DKMS failures, persistent config and sysctl families.*
+
 Suppose a CUDA job fails at startup because the NVIDIA driver is missing from the running kernel. Before you can chase that down, you need one plain idea: what a kernel module is, and where it runs.
 
 The Linux kernel is **monolithic**. That means it runs as one program in one address space, not as a set of small servers that talk to each other. It can still be **extended at run time** with **loadable kernel modules**, which are files ending in `.ko`, short for "kernel object". A module holds drivers for devices, filesystems and network protocols, or any other code that does not need to be compiled in. Picture the kernel as a house whose walls are already built, and a module as a room you slide into the frame while the lights are on. A module runs in kernel mode with full privilege. A bug in it can crash the machine, and a malicious module can take over the machine. That risk is why each module is tied to the exact kernel it was built for, and why Secure Boot and signing exist.

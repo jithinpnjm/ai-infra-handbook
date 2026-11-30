@@ -31,6 +31,14 @@ Before you debug a container, decide which of those four pieces is the likely ca
 
 ### 2. The namespace types
 
+![Linux namespaces: pid, net, mnt, uts, ipc, user, cgroup and how containers use them](/img/linux-prelims/38a-namespaces.jpg)
+
+*Figure: namespace types, unshare/nsenter, /proc/PID/ns and how runtimes compose namespaces.*
+
+![Cheat sheet of a container as namespaces plus cgroups plus OverlayFS, namespace types, OverlayFS layers and commands](./img/pre-linux-containers.jpg)
+
+*Figure: containers as namespaces, cgroups and OverlayFS.*
+
 Two services on one host can both insist on port 80, and neither one notices the other. The network namespace is what makes that possible. A **namespace** wraps a global system resource, so that the processes inside it see their own isolated copy. Changes made inside are visible only to members of that namespace, never to anyone outside it. Every process always belongs to exactly one namespace of each type, starting with the host's initial namespaces, often called the "init" namespaces.
 
 | Namespace | Clone flag | Isolates | Notes |

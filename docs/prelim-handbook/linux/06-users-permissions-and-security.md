@@ -112,6 +112,10 @@ Always keep a second administrator session open when you test a lock-down change
 
 ### 3. File permissions: read, write, execute
 
+![Users, groups and file permissions: rwx, octal, umask, setuid, ACLs and sudo](/img/linux-prelims/29-users-permissions.jpg)
+
+*Figure: users and groups, rwx and octal permissions, umask, special bits, ACLs and sudo with troubleshooting.*
+
 A teammate messages you in the afternoon: she cannot open a file the whole group needs to edit. You run `ls -l` and see a string of letters and dashes. `ls -l` shows the mode as ten characters. Every file and directory has an owner, which is a UID, a group, which is a GID, and a **mode**, which is a set of permission bits. The diagram below labels each part.
 
 ```
@@ -449,6 +453,10 @@ At job launch, all 500 nodes query the LDAP server at once for the user's UID an
 ## 1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening
 
 ### 1. The security model in one picture
+
+![Cheat sheet of Linux security layers: permissions, capabilities, seccomp, SELinux or AppArmor, SSH hardening and PAM](./img/pre-linux-security.jpg)
+
+*Figure: Linux security layers, capabilities, SELinux and AppArmor, SSH hardening and PAM.*
 
 Suppose an engineer logs in and starts a training job. Before a single byte of model data is read, the kernel has already asked several questions about that request. Who is asking? What may this process do? Which files may it touch, and which system calls may it make?
 

@@ -12,6 +12,10 @@ description: "systemd units, targets, timers and journald; logging, log rotation
 
 ### 1. What systemd is
 
+![systemd as the control plane of Linux user space: unit types, precedence, lifecycle, commands and troubleshooting](/img/linux-prelims/05-systemd-control-plane.jpg)
+
+*Figure: systemd unit types, file precedence and drop-ins, lifecycle, journald, daily commands and boot-time troubleshooting.*
+
 If you have ever stared at a login prompt on a fresh server and wondered what started everything behind it, this is the place to begin.
 
 Every server has to start a long list of daemons in the right order, and keep each one alive after a crash. On almost every mainstream distribution (RHEL and clones, Fedora, Debian, Ubuntu, SUSE, Arch), the program that does this job is **systemd**. It is the init system and the service manager, and it runs as PID 1 (chapter 1.14). Starting daemons is only the beginning of its work. It tracks every process of every service in a **cgroup**. It mounts filesystems, activates services on demand, runs timers, and manages user sessions through `logind`. It also collects logs through `journald` and handles device events through `udevd`, which is part of the systemd project. It resolves names through `resolved`, synchronises time through `timesyncd` and configures networks through `networkd`.
@@ -27,6 +31,10 @@ Here is the idea that makes the rest of systemd click: it is **goal-oriented**. 
 So when a service seems stuck, first ask which goal, or unit, it is waiting for.
 
 ### 2. Units
+
+![Cheat sheet of a systemd unit file, where units live, daily systemctl commands, journalctl, ordering versus dependency, targets and timers](./img/pre-linux-systemd.jpg)
+
+*Figure: systemd unit file, commands, logs, dependencies, targets and timers.*
 
 Suppose you want systemd to do something: run a daemon, mount a disk, watch a file. Everything systemd manages is a **unit**. Each unit is described by a **unit file**, written in an INI-like syntax derived from the XDG desktop-entry format. Sections are marked in `[Brackets]`, settings are `Key=value` lines, and `#` or `;` starts a comment. Once you know the unit types in the table below, most of the rest of this chapter becomes easier to follow. You will meet these names in almost every unit file you write.
 
@@ -141,6 +149,10 @@ Most units set only a handful of these options, and the table below holds the on
 So before you write a service, pick its `Type=` and its `Restart=` policy. Those two choices decide most of its behaviour at boot.
 
 ### 3. Operating systemd: `systemctl`
+
+![systemd unit types, systemctl, dependencies, ordering and drop-in overrides](/img/linux-prelims/31a-systemctl-deps-dropins.jpg)
+
+*Figure: unit types, systemctl essentials, Wants/Requires vs After/Before, and drop-in overrides.*
 
 Picture a node that came up wrong: one unit is failed, one service will not stay up, and you do not yet know which file is involved. Most of your day-to-day work with systemd happens through one command, `systemctl`. The commands below cover the tasks you will repeat most often, from listing failed units to changing a unit's enablement, so keep them somewhere you can find them.
 
@@ -351,6 +363,10 @@ For recurring node jobs, prefer a timer when you need logs, limits and a schedul
 
 ### 10. Resource control, slices and host protection
 
+![systemd resource control, slices, host protection and debugging with systemd-analyze](/img/linux-prelims/30a-systemd-resource-debug.jpg)
+
+*Figure: systemd slices, CPU/memory limits, host protection, debugging workflow and boot analysis.*
+
 A runaway training job can consume every byte of memory on a shared node. Without limits, the same pressure reaches `sshd` and `kubelet` too, and then the node stops answering. Resource control sets ceilings and priorities for each cgroup, so one workload cannot take the node down with it.
 
 systemd places every service, scope and session into a **cgroup**. Slices decide where that cgroup sits in the hierarchy, and the resource properties on a unit apply to its cgroup. Chapter 1.8 section 9 covers cgroups at an introductory level, and chapter 1.18 explains the controllers. On cgroup v2, the hierarchy looks like this:
@@ -418,6 +434,10 @@ systemctl show system.slice -p CPUWeight,MemoryLow
 Before you cap anything, decide which slice holds the host and which slice holds the work. You do not need to set every knob. Start with the slices and the OOM settings, and keep those two kinds of work apart.
 
 ### 12. Journald and `journalctl`
+
+![journald and logging, time synchronisation and cron versus systemd timers](/img/linux-prelims/27-journald-time-cron.jpg)
+
+*Figure: journalctl filters, persistent journal, rsyslog and logrotate, chrony and timedatectl, cron syntax versus systemd timers.*
 
 When a GPU node drops out during the night, the first clue is usually in its logs. `systemd-journald` keeps those logs, and you can search them by unit, by priority and by time. It collects the standard output and error of every service, `syslog()` messages, kernel messages and audit records. It stores them in a **structured, indexed binary journal**, which is a plain way of saying that every line keeps its labels and can be found again quickly. Each entry carries fields such as `_SYSTEMD_UNIT`, `_PID`, `_UID`, `_HOSTNAME`, `PRIORITY`, `SYSLOG_IDENTIFIER`, `_BOOT_ID` and `_TRANSPORT`. For containers, it also carries `CONTAINER_ID`. Because systemd captures service output, the old problem of start-up scripts writing to a console that has since disappeared goes away.
 
@@ -646,6 +666,10 @@ Either create `/var/log/journal`, so that `Storage=auto` keeps the journal on di
 ## 1.16 Logging, time synchronisation, cron and batch jobs
 
 ### 1. System logging
+
+![Cheat sheet of where logs live, log rotation, time synchronisation, cron fields and cron versus systemd timers](./img/pre-linux-logs-cron.jpg)
+
+*Figure: logs, rotation, time sync, cron and timers.*
 
 It is three in the morning and a node has started misbehaving. The first thing you want to know is what it logged. Most programs report what they are doing to a system logger, and on Linux that has traditionally been the syslog service. A program calls `syslog()`, or it writes to `/dev/log`, which is a Unix datagram socket. The syslog daemon then sorts each message and sends it to files, the console, logged-in users, a database or another machine.
 

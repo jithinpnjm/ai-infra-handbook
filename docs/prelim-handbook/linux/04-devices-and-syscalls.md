@@ -12,6 +12,7 @@ description: "Device files, sysfs, procfs, udev, and how a program runs: ELF, sy
 
 ### 1. Device files: hardware as files
 
+
 Think about what a program must do to talk to a hard disk. One option is to learn that disk's own protocol. The other is to open a file and write bytes to it. The second is the Unix way, and Linux follows it, which is why so much of this chapter looks familiar.
 
 Unix exposes most hardware through the same file interface you use for ordinary files, and that is one of its oldest and most useful tricks. A device file lives in `/dev` and looks like any other file. You can list it, read it, write to it, and check who may use it. When you open it, though, the kernel hands your reads and writes to a device driver instead of a disk filesystem. The file is a doorway, and the driver is the room behind it.
@@ -206,6 +207,10 @@ Change **one thing at a time**, and have a measurable reason for each change. Re
 Before you change a parameter, write down why you are changing it and what the value was before.
 
 ### 6. udev: from hardware events to device files
+
+![Device files, sysfs, procfs and udev: event flow, rules, udevadm, lspci, lsusb and driver binding](/img/linux-prelims/22-device-files-udev.jpg)
+
+*Figure: device files in /dev, sysfs and procfs, udev event flow and rules, hardware inventory and driver binding.*
 
 #### The problem and the design
 
@@ -535,6 +540,7 @@ First make sure you have stopped every process that uses the device. Then write 
 
 ### 1. From keystroke to `main()`
 
+
 Suppose a program fails before it prints its first log line. None of your own code has run yet, so the fault must sit in the machinery that starts it. To find the broken step, you need the whole sequence in order. It starts when you type `./train` in a shell. The diagram below shows every hand-off, from the shell to the kernel, then to the dynamic linker, and finally to your program.
 
 Read the diagram from top to bottom. Each arrow is one hand-off, and each hand-off is a place where a failure can start. A useful picture is a stage crew. The kernel, the ELF loader and `ld.so` set the stage, and only then does `main` walk on.
@@ -566,6 +572,10 @@ Two kinds of program skip parts of this sequence. A statically linked program sk
 Before you blame your code for a startup failure, find out which of these seven steps failed. The failing step tells you which tool to reach for next.
 
 ### 2. The ELF file format
+
+![ELF, process address space, shared libraries, system calls and strace](/img/linux-prelims/23-elf-syscalls-strace.jpg)
+
+*Figure: ELF format, process address space, shared libraries, system calls and reading strace output.*
 
 The first time a binary from a colleague's laptop dies on a Grace node, the message is short: "Exec format error". Nothing in the program's own logic explains it, because the problem sits in the file's headers. Behind those headers sits the file format itself, and the format has a name. It is ELF, which stands for Executable and Linkable Format, and it covers executables, shared libraries, object files and core dumps on Linux and most Unix systems.
 

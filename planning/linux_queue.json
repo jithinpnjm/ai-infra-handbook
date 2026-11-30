@@ -1,0 +1,716 @@
+[
+ {
+  "file": "01-boot-and-processes.md",
+  "chapter": "1.14 Boot: firmware, GRUB, kernel, initramfs",
+  "head": "### 6. `init`: the first user-space process",
+  "words": 361
+ },
+ {
+  "file": "01-boot-and-processes.md",
+  "chapter": "1.8 Processes, signals and job control",
+  "head": "### 2. What a process is",
+  "words": 1698
+ },
+ {
+  "file": "01-boot-and-processes.md",
+  "chapter": "1.8 Processes, signals and job control",
+  "head": "### 4. Signals",
+  "words": 1373
+ },
+ {
+  "file": "01-boot-and-processes.md",
+  "chapter": "1.8 Processes, signals and job control",
+  "head": "### 5. Shell job control",
+  "words": 831
+ },
+ {
+  "file": "01-boot-and-processes.md",
+  "chapter": "1.8 Processes, signals and job control",
+  "head": "### 7. Limits: `ulimit` and `prlimit`",
+  "words": 447
+ },
+ {
+  "file": "01-boot-and-processes.md",
+  "chapter": "1.8 Processes, signals and job control",
+  "head": "### 8. First resource monitoring: CPU time, memory, I/O",
+  "words": 2117
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.17 Memory management: virtual memory, NUMA, huge pages, OOM",
+  "head": "### 2. Virtual memory and paging",
+  "words": 1578
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.17 Memory management: virtual memory, NUMA, huge pages, OOM",
+  "head": "### 3. Memory hardware that affects performance",
+  "words": 580
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.17 Memory management: virtual memory, NUMA, huge pages, OOM",
+  "head": "### 4. How Linux frees memory",
+  "words": 600
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.17 Memory management: virtual memory, NUMA, huge pages, OOM",
+  "head": "### 6. Observing memory",
+  "words": 1181
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.17 Memory management: virtual memory, NUMA, huge pages, OOM",
+  "head": "### 8. Huge pages and transparent huge pages",
+  "words": 594
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.17 Memory management: virtual memory, NUMA, huge pages, OOM",
+  "head": "### 10. Tuning parameters",
+  "words": 431
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.17 Memory management: virtual memory, NUMA, huge pages, OOM",
+  "head": "### 11. Memory in cgroups, containers and GPU workloads",
+  "words": 491
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.18 CPU scheduling and cgroups v1 and v2",
+  "head": "### 1. CPU basics",
+  "words": 875
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.18 CPU scheduling and cgroups v1 and v2",
+  "head": "### 3. Observing CPUs",
+  "words": 918
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.18 CPU scheduling and cgroups v1 and v2",
+  "head": "### 6. cgroups v2 by hand",
+  "words": 627
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.18 CPU scheduling and cgroups v1 and v2",
+  "head": "### 7. The CPU controller: weight, quota and throttling",
+  "words": 1402
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.18 CPU scheduling and cgroups v1 and v2",
+  "head": "### 8. Systemd, Docker, Slurm and the cgroup tree",
+  "words": 493
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.18 CPU scheduling and cgroups v1 and v2",
+  "head": "### 9. Kubernetes and cgroups",
+  "words": 616
+ },
+ {
+  "file": "02-memory-and-cpu.md",
+  "chapter": "1.18 CPU scheduling and cgroups v1 and v2",
+  "head": "### 10. Troubleshooting",
+  "words": 317
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.3 Files and the directory hierarchy: paths, links, inodes",
+  "head": "### 1. Paths: how you name a file",
+  "words": 432
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.3 Files and the directory hierarchy: paths, links, inodes",
+  "head": "### 3. File types and what `ls -l` really shows",
+  "words": 656
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.3 Files and the directory hierarchy: paths, links, inodes",
+  "head": "### 4. Inodes: what a file really is",
+  "words": 609
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.3 Files and the directory hierarchy: paths, links, inodes",
+  "head": "### 6. Timestamps",
+  "words": 269
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.3 Files and the directory hierarchy: paths, links, inodes",
+  "head": "### 7. Names, extensions and finding things",
+  "words": 735
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.12 Disks, partitions and filesystems",
+  "head": "### 2. Disks and their behaviour",
+  "words": 904
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.12 Disks, partitions and filesystems",
+  "head": "### 4. Creating filesystems",
+  "words": 906
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.12 Disks, partitions and filesystems",
+  "head": "### 6. Inside a traditional filesystem",
+  "words": 975
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.12 Disks, partitions and filesystems",
+  "head": "### 9. Filesystem performance: the concepts",
+  "words": 1423
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.12 Disks, partitions and filesystems",
+  "head": "### 10. Choosing and tuning filesystems",
+  "words": 641
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.12 Disks, partitions and filesystems",
+  "head": "### 11. Methodology and tools",
+  "words": 816
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.13 LVM, RAID and NVMe",
+  "head": "### 1. Logical Volume Manager (LVM)",
+  "words": 2014
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.13 LVM, RAID and NVMe",
+  "head": "### 3. Software RAID with `md`",
+  "words": 1355
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.13 LVM, RAID and NVMe",
+  "head": "### 4. NVMe in depth",
+  "words": 983
+ },
+ {
+  "file": "03-files-and-storage.md",
+  "chapter": "1.13 LVM, RAID and NVMe",
+  "head": "### 6. Tools for the block layer",
+  "words": 914
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.10 Devices, udev, sysfs and procfs",
+  "head": "### 1. Device files: hardware as files",
+  "words": 866
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.10 Devices, udev, sysfs and procfs",
+  "head": "### 2. The common device files",
+  "words": 574
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.10 Devices, udev, sysfs and procfs",
+  "head": "### 4. sysfs: the kernel's device model as a tree",
+  "words": 761
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.10 Devices, udev, sysfs and procfs",
+  "head": "### 5. procfs and `sysctl`",
+  "words": 513
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.10 Devices, udev, sysfs and procfs",
+  "head": "### 8. Hardware inventory: PCI, USB, CPU, memory, firmware",
+  "words": 546
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.10 Devices, udev, sysfs and procfs",
+  "head": "### 9. Drivers, binding and rescans",
+  "words": 305
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.11 How a program runs: system calls, libraries, ELF, strace and ldd",
+  "head": "### 2. The ELF file format",
+  "words": 720
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.11 How a program runs: system calls, libraries, ELF, strace and ldd",
+  "head": "### 3. The process address space",
+  "words": 831
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.11 How a program runs: system calls, libraries, ELF, strace and ldd",
+  "head": "### 4. System calls",
+  "words": 831
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.11 How a program runs: system calls, libraries, ELF, strace and ldd",
+  "head": "### 5. Shared libraries in depth",
+  "words": 325
+ },
+ {
+  "file": "04-devices-and-syscalls.md",
+  "chapter": "1.11 How a program runs: system calls, libraries, ELF, strace and ldd",
+  "head": "### 6. Watching a program: `strace` and `ltrace` in practice",
+  "words": 722
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 3. Operating systemd: `systemctl`",
+  "words": 732
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 4. Dependencies and ordering",
+  "words": 994
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 5. Overriding units: drop-ins",
+  "words": 368
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 6. Targets",
+  "words": 502
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 9. Timers: the cron replacement",
+  "words": 427
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 10. Resource control, slices and host protection",
+  "words": 968
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 12. Journald and `journalctl`",
+  "words": 553
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.15 systemd: units, targets, timers, journald",
+  "head": "### 14. Debugging and analysing",
+  "words": 398
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.16 Logging, time synchronisation, cron and batch jobs",
+  "head": "### 2. Searching and monitoring logs",
+  "words": 593
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.16 Logging, time synchronisation, cron and batch jobs",
+  "head": "### 3. Rotating logs",
+  "words": 558
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.16 Logging, time synchronisation, cron and batch jobs",
+  "head": "### 6. Time",
+  "words": 1666
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.16 Logging, time synchronisation, cron and batch jobs",
+  "head": "### 7. Scheduling recurring tasks: cron",
+  "words": 985
+ },
+ {
+  "file": "05-systemd-logging-and-time.md",
+  "chapter": "1.16 Logging, time synchronisation, cron and batch jobs",
+  "head": "### 9. cron versus systemd timers (*How Linux Works* Section 7.6.4)",
+  "words": 304
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.6 Users, groups, permissions, ACLs, sudo and user environments",
+  "head": "### 1. Users and groups: names for numbers",
+  "words": 1234
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.6 Users, groups, permissions, ACLs, sudo and user environments",
+  "head": "### 2. Managing users and groups",
+  "words": 744
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.6 Users, groups, permissions, ACLs, sudo and user environments",
+  "head": "### 3. File permissions: read, write, execute",
+  "words": 1706
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.6 Users, groups, permissions, ACLs, sudo and user environments",
+  "head": "### 4. Access control lists (ACLs)",
+  "words": 500
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.6 Users, groups, permissions, ACLs, sudo and user environments",
+  "head": "### 5. Process identity, setuid and `sudo`",
+  "words": 1228
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening",
+  "head": "### 2. Users, groups and the superuser",
+  "words": 560
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening",
+  "head": "### 3. Authentication: PAM, sudo, passwords",
+  "words": 1007
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening",
+  "head": "### 4. Capabilities: splitting root into pieces",
+  "words": 743
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening",
+  "head": "### 5. seccomp: filtering system calls",
+  "words": 361
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening",
+  "head": "### 6. Mandatory access control: SELinux and AppArmor",
+  "words": 871
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening",
+  "head": "### 7. SSH hardening",
+  "words": 497
+ },
+ {
+  "file": "06-users-permissions-and-security.md",
+  "chapter": "1.21 Linux security: capabilities, SELinux, AppArmor, seccomp, PAM, SSH hardening",
+  "head": "### 13. Failure modes and troubleshooting",
+  "words": 388
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 1. A container is not a kernel object",
+  "words": 403
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 3. PID namespaces",
+  "words": 648
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 4. Mount namespaces, root changes and OverlayFS",
+  "words": 1309
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 5. Network namespaces",
+  "words": 599
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 6. User namespaces, UID mapping and rootless containers",
+  "words": 384
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 7. UTS, IPC, cgroup and time namespaces",
+  "words": 297
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 10. Observing containers (and the traps)",
+  "words": 363
+ },
+ {
+  "file": "07-containers-on-linux.md",
+  "chapter": "1.19 Namespaces: the kernel feature behind containers",
+  "head": "### 13. Failure modes and diagnosis",
+  "words": 573
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 1. What \"systems performance\" covers",
+  "words": 516
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 2. Vocabulary and concepts",
+  "words": 1341
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 3. The problem statement comes first",
+  "words": 290
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 4. Anti-methods and good methods",
+  "words": 1093
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 5. The Linux 60-second checklist",
+  "words": 565
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 6. The USE method",
+  "words": 514
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 7. Workload characterisation",
+  "words": 304
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.23 Performance methodology: USE, workload characterisation, drill-down",
+  "head": "### 8. Drill-down and latency analysis",
+  "words": 968
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.24 Observability tools: perf, ftrace, BPF and bpftrace",
+  "head": "### 1. Tool coverage: what can each tool see?",
+  "words": 636
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.24 Observability tools: perf, ftrace, BPF and bpftrace",
+  "head": "### 2. Tool types",
+  "words": 545
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.24 Observability tools: perf, ftrace, BPF and bpftrace",
+  "head": "### 4. sar: system activity reporter",
+  "words": 337
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.24 Observability tools: perf, ftrace, BPF and bpftrace",
+  "head": "### 6. perf",
+  "words": 1541
+ },
+ {
+  "file": "08-performance-and-troubleshooting.md",
+  "chapter": "1.24 Observability tools: perf, ftrace, BPF and bpftrace",
+  "head": "### 8. BPF, BCC and bpftrace",
+  "words": 1545
+ },
+ {
+  "file": "09-modules-and-sysctl.md",
+  "chapter": "1.22 Kernel modules, DKMS and sysctl tuning for GPU nodes",
+  "head": "### 1. What a kernel module is",
+  "words": 546
+ },
+ {
+  "file": "09-modules-and-sysctl.md",
+  "chapter": "1.22 Kernel modules, DKMS and sysctl tuning for GPU nodes",
+  "head": "### 2. Working with modules",
+  "words": 632
+ },
+ {
+  "file": "09-modules-and-sysctl.md",
+  "chapter": "1.22 Kernel modules, DKMS and sysctl tuning for GPU nodes",
+  "head": "### 3. Out-of-tree modules: DKMS",
+  "words": 586
+ },
+ {
+  "file": "09-modules-and-sysctl.md",
+  "chapter": "1.22 Kernel modules, DKMS and sysctl tuning for GPU nodes",
+  "head": "### 6. sysctl and kernel parameters",
+  "words": 588
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 1. Terminal, shell, command: three different things",
+  "words": 650
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 2. Anatomy of a command line",
+  "words": 515
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 3. A survival kit of commands",
+  "words": 1591
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 4. Getting help without leaving the terminal",
+  "words": 540
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 5. Expansion and quoting: the rules that explain \"weird\" behaviour",
+  "words": 1229
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 6. Standard streams, redirection and pipes",
+  "words": 849
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 7. Exit status and combining commands",
+  "words": 538
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 8. Environment variables, `PATH` and startup files",
+  "words": 501
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 9. Working faster: history, completion and editing",
+  "words": 917
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.2 The command line: shells, commands, pipes and redirection",
+  "head": "### 10. Understanding error messages",
+  "words": 863
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 1. The model: lines of text flowing through small tools",
+  "words": 425
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 2. Regular expressions from scratch",
+  "words": 740
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 3. `grep`: filter lines",
+  "words": 381
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 4. Slicing, ordering and counting: `cut`, `tr`, `sort`, `uniq`, `wc`, `head`, `tail`",
+  "words": 996
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 5. `sed`: edit a stream",
+  "words": 331
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 6. `awk`: the Swiss army knife for columns",
+  "words": 449
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 7. Fan-out: `find`, `xargs`, and parallelism",
+  "words": 352
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.4 Text-processing essentials: grep, sed, awk, find, xargs, sort",
+  "head": "### 8. Comparing files and handling structured text",
+  "words": 500
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.5 Working remotely: SSH keys, file transfer, tmux and editors",
+  "head": "### 1. How SSH works",
+  "words": 485
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.5 Working remotely: SSH keys, file transfer, tmux and editors",
+  "head": "### 2. Keys: create, install, protect",
+  "words": 465
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.5 Working remotely: SSH keys, file transfer, tmux and editors",
+  "head": "### 3. Using SSH day to day",
+  "words": 954
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.5 Working remotely: SSH keys, file transfer, tmux and editors",
+  "head": "### 4. Copying files: `scp`, `sftp`, `rsync` and cloud tools",
+  "words": 837
+ },
+ {
+  "file": "10-shell-text-and-ssh.md",
+  "chapter": "1.5 Working remotely: SSH keys, file transfer, tmux and editors",
+  "head": "### 5. Sessions that survive: `tmux`",
+  "words": 356
+ }
+]

@@ -12,6 +12,10 @@ description: "How a Linux machine boots, and how processes, signals, limits and 
 
 ### 1. The big picture
 
+![The seven Linux boot stages from firmware to login, with artifacts, timeline, commands and symptoms](/img/linux-prelims/01-linux-boot-stages.jpg)
+
+*Figure: the seven boot stages, what each hands over, the boot artifacts, a typical timeline, and symptoms mapped to stages.*
+
 Something has gone wrong at boot, and you have a console open. Before you type anything, it helps to know how many stages the machine has to pass through, and what each one hands to the next. Here is that journey, drawn once from above.
 
 There are seven stages in the simple form, and each stage is one hand-off. Stage 1 is the firmware, which loads and runs a boot loader. Stage 2 is the boot loader, which finds the kernel image on disk, loads it into memory with its parameters, and starts it. Stage 3 is the kernel, which initialises devices and drivers. Stage 4 is the root filesystem, which the kernel mounts, using the initramfs when it is needed. Stage 5 is the point where the kernel starts `init` as PID 1. Stage 6 is `init` starting the rest of the system. Stage 7 is the moment a login service becomes available.
@@ -23,6 +27,10 @@ Distributions often hide the early stages behind graphical splash screens, which
 When a node fails to boot, first decide which stage it reached, because that choice tells you where to look next.
 
 ### 2. Firmware: BIOS, UEFI and the hardware settings that matter
+
+![Firmware BIOS versus UEFI: POST, MBR and GPT, EFI System Partition, NVRAM entries, efibootmgr, Secure Boot and field diagnostics](/img/linux-prelims/03-firmware-bios-uefi.jpg)
+
+*Figure: BIOS versus UEFI, the boot flow, NVRAM entries, Secure Boot, commands and troubleshooting.*
 
 The first stage of boot happens before Linux exists. Long before any kernel code runs, the machine's firmware has already tested the memory, woken the devices and decided what to start. When a node will not boot at all, this is where the story begins.
 
@@ -62,6 +70,10 @@ bootctl status 2>/dev/null          # systemd-boot view (if used)
 These commands tell you which mode a machine booted in, and what it will try next. Run them before you change anything in the boot order.
 
 ### 3. The boot loader
+
+![GRUB 2 boot flow, grub.cfg versus /etc/default/grub, kernel command line, rescue and reinstall](/img/linux-prelims/04-grub-boot-loader.jpg)
+
+*Figure: GRUB 2 stages and core.img, configuration files, kernel command line, rescue commands and reinstall for BIOS and UEFI.*
 
 Picture the moment when the firmware hands over. The kernel file is sitting on a disk, and nothing on the machine can read that disk yet. The kernel's device drivers and filesystem code are not available, because the kernel is the very thing that has not started. So a boot loader carries its own small disk and filesystem drivers, which use the firmware's disk services. It finds the files it needs by reading the filesystem itself.
 
@@ -136,6 +148,10 @@ The result is a file of GRUB commands, such as `menuentry`, `submenu` for older 
 The commands `grub-set-default`, `grub-reboot` and `grub-editenv list` manage the environment block. `grub-reboot` boots a given entry once. Back up `/boot/grub` and the ESP before you experiment.
 
 ### 4. The kernel starts
+
+![Kernel start-up: boot flow, command line options, built-in versus modules, dmesg and kernel panic](/img/linux-prelims/06-kernel-startup.jpg)
+
+*Figure: kernel start-up steps, command line options, built-in versus modules, dmesg and kernel panic causes.*
 
 The boot loader finishes its work by putting two files into memory: the kernel and the initramfs. The **kernel image** comes from `/boot/vmlinuz-<version>`, and it is a compressed image called `bzImage`. Its first part is a small program that sets up a minimal hardware state and decompresses the rest into memory. The boot loader also loads the **initramfs** from `/boot/initrd.img-<version>` or `initramfs-<version>.img`. It passes the **command line** along with both.
 
@@ -219,6 +235,10 @@ Try a parameter on one boot first, and make it permanent only after the node com
 
 ### 5. The initial RAM filesystem (initramfs)
 
+![initramfs purpose, contents, flow from GRUB to switch_root, tools and cannot find root troubleshooting](/img/linux-prelims/07-initramfs.jpg)
+
+*Figure: initramfs purpose, contents, boot flow to switch_root, tools and fixing cannot find root.*
+
 The kernel now faces a chicken-and-egg problem, and this whole section exists because of it. To mount the real root filesystem, the kernel needs a driver for your disk controller. The driver is usually a module, and modules are files that live on the filesystem the kernel has not mounted yet.
 
 **The problem.** Mounting the real root filesystem takes several things at once. The kernel needs a driver for the disk controller, which might be NVMe, RAID or a fibre-channel HBA. It needs the module for the filesystem. It may need to assemble RAID or LVM, unlock LUKS, bring up the network for iSCSI or NFS, or load firmware. Compiling all of that into the kernel would make it huge.
@@ -255,6 +275,10 @@ When the boot stops at the initramfs prompt, read the message first, because it 
 
 ### 6. `init`: the first user-space process
 
+![init, the first user-space process: PID 1, orphan reaping, systemd and containers](/img/linux-prelims/06a-init-pid1.jpg)
+
+*Figure: what PID 1 does, orphan reaping, systemd as init, init in containers and what happens if it dies.*
+
 The kernel has one job left, and it is the smallest and most important one. It starts a single program, `/sbin/init`, or the program named by `init=`. If that fails, the kernel tries several standard locations. It panics if none of them works.
 
 **`init` always has PID 1, and it is the only process the kernel watches. If it dies, the kernel panics.** That sentence explains a whole family of boot failures, so it is worth reading twice. The duties of `init` are to set up the system, mount filesystems, start services, and **adopt and reap orphaned processes**, which chapter 1.8 covers.
@@ -274,6 +298,10 @@ You can set per-user resource limits on `user-.slice`, using `CPUQuota=`, `Memor
 Before you change a unit file, check which location it lives in, because a copy in `/etc` overrides the package version.
 
 ### 7. Diagnosing and repairing boot problems
+
+![Boot troubleshooting and recovery: symptom to stage to fix, rescue modes, chroot repair and fstab mistakes](/img/linux-prelims/08-boot-troubleshooting.jpg)
+
+*Figure: symptom to boot stage to fix, rescue and emergency modes, live ISO chroot repair and fstab pitfalls.*
 
 The moment a node will not boot, it is tempting to start changing things. Resist that, because every change you make without a note hides the cause a little further. Follow the same routine every time, because it stops you changing too much at once.
 
@@ -471,6 +499,10 @@ Run five checks before you reboot a GPU node after a kernel upgrade. First, conf
 
 ### 1. What the kernel does for processes
 
+![Linux processes: lifecycle, states, signals, memory layout, limits and troubleshooting](/img/linux-prelims/02-linux-processes.jpg)
+
+*Figure: process lifecycle, anatomy, states, signals, limits, commands and common production problems.*
+
 #### The operating system in one picture
 
 Picture the machine underneath your training job. Several things are happening at once: the GPU driver is servicing an interrupt, the network stack is draining a socket, the filesystem is writing a checkpoint, and your Python code is running on two cores. One program has to keep order over all of it, and that program is the kernel.
@@ -533,6 +565,10 @@ When you see high latency on a GPU node, interrupt latency is one place to look.
 Before you tune for latency, find out which preemption model the kernel was built with.
 
 ### 2. What a process is
+
+![What a process is: PID, address space, states, fork and exec, threads](/img/linux-prelims/02a-what-is-a-process.jpg)
+
+*Figure: what a process is: identity, memory, file descriptors, states, fork and exec, threads.*
 
 Suppose a colleague asks you to look at "the thing that is eating the node". You run `ps`, and you get a wall of numbers with one line per something. Before any of those numbers can mean anything, you need a clear idea of what one of those somethings is.
 
@@ -619,6 +655,10 @@ When you read the load on a server, a few checks help:
 Before you blame the CPU for a slow node, check whether the load comes from tasks that are waiting. If you see a high load with idle CPUs, look at I/O first.
 
 ### 3. Looking at processes from outside
+
+![Observing processes with ps, top, pstree, /proc and lsof, process states, zombies and D-state hangs](/img/linux-prelims/09-process-monitoring.jpg)
+
+*Figure: process tools, states, /proc layout, zombies and D-state hangs, with commands and troubleshooting.*
 
 You now have the model. The next skill is observation: given a real machine and a real complaint, how do you see what is actually happening instead of guessing? Every tool in this section reads the same kernel bookkeeping, and each one reads it from a different angle.
 
@@ -805,6 +845,11 @@ When a program fails silently, trace it before you guess.
 
 ### 4. Signals
 
+![Linux signals: SIGTERM, SIGKILL, SIGHUP, handlers and kill](/img/linux-prelims/04a-signals.jpg)
+
+*Figure: common signals, default actions, handlers, kill usage and what cannot be caught.*
+
+
 Picture a moment every Linux user meets eventually. A long job is running in your terminal, and you press Ctrl-C. Sometimes the program stops at once, and sometimes it ignores you completely. Another time you press Ctrl-Z by accident, and the shell reports `Stopped` instead of ending the job. Both keys did the same kind of thing: each sent the program a short message, and the program decided how to respond. That message is a signal.
 
 A **signal** is a small, asynchronous notification sent to a process. It says that something happened and asks the process to react. Signals are the simplest form of inter-process communication. They carry almost no information, only which event occurred.
@@ -905,6 +950,10 @@ On a shared cluster, keep core dumps off by default, and turn them on only when 
 
 ### 5. Shell job control
 
+![Shell job control and resource limits: jobs, fg, bg, nohup, ulimit, prlimit](/img/linux-prelims/10c-jobcontrol-limits.jpg)
+
+*Figure: job control, signals from the terminal, nohup/disown, soft and hard limits and prlimit.*
+
 You have seen this happen, or you will. You start a long command over SSH, the VPN hiccups, the session drops, and the job dies with the terminal. Or you press Ctrl-Z in front of a long task, and the shell says `Stopped`. Both events come from the same small mechanism, and once you can see it, you can also outwit it.
 
 An interactive shell lets you manage several commands from one terminal. A **job** is a pipeline that the shell started. The shell puts the job's processes into a **process group**, and groups belong to a **session** tied to the controlling terminal. Exactly one process group is in the **foreground**. It receives keyboard signals such as Ctrl-C and Ctrl-Z, and it may read from the terminal. The others run in the **background**. The table lists the commands you use to move jobs between these states.
@@ -949,6 +998,10 @@ The trouble is that a background program may still expect the terminal. If it re
 When stray output clutters the screen, press Ctrl-L to redraw it. Many full-screen programs support Ctrl-L, and so does bash. Ctrl-R usually redraws the current line in a program that reads input, but at the bash prompt it starts a reverse search, and Esc exits that mode. Pressing the wrong key at the wrong time can make things worse, so check the screen before you type again.
 
 ### 6. Priority: `nice`, `ionice`, CPU affinity
+
+![Job control, nice and ionice priority, taskset CPU affinity and ulimit limits with commands and troubleshooting](/img/linux-prelims/10-job-control-priority.jpg)
+
+*Figure: job control, nice and ionice, taskset affinity and ulimit/prlimit limits.*
 
 Picture a shared login node on a Friday afternoon. One user starts a compile with many parallel jobs, and every other shell on the machine turns sluggish. Nobody has done anything wrong, and the scheduler is working exactly as designed. The lever you have for this situation is priority, and it is gentler than it sounds.
 
@@ -1043,6 +1096,10 @@ Limits apply per process, so they do not stop a user who runs many processes. Fo
 Before you raise a limit, check which layer actually sets it for the job.
 
 ### 8. First resource monitoring: CPU time, memory, I/O
+
+![First resource monitoring: CPU time, memory and I/O per process with top, ps, pidstat, /proc, iostat and vmstat](/img/linux-prelims/11a-resource-monitoring.jpg)
+
+*Figure: per-process CPU, memory and I/O monitoring, load average, iostat and vmstat, and how to read the numbers.*
 
 A job that should take minutes takes most of the morning, and you have no idea where the time went. Guessing rarely helps. The tools in this section each answer one narrow question about where the time went, and together they cover the three resources that processes compete for.
 

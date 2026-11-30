@@ -32,6 +32,10 @@ Before you put a script into cron or Slurm, switch every path in it to an absolu
 
 ### 2. The standard layout: where things live
 
+![Cheat sheet of the standard Linux directory layout, how to read ls -l, file type characters and paths](./img/pre-linux-fs-layout.jpg)
+
+*Figure: the standard layout, ls -l fields, file types and paths.*
+
 You log into an unfamiliar GPU node and someone asks where the Slurm configuration lives. You could search the whole disk and hope. You could also learn the layout once and know the answer on every machine you ever touch. That is what the standard behind this section gives you.
 
 The Filesystem Hierarchy Standard, or FHS, describes where each directory of a Linux system belongs. The Linux Foundation maintains it at `https://refspecs.linuxfoundation.org/fhs.shtml`. You now know how to examine files, change directories and read manual pages, so you are ready to explore the system. The FHS tells you where to look before you search.
@@ -147,6 +151,7 @@ Use `ls -F` when you want a quick hint about each name's type. It appends a mark
 
 ### 4. Inodes: what a file really is
 
+
 Here are two puzzles you will meet in your first month. You rename a file that is huge, and the command returns at once. You delete a file that a program still has open, and the disk can stay full. Both behaviours come from the inode.
 
 A file in Linux is not its name. For every file, the filesystem keeps an object called an **inode**, short for index node. Think of the inode as the file's record card, kept by the filesystem rather than by the name. The inode holds everything about the file except its name and its data:
@@ -180,6 +185,10 @@ A file can have several names, and that is what hard links are. A freshly create
 When a write fails even though the free space looks fine, check the inode usage with `df -i` before you look anywhere else.
 
 ### 5. Links: hard and symbolic
+
+![Inodes, hard links, symlinks, file types, ls -l fields and stat](/img/linux-prelims/16-paths-links-inodes.jpg)
+
+*Figure: inodes, path lookup, hard links versus symlinks, file types, ls -l and stat fields, and troubleshooting.*
 
 Two names can point at the same file, or one name can point at another name. Picture the record card from section 4, because the two kinds of link are easy to tell apart in that picture. A hard link is a second label on the same card. A symbolic link is a note in a drawer that says where to find the card. Which one you choose decides what happens when you delete or move things later.
 
@@ -450,6 +459,7 @@ Quoting `'*.log'` stops the shell from expanding the wildcard against the curren
 
 ### 1. The storage stack in one picture
 
+
 Suppose a training job reads its dataset slowly, while the same read on another node flies. No error message points anywhere. The place to start is the path between the application and the disk. Every `read()` or `write()` call passes through many layers. Each layer can cache, reorder, merge, delay or fail the request. That is why "the disk is fine" and "the application is slow" can both be true.
 
 Three principles carry through the rest of the chapter.
@@ -497,6 +507,10 @@ The same disk can reach your system by several different paths. How it is attach
 Decide early whether a dataset should stay local or be shared, because the answer changes how you monitor it.
 
 ### 3. Partitioning
+
+![From disks to filesystems: block devices, MBR versus GPT, partitioning, mkfs, UUIDs, fstab and safe change checklist](/img/linux-prelims/17-disks-partitions-fs.jpg)
+
+*Figure: block devices, MBR versus GPT, partitioning tools, mkfs, mounting, UUIDs, fstab and a safe change checklist.*
 
 You slot a brand-new NVMe drive into a node, and it does not appear where you expected. Before the machine can use the drive, someone must draw boundaries on it. Those boundaries live on the disk itself, not in the kernel's imagination.
 
@@ -616,6 +630,10 @@ These parameters matter:
 - **Lazy initialisation** (`lazy_itable_init`, `lazy_journal_init`) makes `mkfs` on huge ext4 volumes return quickly. The background work finishes after the first mount. For benchmarking, disable it (`-E lazy_itable_init=0`), so the initial background write does not disturb your results.
 
 ### 5. Mounting
+
+![Mounting, fstab, bind mounts, LVM, df versus du and inode exhaustion](/img/linux-prelims/18-mount-fstab-lvm.jpg)
+
+*Figure: mount mental model, fstab fields, mount options, bind mounts, LVM layers, df versus du and inodes.*
 
 Picture a node that comes back from a reboot with `/data` missing. The boot log points at a mount, and you need to know how mounts work before you can fix it. **Mounting** attaches a filesystem to a directory, called the **mount point**, in the global tree. Walk into that directory and you reach the filesystem. To mount, you need three things: the **source** (a device, UUID, label, remote path, or a pseudo name for special filesystems), the **type**, and the **mount point**, which must be an existing directory. `/mnt` is a conventional place for temporary mounts. Permanent filesystems get their own directories, such as `/data` or `/scratch`.
 
@@ -822,6 +840,10 @@ Not every filesystem stores data. Some expose kernel objects through the file in
 `grep nodev /proc/filesystems` lists the types that do not use a block device.
 
 ### 7. Checking and repairing filesystems
+
+![Filesystem check and repair with fsck and xfs_repair, journaling, read-only remount and md RAID degraded recovery](/img/linux-prelims/19-fs-check-raid.jpg)
+
+*Figure: filesystem triage, journaling, fsck and xfs_repair, md RAID levels and degraded array recovery.*
 
 A power cut in the middle of a write leaves a filesystem in a state nobody planned. The kernel trusts a mounted filesystem to be consistent, and it trusts the hardware to store data reliably. Errors come from hardware faults and from **unclean shutdowns**, the term for power loss and crashes. A crash can leave the in-memory cache out of step with the disk. Journaling makes corruption rare, but you still need checks now and then.
 
@@ -1162,6 +1184,7 @@ All 64 nodes issue `open`, `create`, `write`, `fsync` and `close` calls at the s
 
 ### 1. Logical Volume Manager (LVM)
 
+
 #### The problem LVM solves
 
 Here is the situation that motivates everything in this section. One volume is nearly full, and the filesystem on it is tied to one fixed place on one fixed disk. With plain partitioning, every change is expensive. To upgrade the disk you install it, partition it, create filesystems, copy the data, edit the configuration and reboot. To add capacity you pick a new mount point and split the data by hand. Each step touches the disk layout the whole machine depends on.
@@ -1460,6 +1483,10 @@ Read the commands above as two groups. The first group only reads information, s
 **Firmware.** Two drives of the same model can run different firmware, and then they behave differently with no clear reason. Inventory the firmware with `nvme list` and `id-ctrl`. Update it through the vendor tools during a maintenance window, using `nvme fw-download` and `fw-commit`, or the distribution's `fwupd`.
 
 ### 5. Disk performance: the method
+
+![Disk performance method: iostat columns, iotop, fio, NVMe health and latency tracing](/img/linux-prelims/21-disk-performance.jpg)
+
+*Figure: USE method for disks, iostat fields, fio, nvme-cli and SMART health, latency histograms and troubleshooting.*
 
 Chapter 1.12 section 9 covers the filesystem layer. This section covers the block device and everything below it. The time scales and concepts are in 1.12 section 2.
 
