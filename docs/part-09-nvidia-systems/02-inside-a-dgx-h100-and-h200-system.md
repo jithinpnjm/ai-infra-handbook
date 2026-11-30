@@ -102,6 +102,10 @@ Because the two trays have separate BMCs, query both `/redfish/v1/Systems/DGX` a
 
 Suppose the eight GPUs had to pass tensors through PCIe slots and CPU sockets at every collective step. Training inside one node would stall at each of those steps, because the traffic would queue behind the slowest hop. Tensor parallelism needs the eight GPUs to behave like one memory and compute domain, so that any GPU can reach any other GPU's memory quickly and directly.
 
+![Two panels comparing GPU traffic with and without NVSwitch.](./img/g-1086.jpg)
+*Figure 9.2.V. NVSwitch makes eight GPUs act like one large accelerator.*
+
+
 The HGX baseboard does this with four third-generation NVSwitch chips. They form a private network for the GPUs, so any GPU reaches any other in one hop at 900 GB/s. The traffic never touches the PCIe bus or the CPUs. That private network is what makes an eight-GPU server act like one large accelerator for the purposes of parallel training.
 
 ### 2.1 Eighteen NVLink 4 links per GPU and the four-NVSwitch crossbar
@@ -168,6 +172,10 @@ Calculate MFU from measured step times before you sign off a new training cluste
 ## 3. The host tray: two Xeon 8480C CPUs, NUMA domains and 2 TB of DDR5
 
 The matrix math runs on the GPU baseboard, but every training job still depends on the x86 host in the top tray. If host processes run on the wrong socket, or run out of shared memory, the GPUs wait for data and for kernel launches. A kernel launch is the moment the CPU tells a GPU which computation to run next. A GPU that waits for launches sits idle even though it is healthy.
+
+![A hub box for the host tray's jobs.](./img/g-1087.jpg)
+*Figure 9.2.V. A slow dispatch office leaves fast GPUs waiting.*
+
 
 The host motherboard boots the operating system, runs the data-loading pipeline, launches CUDA kernels and starts the network collectives. Think of the host tray as the dispatch office. It decides what the GPUs do next, and it feeds them the data they need. A slow dispatch office leaves the GPUs waiting, even when the GPUs themselves are fast.
 
@@ -426,6 +434,10 @@ This sequence runs inside the `cmsh` shell of Base Command Manager. It checks th
 ## How it fails
 
 Each failure below follows the same order. You read the symptom first, then the cause, then the fix. The cause tells you what to check, and the fix tells you what to change. Most of these failures look like a slow job or a missing GPU, not like an obvious error, so the symptom is often the first clue.
+
+![Stacked boxes showing a symptom and its cause.](./img/g-1088.jpg)
+*Figure 9.2.V. Read symptom, then cause, then fix.*
+
 
 ### 1. Cross-socket `SYS` GPU-to-NIC pairing
 

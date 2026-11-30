@@ -72,6 +72,10 @@ This chapter works through four steps. It starts with PCIe bandwidth, lane negot
 
 Picture a training job that loads its next batch from host memory, writes a checkpoint to an NVMe drive, and pushes gradients to a network card, all within the same few milliseconds. Each of those trips crosses the motherboard's peripheral bus. If that host path is narrow, downgraded, or routed across CPU sockets, the fastest GPU in the world will stall waiting on host I/O. This section explains the three things that decide how wide and how direct that path is.
 
+![A hub box for three factors of the host path.](./img/g-1140.jpg)
+*Figure 10.6.V. A narrow or cross-socket path stalls the fastest GPU.*
+
+
 ### 1.1 The PCIe bandwidth ceiling and lane negotiation
 
 The Peripheral Component Interconnect Express bus is the standard internal highway of a server motherboard. It connects CPUs, GPUs, network adapters, and NVMe SSDs. High-speed accelerators and 400G or 800G NICs plug into 16-lane x16 slots, whose generational bandwidths are listed below. A lane is one pair of wires that carries data in each direction, so a x16 slot has sixteen of them.
@@ -164,6 +168,10 @@ Pairing two training ranks across a cross-socket `SYS` link instead of an NVLink
 
 Why couldn't hardware designers simply add more PCIe lanes to solve intra-node GPU communication? Picture the traffic in a single tensor-parallel layer. Every GPU has to exchange its partial results with every other GPU, and it has to do that many times for each token. Tensor Parallelism, Expert Parallelism for Mixture-of-Experts models, and high-frequency gradient synchronization require bandwidth within the same order of magnitude as HBM. They need hundreds to thousands of gigabytes per second with microsecond latency, which standard motherboard PCIe traces cannot deliver. That is the gap NVLink was built to close.
 
+![Two panels comparing the need with NVLink.](./img/g-1141.jpg)
+*Figure 10.6.V. Intra-node GPU talk needs bandwidth close to HBM.*
+
+
 ### 2.1 NVLink memory semantics and the five NVLink generations
 
 NVLink is NVIDIA's high-speed point-to-point wire protocol connecting GPU silicon directly to GPU silicon. Ethernet and TCP/IP package data into network frames using `Send` and `Receive` socket calls. By contrast, NVLink exposes native memory semantics. A CUDA kernel on GPU 0 can issue hardware `Load` and `Store` instructions directly to a virtual memory address backed by GPU 1's HBM. It can also run asynchronous Copy Engine DMA via `cudaMemcpyPeerAsync`. The difference is that a load or store reads or writes memory in place, while a socket call has to build and send a message.
@@ -248,6 +256,10 @@ SHARP is one of the most useful pieces NVIDIA gained in its 2019–2020 acquisit
 ## 3. On-Package (NV-HBI) and Chip-to-Chip (NVLink-C2C) Interconnects and Cache Coherence Rules
 
 Picture an engineer who has just moved a model onto Grace Hopper Superchips. The code is correct on one GPU, and it runs on two. On a custom multi-GPU kernel, though, a value written by one GPU sometimes reads back stale on another. The bug is intermittent, and it only appears under load. Engineers building on Grace Hopper and Grace Blackwell Superchips often assume that every NVLink wire in the rack provides automatic hardware cache coherence. Cache coherence means that every processor sees the same latest value for a memory address, even when that value sits in a cache. That assumption causes subtle memory-consistency bugs when writing custom multi-GPU kernels. You must distinguish the four hardware interconnect tiers and their exact cache-coherence boundaries.
+
+![Stacked boxes showing a stale read across GPUs.](./img/g-1142.jpg)
+*Figure 10.6.V. Do not assume automatic cache coherence between GPUs.*
+
 
 ### 3.1 The four hardware interconnect scales: NV-HBI, NVLink-C2C, NVLink, and PCIe
 

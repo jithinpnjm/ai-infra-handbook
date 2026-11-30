@@ -93,6 +93,10 @@ Before you draw a floor plan, record these numbers and get all five teams to sig
 
 An electrical engineer picks branch circuits that do not match whole multiples of the node demand, and every rack strands tens of kilowatts that nobody can use. A branch circuit is one breaker and the wiring behind it, running from the building's distribution board to the rack. If the circuit is sized for a little more than one node but less than two, the second node cannot be installed, and the leftover power is paid for and never used.
 
+![Stacked boxes showing how circuits are sized.](./img/g-1101.jpg)
+*Figure 9.7.V. Match circuits to whole multiples of node demand to avoid stranded power.*
+
+
 A DGX B200 rack takes two three-phase branch circuits feeding two rack PDUs. Three-phase power uses three live conductors, each carrying a wave offset from the others, so a three-phase circuit delivers more power than a single-phase circuit of the same wire size. Each circuit must be rated for half the rack's peak demand, after breaker derating. Derating means the breaker is not loaded to its full rating for long periods, so the usable current is set lower than the breaker's label.
 
 ### 2.1 The two-node rack and the four-node rack
@@ -197,6 +201,10 @@ When you design the rack power, wire each node entirely to one PDU, and use six 
 
 Picture a cooling engineer walking the cold aisle on a hot afternoon with a thermometer. The air near the floor reads cool, but the air at the top of the rack is noticeably warmer. The problem is not the chiller. Hot air is leaking back into the cold side of the rack, and the nodes at the top are paying for it. Each DGX B200 pulls about 2,145 cubic feet of air per minute through its heatsinks at sea level. A two-node rack moves 4,290 CFM and a four-node rack 8,580 CFM. The temperature, humidity and cleanliness of that air all have to stay inside limits.
 
+![Table of airflow per rack size.](./img/g-1102.jpg)
+*Figure 9.7.V. Hot air leaking back into the cold side hurts the top nodes.*
+
+
 ### 4.1 Temperature and humidity limits
 
 If the cold aisle runs too hot, nodes throttle, which means the processors slow themselves down to protect the hardware. If humidity falls too low, static discharge becomes a risk, because dry air lets static charge build up and jump. If it rises too high, condensation can form inside the chassis. Supply air entering a DGX B200 must meet ASHRAE Class A1, capped at a supply temperature of 30°C.
@@ -248,6 +256,10 @@ Before you accept the room, measure the cold-aisle temperature and the perforate
 ## 5. Cabling, rack dimensions, smart rPDUs, and layout rules
 
 Picture a technician standing at a rack with two thousand cables overhead, looking for the one link that is flapping. A full four-unit DGX B200 SuperPOD has over two thousand InfiniBand cables overhead, between nodes, leaf switches and spine switches. The Ethernet runs for storage, in-band and out-of-band come on top. One bad cable is hard to find in that bundle, so the rules below matter. The layout of the cables is part of the design, not an afterthought, because a cable that is hard to reach is a cable that stays broken longer.
+
+![Stacked boxes showing why exact-length pathways fail.](./img/g-1103.jpg)
+*Figure 9.7.V. Leave slack for bends and vertical runs.*
+
 
 ### 5.1 Copper and optical cables, and the 90 percent length rule
 

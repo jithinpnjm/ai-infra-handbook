@@ -58,6 +58,10 @@ Some older NVIDIA-DevOps notes show a plain `POST` of `CertificateString` to `..
 
 Every script you write for a BMC has to answer one question first: how should it prove who it is? Your first script usually starts with a single line that sends a user name and password. That is the quickest path, and it is also the one that sends the password most often. Redfish gives you two options, and the spec says a service must support both. A client that uses Basic must never be forced to create a session.
 
+![Table comparing Basic and session login.](./img/g-999.jpg)
+*Figure 7.4.V. Use a session for scripts so the password travels once.*
+
+
 | | HTTP Basic | Redfish session |
 |---|---|---|
 | How | send user and password with **every** request | log in once, then send a token with every request |
@@ -97,6 +101,10 @@ Sessions do not expire at a fixed time on the clock. They time out when they go 
 ## 3. Who may do what: roles and privileges
 
 Imagine a new hire who needs to restart a stuck GPU node on Monday morning but must not create accounts. Knowing who you are is only half the job. Once the service has checked your login, it still has to decide what you may change, and it has to tell the restart apart from the account change. The spec handles this with three pieces. A **privilege** is a single permission, such as `Login`, `ConfigureComponents` or `ConfigureUsers`. A role is a named set of privileges. Each user account has exactly one role, stored in `RoleId`.
+
+![Stacked boxes showing privileges grouped into roles assigned to accounts.](./img/g-1000.jpg)
+*Figure 7.4.V. Knowing who you are is half the job, the role decides what you may change.*
+
 
 The spec requires three standard roles. Read the table row by row, and notice that each role contains everything the role below it has, plus more. That nesting is what makes the table easy to reason about. If you know what the top row can do, you know that the rows below it are smaller subsets.
 
@@ -206,6 +214,10 @@ While building the lab, one check failed for a reason worth remembering. The tes
 ## 6. Safe handling in your own scripts
 
 Your script works on the lab BMC. Then it runs against the whole rack at night, and one wrong setting turns into a locked fleet. Most of the protections above depend on how your own scripts behave, and the service cannot save you from a script that ignores them. Keep these eight habits in every script that talks to a BMC.
+
+![Table grouping eight scripting habits.](./img/g-1001.jpg)
+*Figure 7.4.V. Check these habits before any script touches a production BMC.*
+
 
 Treat the list as a checklist that you run through before any script touches a production BMC. Most of the items are cheap to follow when you write the script, and very expensive to add after an incident. The first two items protect the secret itself, the middle three protect the session and the account, and the last three protect the fleet from your own mistakes. Read each habit as an answer to a specific way that a script can go wrong at scale.
 

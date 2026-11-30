@@ -22,6 +22,10 @@ A realistic question in the interviewer's voice: "The posting says you would tun
 
 ## The core ideas
 
+![Two panels comparing a prose posting with a numbered list.](./img/g-1290.jpg)
+*Figure 20.2.V. Turn the posting into lines you can point at during the call.*
+
+
 ### 1. The posting in one picture
 
 Think of the posting as a long paragraph with no headings, the way many job ads are written. You need to turn it into a list you can point at during the call. The posting I fetched is titled Senior Site Reliability Engineer, Token Factory (Inference Platform). It shows "Posted 27 Jul 2026", a location line "London" and a work location "Remote". This is a copy on a job aggregator, which means a site that collects postings from other places, so ask your recruiter to confirm the role is open and where it sits. [official, via an aggregator copy]
@@ -433,6 +437,10 @@ Prepare for these by reasoning aloud, and ask the recruiter for the rest. A gap 
 
 Imagine the first conversation again. The recruiter has your CV in front of them and asks what you have actually done. The answer you give should be specific, short and checkable. These outlines show the order of speaking, and the words are yours to change.
 
+![Stacked boxes showing an answer outline.](./img/g-1291.jpg)
+*Figure 20.2.V. Be specific, short and checkable.*
+
+
 **Question 1. "Which parts of this role have you done?"** Imagine the recruiter pausing for your answer and writing a note as you speak. Speak for two minutes. Pick the three posting lines where your evidence is strongest. For each, say what you ran, one number that describes its scale and one thing that went wrong and what you changed. Then name one line where you are newer and say what you are doing about it. The interviewer will follow up on the number, so use one you can defend.
 
 **Question 2. "What do you know about Token Factory?"** Picture yourself answering with the public facts only, because the interviewer knows you have no inside view. Use only the public facts in section 6. Say it serves several model types, has serverless and dedicated endpoints with an OpenAI-compatible API, and separates a control plane from a regional data plane. Mention one public failure story, such as silent pool shrink after restarts. Then say what you do not know, for example the autoscaling signals, and offer how you would reason about them. Do not claim anything about Nebius internals.
@@ -442,6 +450,10 @@ Imagine the first conversation again. The recruiter has your CV in front of them
 **Question 4. "Where are you weakest against this posting?"** Picture the question landing when you are already tired. Stay calm and name the lowest-confidence line from your table, say what evidence you do have that is nearest to it, and say what you did this month. Chapter 20.1 has the same question in the recruiter-call setting.
 
 ## Worked scenarios
+
+![Table of three skills with priority scores.](./img/g-1292.jpg)
+*Figure 20.2.V. Low confidence on frequent lines gets studied first.*
+
 
 ### Scenario 1. Reading a filled table
 

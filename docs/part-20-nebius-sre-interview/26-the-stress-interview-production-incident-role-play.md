@@ -28,6 +28,10 @@ A realistic opening: "It is 14:05. The p99 time-to-first-token alert fired on th
 
 Picture a senior engineer standing at a whiteboard with the alert open on a laptop and a short silence to fill. The six ideas below are what that engineer does, in roughly the order they do it.
 
+![Hub with four incident roles.](./img/g-1354.jpg)
+*Figure 20.26.V. Take control in the first two minutes.*
+
+
 ### 1. Take control in the first two minutes
 
 ![A timed opening for an incident: confirm impact, open the golden-signals dashboard, declare the severity and roles, check recent changes, and name the first mitigation options.](./img/p2-2026-first-two-minutes.svg)

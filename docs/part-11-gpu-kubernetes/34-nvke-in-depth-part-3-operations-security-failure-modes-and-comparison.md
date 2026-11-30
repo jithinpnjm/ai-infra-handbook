@@ -128,6 +128,10 @@ Picture the morning after the disks are lost. The tenants are still running, but
 
 The security review asks five yes or no questions, and the honest answers are mostly no. A review like this is not an attack. It is a checklist of what could go wrong if someone hostile, or simply careless, reached the system. The preview status page lists the gaps, and I confirmed the first ones in code and on a running controller **[official, ran]**.
 
+![Table of two security gaps.](./img/g-1284.jpg)
+*Figure 11.34.V. Check how strong each claim is before repeating it.*
+
+
 ### 4.1 The gaps, with sources
 
 Each row below is a gap, the evidence for it, and where that evidence came from. Read the evidence column before you repeat the claim in a meeting, because it tells you how strong the claim is.
@@ -177,6 +181,10 @@ These are my recommendations. They reduce risk and do not remove the gaps **[aut
 ## 5. Failure modes and how to see them
 
 Think about the ways a management plane fails, and what each failure looks like on a dashboard. The useful question is never "is it broken" but "where is it stuck". The diagram gives you the first fork in the road, and the table gives you the detail for each branch.
+
+![Table of failure symptoms and first checks.](./img/g-1285.jpg)
+*Figure 11.34.V. The useful question is where it is stuck.*
+
 
 ```mermaid
 flowchart TD
@@ -292,6 +300,10 @@ Promtool confirms the file is well formed. It does not confirm that the metric n
 ## 6. Comparison with other ways to run Kubernetes
 
 A director asks why not just use Cluster API, or Rancher, or what the hyperscalers do. The question is fair, and the honest answer has few cells you can source. For the NVKE column every cell comes from the sources above. For other products I give a one-line description of the category and mark it as not re-sourced for this chapter. Verify before you quote it **[inference]**. A comparison you cannot back up is worse than no comparison in a budget meeting.
+
+![Two panels comparing NVKE with other options.](./img/g-1286.jpg)
+*Figure 11.34.V. Cite only what you can back up.*
+
 
 | Option | What it is | How it differs from NVKE | Sourcing |
 |---|---|---|---|

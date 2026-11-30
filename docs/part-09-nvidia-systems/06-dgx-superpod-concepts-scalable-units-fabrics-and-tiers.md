@@ -41,6 +41,10 @@ The chapter moves from the big picture to the details. It starts with the facili
 
 NVIDIA calls a large GPU cluster an AI factory, because its input is data and its output is trained model weights and generated tokens. Picture a team that buys 4,000 GPUs but feeds them through one slow storage system. The GPUs sit idle most of the day, and the invoice keeps arriving. Picture a second team that designs its own cabling and power layout for every new hall. Each new cluster then takes months of commissioning instead of weeks. Commissioning is the testing period between installing equipment and running real work on it.
 
+![Row of three boxes showing an AI factory's input, line and output.](./img/g-1098.jpg)
+*Figure 9.6.V. Every stage of the line must keep up with the others.*
+
+
 The factory picture helps with the decisions. A factory is judged by its output per unit of cost, and every stage of the line has to keep up with the others. A cluster works the same way. The compute, the network, the storage and the facility each set a limit, and the slowest of them decides how much useful work comes out the door.
 
 ### 1.1 A tested copy, and the Tier 3 facility standard
@@ -150,6 +154,10 @@ The third rule is about cabling. Do not put patch panels or extra top-of-rack sw
 ## 3. The five network segments across four physical fabrics
 
 Put GPU collectives, storage, user SSH sessions and baseboard management on one network, and traffic queues behind other traffic. Picture a checkpoint write that delays a collective barrier, so every GPU waits for the slowest writer. A burst of container image pulls starves storage heartbeats. A heartbeat is a small periodic message that tells the scheduler a node is still alive, and a missed one can mark a healthy node as failed. The DGX GB300 SuperPOD design avoids this: five network segments run over four physically separate fabrics, so each kind of traffic has its own hardware.
+
+![Table mapping tray ports to fabrics.](./img/g-1099.jpg)
+*Figure 9.6.V. Separate fabrics stop one kind of traffic starving another.*
+
 
 The diagram shows the connections from one compute tray to each fabric. The NVLink port goes to the in-rack fabric, the InfiniBand ports go to the compute fabric, the BlueField-3 ports go to storage and in-band management, and the BMC and COMe ports go to the out-of-band network. BMC stands for baseboard management controller, the small processor that handles remote power and monitoring for a server.
 
@@ -394,6 +402,10 @@ def save_sharded_checkpoint_atomic(model, optimizer, step: int, raid_stage_dir: 
 ## How it fails
 
 When the architectural rules are broken, the failures show up as collective bottlenecks, storage heartbeat drops, link flaps or checkpoint crashes. Each of the five cases below starts with a symptom that an on-call engineer sees, then names the cause and the fix. Most of them trace back to a rule from earlier in the chapter, so each case points you back to the section that explains the rule.
+
+![Stacked boxes showing a partial deployment mistake.](./img/g-1100.jpg)
+*Figure 9.6.V. Size leaf switches for the full unit from the start.*
+
 
 ### 1. Under-provisioning leaf/spine switches on a partial-SU deployment
 

@@ -36,6 +36,10 @@ This chapter walks through the ways account data reaches each node. It then cove
 
 Suppose a new account is created on the login node but not on the compute nodes. The researcher logs in without trouble and submits a job. The job then fails at once, because the compute node has never heard of her. Nothing in the code is wrong. The identity data simply did not reach every machine. Every design in this section exists to prevent that gap.
 
+![A hub box for the user inventory feeding three places.](./img/g-966.jpg)
+*Figure 6.24.V. All three places must agree about a person.*
+
+
 The diagram below shows the flow this chapter builds. One validated user inventory feeds three places: the LDAP or FreeIPA directory, the Slurm accounting database, and the shared storage server. From the directory, every login and compute node reads the same identities.
 
 ![Account synchronisation: the problem and the options](./img/m6-24-1.svg)
@@ -214,6 +218,10 @@ Clients should talk to the directory over TLS. An LDAP client file such as `/etc
 
 Picture a login node where `ls -l` takes several seconds to finish on a busy morning. Every file in a shared directory triggers a lookup, and every lookup is a question to the directory server. The fix is to put a local helper between the node and the directory. Logins and `ls -l` on a large cluster depend on the identity layer. **SSSD** (System Security Services Daemon) is the standard client for that job. It talks to LDAP, IPA or AD. It caches identities and credentials, so logins survive a directory outage and the directory is not queried for every `ls -l`. It exposes the results through NSS and PAM. The key files below come from general knowledge:
 
+![Row of three boxes showing SSSD between a node and the directory.](./img/g-967.jpg)
+*Figure 6.24.V. A local cache keeps ls -l fast and logins working.*
+
+
 ```ini
 # /etc/sssd/sssd.conf  (mode 600)
 [sssd]
@@ -290,6 +298,10 @@ Before you trust the setup, run the `getent` and `id` checks on every node type.
 ## 5. Homes, storage quotas and CPU limits
 
 Imagine a new student who logs in for the first time and gets a permission error on her home directory. The directory exists, but it was created by a process that ran as the wrong user, or it was never created at all. Creating homes in a controlled way avoids that surprise.
+
+![Two panels comparing onboarding homes with login-time creation.](./img/g-968.jpg)
+*Figure 6.24.V. Create homes once, in a controlled way.*
+
 
 Home directories are created at onboarding. A script on the file server runs `install -d -m 0700 -o UID -g GID /home/user`, as emitted by `homes.sh`. The directory is populated from `/etc/skel`, with ownership and ACLs set correctly. Avoid creating homes at each login on compute nodes. A login-time creation that races with a dozen other tasks is one of the classic causes of intermittent failures, and the chapter's checkpoint explains why in more detail.
 

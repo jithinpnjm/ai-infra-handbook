@@ -18,6 +18,10 @@ Chapter 3.1 met classes and then walked on, because it had a lot of ground to co
 
 Before any language rules, we build something real. The example in this section is a small set of classes that record and process information about people. You will see that instances and classes can play the same roles that records and programs play in older code. The one difference that matters is the customization inheritance makes possible.
 
+![Two panels describing the Person and Manager classes.](./img/g-813.jpg)
+*Figure 3.16.V. Inheritance lets Manager change only what differs from Person.*
+
+
 We will write two classes:
 
 - `Person`, a class that creates and processes information about people.
@@ -1926,6 +1930,10 @@ This section took a second, deeper pass through Python's class mechanics. It cov
 
 Operator overloading lets a class intercept the built-in operations that Python runs on its instances. You have already met it through `__init__`. This section fills in more of the picture. It covers a representative sample of the methods you will use most often, and it leaves the rest to the language reference.
 
+![Stacked boxes showing how an overloading method runs.](./img/g-814.jpg)
+*Figure 3.16.V. Fixed method names let a class hook into built-in operations.*
+
+
 The key ideas are short:
 
 - Operator overloading lets classes intercept normal Python operations.
@@ -3288,6 +3296,10 @@ Provide operator overloading when a class naturally matches a built-in type's in
 ## Designing with classes
 
 Up to now we have used the `class` statement as a tool. This section asks a different question: how do we use classes to model useful objects? Design means choosing which classes to write, how they relate, and which parts stay hidden.
+
+![Table of inheritance, polymorphism and encapsulation.](./img/g-815.jpg)
+*Figure 3.16.V. These three simple ideas explain most Python class design.*
+
 
 The patterns here are inheritance, composition, delegation, and factories. Along the way we also meet pseudoprivate attributes, multiple inheritance, bound methods, and the method resolution order, or MRO, that multiple inheritance depends on.
 

@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Suppose your platform team tries to run multi-node training on native Kubernetes controllers. The queue controllers and gang schedulers can admit and bind Pods, but only Pods that already exist in the Kubernetes API server. They do not create those Pods, configure peer discovery or manage distributed failure domains. Someone still has to set up rank zero DNS discovery, inject environment variables, distribute SSH keys and decide whether one crashed container means restarting the entire job. Teams that do this by hand end up maintaining fragile bash wrappers, and those wrappers break on the first node preemption. A preemption is when the cluster reclaims a node, and the Pods on it are removed.
 
+![Two panels comparing schedulers with operators.](./img/g-1209.jpg)
+*Figure 11.9.V. Someone still has to set up peer discovery for multi-node jobs.*
+
+
 Kubernetes ships with workload primitives such as Deployment, StatefulSet and batch Job. Those were built for stateless web servers and for batch tasks where every worker is the same. Distributed AI workloads need something different: several roles inside one job, and a lifecycle that treats a group of Pods as one unit. The built-in primitives do not provide that. A role is one kind of Pod inside the job, such as a coordinator or a worker. A lifecycle is the sequence of start, run, fail and restart that the controller manages.
 
 Take a standard batch Job first. It manages a single, homogeneous Pod template, even in Indexed mode. Indexed mode gives each Pod a number, so the Pods can tell themselves apart. That means it cannot describe a heterogeneous topology, such as one Master Pod paired with several Worker Pods. It also cannot group a dataset initializer and a trainer under one shared failure policy.
@@ -55,6 +59,10 @@ Check that you have the two prerequisite chapters in hand before you go on. This
 ## Concepts: basics to intermediate to advanced
 
 Start with the basics, then move through the intermediate and advanced controllers. Each one handles a problem that the simpler one leaves open. The advanced section shows that the four controllers are not competitors. Each one fits a different shape of work.
+
+![Two panels comparing training needs with Deployments.](./img/g-1210.jpg)
+*Figure 11.9.V. Use a controller built for distributed training.*
+
 
 ### 1. Basics: Why native Job and Deployment primitives fall short, and how PyTorchJob works
 
@@ -429,6 +437,10 @@ Apply the Trainer runtime before you ask data scientists to submit jobs, because
 ## How it fails
 
 Picture an on-call page at night, when you are the one who gets paged. The workers of a PyTorchJob show `Running`, then crash after logging a timeout. A misconfigured multi-node controller can fail in three visible ways: jobs hang at startup barriers, crash during Python function deserialization, or waste idle GPU nodes. The table maps each symptom to its root cause boundary and fix. Read each symptom as a question you can ask the cluster, and let the row tell you which layer to check next.
+
+![A hub box for three common failures.](./img/g-1211.jpg)
+*Figure 11.9.V. Read each symptom as a question you ask the cluster.*
+
 
 | Failure mode | Exact symptom and command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

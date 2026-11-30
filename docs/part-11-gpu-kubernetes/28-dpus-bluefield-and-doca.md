@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture a Friday evening alert. One GPU server in your training cluster has stopped answering on its data network, and the job running on it has been stuck for an hour. You check the server, and it looks fine. You check the switch port it plugs into, and that looks fine too. The problem is hiding in a part of the machine most engineers never think about, and this chapter is about that part.
 
+![Two panels comparing host and DPU handling.](./img/g-1266.jpg)
+*Figure 11.28.V. The network edge is the one door to everything else.*
+
+
 A GPU server holds expensive compute and the model weights of several tenants, and its network edge is the one door to everything else. On a traditional server, virtual switching, the `iptables` firewall, intrusion detection, and encryption all run on the host x86 CPU. Virtual switching is the software that connects virtual machines and containers to the network, and intrusion detection is the software that watches traffic for signs of an attack. Putting all of that on the same CPU as the tenant code is convenient, but it causes two problems in an AI Factory. An AI Factory here means a large facility built to train and serve models at scale.
 
 The first problem is called Shared Fate. The phrase describes two things that share one fate, so when one falls, the other falls with it. When the firewall and intrusion detection daemons run on the same x86 Host OS as untrusted tenant workloads, they share that host's fate. In one customer scenario, an attacker exploited an internet-exposed Jupyter notebook on a bare-metal GPU instance and gained a host root shell. Root is the most powerful account on a Linux machine, so a root shell means the attacker can do anything the machine can do. The attacker immediately ran `systemctl stop iptables` to kill the host firewall and IDS daemons. IDS stands for intrusion detection system. Then the attacker used the high-bandwidth GPU server to launch a DDoS attack that took down the availability-zone control plane. A DDoS, or distributed denial-of-service attack, floods a target with so much traffic that it cannot answer legitimate requests.
@@ -43,6 +47,10 @@ Before you start, you should have finished chapters 11.10, 11.11, and 11.22. Tho
 A platform team usually meets a DPU for the first time during an incident or an architecture review, and both moments demand clear answers. This chapter gives those answers in order. It starts with the hardware and trust design of a BlueField DPU and the difference between a DPU SKU and a SuperNIC SKU. A SKU is the product number a vendor sells under. It then compares the slow path that runs through the Arm cores with the hardware fast path that runs through the embedded switch, and it shows how to choose among the four DOCA implementation options. From there, the chapter explains how offloading security duties removes the Shared Fate weakness, and how DPU quarantine fits into forensic response. The last part covers the three-layer triage workflow, the six-step change sequence, and the five-layer observability model.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing a NIC with a DPU.](./img/g-1267.jpg)
+*Figure 11.28.V. A DPU separates network control from the host.*
+
 
 ### 1. Basics: BlueField DPU architecture, SKU operating modes, and the fast vs slow path
 
@@ -267,6 +275,10 @@ The loop prints a header for each node and then the image version it reports. An
 ## How it fails
 
 Picture a BlueField DPU rollout that looks fine from one side and broken from the other. Usually the symptom is a dead host interface beside a green switch link, a host root breach that gets past host-resident security tools, or silent fleet policy drift. Each of those symptoms has a different cause, and each one needs a different first move. The table maps each failure mode to its command evidence, its root cause boundary, and its fix.
+
+![Stacked boxes showing a green switch beside a dead host interface.](./img/g-1268.jpg)
+*Figure 11.28.V. One side looking healthy proves little.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

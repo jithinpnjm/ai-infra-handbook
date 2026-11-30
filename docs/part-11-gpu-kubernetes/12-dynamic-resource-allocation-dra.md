@@ -67,6 +67,10 @@ If one of these prerequisites is unfamiliar, read that chapter before you start 
 
 ## Concepts: basics to intermediate to advanced
 
+![Two panels comparing CSI with DRA.](./img/g-1218.jpg)
+*Figure 11.12.V. DRA gives GPUs the abstraction storage already has.*
+
+
 ### 1. Basics: Dynamic Resource Allocation architecture and the CSI analogy
 
 If every application had to hardcode physical disk serial numbers and host mount paths inside Pod manifests, portable storage on Kubernetes would be impossible. Kubernetes solved that problem years ago with the Container Storage Interface. It separates admin-defined storage classes from user-requested volume claims. Before DRA, GPU workloads had no equivalent abstraction, so they had to encode hardware details into sprawling node selector labels. A node selector label is a key and value on a Node that a Pod must match, and every hardware detail became one more label to keep in sync.
@@ -269,6 +273,10 @@ Before you choose a model for a workload, decide which rows that workload depend
 
 ## Commands and configurations that matter
 
+![Table of requirements expressed as a DRA claim.](./img/g-1219.jpg)
+*Figure 11.12.V. Ask for what the workload needs, not for a labelled node.*
+
+
 ### 1. Defining a `ResourceClaimTemplate` and `Deployment` with Structured Parameters
 
 An inference team runs a model that needs at least 40 GiB of GPU memory, and it must not share the card with a MIG slice. The manifest below expresses that requirement as a claim instead of a node label. The manifest below comes from Examples 3-8 and 3-9 in Chapter 3 of *Generative AI on Kubernetes*. It asks for one NVIDIA A100 GPU with at least 40 GiB of memory and MIG mode disabled. The template matters because the Deployment controller then creates a dedicated ResourceClaim for each replica and cleans it up automatically.
@@ -386,6 +394,10 @@ Run the inspection commands first. Remove sandboxes only after you have confirme
 ## How it fails
 
 A DRA Pod stays pending, a node flaps, a volume refuses to attach, or a cluster stops accepting new Pods. Those symptoms look unrelated, but each one traces to a different layer. When DRA scheduling, PLEG health checks, CSI attachments or admission webhooks break, they leave traces in Kubernetes events and node logs. Start with the symptom you see, then find the matching row in the table below. Each row shows you the evidence, the root cause and the fix.
+
+![Stacked boxes showing how to trace a DRA pending Pod.](./img/g-1220.jpg)
+*Figure 11.12.V. Check whether any node published matching resources.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 | --- | --- | --- | --- |

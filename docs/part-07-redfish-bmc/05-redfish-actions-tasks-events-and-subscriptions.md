@@ -34,6 +34,10 @@ This chapter builds on 7.1 to 7.4, so read those first. The chapter starts with 
 
 Picture a runbook step that says "restart the node." A person types the command, watches the console, and knows what to look for. A script needs the same knowledge in a form it can call. Some jobs do not fit into "read a value" or "set a value". Restarting a server is not a setting you can store, because nothing in the server keeps a value called restart. Redfish calls these jobs **actions**. An action is sent as a `POST` to a special address. The spec says that address looks like `<ResourceUri>/Actions/<QualifiedActionName>`, and each resource lists its own actions in an `Actions` section.
 
+![Stacked boxes showing a reset action.](./img/g-1002.jpg)
+*Figure 7.5.V. Jobs that are not read or set use POST to an Actions address.*
+
+
 ```json
 "Actions": {
   "#ComputerSystem.Reset": {
@@ -111,6 +115,10 @@ To see how this plays out, imagine a node that is already powered on, and a scri
 
 Picture a firmware update on a GPU tray. It can run for many minutes, and the BMC cannot hold your connection open that long without timing out. The alternative would be a request that sits open until the flash is done, and every proxy and load balancer in the path would give up long before then. So the service answers **202 Accepted** instead of `200`. That answer means: the BMC took your request, but it is not finished. The task monitor is how you check on the work afterwards. The diagram below shows the conversation that follows.
 
+![Stacked boxes showing a long Redfish job.](./img/g-1003.jpg)
+*Figure 7.5.V. 202 means accepted but not finished, so check the task monitor.*
+
+
 ```mermaid
 sequenceDiagram
     participant C as Client
@@ -183,6 +191,10 @@ All eight checks shown above pass against the mock. A real BMC may time these st
 ## 3. Events: hear about trouble without asking
 
 Picture a monitoring system that asks 1,000 BMCs every few seconds whether anything has changed. Polling that many machines is wasteful and slow. Most of those requests find nothing new, and the one that matters may arrive late. Redfish has an event service for this job. The BMC tells you when something happens, so you do not have to ask.
+
+![Stacked boxes showing three steps of a push subscription.](./img/g-1004.jpg)
+*Figure 7.5.V. Let the BMC tell you instead of polling a thousand machines.*
+
 
 ### Push events with a subscription
 

@@ -24,6 +24,10 @@ A realistic question in the interviewer's voice, from the final round: "We have 
 
 ## The core ideas
 
+![Four stacked study stages.](./img/g-1362.jpg)
+*Figure 20.29.V. Make commands automatic before real pressure arrives.*
+
+
 ### 1. The 8-week plan, with hours as a parameter
 
 An alert fires at 02:00 and you do not read a book. You run the commands you know, and you run them without looking up the flags. The 8-week plan exists to make those commands automatic before the real pressure arrives. It follows the stage order of the loop as the reports describe it: Linux console first, then coding, then design, then the stress round, then the final round. The order matters because each stage builds on the one before, and the plan lets you revisit earlier material as you go.

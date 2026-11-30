@@ -119,6 +119,10 @@ Flooding gives every node the full picture, at the cost of processing every chan
 
 Picture two routers that briefly disagree about the topology. Router A believes the best path to X runs through B. Router B has not yet updated, so it believes the best path runs through A. Packets bounce between them until one of the routers catches up. Two people each telling a visitor "ask the other one" will send the visitor back and forth the same way.
 
+![Two panels comparing a spanning tree with shortest-path trees.](./img/g-744.jpg)
+*Figure 2.13.V. Both avoid loops, but shortest-path trees keep more links useful.*
+
+
 A path is loop-free if no packet can visit the same node twice. The simplest loop-free structure is a tree. In a spanning tree, the network is pruned so that exactly one path joins any two nodes. The cost is that redundant links sit unused. Routing algorithms take a different approach. They compute a shortest-path tree rooted at each destination, or at each source, over the full graph. That gives loop-free forwarding, and every link can serve some destination.
 
 The disagreement in the opening example is what causes loops. Each algorithm family avoids or limits that disagreement in its own way.
@@ -208,6 +212,10 @@ Before you rely on LFA, check its coverage on your own topology.
 
 Reacting to a failure takes three stages, like a fire brigade that has to hear the alarm, call the crews and then arrive. The router first detects the change. Then it distributes news of the change. Finally, it recomputes the paths and installs them. Detection comes first, and its speed sets the floor for everything that follows.
 
+![Three stacked stages from detecting a failure to installing new paths.](./img/g-745.jpg)
+*Figure 2.13.V. Recovery can be no faster than detection.*
+
+
 ### Detection
 
 Polling uses periodic hellos. Neighbours exchange hellos on a timer, and a failure is declared after several go unanswered in a row. It is the "still there?" check. OSPF defaults to a 10 s hello and a 40 s dead timer. BGP defaults to a 60 s keepalive and a 180 s hold time. Data centres tune these down to seconds or even sub-second values. Detection time is therefore bounded below by the interval times N, and shorter intervals raise CPU load.
@@ -270,6 +278,10 @@ You have several knobs to turn. Faster detection comes from BFD, and event-drive
 ## 6. Redistribution between control planes
 
 Sometimes one protocol has to learn routes from another. Two routing languages have to be translated, and a translation can lose or distort meaning. You might merge two organisations' networks, run different protocols in different business units, or migrate from one IGP to another. You might also inject static or connected routes, or BGP-learned prefixes into an IGP. Redistribution, which is also called import and export, takes routes from protocol X's table and originates them into protocol Y. Two problems come with it: metrics and loops.
+
+![A hub box for the metric problem with three ways to handle it.](./img/g-746.jpg)
+*Figure 2.13.V. Different protocols count cost differently, so you must choose how to translate it.*
+
 
 ### Metrics
 

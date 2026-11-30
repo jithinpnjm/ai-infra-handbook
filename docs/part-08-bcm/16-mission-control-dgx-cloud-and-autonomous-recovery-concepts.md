@@ -52,6 +52,10 @@ The chapter also explains how to install and validate the Run:ai Operator on BCM
 
 Rack-scale bring-up stalls quickly when a cluster engineer treats Base Command Manager and NVIDIA Mission Control as the same thing. Facility engineers cannot tell where Building Management System telemetry lands. System administrators wonder why NVLink switch tray management is missing from their tools. The fix is to understand the boundary between the SuperPOD operations suite and BCM's underlying provisioning engine. Once that boundary is clear, you know who owns each subsystem. If you work through this section with a cluster in front of you, you can check each claim as you go.
 
+![Two panels comparing BCM and Mission Control.](./img/g-1080.jpg)
+*Figure 8.16.V. Know the boundary so you know who owns each subsystem.*
+
+
 The Building Management System, or BMS, is the facility's own control system for cooling, power and sensors. Its telemetry is the stream of readings it sends out, such as coolant temperature. Telemetry from the facility lands in a different place from telemetry from the GPUs, and that is why the boundary matters. Each team reads a different screen.
 
 ### 1.1 The Mission Control software stack on a DGX SuperPOD
@@ -133,6 +137,10 @@ A simple way to read the table is to sort each row into one of three bins. Some 
 ## 2. Autonomous recovery concepts and what BCM exposes
 
 A single GPU or NVLink tray can fault at 2:00 AM in the middle of a multi-node training run. Until someone intervenes by hand, hundreds of healthy GPUs sit idle, and the job's cost keeps running. If an administrator also misconfigures BCM's security profiles or high-availability database replication, the automated recovery tools can lose permission to act. Third-party services can also lose their database state after a head-node failover. In each case the problem is not the GPU. It is the chain of permissions and data that the recovery depends on.
+
+![Stacked boxes showing the chain behind autonomous recovery.](./img/g-1081.jpg)
+*Figure 8.16.V. The problem is often permissions and data, not the GPU.*
+
 
 This section explains what the recovery engine does, and then what BCM must keep in place so that it can do it. The engine's own internal rules are outside BCM, so the part you control is the surrounding configuration.
 
@@ -247,6 +255,10 @@ Why does the restart cost matter so much? A single lost step is cheap. A lost in
 ## 3. NVIDIA Run:ai under BCM
 
 Picture a team running Kubernetes on a GPU cluster. Their GPU quotas are static, so a team that is idle keeps its GPUs while another team waits. Fractional GPUs sit idle, because a job that needs only part of a GPU still takes the whole device. Each operator install is a brittle multi-step process. NVIDIA Run:ai is included with NVIDIA Mission Control, and it manages GPU resources and workloads on Kubernetes. Quotas, fractional GPUs and scheduling are the problems it deals with. Part 11 covers day-to-day Run:ai scheduling. A BCM administrator, however, must first deploy the Run:ai control plane and cluster operators cleanly. That means avoiding version-specific wizard changes, missing plugin packages, and MetalLB IP conflicts. MetalLB is the component that hands out addresses for Kubernetes services, so two claims on the same address cause a conflict.
+
+![Two panels comparing GPU sharing with and without Run:ai.](./img/g-1082.jpg)
+*Figure 8.16.V. Run:ai fixes idle quotas and wasted fractions of GPUs.*
+
 
 ### 3.1 Architecture and installation types
 

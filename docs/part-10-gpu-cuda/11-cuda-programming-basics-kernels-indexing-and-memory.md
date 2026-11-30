@@ -63,6 +63,10 @@ The timings, percentages, and throughput figures in this chapter are illustrativ
 
 A team lead opens a ticket that says the new GPU code is slower than the CPU version it replaces. Before anyone looks at a kernel, the team needs to understand what CUDA is for and where its work actually runs. This section starts with the history, because the design of CUDA makes more sense once you know what came before it.
 
+![Two panels comparing graphics API tricks with CUDA.](./img/g-1155.jpg)
+*Figure 10.11.V. CUDA removed the need to disguise math as graphics.*
+
+
 ### 1.1 From graphics shaders to a compute-first platform
 
 When early deep learning and physics teams tried to run matrix math on GPUs before 2006, every project stalled on graphics APIs. Those APIs were never designed for general computation. Engineers had to disguise numerical arrays as 2D textures and rewrite math loops as OpenGL or DirectX pixel shaders. They then read results back as rendered framebuffers. If a calculation produced wrong numbers, the team had no numerical debugger and had to guess what went wrong from rendering counters.
@@ -119,6 +123,10 @@ Think of two post offices with separate address books. A street address from one
 ---
 
 ## 2. Kernel Launch Geometry, 1D/2D/3D Indexing, and Hardware Limits
+
+![Stacked boxes showing the launch hierarchy.](./img/g-1156.jpg)
+*Figure 10.11.V. A launch must fit the SM's physical limits.*
+
 
 ### 2.1 The execution configuration and GPU hardware limits
 
@@ -247,6 +255,10 @@ The grid-stride loop solves a different problem. Picture a crew that gets a fixe
 ---
 
 ## 3. CUDA Memory Management: Explicit Copies, Stream-Ordered Pools, and Unified Memory
+
+![Stacked boxes showing PCIe copies dominating runtime.](./img/g-1157.jpg)
+*Figure 10.11.V. Count the data movement, not just the kernel.*
+
 
 ### 3.1 Explicit device memory and the PCIe transfer-to-kernel ratio
 

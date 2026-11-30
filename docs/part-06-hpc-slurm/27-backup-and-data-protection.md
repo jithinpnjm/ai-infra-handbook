@@ -58,6 +58,10 @@ Write down an RPO and an RTO for each class before you choose any tools. A tool 
 
 Suppose an administrator deletes a project directory by mistake, and the team asks whether it can come back. Whether you can get it back depends on where the other copies live and how independent they are. The principles below are about that question, because a copy that fails with the original is not really a copy.
 
+![Stacked boxes showing data copied to independent places and tested.](./img/g-975.jpg)
+*Figure 6.27.V. A copy that fails with the original is not really a copy.*
+
+
 ![Principles](./img/m6-27-1.svg)
 
 *Figure 6.27.1. Principles, as a diagram.*
@@ -87,6 +91,10 @@ The next step is to schedule a restore test, because until one succeeds, the bac
 ## 3. Classic tools (*Supercomputers for Linux Sysadmins* chapter 20)
 
 Suppose you need a backup tonight and can only use tools that already ship with the system. *Supercomputers for Linux SysAdmins* chapter 20 covers three families: `tar`, Bacula, and `rsync` "and others". These tools are old, simple and everywhere, which is why they still show up in production.
+
+![Table of four tar operation modes.](./img/g-976.jpg)
+*Figure 6.27.V. tar is old, simple and available everywhere.*
+
 
 ### tar
 
@@ -352,6 +360,10 @@ Choose the tool by the job. Use `tar` for simple archives, rsync snapshots for s
 ## 4. Deduplicating repositories: restic, borg, kopia
 
 Imagine a repository holding two years of nightly backups of the same home directories. Most files never change, yet a plain copy each night would store them again and again. Modern tools take a different approach to that waste. They split files into content-defined chunks and deduplicate those chunks across every snapshot and host. Deduplication means storing each unique chunk once, no matter how many snapshots point to it. Content-defined chunking cuts files at boundaries set by the data itself, so an edit near the start of a file does not shift every chunk after it. They compress and encrypt on the client, and they store everything in a repository. That repository can be a local directory, SFTP, an S3-compatible object store or a REST server.
+
+![Two panels comparing plain copies with deduplication.](./img/g-977.jpg)
+*Figure 6.27.V. restic, borg and kopia store each chunk once across all snapshots.*
+
 
 Each backup looks like a full snapshot, but it costs only the chunks that changed. Integrity checks use content hashes, which means each chunk is verified against a fingerprint of its own contents. Retention is flexible, so you can write a rule such as `forget --keep-daily 7 --keep-weekly 4 ...`, which keeps a recent daily history and a longer weekly one. Snapshots can be mounted, and single files restore quickly. restic is a single Go binary, and the examples below use it. borg is written in Python and C, and it offers strong compression and append-only options. kopia is written in Go, and it comes with a server and a UI.
 

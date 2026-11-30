@@ -63,6 +63,10 @@ Work through Chapter 11.10 first if the Multus and SR-IOV pieces are new to you.
 
 ## Concepts: basics to intermediate to advanced
 
+![Stacked boxes showing a kernel upgrade breaking RDMA and the operator's fix.](./img/g-1215.jpg)
+*Figure 11.11.V. The operator keeps the node matching the wanted state.*
+
+
 ### 1. Basics: The NVIDIA Network Operator architecture and its five operands
 
 Suppose a kernel upgrade lands on a GPU node. Without automation, RDMA networking on that node breaks at once. The upgrade replaces the kernel, and the drivers that were built for the old kernel no longer load. The GPUs still work, but the fast network does not.
@@ -211,6 +215,10 @@ Run the platform check and confirm the module before you rely on these mounts. B
 
 ## Commands and configurations that matter
 
+![A hub box for the values file and what it enables.](./img/g-1216.jpg)
+*Figure 11.11.V. One file switches on the whole network stack.*
+
+
 ### 1. Deploying the NVIDIA Network Operator via Helm
 
 Suppose you deploy the Network Operator onto a cluster that has no drivers installed yet. A single Helm values file enables all five operands. It deploys the MOFED driver and loads the peer-memory module. It exposes Mellanox ConnectX adapters under `rdma/rdma_shared_device_a`. It also enables the SR-IOV Network Operator and installs Multus CNI. The values file is the list of switches and settings that the chart reads when it renders the Kubernetes objects.
@@ -310,6 +318,10 @@ Both cases come from the same habit. Read the state the operator reports before 
 ## How it fails
 
 Picture a training run that hangs or slows down on the network or storage fabric. From the GPU side, the symptoms look identical to you. A GPU at low utilization could be waiting on any of the three fabrics, so the GPU dashboard alone cannot name the fault. Use switch pause counters, `ibstat` states, kernel stacks and system call profiles to isolate the exact fault boundary. Each of those tools looks at a different layer, so you use them in the order that narrows the search. The table below pairs each failure mode with its symptom, its root cause and its fix.
+
+![A hub box for tools that isolate a fabric fault.](./img/g-1217.jpg)
+*Figure 11.11.V. Each tool looks at a different layer.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 | --- | --- | --- | --- |

@@ -100,6 +100,10 @@ Before you run the wizard, settle the Kubernetes patch, clear the mirror field, 
 
 Suppose a worker node joins the cluster, and its kubelet picks up settings you did not expect. You need to know which overlay wrote them. When you deploy Kubernetes, BCM writes settings onto each node, and this section explains what it writes and where. BCM uses the same role and overlay mechanism it uses for Slurm (chapter 8.8). Each overlay carries one or more roles, and each has a priority number, just as in the Slurm setup.
 
+![Table of Kubernetes overlays.](./img/g-1059.jpg)
+*Figure 8.9.V. Priority decides which settings win when a node sits in several overlays.*
+
+
 | Overlay | Priority | Role it carries |
 |---|---|---|
 | `kube-default-etcd` | 500 | `Etcd::Host` |
@@ -145,6 +149,10 @@ Before you finish the wizard, check the operator list against the hardware you h
 ## 5. The NVIDIA GPU Operator (6.7)
 
 Suppose the cluster has GPUs, but the GPU pods stay Pending after you deploy. The usual cause is that the GPU operator was never selected. The wizard does not warn you about this, so you need to know what the operator does. It deploys the stack that makes GPUs schedulable. That stack includes the NVIDIA Container Toolkit, the device plugin, Node Feature Discovery (NFD), GPU Feature Discovery, and the DCGM exporter and validator daemonsets. The device plugin is what tells the scheduler that the node has GPUs to hand out. NFD labels each node with the hardware it has, so each daemonset runs only where it applies. You can also add the operator to a cluster that is already running.
+
+![A hub box for the GPU Operator and its parts.](./img/g-1060.jpg)
+*Figure 8.9.V. Without the operator, GPU pods stay Pending.*
+
 
 The wizard lists the operator's options as independent checkboxes. The table shows what each one does and its default state.
 
@@ -227,6 +235,10 @@ Before you open the Gateway to users, decide whether you have a trusted certific
 ## 8. Upgrades, Edge, and Cluster API (CAPI)
 
 Suppose it is Friday afternoon, and a security fix needs a newer Kubernetes version on a cluster that serves inference traffic. Upgrading a production Kubernetes cluster is risky, so you need to know what the tools will and will not touch. BCM follows the upstream `kubeadm upgrade` principles, and it adds a few rules of its own. Upstream means the community project itself, before any vendor changes.
+
+![Two panels comparing what kubeadm upgrades with what it skips.](./img/g-1061.jpg)
+*Figure 8.9.V. Each skipped part needs its own plan.*
+
 
 kubeadm upgrades only itself and a few central components. It does not upgrade etcd, the CNIs, the CSIs, the container runtimes, third-party components, or pods that no Deployment or ReplicaSet manages. A CSI is a storage plugin, and a Deployment or ReplicaSet is the object that keeps a set of identical pods running. Each of those needs its own plan. If nodes are provisioned from software images, update the images too (chapter 8.4). Otherwise a reboot brings back the old version. A reboot that restores an old image undoes a node you believed was upgraded, so check the image before you reboot.
 

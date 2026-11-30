@@ -24,6 +24,10 @@ The answer needs a mechanism, not a guess. The rest of this chapter builds that 
 
 ## The core ideas
 
+![Table of three network error types.](./img/g-1296.jpg)
+*Figure 20.6.V. Each error points to a different place.*
+
+
 ### 1. Refused, timed out, reset: three different stories
 
 ![A checklist of causes for slow or timing-out connections with the command for each](./img/pre-s6-slow-connections.jpg)
@@ -612,6 +616,10 @@ The five answers below are the ones to rehearse. Each one follows the same shape
 ## Worked scenarios
 
 Every scenario below is a short broken system with its script in code/part20. The scripts are safe: localhost only and read-only. The demos need no root. Every scenario ran in an Ubuntu 24.04 container on Linux kernel 6.18.37, and the outputs below are from there. Each one follows the same path: a problem, the reasoning that points at a cause, the commands that test it, and the answer.
+
+![Stacked boxes showing reasoning to a full accept queue.](./img/g-1297.jpg)
+*Figure 20.6.V. Match symptoms to a cause before testing.*
+
 
 ### Scenario 1: the full accept queue
 

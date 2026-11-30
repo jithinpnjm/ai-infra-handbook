@@ -26,6 +26,10 @@ A realistic question in the interviewer's voice: "Implement a rate limiter that 
 
 Every section below has the same parts. First the situation, then the idea in plain words, then a template you can type from memory. After the template come its cost, the SRE setting, the follow-up an interviewer adds, and the bug that most often sinks the answer. Read the situation first, because it tells you which question the interviewer is really asking. All code is in `code/part20/` with the prefix `c09_`, and the blocks here are exact copies of the files. The tests carry the prefix `test_c09_`.
 
+![Table of three coding patterns and costs.](./img/g-1305.jpg)
+*Figure 20.9.V. Know each pattern's cost and its SRE setting.*
+
+
 ![The core ideas](./img/m20-09-1.svg)
 
 *Figure 20.9.1. The core ideas, as a diagram.*
@@ -1452,6 +1456,10 @@ Decide: name the bottleneck first, I/O or CPU, because the right tool follows fr
 
 The rhythm for every coding question is the same. Restate the problem and ask two clarifying questions. Name the pattern. Say the plan and the complexity. Write the code, test it on a tiny example, then on edge cases. Finish with the follow-up you would expect. Five short questions follow, one for each of the patterns most often asked, and each answer is written as you might say it in the room.
 
+![Stacked boxes showing five moves.](./img/g-1306.jpg)
+*Figure 20.9.V. Same five moves every time sound calm.*
+
+
 Keep the rhythm in your head as a checklist of five short moves. Restate, pick the pattern, state the cost, write and test, then name the follow-up. A candidate who follows the same five moves each time sounds calm, and calm is what the interviewer hears first.
 
 **Question 1. "Implement a rate limiter for 100 requests a minute per key."** Ask per key or global, one process or many, bursts or not. Name the four options, then choose the token bucket. Write `allow(now)` with a lazy refill. Say the memory is two numbers per key. Name the boundary burst of the fixed window, which is up to twice the limit, as the reason you rejected the simpler option. Expect follow-ups on idle-key eviction and a shared store, and say that a shared store is a different design with its own failure modes.
@@ -1467,6 +1475,10 @@ Keep the rhythm in your head as a checklist of five short moves. Restate, pick t
 
 
 ## Worked scenarios
+
+![Two panels comparing a naive alert with a guarded one.](./img/g-1307.jpg)
+*Figure 20.9.V. A rate is misleading when almost no traffic exists.*
+
 
 ### Scenario 1. A rolling error-rate alert with a quiet-period guard
 

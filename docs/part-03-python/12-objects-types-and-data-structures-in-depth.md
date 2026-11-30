@@ -941,6 +941,10 @@ Mutability decides which operations are even possible. Because lists are mutable
 
 A list is a shelf with numbered slots. A dictionary is a cabinet of labelled drawers, and you ask for a drawer by its label instead of its position. Dictionaries are not sequences. They are the only core mapping type. A mapping stores objects by key rather than by position. Dictionaries keep insertion order, which has been true since Python 3.7, but their main job is still mapping keys to values. Like lists, they are mutable, grow and shrink on demand, and can hold any kind of object. Their named keys suit records with labeled fields, such as the fields of a database row.
 
+![Two panels comparing a list with a dictionary.](./img/g-801.jpg)
+*Figure 3.12.V. Use a dictionary when you need to tie values to names.*
+
+
 ### Mapping operations
 
 You write a dictionary with curly braces and a series of key-value pairs. Reach for one whenever you need to tie a value to a name, such as the properties of one thing. This dictionary records three attributes of a made-up worker, with keys for name, job and age:
@@ -4084,6 +4088,10 @@ Patterns are a different tool, not a string method. None of the string methods a
 
 A report with columns that do not line up is a small embarrassment that costs real reading time. Formatting fixes it, and it does more besides. Formatting fills placeholders in a string with values in one step. It is handy for reports and for messages that users read. Python has three main tools for this job, and a fourth in the standard library. New tools arrive with promises to improve on the old ones, yet the older tools keep running for decades. You will see all of them in existing code, so this section covers each one.
 
+![Table of three string formatting tools.](./img/g-802.jpg)
+*Figure 3.12.V. Use f-strings for new code and learn to read the older forms.*
+
+
 One tool is a sensible default for new code. For new code, the f-string is a good default. It is the newest tool, and it is the least likely to be dropped in a future version. The expression and the method still appear in many programs, so learn to read them too.
 
 ### The formatting expression
@@ -4854,6 +4862,10 @@ That convenience is not free. Named tuples mix a tuple, a class and a dictionary
 ## Files in depth
 
 A file is an operating-system object before it is a Python object. A file is a named storage area on your computer, managed by the operating system. The built-in `open` function creates a file object. That object links your program to one file. After that, you move strings to and from the file by calling the object's methods.
+
+![Table of common file methods.](./img/g-803.jpg)
+*Figure 3.12.V. A file object has no operators, only methods.*
+
 
 A file object sits oddly among the core types, because it has no literals and no operators. It is not a number, a sequence or a mapping, and it does not respond to expression operators. It exports only methods. Most methods move data in and out, while others seek to a new position or flush output buffers. The table summarizes common file operations.
 

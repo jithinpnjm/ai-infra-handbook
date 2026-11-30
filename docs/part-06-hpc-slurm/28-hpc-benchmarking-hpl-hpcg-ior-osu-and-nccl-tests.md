@@ -40,6 +40,10 @@ Before you start, you should know scaling from 6.3, MPI from 6.4, the I/O arithm
 
 Imagine a purchase report that calls a cluster fast, and then a training team that finds its real jobs run slower than the report suggests. The report did not lie, exactly. It measured something real, but not the thing the team cares about. A benchmark can only tell you how fast the system ran the benchmark. Gregg's chapter in *Systems Performance* opens with the warning "there are lies, damn lies and then there are performance measures" `[Anon 85]`. Its central point is that benchmarks tell you only how fast the system can run the benchmark. It is up to you to understand the result and decide how it applies to your environment.
 
+![Two panels comparing what a benchmark says with your job.](./img/g-978.jpg)
+*Figure 6.28.V. A real number can still measure the wrong thing.*
+
+
 The chapter's structure, adapted to clusters, is the five-step flow above. Each step feeds the next. The sanity check in step 4 sits between running a test and accepting its result, so a number that breaks a physical limit never reaches the report. Step 5 then turns the accepted result into a gate, which is a check you repeat later to catch regressions.
 
 Gregg lists the reasons to benchmark.
@@ -135,6 +139,10 @@ Run the sanity check before you believe any number, and reject a figure that bre
 
 Imagine you run the same benchmark twice on Monday and get two different answers. Before you trust any single number, you want a harness that tells you how stable it is. A harness is the small program that wraps the benchmark, runs it several times, and reports the spread along with the average. `code/part06/bench_stats.py` runs two tests. The first is an HPL-style dense solve, using NumPy `solve` and LAPACK LU. It counts flops as `2/3 n^3 + 2 n^2`, as HPL does, and it checks the scaled residual against HPL's threshold of 16. A flop is one floating-point operation, and the flop count is what turns a time into a rate. The second test is a triad-like bandwidth loop. Each test gets a warm-up run and N repetitions. The report gives the mean, the standard deviation, the coefficient of variation (CV), the minimum, median and maximum, and a 95 percent confidence interval (Student t). The CV is the standard deviation divided by the mean, so it shows the spread as a share of the average.
 
+![Stacked boxes showing a harness running a benchmark repeatedly.](./img/g-979.jpg)
+*Figure 6.28.V. Check how stable a number is before you trust it.*
+
+
 The table comes from an Apple M3 with four performance cores and four efficiency cores, running NumPy with OpenBLAS. Each row uses `n = 3000` and 10 repetitions.
 
 | `OPENBLAS_NUM_THREADS` | mean GFLOP/s | CV | min / median / max |
@@ -159,6 +167,10 @@ Single-machine, shared with other processes; numbers will not reproduce exactly 
 Treat the table as a picture of a shape, not a set of numbers to copy. The shape says that more threads are not always better, and that unstable results deserve a second look before anyone draws a conclusion from them. The laptop was also running other work, so the exact values belong to this run. The shape of the table is the part worth reusing.
 
 ## 3. The standard suite
+
+![A hub box for STREAM with its four kernels.](./img/g-980.jpg)
+*Figure 6.28.V. STREAM is a simple, trustworthy memory bandwidth test.*
+
 
 ### STREAM (memory bandwidth)
 

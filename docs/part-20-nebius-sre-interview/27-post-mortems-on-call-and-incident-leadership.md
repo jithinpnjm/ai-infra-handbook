@@ -30,6 +30,10 @@ A good answer to that question has a fixed order, and the order is what keeps yo
 
 Picture a team lead with a folder of old incidents, choosing which story fits which question. Each idea below is a habit that makes those stories easier to tell.
 
+![Two panels comparing weak and strong stories.](./img/g-1356.jpg)
+*Figure 20.27.V. Numbers show size and judgement.*
+
+
 ### 1. A behavioural answer about an incident is a short report with numbers
 
 ![Five parts of a behavioural incident answer in order: impact, role, decisions, result and change, each with the number to include](./img/x27-five-part-incident-story.svg)
@@ -184,6 +188,10 @@ The alert waited five minutes and measured the global p99, which hid a bad quart
 Group B was the smallest group and the change rolled out at off-peak traffic. At peak the same fault would have queued requests on all four groups.
 
 ## Action items
+
+
+![Table of action types.](./img/g-1357.jpg)
+*Figure 20.27.V. Every action needs a type, owner and measure.*
 
 | Action | Type | Owner | Due | Measure | Tracking |
 |---|---|---|---|---|---|
@@ -488,6 +496,10 @@ Rehearse each answer aloud and time it. Three minutes is enough, and a shorter a
 ## Worked scenarios
 
 Picture a Monday review where a colleague hands you a draft post-mortem that has already caused trouble, and asks you to fix it before it goes out.
+
+![Stacked boxes showing a repair order.](./img/g-1358.jpg)
+*Figure 20.27.V. Fix the report, not the person.*
+
 
 ### Scenario 1: repair a weak post-mortem
 

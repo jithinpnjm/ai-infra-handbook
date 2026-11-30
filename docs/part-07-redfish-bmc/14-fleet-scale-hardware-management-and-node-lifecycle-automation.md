@@ -43,6 +43,10 @@ The tools of Part 7 map onto these four ideas. The measuring tools are `rf_inven
 
 A BIOS setting is one of the choices the firmware makes before the operating system starts, such as how the CPU manages its power states or how the PCIe slots behave. Changing one through Redfish is more involved than it looks, because the change does not take effect when you send it. The sections below explain why, and then show how the tools handle the wait and the risk.
 
+![Stacked boxes showing a BIOS setting waiting for reset.](./img/g-1029.jpg)
+*Figure 7.14.V. BIOS settings are read only at boot, so changes wait in a staging tray.*
+
+
 ### 2.1 The Settings resource pattern
 
 You send a new BIOS value, then read the BIOS back a moment later. The old value is still there. That is not a bug. A BIOS setting is read only when the machine boots, so the firmware keeps your change in a holding area until the next reset. The spec's Settings resource, described in DSP0266 section 9.10, handles this with a fixed pattern. Think of it as a staging tray. You put the new value on the tray, the running machine keeps using the old value, and the tray is emptied into the live setting at the next restart.
@@ -140,6 +144,10 @@ Here is the trap. A `Continuous` network boot left in place makes the node reins
 
 A node that is racked but not yet ready sits in an awkward middle state. Part of its work is done, part is not, and someone has to decide where to resume. Picture an engineer who started the bring-up on Tuesday, got pulled onto another job, and comes back on Thursday with no memory of which steps finished. Without a record, the safe choice is to start from the top, and that repeats work that was already correct.
 
+![Stacked boxes showing the first steps of the node lifecycle.](./img/g-1030.jpg)
+*Figure 7.14.V. Each step records its result so a rerun knows where the node stands.*
+
+
 `code/part07/node_lifecycle.py` handles this by taking one node from "racked" to "ready" in six steps. Each step writes what it found, so the next run knows where the node stands. The diagram shows the order and the places where a run stops.
 
 ```mermaid
@@ -201,6 +209,10 @@ Parts returned for replacement, the RMA'd parts, need re-baselining. The notes' 
 ## 6. Five scenarios from the notes, with the tools
 
 These five scenarios come from the NVIDIA-DevOps notes on bare-metal and BMC lifecycle, section 9. Each one starts with a symptom that a user or an alert might report. The commands in the notes are real, but the output on your system will differ, so use the notes for the order of the checks and your own output for the answers. Where the Part 7 tools help, the text says so.
+
+![Stacked boxes showing a hidden slowdown scenario.](./img/g-1031.jpg)
+*Figure 7.14.V. Dashboards can look fine while one node slows the whole job.*
+
 
 ### Scenario 1: "Ghost" throttling in a 64-node job
 

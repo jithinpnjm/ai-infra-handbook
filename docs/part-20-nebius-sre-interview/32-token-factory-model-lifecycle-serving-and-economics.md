@@ -26,6 +26,10 @@ Every fact below carries a tag. **[official]** means a Nebius documentation page
 
 ## The core ideas
 
+![Two panels comparing endpoint types.](./img/g-1369.jpg)
+*Figure 20.32.V. Always ask which Token Factory product is meant.*
+
+
 ### 1. Two products behind one API
 
 A new engineer says "we use Token Factory" and nobody asks which product. That is the first mistake. The name covers products with different units, different regions and different limits, so the question is never optional. Token Factory has Public Serverless endpoints and Dedicated Endpoints. Both speak an OpenAI-compatible API under `/v1`, and the API accepts the vLLM parameter set [official]. After that they differ in almost every way that matters to an SRE. API compatibility means your client code can often point at either one. It does not mean the two behave the same under load, in billing or in data handling.
@@ -412,6 +416,10 @@ The interviewer asks a short question and waits for your first sentence. Start w
 Close each answer by naming the document or page you would check. Interviewers trust an answer that points to a source more than one that only sounds sure.
 
 ## Worked scenarios
+
+![Stacked boxes showing a cache fix.](./img/g-1370.jpg)
+*Figure 20.32.V. A stable prefix is what lets cache hits rise.*
+
 
 ### Scenario 1: The bill did not drop
 

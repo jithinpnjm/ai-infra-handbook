@@ -26,6 +26,10 @@ All problems are original, written from scratch. Every solution is Python standa
 
 ## The core ideas
 
+![Stacked boxes showing a coding routine.](./img/g-1311.jpg)
+*Figure 20.11.V. A rehearsed routine stops points leaking away.*
+
+
 ### 1. Run every problem the same way
 
 Picture the empty editor and the running clock. Most people feel the pull to start typing at once, and that is where the points leak away. The fix is a fixed routine that you rehearse until it runs on its own, without thought, on any problem in the set.
@@ -796,6 +800,10 @@ Picture the interviewer reading you a prompt, and you have a few seconds before 
 ## Worked scenarios
 
 These four cases and one outline show the full path from a prompt to a tested answer. Each case starts with what the interviewer says, then shows the reasoning you would speak, then the code, then the check that proves the code. Read the reasoning first and the code second, because the reasoning is what the interviewer hears.
+
+![Stacked boxes showing the steps of the compression solution.](./img/g-1312.jpg)
+*Figure 20.11.V. Say the reasoning first, then write the code.*
+
 
 ### Scenario 1: compress a string, live
 

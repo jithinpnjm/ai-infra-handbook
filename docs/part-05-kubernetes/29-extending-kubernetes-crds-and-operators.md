@@ -104,6 +104,10 @@ Webhook extensions are backend servers. The API server calls them to change how 
 
 Picture a platform team that wants a single place to say which GPU faults should trigger which action. Today that policy lives in a script on one engineer's laptop. A CRD lets the team turn the policy into an object that the cluster stores, validates and shows in `kubectl get`. A CustomResourceDefinition, or CRD, tells the API server about a new kind of object. Take a GPU health policy as the running example. The first manifest below registers the new kind, and the second creates one instance of it.
 
+![Two panels comparing a CRD with one of its resources.](./img/g-894.jpg)
+*Figure 5.29.V. A CRD teaches the cluster a new kind of object.*
+
+
 ```yaml
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
@@ -376,6 +380,10 @@ The custom resource model is powerful, which makes it tempting to use for everyt
 
 Imagine an application that needs more than a Deployment. Someone has to install it, upgrade it, back it up and recover it when it fails. A Deployment keeps the Pods running, but it does not know how to take a backup or pick the right order for a database upgrade. An operator is a custom controller that holds this operational knowledge as software. It manages the application through custom resources. Its typical jobs are to install and configure, scale, upgrade with rolling updates and migrations, back up and restore, fail over, remediate health problems, rotate certificates, correct drift, and expose status and metrics.
 
+![A hub box for an operator with four jobs.](./img/g-895.jpg)
+*Figure 5.29.V. An operator is a controller that holds operational knowledge as software.*
+
+
 Operators are clients of the API server, not backend webhooks for it. Software operators talk to the API the way a human operator would. Their main purpose is to take routine toil off people by performing operations for them. They follow the same engineering principles as the core control plane. Think of an operator you build for your platform as a custom extension of that control plane.
 
 The operator pattern comes down to extending Kubernetes with Kubernetes. You create new resource types with CRDs. You write controllers that reconcile the state those resources describe. The CRD creates the API type and tells the API server how to validate it. The controller applies the same design principles that make built-in controllers effective. Custom resources and controllers are the two core mechanisms of every operator. If you can explain both, you can explain any operator you meet.
@@ -614,6 +622,10 @@ Each of these examples connects port 8080 in the Pod to port 8080 in your progra
 ## 4. Packaging, distribution and lifecycle
 
 Think of a package the way a shipping crate works. The crate holds the operator's image, its manifests, its CRDs and its permissions, and it must arrive complete on every cluster. A crate that is missing one part will still open, but the part it lacks will fail later and far from the cause.
+
+![Row of three boxes showing parts of an operator package.](./img/g-896.jpg)
+*Figure 5.29.V. Package everything the operator needs so it arrives complete.*
+
 
 An operator that works on your laptop still has to reach other clusters. Packaging decides how the manager image, its manifests and its CRDs get there, and lifecycle decides how they change over time. A package that cannot be installed twice the same way, or cannot be upgraded safely, causes trouble on every cluster that uses it.
 

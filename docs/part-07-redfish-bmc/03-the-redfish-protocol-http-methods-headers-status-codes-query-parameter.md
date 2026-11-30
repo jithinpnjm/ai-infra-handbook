@@ -44,6 +44,10 @@ The clauses behind these rules are DSP0266 §6.2 and §7.2–7.12 for the method
 
 Every management action you send to a BMC travels as one of a small set of HTTP methods. Pick the wrong one and the BMC refuses the request, or worse, does something you never meant to trigger. Think of the method as the verb in a sentence. "Read this", "change this", "create that" and "do this to that" are four different sentences, and each one needs its own verb. Redfish maps all management operations onto seven standard HTTP methods (DSP0266 §6.2 Table 3 and §7.2–7.11). A service must implement `GET`, `HEAD`, `POST`, `PATCH`, and `DELETE`. `PUT` and `OPTIONS` are optional.
 
+![Two panels comparing required and optional HTTP methods.](./img/g-996.jpg)
+*Figure 7.3.V. Pick the right verb or the BMC refuses the request.*
+
+
 The table below is your lookup for the method you need. It is worth reading once from top to bottom, because the last two columns explain the most important idea in this section.
 
 | HTTP Method | Redfish Semantic (DSP0266 §6.2) | Idempotent? | Safe (No Side Effects)? | Required for Services? |
@@ -179,6 +183,10 @@ When a `PATCH` returns `412`, treat it as a signal to re-read, not as a failure 
 
 The status code tells you the outcome in one number. The JSON body tells you why. You need both to know whether a change happened and what to do next. A status code is a three-digit category. The first digit tells you the broad family, with 2 for success, 3 for redirect or not-modified, 4 for a problem with your request, and 5 for a problem inside the BMC. The rest of the digits name the exact case. The table below summarizes every status code that DSP0266 §8.3 defines, in its Table 15. It also adds the special codes from §6.5 and §7.3. Use it as a lookup, and read the rows you expect to see most often more carefully than the rest.
 
+![Table of status code families.](./img/g-997.jpg)
+*Figure 7.3.V. The code gives the outcome and the body gives the reason.*
+
+
 | Status Code | HTTP Name | Redfish Meaning & Client Action (DSP0266 §8.3) |
 |---|---|---|
 | **`200`** | `OK` | Synchronous success; the response body contains the requested or updated resource JSON. **Always check for `@Message.ExtendedInfo` in case of partial `PATCH` success.** |
@@ -254,6 +262,10 @@ Never assume that a `200 OK` on a `PATCH` means every property you sent was acce
 ## 5. OData query parameters: fetching less, more, or filtered data
 
 Polling every sensor on every node wastes time and bandwidth when you need only a few values. Imagine a dashboard that refreshes every 30 seconds for 256 nodes, and each node returns its full sensor tree. Most of that data is never shown. OData query parameters let you ask the BMC for just the part you want. You add them after `?` on a `GET` URI, and you join several with `&` (DSP0266 §7.3). When one request carries several parameters, DSP0266 §7.3.1 requires the BMC to apply them in a fixed seven-step order. The fixed order is what makes a combined request predictable, so you can reason about the result before you send it.
+
+![Stacked boxes showing how OData parameters combine.](./img/g-998.jpg)
+*Figure 7.3.V. Ask for only the data you need so polling stays cheap.*
+
 
 The diagram below shows the order. Read it left to right, because each step works on the output of the step before it.
 

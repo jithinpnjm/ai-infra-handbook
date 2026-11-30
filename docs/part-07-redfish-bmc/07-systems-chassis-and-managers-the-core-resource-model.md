@@ -63,6 +63,10 @@ Every relationship is normally written from both sides. The system points to its
 
 Suppose a job runs slowly and you want to know what the operating system actually sees. Maybe the scheduler reports fewer cores than the node's spec sheet promised. The schema calls a `ComputerSystem` "a computer or system instance and the software-visible resources" of that machine. Reading one resource tells you a lot before you open anything else, so it is the natural first stop for almost any question about the host.
 
+![A hub box for ComputerSystem with identity groups.](./img/g-1008.jpg)
+*Figure 7.7.V. These fields answer which machine this is.*
+
+
 Start with identity. A `ComputerSystem` carries `Model`, `Manufacturer`, `SerialNumber`, `PartNumber`, `SKU`, `UUID`, `HostName` and `AssetTag`. These fields answer the question "which machine is this?" The `UUID` is opaque and follows RFC 4122, which is a standard format for unique identifiers. Treat it as a label and never try to read meaning into its characters. `HostName` is whatever the operating system reports, so it can differ from the name in your inventory system. `AssetTag` is set by a person, so it is only as accurate as the last person who typed it. `SystemType` says what kind of computer this is. It can be `Physical`, `Virtual`, `PhysicallyPartitioned`, `VirtuallyPartitioned`, `Composed`, `DPU` or `OS`. The `OS` value has been deprecated since v1.21, so you may still see it on older firmware, but new services should use the other values.
 
 Next comes state, which is the answer to "is it on, and is it healthy?" `PowerState` can be `On`, `Off`, `PoweringOn`, `PoweringOff` or `Paused`. `Status` holds `State`, `Health` (`OK`, `Warning` or `Critical`) and `HealthRollup`. `HealthRollup` is the worst health of the resource and everything below it. That means a bad chassis fan can make the system show `Warning` even when the CPU is fine. The roll-up works like a report card with one red mark. The summary turns red, and you still have to look at the subject that failed. `LastResetTime` tells you when the system last restarted, which is useful when a machine rebooted overnight and nobody knows why. `BootProgress` gives the last boot state the firmware reported.
@@ -121,6 +125,10 @@ A chassis can hold other chassis. `Links.Contains` and `Links.ContainedBy` expre
 ## 4. Manager: the BMC itself
 
 Here is the question a `Manager` answers: which controller is looking after this box? When a server will not respond to a remote login, that is the first thing you need to know, because the BMC may still be running even when the host is not. A `Manager` resource describes that managing controller. Its `ManagerType` property says what kind of controller it is.
+
+![Table of Manager types.](./img/g-1009.jpg)
+*Figure 7.7.V. The BMC may still run even when the host does not.*
+
 
 | Value | Meaning |
 |---|---|
@@ -239,6 +247,10 @@ The layout differs between makers, so a robust tool tries the standard route fir
 ## 9. DGX and HGX: what the notes say
 
 Real GPU servers are harder to read than the examples in this chapter. DGX is NVIDIA's full GPU server, and HGX is its GPU baseboard design, which vendors place inside their own servers. The NVIDIA-DevOps notes describe a DGX H100 as follows. The notes are quoted as written. They have not been checked against NVIDIA's own documents, so treat them as a starting point for your own discovery work.
+
+![Table of DGX Redfish resource names.](./img/g-1010.jpg)
+*Figure 7.7.V. Treat the notes as a starting point for your own discovery.*
+
 
 - The DGX H100 and H200 use a system named `DGX`, a manager named `BMC` and a chassis named `DGX`.
 - A second system, `HGX_Baseboard_0`, represents the GPU baseboard. GPU data sits under `/redfish/v1/Systems/HGX_Baseboard_0/Processors/GPU_SXM_<id>/EnvironmentMetrics`.

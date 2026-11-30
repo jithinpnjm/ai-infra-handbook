@@ -76,6 +76,10 @@ When you set up replication, decide early which server holds the editable copy o
 
 Suppose a service calls a hostname and the answer is slow or wrong. To find the cause, you need to know which server walks the tree and how long each answer is kept. The diagram follows one lookup from the application to the authoritative server.
 
+![Stacked boxes following a DNS lookup from the application to the authoritative server.](./img/g-738.jpg)
+*Figure 2.8.V. A lookup walks root, TLD and authoritative servers, and the resolver remembers the answer.*
+
+
 ![How a DNS lookup is resolved](./img/n08-fig1-dns.jpg)
 
 *Figure 2.8.5. The resolver asks root, TLD and authoritative servers in turn and caches the answer.*
@@ -134,6 +138,10 @@ Check the latency to your own resolver first, because it usually decides how fas
 *Figure 2.8.8. Each record type answers a different question about a name.*
 
 Each record type answers a different question, so know which one you need before you edit a zone. If you think of the zone as a table of facts about names, each record type is one kind of fact. The table lists the types you will meet most often.
+
+![A table of four DNS record types and their purpose.](./img/g-739.jpg)
+*Figure 2.8.V. Each record type answers a different question about a name.*
+
 
 | Type | Purpose | Example |
 |---|---|---|
@@ -231,6 +239,10 @@ Run `getent hosts` on the failing machine before you blame the DNS server.
 *Figure 2.8.12. glibc waits 5 seconds per attempt with 2 attempts per server, so a dead first resolver stalls every lookup for 5 to 10 seconds.*
 
 When a name lookup hangs on one host and not another, the cause is often the local path rather than the server. Before a question ever leaves the machine, it passes through several local files and helpers. The diagram shows the path a `getaddrinfo()` call takes on a host.
+
+![Two panels comparing glibc default timeouts with the fixes.](./img/g-740.jpg)
+*Figure 2.8.V. With defaults a dead first resolver stalls every lookup, so tune timeouts or cache locally.*
+
 
 ![How a Linux host resolves names](./img/m2-08-3.svg)
 

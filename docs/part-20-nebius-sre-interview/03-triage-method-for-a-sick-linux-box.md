@@ -26,6 +26,10 @@ A realistic question in the interviewer's voice: "You have SSH access to a serve
 
 ## The core ideas
 
+![A hub box for problem statement questions.](./img/g-1293.jpg)
+*Figure 20.3.V. The questions cost almost nothing and narrow the search.*
+
+
 ### 1. Start with the problem statement, not a tool
 
 Think of the page arriving at night. It says "the box is slow", and you have a prompt open. Your hands want to type `top`, because that is what your hands have done for years. Stop for one minute and ask questions first. The questions cost you almost nothing, and they often reveal that the problem is not what the page says.
@@ -399,6 +403,10 @@ Know that Kubernetes Events disappear. Production Kubernetes says Events are sto
 
 These outlines are for rehearsal. Say each answer aloud in under two minutes. Suppose yourself saying each one to a camera, then listening back to find the places where you hesitated. The hesitation is usually where the outline needs one more concrete word.
 
+![Stacked boxes showing the first-minute answer.](./img/g-1294.jpg)
+*Figure 20.3.V. Start with the question, not the command.*
+
+
 **Question 1. "A server is slow. What do you do in the first minute?"**
 
 Imagine the interviewer has just said the word "slow" and is waiting for your first sentence. Start with the question, not the command.
@@ -452,6 +460,10 @@ Imagine the page says the service is failing, and the box looks fine. The interv
 ## Worked scenarios
 
 Each scenario uses output printed in a book, so the numbers are real and the interpretation is the point. The matching reproduction scripts are in `code/part20/`. On Linux you can create a milder version of each broken state with `triage_repro.py`. Read each scenario as a short case file: the symptom, the evidence, the reasoning and the sentence you would say.
+
+![Table comparing two servers.](./img/g-1295.jpg)
+*Figure 20.3.V. Read the trend and the idle time, not one number.*
+
 
 ### Scenario 1: load of 85 on a 48-CPU machine
 

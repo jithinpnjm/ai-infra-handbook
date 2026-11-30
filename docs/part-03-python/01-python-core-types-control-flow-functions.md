@@ -47,6 +47,10 @@ After this chapter you can:
 
 Every Python story starts the same way: someone types `python3` and something happens. What happens between typing and output is worth knowing, because it explains the errors you will see, the files that appear in `__pycache__`, and why an import runs module code only once. This section walks through that journey, then shows every way you can start it.
 
+![Stacked boxes showing source becoming bytecode and then running.](./img/g-774.jpg)
+*Figure 3.1.V. Python compiles to bytecode first, then a virtual machine runs it.*
+
+
 ### The execution model
 
 ![CPython execution pipeline showing source code compiled to bytecode, cached in pycache for imported modules, and executed inside the Python Virtual Machine loop.](./img/p4-0301-cpython-exec.svg)
@@ -558,6 +562,10 @@ Chapter 3.5 treats files, paths, text/bytes, `subprocess`, `shutil`, `tempfile`,
 ## 7. Statements and syntax
 
 Statement syntax is where Python shows its personality. The section below compares Python with the C-like languages you may already know, and it walks through the indentation rules that decide where every block starts and stops. If you have ever opened a colleague's script and could not tell where a loop ended, these rules are the fix.
+
+![Two panels comparing C-like and Python statement syntax.](./img/g-775.jpg)
+*Figure 3.1.V. Python drops parentheses, braces and semicolons and uses indentation.*
+
 
 ### Structure
 
@@ -1230,6 +1238,10 @@ Every statement in this example follows the rules from earlier in this section. 
 ## 8. Functions
 
 Consider the bug that starts most function stories: the same ten lines pasted into five places, and a fix that lands in four of them. Sooner or later someone calls the wrong copy, and the script misbehaves in a way nobody can reproduce. Functions solve that by keeping the logic in one place. This section covers how to define, call and structure them, then walks through the argument and scope rules that decide what a function can see.
+
+![Two panels comparing five pasted copies with one function.](./img/g-776.jpg)
+*Figure 3.1.V. One function means one place to fix a bug.*
+
 
 ### Why use functions
 

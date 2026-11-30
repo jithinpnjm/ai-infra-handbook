@@ -50,6 +50,10 @@ Each job carries a script whose directives sit in comment lines. To a shell, a l
 
 Suppose you submit a job to a PBS cluster and it sits in the queue all afternoon without starting. There is no error message, only a job that never moves. To find the cause, you need to know which daemon does what, because each one owns a different decision.
 
+![Table of PBS daemons.](./img/g-945.jpg)
+*Figure 6.17.V. Each daemon owns a different decision.*
+
+
 OpenPBS is the open-source release of PBS Professional, which Altair has since open-sourced. PBS Professional is the commercial product, and OpenPBS is the free code line that came from it. The system has several daemons. `pbs_server` keeps the job and queue database and accepts jobs. `pbs_sched` is the scheduler. It decides what runs where, using a policy set in `sched_config` and the resource definitions. `pbs_mom`, the "Machine Oriented Mini-server", runs on each node and starts the work there. `pbs_comm` relays communication for large clusters. A data service, Postgres, sits underneath. The descriptions come from the `pbs(8B)` family of man pages.
 
 You administer the system with `qmgr`, `pbsnodes`, `qstat`, `qenable`, `qdisable`, `qstart`, `qstop` and `tracejob`. These are the commands you will use day to day. You can also write hooks in Python, using `pbs_python`, to control admission and execution. A hook can look at a job when it arrives, or at the moment it starts running.
@@ -219,6 +223,10 @@ LSF's strengths are enterprise support, licence-aware scheduling, a mature polic
 
 Flux has a very different shape from the other schedulers in this chapter. Suppose you hold an allocation and need to run millions of small tasks inside it. A normal queue would bury the system scheduler under that load. Flux is built for that case. It comes from Lawrence Livermore National Laboratory and its collaborators, and its core project is `flux-core`. The Flux documentation describes it as a framework for resource management.
 
+![Stacked boxes showing a Flux instance started inside an allocation.](./img/g-946.jpg)
+*Figure 6.17.V. Flux handles huge numbers of small tasks without burying the system scheduler.*
+
+
 A Flux instance is a set of `flux-broker` processes that form a tree-based overlay network. A broker is a small program that passes messages and runs services, and the brokers link up in a tree. The docs say the instance "can be started by most launchers that can start MPI jobs." You can start one without administrator privilege, for example inside a Slurm allocation or a Kubernetes pod.
 
 The easiest picture is a contractor who rents a building. The building owner, which is the enclosing scheduler, hands over a block of rooms for a fixed period. The contractor then runs their own small office inside those rooms, with their own staff and their own rules for who works when. When the contract ends, the rooms go back to the owner. A Flux subinstance works the same way.
@@ -296,6 +304,10 @@ The tool does not translate some things on purpose, so you must handle them by h
 ## 7. Migration plan (any scheduler to Slurm)
 
 Suppose the lab's PBS cluster is going to be switched off in a month, and the users will move to Slurm in that same month. A migration touches more than the user scripts. Queues, fair-share, hooks and accounting all have to move too, and a gap in any of them shows up as a complaint from a user who is no longer getting the share they had.
+
+![Stacked boxes showing the first two migration steps.](./img/g-947.jpg)
+*Figure 6.17.V. Inventory first, because hidden dependencies cause the complaints.*
+
 
 1. Start with an inventory. List your queues, node classes, resource types, limits, fair-share trees, reservations, hooks or plugins, license servers and user scripts. Scan the scripts with `grep -r '#PBS'` or `'#BSUB'`. Then list the accounting integrations, web portals and workflow tools that call `qsub` or `bsub`. Each of those is a hidden dependency that a script scan will miss.
 2. Map the policies next. Queues become partitions or QOS, and limits become association or QOS limits. Fair-share shares become accounts. Preemption rules move to `PreemptType` (6.9), and custom resources become GRES, features or licenses. Hooks become `job_submit` and prolog or epilog scripts (6.14).

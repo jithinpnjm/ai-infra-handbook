@@ -136,6 +136,10 @@ Follow the current guide to GPU VMs with high-performance networking, because ma
 
 Suppose you need one GPU VM for a quick test today, and a fleet of them for training later. The resource block below is the starting point for that single VM. Its settings control Secure Boot, scheduling, networking and access, so read it closely before you copy it. Each setting is there for a reason, and copying the block without understanding it is how a test VM quietly becomes an unsafe one.
 
+![Table of two GPU machine types.](./img/g-864.jpg)
+*Figure 4.24.V. Rehearse on a small GPU before using the big one.*
+
+
 ```hcl
 resource "google_compute_instance" "gpu_login" {
   name         = "${local.prefix}-gpu-test"
@@ -219,6 +223,10 @@ Choose the machine family and the capacity model first. The family decides which
 ## 4. GKE clusters and GPU node pools
 
 Suppose you define your GPU node pools inside the cluster resource. A change to one pool could then force Terraform to replace the entire cluster, which would take the control plane and every other pool down with it. The code below avoids that trap by managing the pools as separate resources. The control plane is the part of Kubernetes that makes decisions, and the node pools are the groups of machines that run the actual work.
+
+![Two panels comparing inline pools and separate pools.](./img/g-865.jpg)
+*Figure 4.24.V. Manage node pools separately so one change cannot replace the cluster.*
+
 
 ```hcl
 resource "google_container_cluster" "main" {
@@ -420,6 +428,10 @@ You can use its blueprints as modules, or build your own. In a custom build, Ter
 ## 7. Nebius: the GPU-cloud model
 
 Suppose your team already runs Terraform on GCP and now needs GPU capacity from Nebius. Many of the concepts map across directly, but the names and the fabric model differ. The table shows where each concern lands in each cloud. Use it as a dictionary: when you see a concept you know, look up its name in the other cloud.
+
+![Two panels mapping Nebius tenancy to GCP.](./img/g-866.jpg)
+*Figure 4.24.V. Many concepts map across clouds under different names.*
+
 
 Nebius AI Cloud is a GPU-focused provider. Its resources target AI training and inference. Names and APIs evolve, so treat the table and the code that follows as a conceptual map. Verify every attribute against the current Nebius Terraform provider documentation.
 

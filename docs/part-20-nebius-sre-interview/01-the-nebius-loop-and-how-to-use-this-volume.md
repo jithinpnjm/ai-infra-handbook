@@ -24,6 +24,10 @@ A question like the one below can open the recruiter call, and it has no single 
 
 ## The core ideas
 
+![Stacked boxes showing the interview process.](./img/g-1287.jpg)
+*Figure 20.1.V. Each gate must pass before the next opens.*
+
+
 ### 1. The process, stage by stage
 
 Suppose you send your CV on a quiet morning and wait. The official page says you will hear back within three business days. That reply is the first gate, and the rest of the loop only opens if it goes well. You start by sending a CV. Then comes a recruiter call with a talent specialist, who is the person who checks that your background fits the role before engineers spend their time on you. After that come three technical interviews of 60 to 90 minutes each, run by interviewers from different teams. The last step is a final hour with a team leader. After that you discuss an offer with the recruiter and the team lead.
@@ -201,6 +205,10 @@ If your interview is close, the plan in the volume's research notes gives a prio
 ## How to answer out loud
 
 Think of the first conversation. The recruiter asks a question, you start to answer, and the first minute of what you say sets the tone for the rest of the call. These are the likely questions in the first conversation. The order of speaking matters more than the exact words, so the outlines below show the order.
+
+![Stacked boxes showing the order of the first answer.](./img/g-1288.jpg)
+*Figure 20.1.V. The order of speaking matters more than the exact words.*
+
 
 **Question 1. "Tell me about yourself and your background."** Imagine you are a little way into your answer and the recruiter is still listening. Speak for about two minutes. First, give your current role in one sentence. Second, describe one system you ran in production, with one number such as traffic, cluster size or an uptime figure you can defend. Third, describe one incident you handled, and what you changed afterwards. Fourth, explain why this role: it is about reliability of GPU inference, and your next step is to move from general DevOps into that. Expect the follow-up "what was your part in that system?", so know the answer without hedging.
 

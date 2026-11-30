@@ -24,6 +24,10 @@ The skill being tested is judgment about volume: which data to throw away, which
 
 ## The core ideas
 
+![Table of ranked observability questions.](./img/g-1322.jpg)
+*Figure 20.15.V. Start from the questions, then count the cost.*
+
+
 ### 1. Start from the questions, then count the cost
 
 An alert fires and a new engineer opens Grafana. The pipeline has succeeded if that engineer gets from "TTFT is high" to "model X on pool Y is queueing" in two minutes. It has failed if the answer sits in data that was sampled away, or the query times out because the store is overloaded.
@@ -563,6 +567,10 @@ Picture the product owner asking for a year of data for a quarterly review. Stat
 Picture the interviewer asking how you would notice that your own alerts have gone silent. Give the dead man's switch, alerts on queues and refusals, a second Prometheus watching the first, and a synthetic probe. Say what you would build first, which is the watchdog and the refusal alerts.
 
 ## Worked scenarios
+
+![Two panels comparing series counts before and after adding a label.](./img/g-1323.jpg)
+*Figure 20.15.V. High-cardinality labels can overload Prometheus.*
+
 
 ### Scenario 1: A tenant label breaks Prometheus
 

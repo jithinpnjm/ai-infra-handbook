@@ -24,6 +24,10 @@ A realistic question in the interviewer's voice: "Here is an access log from our
 
 ## The core ideas
 
+![Stacked boxes showing four pipeline moves.](./img/g-1299.jpg)
+*Figure 20.7.V. Short checked steps beat one clever command.*
+
+
 ### 1. Build every pipeline in four moves
 
 A log is open in front of you and the clock is running. The temptation is to write one clever command that does everything at once. Resist it. A long pipeline that fails halfway gives you no clue where the fault is. A short pipeline that you checked at each step gives you an answer you can defend. So build the answer in four moves, and look at the output after each one before you add the next.
@@ -304,6 +308,10 @@ Decide: narrate every command, and prefer a dry run to a confident guess. A dry 
 
 ## How to answer out loud
 
+![Stacked boxes showing the order of a log answer.](./img/g-1300.jpg)
+*Figure 20.7.V. Say the order out loud, then the numbers.*
+
+
 ### Question 1. "Top talkers and the 5xx burst from this log."
 
 The interviewer hands you the gateway log and asks for the top clients and the burst. Speak in this order. Look at the file and name the format. Say which field holds the client, the status and the request time. Narrow to the lines you need, extract one field, sort, count and rank. Give the numbers, then the cross-check. In the fixture the top client is `203.0.113.77` with 362 of 3181 requests, and the busiest 5xx minute is `10:42` with 140 errors, against 35 in the next minute. State the shape: one sharp burst, not a slow climb. Expect the follow-up "is it one client or many", which you answer by repeating the count for that minute only.
@@ -327,6 +335,10 @@ The interviewer asks for a short script that rotates and copies a directory, and
 ## Worked scenarios
 
 Twelve tasks follow. Treat each as a timed drill with a budget of about four minutes, and stop when the time is up even if the answer is not perfect. Every fixture is **synthetic**. The generator `code/part20/c07_make_fixtures.py` writes them from a fixed seed, uses only documentation IP ranges, and the files are in `code/part20/c07_fixtures/`. Task 9 uses a generated file tree because file times cannot be stored in git. Every solution ran on the Mac with BSD tools and again on Ubuntu 24.04 with GNU awk 5.2.1 and with mawk 1.3.4. The output shown is real and was identical on all three. The test file `code/part20/test_c07_solutions.py` computes each expected answer in plain Python and compares.
+
+![Two panels describing the drill and its fixtures.](./img/g-1301.jpg)
+*Figure 20.7.V. Practice under a clock with safe, repeatable data.*
+
 
 ### Task 1. Top five clients (fixture `access.log`)
 

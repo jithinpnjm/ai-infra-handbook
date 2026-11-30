@@ -32,6 +32,10 @@ Every number in the rest of the chapter belongs to one of these versions. When y
 
 ## The core ideas
 
+![Three stacked layers with tools placed on each.](./img/g-1342.jpg)
+*Figure 20.22.V. Sort tools by layer before asking which is faster.*
+
+
 ### 1. Four tools, three layers: engine, server, orchestrator
 
 ![Four serving tools placed on three layers: orchestrators such as Ray Serve LLM and Kubernetes, servers such as Triton, and engines such as vLLM, TensorRT-LLM and SGLang.](./img/p2-2022-three-layers.svg)
@@ -365,6 +369,10 @@ Close with your decision rule. Benchmark both on your traffic with the same obje
 ## Worked scenarios
 
 Three short cases follow. Each one starts from a symptom you could see on call, and each one walks to a fix you could defend in the room.
+
+![Table of the KV cache division.](./img/g-1343.jpg)
+*Figure 20.22.V. A command can pass review and still run out of cache.*
+
 
 ### Scenario A. The command line that passes review and still preempts
 

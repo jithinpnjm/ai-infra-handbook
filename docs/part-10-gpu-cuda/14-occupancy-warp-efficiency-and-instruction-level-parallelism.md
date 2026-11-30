@@ -78,6 +78,10 @@ This chapter covers the top-down profiling workflow across Nsight Systems, Nsigh
 
 When an AI training or inference job runs slowly, running a kernel profiler blindly across thousands of launches wastes hours. It also produces gigabytes of unusable counter logs. Think of a mechanic who opens every panel of a car before listening to the engine. The faster way is to start with the symptom, then open only the panel that matches. Engineers need a structured top-down workflow that first isolates whether the GPU is waiting on the CPU, and then identifies the exact hardware stall inside the hottest kernels.
 
+![Stacked boxes showing a top-down profiling order.](./img/g-1164.jpg)
+*Figure 10.14.V. Narrow down from the widest view instead of profiling blindly.*
+
+
 ### 1.1 The two-tier profiling stack: Nsight Systems, Nsight Compute, and `torch.profiler`
 
 GPU performance engineering always proceeds top-down, from the system timeline to per-kernel hardware performance counters. Top-down means you start with the widest view and narrow down. First, Nsight Systems (`nsys`) paired with `torch.cuda.nvtx` annotations captures the end-to-end timeline of CPU dataloader threads, host-to-device DMA transfers, and stream concurrency. Annotations are labels you place in the code, and NVTX is the NVIDIA tooling that carries those labels into the profile. The timeline also records user-defined ranges for forward and backward passes. If the GPU timeline shows empty gaps while CPU threads prepare batches, the bottleneck is upstream in the data pipeline rather than inside any CUDA kernel.
@@ -202,6 +206,10 @@ Keep correctness in view as you go. Test each lower-precision or new parallel ve
 
 A developer writes a complex fused kernel with dozens of local variables per thread. Each thread consumes 80 registers, so a 256-thread block requires 20,480 registers. Because a Blackwell SM has 65,536 registers in total, only three blocks can reside on the SM at once. Theoretical occupancy drops to three-eighths of peak, and warp schedulers frequently run out of ready warps whenever a memory load stalls. The kernel is correct, but the SM has room for fewer workers than it needs.
 
+![Stacked boxes showing registers limiting occupancy.](./img/g-1165.jpg)
+*Figure 10.14.V. Heavy threads leave the SM with fewer workers to hide stalls.*
+
+
 ### 2.1 Theoretical vs. achieved occupancy across GPU architectures
 
 Occupancy is the ratio of active warps resident on an SM to the maximum number of warps that the SM hardware can host. Think of occupancy as the number of workers who fit in the kitchen. A bigger kitchen with more stations can host more cooks, but they still share the same ovens and knives. On data-center Ampere, Hopper, and Blackwell B200 GPUs, each SM supports at most 64 resident warps or 2,048 threads. Each SM also provides 65,536 registers and 227 KB usable shared memory. When Nsight Compute reports 30 percent achieved occupancy on a B200 SM, only about 19 warps are active on average.
@@ -312,6 +320,10 @@ Occupancy has diminishing returns. Moving from 10 percent to 50 percent achieved
 ## 3. Improving Warp Execution Efficiency: Branch Divergence and Predication
 
 A developer writes a thresholding or activation kernel using a standard conditional statement. Half of the elements in each warp are above the threshold and half are below. Even though every thread performs only one assignment in C++, the GPU takes twice as long to finish. Hardware counters show that the kernel executes twice as many dynamic instructions as expected. The code looks simple, yet the warps are doing double the work.
+
+![Stacked boxes showing a divergent warp doubling work.](./img/g-1166.jpg)
+*Figure 10.14.V. Simple-looking conditionals can double the work of a warp.*
+
 
 ### 3.1 How SIMT branch divergence serializes warps
 

@@ -48,6 +48,10 @@ Decide early whether your team can operate those extra layers before you move Sl
 
 Suppose your Slurm workers should grow and shrink the way Kubernetes workloads do. Slinky is SchedMD's answer to that, and the `slurm-operator` is the part you install. In practice, that means a new burst of demand can add worker pods, and a quiet afternoon can remove them, without someone editing `slurm.conf` by hand.
 
+![Stacked boxes showing a Kubernetes change draining a Slurm node.](./img/g-942.jpg)
+*Figure 6.16.V. A change in Kubernetes can drain a Slurm node safely.*
+
+
 ![Slinky: slurm-operator](./img/m6-16-1.svg)
 
 *Figure 6.16.1. Slinky: slurm-operator, as a diagram.*
@@ -96,6 +100,10 @@ Picture a team that installs Slinky, submits its first GPU job, and then finds t
 ## 3. Soperator (Nebius)
 
 Suppose you need a complete AI-oriented Slurm cluster, with login, controller and worker nodes, and you want to describe all of it in one object. Soperator does that. One `SlurmCluster` custom resource turns into the whole cluster. The Nebius repository (`nebius/soperator`) calls it "an open-source Kubernetes operator for running Slurm clusters for AI training and high-performance computing". The README names three goals: simple cluster management, high reliability and efficient GPU use. The single object is the main appeal, because a new cluster becomes a file you can review, version and copy.
+
+![A hub box for a SlurmCluster and its three node types.](./img/g-943.jpg)
+*Figure 6.16.V. One reviewable object becomes a whole Slurm cluster.*
+
 
 ### Architecture (from `docs/architecture.md`)
 

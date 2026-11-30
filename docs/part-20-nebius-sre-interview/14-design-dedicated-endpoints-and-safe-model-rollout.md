@@ -28,6 +28,10 @@ Nothing else here is public. The pages show no detail on a weights hub, on rollo
 
 ## The core ideas
 
+![Two panels comparing the two planes.](./img/g-1319.jpg)
+*Figure 20.14.V. A billing bug must not stop an API.*
+
+
 ### 1. The endpoint as a spec, owned by a control plane
 
 ![A state machine with disabled, enabled and deleted states showing which actions are allowed from each.](./img/p3-2014-endpoint-lifecycle.svg)
@@ -339,6 +343,10 @@ The cost side is easy to state. One replica kept warm costs its GPUs for every h
 
 Picture an interviewer who has just said "design a dedicated endpoint" and is waiting for your first move. Each answer below is a short spoken outline. Say it in your own words, in under two minutes, and listen for the place where you hesitate.
 
+![Stacked boxes showing the spoken order.](./img/g-1320.jpg)
+*Figure 20.14.V. Say the order out loud in under two minutes.*
+
+
 **Question 1. "Design a dedicated endpoint."** Say the order. State the spec: model, GPU type, GPUs per replica, minimum and maximum replicas, region. Separate the control plane, which stores desired state and lifecycle, from the regional data plane, which serves and keeps serving if the control plane is down. Size from memory first: weights are parameters times bytes. Name the SLA and the redundancy, one extra replica. Mention that Nebius publishes the split and the spec fields, and that the rest is your design. If the interviewer pushes on any field, answer from the public list first, then from your design, and say which is which.
 
 **Question 2. "How does a customer's checkpoint get onto an endpoint?"** Picture a customer who has just uploaded a file and wants it live by Friday. Say upload to a versioned store, hash, validate architecture and tokenizer, eval on a scratch replica, then an update to the endpoint spec that starts a rollout. Say immutable version ids and that rollback is the same action pointing back. Say Nebius has not published this flow and you are describing a reasonable design.
@@ -350,6 +358,10 @@ Picture an interviewer who has just said "design a dedicated endpoint" and is wa
 **Question 5. "Why not scale to zero for every endpoint?"** Picture a customer whose first morning request times out while the GPUs wake up. Say a cold request waits for download, load and compile, which was 170 seconds in my example, so the first request fails or times out. For a 99.9 percent SLA I would keep at least one replica. Offer zero for dev and batch endpoints with local weights caching.
 
 ## Worked scenarios
+
+![Two panels comparing default and safer rollout settings.](./img/g-1321.jpg)
+*Figure 20.14.V. Match the rollout settings to the spare capacity you have.*
+
 
 ### Scenario A. Eight replicas, one spare GPU
 

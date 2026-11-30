@@ -20,6 +20,10 @@ You will meet the same material again whenever you read or write the Python behi
 
 Type `x = 1` at the prompt and something quiet happens. Python builds an integer object, then attaches the name `x` to it. Nothing is copied into a box, and no storage is reserved for `x` itself. The name is a label tied to an object that lives somewhere else in memory.
 
+![Stacked boxes showing a name being attached to an object.](./img/g-804.jpg)
+*Figure 3.13.V. Assignment stores a reference and never copies the object.*
+
+
 That is what an assignment does: it attaches a name, or a slot inside a data structure, to an object. The target on the left of the equals sign can be a plain name or an object component. The right side can be any expression that creates an object. Most assignments are simple, and a few of their properties are worth knowing from the start.
 
 An assignment creates an object reference. It stores a reference to an object in a name or a component, and it never copies the object itself. That makes Python variables behave more like pointers than like boxes that hold data.
@@ -879,6 +883,10 @@ So call in-place operations without assigning their results. The same pitfall ca
 ## Print operations
 
 You add a `print` to a script to find out what a variable holds, and the text lands in the terminal window. That small act hides a chain of decisions. `print` turns objects into text, formats them, and writes them to a stream. This section opens that chain up.
+
+![Stacked boxes showing print turning objects into text on stdout.](./img/g-805.jpg)
+*Figure 3.13.V. print is a friendly front end to the standard output stream.*
+
 
 In Python, `print` prints things, and it is a friendly interface to the standard output stream. It is a function-call expression, but it is so common that it is usually written as a statement.
 
@@ -2370,6 +2378,10 @@ Comprehensions get a full treatment later in this handbook.
 ## Loop coding techniques
 
 Counting is where beginners lose time. A C programmer writes an index, a bound check, and an increment. Python usually needs none of that. The `for` loop covers most counter-style loops, and three built-ins cover the rest.
+
+![Table of range, zip and enumerate.](./img/g-806.jpg)
+*Figure 3.13.V. Let for and these built-ins do the counting for you.*
+
 
 The `for` loop is simpler to write and often quicker to run than a `while`. So reach for `for` first whenever you need to step through a sequence or another iterable. Python programmers should avoid counting by hand when they can. Its iteration tools handle much of the bookkeeping that lower-level languages like C leave to you.
 

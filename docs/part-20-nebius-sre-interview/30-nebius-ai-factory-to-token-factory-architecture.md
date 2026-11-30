@@ -26,6 +26,10 @@ A realistic prompt: "Walk me from GPU capacity to a Token Factory response. What
 
 ## The core ideas
 
+![Two panels comparing two products.](./img/g-1365.jpg)
+*Figure 20.30.V. The boundary decides who patches, scales and gets paged.*
+
+
 ### 1. Draw the product boundary before the boxes [official]
 
 Imagine a platform team choosing between running its own GPU service and calling a managed model API. The hardware may look the same. The operating boundary is very different. Who patches the drivers, who scales the replicas and who gets paged at night all change with that boundary, so the boundary is the first thing to draw.
@@ -256,6 +260,10 @@ Build the foundation around the choice: tenant and project separation, group rol
 ## How to answer out loud
 
 **Question 1. "How does Token Factory work?"** Open with the boundary, then the public API, then the limit of the evidence. Keep the answer short enough to say in one breath. A model answer:
+
+![Stacked boxes showing answer order.](./img/g-1366.jpg)
+*Figure 20.30.V. Boundary first, evidence limits last.*
+
 
 > "I'd separate AI Cloud from Token Factory. AI Cloud gives customers GPU compute, networks, storage, Kubernetes and IAM. Token Factory is a managed inference service with its own organizations and projects. For a dedicated endpoint, you pick a template, region, GPU shape and replica range, and call a regional OpenAI-compatible URL with the routing key. The docs show lifecycle, readiness, metrics and billing. They do not show the gateway or router internals, so beyond that I'd be proposing a design, not describing Nebius."
 

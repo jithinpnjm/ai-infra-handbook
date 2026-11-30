@@ -61,6 +61,10 @@ Keep these eight questions in mind as you read the rest of the chapter. Use them
 
 Suppose a university asks you to run storage for its GPU cluster. The admin team has two people, and nobody wants a system that needs a full-time specialist. BeeGFS is one of the first systems you would look at in that situation.
 
+![Table of BeeGFS facts.](./img/g-954.jpg)
+*Figure 6.20.V. A good fit for a small admin team.*
+
+
 BeeGFS is a parallel cluster file system. Parallel means that one file is split into pieces that sit on several servers, so many clients can read and write at once. It was formerly called FhGFS, it was developed at Fraunhofer, and it is now maintained by ThinkParQ. Its README describes it as "designed for very easy installation and management". It runs on ordinary Linux servers and uses a kernel client module, which is code that runs inside the Linux kernel itself. Its services are separate from one another, so you can see each role on its own in the table below.
 
 | Service | Role | Notes (from the repository layout and defaults) |
@@ -90,6 +94,10 @@ Be careful with the numbers in the NVIDIA-DevOps BeeGFS chapter. Its figures, "5
 ## 3. IBM Storage Scale (GPFS)
 
 Suppose a large HPC site asks you to make one file system serve many research groups at once. Each group has its own quota. Some groups want very large files, and a few want long-term archives. The site already runs IBM hardware, so IBM's product comes up in the discussion. You will meet it in that kind of setting.
+
+![Table of IBM Storage Scale facts.](./img/g-955.jpg)
+*Figure 6.20.V. A commercial parallel file system found in large HPC sites.*
+
 
 The product is IBM Storage Scale. It was formerly called Spectrum Scale and GPFS, which stands for General Parallel File System. It is a proprietary, commercial parallel file system, and you will find it in large HPC sites and enterprises. Chapter 9 of *Supercomputers for Linux SysAdmins* covers it under the heading "GPFS/IBM Storage Scale".
 
@@ -136,6 +144,10 @@ Every Director, storage node and client needs tightly synchronised clocks. Sync 
 ## 5. WEKA (WekaFS) and other distributed filesystems (*Supercomputers for Linux Sysadmins* Chapter 9)
 
 Your AI team says the GPUs wait on the file system during data loading. They also say the data is full of tiny files, and they want something that handles those well. WEKA is one of the commercial answers to that request. WEKA is a commercial, software-defined, NVMe-first distributed file system, and it is popular in AI and EDA work. EDA means electronic design automation, the chip design tools that also produce many small files. The sources for this section are chapter 9 of *Supercomputers for Linux SysAdmins*, under the heading Other File Systems, along with general knowledge.
+
+![A hub box for WEKA with three traits.](./img/g-956.jpg)
+*Figure 6.20.V. WEKA targets AI workloads with many small files.*
+
 
 WEKA runs on commodity servers with NVMe, which is the fast flash interface used in modern drives. It uses user-space drivers in the SPDK and DPDK style to bypass the kernel. Normally every request has to pass through the kernel, which costs time. A user-space driver lets the program talk to the hardware more directly. Clients can use a kernel or POSIX client, and WEKA also offers POSIX, NFS, SMB, S3 and GPUDirect Storage paths, along with storage tiering, namespaces, encryption and snapshots. Dedicated cores on each client and backend host run the WEKA data-plane threads, so CPU planning matters. As you plan a WEKA deployment, size those cores before you size anything else.
 

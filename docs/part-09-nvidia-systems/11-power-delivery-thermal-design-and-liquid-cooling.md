@@ -114,6 +114,10 @@ Notice the twelve-month facility forecasting rule illustrated by that Month-2 ex
 
 When a four-node DGX rack runs idle or executes a short smoke test, its power draw sits well below peak rating. Twenty minutes into a full-scale Linpack or AllReduce run, however, every GPU and network card hits peak power simultaneously. Linpack is a benchmark that loads every GPU with heavy math, and AllReduce is the collective step that sends data between all the GPUs at once. If the electrical circuits were sized without continuous-load derating, upstream breakers trip. If the power supplies were wired with the wrong redundancy pattern for that DGX generation, a single feed loss takes down the entire rack.
 
+![Two panels comparing idle load with sustained peak load.](./img/g-1113.jpg)
+*Figure 9.11.V. A short test does not show the load a rack carries for hours.*
+
+
 The lesson from that picture is that a short test is not a good guide to the load a rack carries for hours. Size the circuits for the sustained peak, not the typical moment.
 
 ### 2.1 The three tiers of data center power distribution and 80% breaker derating
@@ -217,6 +221,10 @@ Third, bidirectional fans can reverse direction in software based on thermal sen
 
 Picture a facility team that has already sealed every blanking panel and still watches the GPUs climb toward their slowdown threshold on a warm afternoon. Air is no longer doing the job. Above fifty to sixty kilowatts per rack, air reaches its practical thermodynamic ceiling. Fans cannot spin fast enough to remove a hundred kilowatts of heat from a single rack without deafening acoustic levels and massive fan power draw. Water has roughly 3,500 times the volumetric heat capacity of air. Volumetric heat capacity is how much heat a set volume of a material can carry for each degree of temperature rise. A narrow tube of warm water can carry away far more thermal energy than a roaring hurricane of air fans while cutting data center cooling energy by up to 70 percent.
 
+![Two panels comparing air and water cooling.](./img/g-1114.jpg)
+*Figure 9.11.V. Past the air ceiling, liquid cooling is the answer.*
+
+
 The flowchart below sorts the options by rack power and platform. Start at the top and follow the branch that matches the rack you are planning.
 
 ```mermaid
@@ -281,6 +289,10 @@ Each item needs a named person, a unit of measure and a recorded value. A checkl
 ## 5. Rack-scale NVL72 racks: the facility numbers to plan with
 
 Chapter 9.5 describes the NVL72 rack itself. This section holds the facility side in one place, so that the other chapters can link here instead of repeating numbers. A facilities engineer who has to say yes or no to a GB200 or GB300 rack needs six answers: how much power, how many feeds, how the power is converted, how much of the heat goes to water, how heavy it is, and what flow the loop needs. Each of the six answers is a separate sign-off, and missing one can stop the delivery.
+
+![Table of six facility sign-offs.](./img/g-1115.jpg)
+*Figure 9.11.V. Missing one sign-off can stop the delivery.*
+
 
 ### 5.1 Power draw and feeds
 

@@ -38,6 +38,10 @@ Everything else is introduced where it first appears. We will meet tunnels, VRFs
 
 Suppose two groups of users share one physical network, and each group must stay separate from the other. Finance must not see engineering, and engineering must not see finance. You could buy more cables and more switches, or you could create separate logical paths on the same hardware. Network virtualization does the second. It builds logical topologies on top of a physical topology.
 
+![Table explaining underlay, overlay and tunnel with a road analogy.](./img/g-756.jpg)
+*Figure 2.17.V. Overlays run on top of an underlay, and tunnels are the individual links.*
+
+
 A single logical link across a bigger network is a **tunnel**. A group of virtual links that together look like a complete network is an **overlay**. The physical network, or lower-layer network, that carries the tunnels is the **underlay**. A simple way to hold these three words in your head is a road map and a bus route map laid on top of it. The roads are the underlay, the bus routes are the overlay, and each bus line is a tunnel. Passengers think in bus stops and never need to know which streets the bus took.
 
 Why accept the extra complexity? The aim is to separate multiple traffic flows, or reachability domains, across one physical network. Virtualization is another form of multiplexing, which means sharing one resource among many users. It has two distinguishing properties. Different control planes can run with different reachability information on one topology, and different sets of destinations can coexist without interacting.
@@ -172,6 +176,10 @@ To debug, run `tcpdump -ni eth0 -vv udp port 4789`. Wireshark decodes the VXLAN 
 
 Suppose a virtual machine is live-migrated from one rack to another during a busy afternoon. Its users notice a pause of a few seconds, and the network team wants to know why. Without a control plane, the new leaf has to wait for traffic to flood, or for an ARP timeout, before the rest of the fabric learns where the machine now sits. With EVPN, the new leaf announces the machine's MAC and IP to every other leaf as soon as the machine appears. Read the rest of this section as the answer to that afternoon: what the announcement looks like, which route types carry it, and how the other leaves act on it.
 
+![Stacked boxes showing EVPN telling every leaf where a host lives.](./img/g-757.jpg)
+*Figure 2.17.V. EVPN lets switches look up where hosts live instead of asking everybody.*
+
+
 A large VXLAN fabric cannot afford to flood every address it has not yet learned. With thousands of hosts, the shouting in the office never stops. EVPN fixes this by letting BGP tell every VTEP where each MAC and IP address lives, so a switch can look up the answer instead of asking everybody. EVPN, BGP Ethernet VPN, is defined in RFC 7432, and RFC 8365 applies it to VXLAN. It uses MP-BGP with the address family `l2vpn evpn`, and it is the standard overlay control plane in data centres.
 
 The underlay gives IP reachability between the VTEP loopbacks. An eBGP, OSPF or IS-IS ECMP fabric does this, as chapter 2.16 describes.
@@ -292,6 +300,10 @@ Before you choose overlay mode for a performance-critical cluster, weigh the MTU
 ## 6. Segment routing and SD-WAN in brief
 
 Suppose you want traffic to take a particular route through a chosen list of routers, maybe because one path is cheaper, or has less delay, or is reserved for a tenant. Normal routing picks the shortest path, and steering it otherwise needs state on every flow. Segment routing, SR, lets the ingress node write the path into the packet instead, so transit nodes keep no per-flow state. It is the difference between a taxi driver who asks the dispatcher at every junction and a passenger who hands the driver a written list of turns. This matters mostly in carrier networks, and its role in AI fabrics is still under study, for example controller-driven path pinning, which chapter 2.16 covers.
+
+![Two panels comparing node and adjacency SIDs.](./img/g-758.jpg)
+*Figure 2.17.V. Segment routing writes the path into the packet as a list of SIDs.*
+
 
 The path is a list of segments, and each segment has a SID. A node SID is a globally unique label for one router, advertised by the IGP together with the loopback of the router. It means go to that router by the shortest path. An adjacency SID is locally significant and names one specific link. You need it when two parallel links join the same pair of routers and you must choose one. Prefix, binding and anycast SIDs exist for prefixes, policies and groups.
 

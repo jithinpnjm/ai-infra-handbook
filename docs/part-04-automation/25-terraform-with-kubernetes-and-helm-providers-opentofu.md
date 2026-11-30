@@ -56,6 +56,10 @@ For each layer, settle which tool owns it before anyone writes the first resourc
 
 Each provider needs two answers before it can do anything. It must know which cluster to talk to, and it must prove who you are. The example below wires both for GKE. Read it as two questions. The `data` blocks answer "which cluster," and the `token` and `cluster_ca_certificate` lines answer "who am I, and can I trust this server."
 
+![Two panels showing what a Kubernetes provider needs.](./img/g-867.jpg)
+*Figure 4.25.V. A provider needs the cluster to use and proof of who you are.*
+
+
 ### The kubernetes provider
 
 ```hcl
@@ -117,6 +121,10 @@ Typed resources give the cleanest plans. A typed resource is one with a built-in
 ## 3. Installing platform components with helm_release
 
 Say you need the GPU Operator on a fresh cluster. The GPU Operator is NVIDIA's package that installs everything a node needs to use its GPUs, and it is a good first example because it is demanding. It needs privileged pods, so its namespace has to allow them. The release below sets that up, and it rolls back on its own if the install fails.
+
+![Stacked boxes showing a namespace then a Helm release.](./img/g-868.jpg)
+*Figure 4.25.V. Prepare the namespace first, then install with automatic rollback.*
+
 
 ```hcl
 resource "kubernetes_namespace" "gpu_operator" {
@@ -329,6 +337,10 @@ Once the bootstrap is done, do not change anything Argo manages from Terraform. 
 ## 7. Operational concerns and pitfalls
 
 Start with the wrong-cluster danger. A provider with no `host` falls back to the default kubeconfig context. On your laptop, that context may point at a different cluster from the one you meant. Set an explicit `host` or `config_context` in every stack. Then add a `check` or precondition that compares `data.kubernetes_namespace.kube_system.metadata[0].uid` (or the cluster name) against an expected value. The `kube-system` namespace exists in every cluster and has its own unique ID, so comparing that ID is a reliable way to confirm which cluster you are about to change.
+
+![Stacked boxes showing how to be sure which cluster you change.](./img/g-869.jpg)
+*Figure 4.25.V. Never let a provider guess which cluster you meant.*
+
 
 Destroy order matters too. Suppose you destroy a cluster before its in-cluster resources. Load balancers and PVC-backed disks then stay behind in the cloud, because the cluster that would have cleaned them up is gone. Delete the platform layers first, or accept cloud-side cleanup, and set finalizer-aware timeouts. A finalizer is a marker that tells Kubernetes to run cleanup before an object disappears, so a timeout that is too short can cut that cleanup off. LoadBalancer Services and PersistentVolumes create cloud objects that Terraform does not know about. A cluster API that is unavailable, for example during an upgrade or on a private endpoint, also fails plans. Run Terraform from a runner with stable access.
 

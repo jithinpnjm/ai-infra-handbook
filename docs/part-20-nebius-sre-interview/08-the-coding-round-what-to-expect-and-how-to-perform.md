@@ -24,6 +24,10 @@ A realistic question in the interviewer's voice: "Given a stream of request logs
 
 ## The core ideas
 
+![Two panels comparing two candidates.](./img/g-1302.jpg)
+*Figure 20.8.V. The interviewer cannot grade thinking they never hear.*
+
+
 ### 1. The coding round grades a process, and the code is only the last step
 
 Picture two candidates. One goes silent for six minutes and types a correct solution. The other talks for six minutes, asks two questions, writes a slower solution, and fixes a bug before the interviewer sees it. The second candidate usually scores higher, because the interviewer cannot grade thinking they never heard. The interviewer sees a finished program from the first candidate and a working conversation from the second, and only the conversation gives them evidence about the next problem.
@@ -470,6 +474,10 @@ Review the log once a week. The pattern in the bugs is more useful than any sing
 
 ## How to answer out loud
 
+![Stacked boxes showing the opening of a coding problem.](./img/g-1303.jpg)
+*Figure 20.8.V. Clarify before coding.*
+
+
 ### The first two minutes of any problem
 
 The interviewer has just given you a problem, and the clock has started. Say: "Let me restate the problem to check I understand it." Restate it in one sentence. Then ask three questions: size of the input, what to return on empty or impossible input, and whether I can use the standard library. Write two examples and one edge example. Then say: "Is that what you meant?"
@@ -499,6 +507,10 @@ The interviewer has changed the problem in the middle. Say: "That breaks my assu
 You are asked for a function you cannot recall. Say: "I do not remember the exact function name. I would look it up, and here is what it does." Then describe the behaviour and write a short version yourself. This is fine in an SRE interview, since the job does not require memorising an API. Guessing a name and presenting it as certain is not fine, because a wrong name in a confident voice costs more than an honest gap.
 
 ## Worked scenarios
+
+![Two panels describing the compression rule and safeguard.](./img/g-1304.jpg)
+*Figure 20.8.V. State the assumption early so examples and code agree.*
+
 
 ### Scenario 1: string compression, start to finish
 

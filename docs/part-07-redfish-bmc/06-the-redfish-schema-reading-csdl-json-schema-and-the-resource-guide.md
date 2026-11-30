@@ -109,6 +109,10 @@ Read the capabilities line with care. `insertable=False` means you cannot `POST`
 
 A script that works on one BMC can break on another after a firmware update, even when both speak Redfish. Versioning explains why, and it tells you what your client should do about it. Every version has three numbers. The major number marks a break in compatibility, and that is rare. The minor number means new things were added and nothing was removed. The errata number marks a fix to an earlier version, such as a corrected description.
 
+![Table of Redfish version number parts.](./img/g-1005.jpg)
+*Figure 7.6.V. A client for 1.4 can still read a 1.17 answer.*
+
+
 The rules below matter most when you write a client.
 
 1. Newer minor versions only add things. A client written for 1.4 can therefore still read a 1.17 answer.
@@ -128,6 +132,10 @@ Build your client to skip what it does not recognize, and to check the deprecati
 ## 4. Reading the Resource Guide
 
 When a property name confuses you, the Resource Guide is the place to check it. Picture a colleague who asks what `PowerState` can hold, and whether a script is allowed to change it. Every resource in DSP2046 follows the same layout, so once you know the pattern you can read any entry. Each entry has six parts, in this order:
+
+![Stacked boxes listing the six parts of every entry.](./img/g-1006.jpg)
+*Figure 7.6.V. Every entry has the same layout, so you can read any of them.*
+
 
 1. its name, current version and description
 2. release history (which DMTF bundle added each version)
@@ -207,6 +215,10 @@ A client may ignore any annotation it does not understand, but it must not fail 
 ## 6. Message registries: how errors and events get their text
 
 Picture a PATCH that fails on a busy afternoon, and the only thing on the screen is a short code. When a BMC rejects a request, the reply carries a MessageId, not a finished sentence. A MessageId is a short, stable code, and the BMC does not write the sentence for you. The ID points into a message registry, which is a JSON file listing all the messages of one group. The ID has the format `<RegistryPrefix>.<major>.<minor>.<MessageName>`. For example, `Base.1.17.PropertyNotWritable` names the message for a read-only property.
+
+![Stacked boxes showing a MessageId looked up in a registry.](./img/g-1007.jpg)
+*Figure 7.6.V. The BMC sends a stable code and the registry holds the words.*
+
 
 Each registry entry holds the message text with placeholders (`%1`, `%2`), the severity, the number and meaning of the arguments, and a suggested resolution. A placeholder is a slot that the BMC fills with the name or value that caused the problem. Here is a real entry from the official Base registry.
 

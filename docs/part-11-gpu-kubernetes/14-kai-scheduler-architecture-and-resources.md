@@ -28,6 +28,10 @@ This chapter opens the KAI Scheduler up. The previous chapter explained why a sh
 
 In Chapter 11.13, we saw why the default Kubernetes scheduler struggles on shared GPU clusters. We also saw how the NVIDIA KAI Scheduler handles those problems with hierarchical quotas, gang scheduling, fractional GPU sharing, and NVLink or InfiniBand topology placement.
 
+![Two panels comparing kube-scheduler with KAI Scheduler.](./img/g-1224.jpg)
+*Figure 11.14.V. Knowing the parts lets you find what holds a job.*
+
+
 Now suppose a distributed training job hangs in the Pending state. The job has been submitted, the Pods exist, and nothing runs. A ticket arrives, and the first question is simple. Which part of the system is holding the job back? You cannot answer that by treating the scheduler as a black box. Unlike kube-scheduler, which runs as a single binary that watches raw Pod and Node objects, KAI Scheduler is built as a decoupled suite of five cooperating control-plane microservices. Those microservices talk to each other through a well-defined hierarchy of Custom Resource Definitions.
 
 A Custom Resource Definition, or CRD, is how Kubernetes learns about a new kind of object. Once a CRD is installed, you can create, read and watch objects of that kind with the same tools you use for Pods. Each KAI custom resource describes one part of the scheduling problem. Here are the four resources that matter most in this chapter.
@@ -72,6 +76,10 @@ This chapter traces a workload from submission through all five KAI Scheduler co
 Use this as a checklist as you read, and return to it when you reach the lab.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing one loop with five services.](./img/g-1225.jpg)
+*Figure 11.14.V. Splitting keeps scheduling fast on thousand-node clusters.*
+
 
 ### 1. Basics: The five control-plane microservices of the NVIDIA KAI Scheduler
 
@@ -355,6 +363,10 @@ Run the commands in order. If the first command shows a microservice that is not
 ## How it fails
 
 KAI Scheduler splits scheduling across five microservices and four custom resources. Each failure therefore leaves its own fingerprint in that pipeline. A missing PodGroup points at a different component than a stuck BindRequest, so the symptom tells you where to look. The table below helps you find the controller or quota rule behind a stall. Each row starts from a symptom that a platform engineer actually sees, then names the root cause and a fix. You do not need to memorize the rows. You need to recognize the symptom, and then follow the root cause column to the component that owns it.
+
+![Two panels comparing two scheduler symptoms.](./img/g-1226.jpg)
+*Figure 11.14.V. Each failure leaves its own fingerprint in the pipeline.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

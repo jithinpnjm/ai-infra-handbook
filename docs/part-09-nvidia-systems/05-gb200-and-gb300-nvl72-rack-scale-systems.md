@@ -45,6 +45,10 @@ This chapter walks through the rack from the outside in. It starts with the reas
 
 Picture a model that outgrows an eight-GPU server. Its tensor-parallel or expert-parallel groups must now span several nodes, and users start to notice multi-second pauses before a reply begins. Operators see expensive GPUs idle while they wait on network packets. Inside a server, GPUs talk at 600 to 1,800 GB/s over NVSwitch. Outside it, bandwidth drops to 50 or 100 GB/s over the network cards. That drop is 18 to 36 times, and it breaks interactive serving for trillion-parameter models. Tensor parallelism splits one layer's math across GPUs, and expert parallelism places different experts of a mixture-of-experts model on different GPUs.
 
+![Two panels comparing in-server and between-server bandwidth.](./img/g-1095.jpg)
+*Figure 9.5.V. The rack became the computer to avoid the cliff.*
+
+
 An NVL72 rack avoids the drop by keeping all 72 GPUs on one NVLink fabric. Nine separate 8-GPU servers joined by InfiniBand cannot do that. The fabric is the set of links and switches that carry the traffic, and InfiniBand is a high-speed network technology common in AI clusters. Each server can be fast internally, but the links between servers remain the slow part of the path.
 
 ### 1.1 From DGX GH200 to GB200 and GB300 NVL72
@@ -103,6 +107,10 @@ NVIDIA delivers the NVL72 as a preintegrated rack in a single cabinet. It arrive
 ## 2. Inside the compute tray, switch tray and power shelf
 
 Picture a technician servicing a rack at night. A network cable needs replacing, and the coolant line sits right behind it. In a traditional air-cooled rack, technicians weave power cords and network cables behind the servers. In an NVL72 the rear of the cabinet is packed with water manifolds, DC power busbars and the blind-mate NVLink copper cartridge. Network ports and drives on the rear panel would be unreachable without draining coolant or unseating the backplane. A blind-mate connector joins two parts when you slide them together, without a person seeing or touching the contacts.
+
+![Two panels comparing front and rear of a tray.](./img/g-1096.jpg)
+*Figure 9.5.V. Serviceable parts face the front aisle, blind-mate parts face the rear.*
+
 
 So every tray keeps serviceable parts at the front and blind-mating connections at the rear. Network cables and NVMe drives are serviced from the front aisle. Liquid cooling, DC power and NVLink 5 connect at the rear without any cable work. A technician can replace a cable from the front, and a tray can slide out from the rear without anyone reaching into a tangle of wires.
 
@@ -163,6 +171,10 @@ Each row of the table answers one question about the shelf. How many supplies ar
 ## 3. Power and cooling: what the sources support
 
 An SRE asked "will this rack fit in our room" needs three numbers: how much power it draws, how that power is delivered, and how the heat leaves. The sources give them in different places, so this section settles each one and says where it comes from. Facility planning is the work of making sure the room has enough power, cooling and floor strength before the rack arrives. A mistake here is expensive to fix later.
+
+![Table of rack power breakdown.](./img/g-1097.jpg)
+*Figure 9.5.V. Confirm the room can power a rack before delivery.*
+
 
 ### 3.1 Rack power
 

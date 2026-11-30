@@ -36,6 +36,10 @@ Before you start, you should have chapters 8.1 to 8.5 behind you, and ideally Pa
 
 Suppose a node will not respond, and you need to know which path BCM uses to cut or restore its power. The answer lives in one property. BCM stores the method in the device's **`powercontrol`** property, and the table below lists the values you can set.
 
+![Table of two powercontrol values.](./img/g-1053.jpg)
+*Figure 8.7.V. The powercontrol property tells BCM which hardware to ask.*
+
+
 Think of `powercontrol` as a label that tells BCM which hardware to ask. BCM does not guess. If the value is `ipmi0`, BCM sends its power request to the BMC. If the value is `apc`, BCM sends the request to a PDU outlet. A PDU is the power distribution unit, the strip in the rack that feeds each server, and an outlet is one of its ports. Choosing the right value is the first step, because every other power setting depends on it.
 
 | Method | `powercontrol` | Notes |
@@ -74,6 +78,10 @@ CMDaemon, the BCM daemon that does the work, also sets environment variables, su
 ## 3. Power operations (4.2)
 
 Suppose a rack has just come back from maintenance and every node needs power. The tempting move is to power them all at once. The delays and batches in this section exist to stop you from doing that. A sudden surge of inrush current, the spike a server draws when it starts, can trip a breaker that feeds the whole row.
+
+![Table of power operation guards.](./img/g-1054.jpg)
+*Figure 8.7.V. Never power a whole rack on at once.*
+
 
 ```bash
 device power -n node001,node018..node033 on        # in device mode of cmsh
@@ -219,6 +227,10 @@ Notice the order. Steps 1 to 3 only read, so they cannot make the problem worse.
 ## 10. Common first mistakes
 
 Your first week with BCM power and hardware work often looks like this. A node does not come back after a change, and the person who made the change says they did everything in the manual. Most early mistakes come from a few habits. People mix up PDU and BMC settings, or they treat a pending change as a finished one. The ten below come up again and again.
+
+![Table of common power mistakes.](./img/g-1055.jpg)
+*Figure 8.7.V. Most early mistakes mix up PDU and BMC settings.*
+
 
 Mistakes 1 to 5 involve power. Mistake 1 is listing PDU ports on a node and expecting them to be used with `ipmi0`. Mistake 2 is assigning a dumb PDU, which makes the BMC state unknown. Mistake 3 is using `power on` with delay 0 on a whole rack. Mistake 4 is forgetting that `PowerOffPDUOutlet` needs "power on after AC loss" in the BIOS. Mistake 5 is treating pending firmware as active, or trying a DC reset for something that needs an AC cycle.
 

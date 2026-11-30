@@ -76,6 +76,10 @@ In practice you find the serial share by profiling. Measure the time that the jo
 
 If Amdahl's law were the whole story, nobody would build 10,000-GPU clusters. Yet in 1988, John Gustafson noticed that people who get a machine ten times larger rarely run the same small problem ten times faster. Instead, they **grow the problem size to match the machine**. They use a finer weather grid, a larger dataset, or a proportionally larger global batch size, so the work per processor stays constant. The question changes from "how fast can I finish this?" to "how much more can I solve in the same time?"
 
+![Two panels comparing strong and weak scaling.](./img/g-915.jpg)
+*Figure 6.3.V. Bigger machines usually get bigger problems, not the same one faster.*
+
+
 That change of question is the whole idea.
 
 A quick check helps you pick the right goal. Ask whether the scientist's question has a fixed size, such as "simulate this protein", or a growing size, such as "simulate a bigger protein with more atoms". The first question points to strong scaling, and the second points to weak scaling. Most AI training questions are the second kind, which is why bigger clusters so often come with bigger batches. A team that trains a language model on more GPUs usually does not keep the old batch size and hope for the best. It grows the batch, the data and the model along with the cluster. In that case the time per step stays about the same, and the team gets to train a bigger model or see more data.
@@ -207,6 +211,10 @@ A helpful habit is to look at the distribution of step times across the ranks, n
 
 Before you can debug a parallel job, you need a rough map of the ways people write one. The diagram below groups the models by where the memory lives. Shared-memory models sit inside one node. Distributed-memory models span many nodes. Accelerator models run kernels on GPUs, and the substrates underneath move the data. Hybrid programs combine several of these at once.
 
+![Table of parallel programming model groups.](./img/g-916.jpg)
+*Figure 6.3.V. Knowing the model tells you which library to look for in a log.*
+
+
 ![Parallel programming models and technologies (Supercomputers for Linux Sysadmins Chapter 21)](./img/m6-03-1.svg)
 
 *Figure 6.3.1. Parallel programming models and technologies (Supercomputers for Linux Sysadmins Chapter 21), as a diagram.*
@@ -312,6 +320,10 @@ Picture the simplest case, a weather model that covers a whole region. Each rank
 ## 10. Parallel computing support libraries, debuggers, and profilers (*Supercomputers for Linux Sysadmins* Chapter 22)
 
 You might hear that libraries are for users, not for sysadmins. Zhumatiy argues in Chapter 22 of *Supercomputers for Linux SysAdmins* that sysadmins cannot ignore them. Even if you never write a PDE solver, users will ask you to build custom versions of these libraries. They will also paste crash logs into tickets at the worst possible time. Knowing the four core numerical libraries, ScaLAPACK, PETSc, FFTW, and Intel TBB, along with the parallel debugger and profiler ecosystem, lets you separate cluster bugs from application bugs right away.
+
+![A hub box for four numerical libraries.](./img/g-917.jpg)
+*Figure 6.3.V. Knowing the libraries helps separate cluster bugs from application bugs.*
+
 
 A good habit is to keep a short list of the library versions that each important application uses. When a crash appears, the list tells you whether the build changed. That single step often ends a long argument between the user and the operations team. A library error that mentions a missing symbol is a build problem, while a hang in the middle of a collective is a fabric or rank problem.
 

@@ -26,6 +26,10 @@ lab_venue: "GCP / GKE"
 
 Picture a research team whose work sits in a pending queue. Across the cluster, dozens of GPUs sit idle inside another department's reserved quota. The team cannot run, and the GPUs cannot help, because the rule that divides them was written for a different year. This is the everyday problem of a multi-tenant AI cluster. Static quota without borrowing wastes expensive hardware. Borrowing without fast reclamation, on the other hand, destroys tenant trust.
 
+![Two panels comparing two quota failures.](./img/g-1227.jpg)
+*Figure 11.15.V. Good quotas need borrowing and fast reclamation together.*
+
+
 Platform engineers feel this whenever one research team sits blocked in a pending queue while dozens of GPUs sit idle inside another department's reserved quota. Finance leaders feel it too. Teams demand millions of dollars in new GPU purchases, even though fleet dashboards show low average utilization. A purchase request is the most expensive way to fix a sharing problem, and it usually fixes nothing if the sharing rule stays the same. Before anyone signs a purchase order, ask the scheduling question first. Is the idle capacity in another queue, and can the rule lend it?
 
 A scheduler has to hold two promises at once. It must guarantee every department its funded baseline capacity. It must also lend every idle GPU to active burst workloads, and reclaim those GPUs the moment their owners return. The two promises pull against each other. Lending more makes the owner wait for its own GPUs, and reclaiming too eagerly makes the cluster look half-empty again.
@@ -52,6 +56,10 @@ Before you start, read Chapter 11.13 on KAI Scheduler motivation and deficit sco
 This chapter builds a two-level or multi-level Hierarchical Fair Queuing tree in KAI Scheduler, from a Department Queue down to Project Queues. It explains how to set `quota`, `overQuotaWeight`, and `limit` on that tree, and how to work out the exact GPU allocation and borrowed GPU count for each queue during contention. It applies the three-level fairness model from the research cluster design notes to a 32-GPU cluster. It shows how weekly chargeback works across normal and priority rate tiers. It also sizes physical GPU node pools with the capacity planning formula, covering all five capacity layers and all five named operational reserves. The last part designs showback and chargeback models for whole GPUs, MIG partitions, and fractional time-sliced shares.
 
 ## Concepts: basics to intermediate to advanced
+
+![Stacked boxes showing the order of borrowing.](./img/g-1228.jpg)
+*Figure 11.15.V. Hierarchy keeps spare GPUs close to the team that lent them.*
+
 
 ### 1. Basics: Hierarchical queues and the three KAI quota parameters
 
@@ -337,6 +345,10 @@ Read the commands in order, and you will see the structure. The QOS priority num
 ## How it fails
 
 Misconfigured borrowing limits, missing checkpoint grace periods, and naive capacity metrics all cause predictable production outages. You will likely recognize these symptoms from dashboards or pending lists. A dashboard that looks healthy while a queue waits is a warning sign, because it means the metric and the experience disagree. The table below lists five failures. For each one, you get the symptom, the root cause boundary, and the remediation.
+
+![Stacked boxes showing a utilization paradox.](./img/g-1229.jpg)
+*Figure 11.15.V. A healthy-looking dashboard can hide a blocked queue.*
+
 
 | Failure mode | Exact symptom and command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

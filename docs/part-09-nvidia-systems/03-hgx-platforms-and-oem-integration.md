@@ -41,6 +41,10 @@ The chapter starts with NVIDIA's merchant silicon strategy, which explains why H
 
 Picture a buyer who needs a few hundred GPU servers next quarter, and who also has a security team that wants its own hardware controls. If NVIDIA sold only complete turnkey DGX appliances, many buyers could not deploy SXM GPUs at that scale. Cloud providers rely on custom security hardware, and enterprises are often locked into a single vendor's maintenance contract. To serve the whole market, NVIDIA sells the core accelerator assembly as a merchant-silicon building block. Merchant silicon means a chip or module that a company sells to other companies, which then build their own products around it.
 
+![Two panels comparing DGX and HGX.](./img/g-1089.jpg)
+*Figure 9.3.V. HGX lets many buyers build their own servers on NVIDIA's core block.*
+
+
 An NVIDIA HGX baseboard is the pre-validated GPU and NVSwitch engine block of an AI server. Server manufacturers and cloud providers buy that baseboard from NVIDIA. They then wrap it in their own chassis, CPU motherboard, power supplies and management plane. The baseboard is the part that is hard to get right, and the rest is where each buyer differs.
 
 Think of the DGX versus HGX choice like buying an aircraft. A DGX is the complete turnkey jet, bought from the engine maker, with the engine maker's cockpit, fuselage and maintenance crew. An HGX-based server is like an airframe manufacturer buying a pre-assembled twin-engine wing assembly. The airframe builder then integrates its own fuselage, cockpit avionics and maintenance crew around it. Both jets can fly the same route, but the support and the fit depend on who built the rest of the plane.
@@ -161,6 +165,10 @@ Run `nvidia-smi nvlink --status` and `dcgmi diag -r 3` before you request an RMA
 
 When a GPU drops off the PCIe bus in a Dell or Lenovo HGX cluster, calling NVIDIA Enterprise Support directly to ask for a replacement GPU will stall your repair for days. Unlike a turnkey DGX, where NVIDIA owns every component, an OEM HGX deployment operates under a three-party shared responsibility model. The three parties are NVIDIA, the OEM and your own platform team. Each owns different parts of the machine, and the repair goes to whoever owns the part that failed.
 
+![A hub box for the three parties in shared responsibility.](./img/g-1090.jpg)
+*Figure 9.3.V. Calling the wrong party stalls a repair for days.*
+
+
 ### 3.1 The nine-domain responsibility matrix
 
 Before you sign a purchase order or open a severity-one ticket, map out who owns each architectural domain across the stack. A domain is one area of the system, such as power or firmware. Read the matrix row by row, and in each row ask who designs the part, who builds the server around it and who is responsible for keeping it running.
@@ -253,6 +261,10 @@ Run `nvidia-smi topo -m` and `gdscheck -p` on a single pilot unit before you acc
 ## 5. Cooling, airflow shadowing, proposal comparison, and 18 kW rack readiness
 
 Even when an OEM HGX server has a balanced PCIe switch tree, it can still fail in production if the rear GPUs overheat, or if a single rack power feed trips during a storm. You must validate the thermal airflow, the quality of the proposal evidence and the single-feed electrical survival before deployment. Each of these checks catches a different kind of failure, and skipping any one of them leaves a gap.
+
+![Stacked boxes showing air passing front and back GPU rows.](./img/g-1091.jpg)
+*Figure 9.3.V. Rear GPUs can overheat because the air arrives already warm.*
+
 
 ### 5.1 Airflow shadowing and Closed-Loop Liquid Cooling (CLLC)
 

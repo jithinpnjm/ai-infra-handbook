@@ -83,6 +83,10 @@ Use Terraform for cloud and controller-managed resources, and Ansible for broad 
 
 Picture an operator who needs the same change on thirty leaf switches before the end of the day. Typing it into each switch by hand takes hours, and one missed switch causes a fault nobody expects. Ansible lets one description run against all thirty, from one place, and report which ones changed and which did not. The sections below explain how the tool reaches devices that cannot run Python, how it finds them in an inventory, and how it keeps the change safe to repeat.
 
+![Stacked boxes showing an Ansible run on one switch.](./img/g-771.jpg)
+*Figure 2.29.V. Ansible runs one description against many devices and reports who changed.*
+
+
 The usual first attempt is a shell loop over a list of addresses. It works until one leaf stops to ask for a password, and then the loop waits forever on that one host. Ansible handles that case by design, with timeouts for each host and a summary at the end that names the hosts that failed.
 
 ### How it works
@@ -339,6 +343,10 @@ Before Terraform touches a production network, make sure someone has reviewed th
 
 Picture a single typo in a template, a wrong ASN for one spine, going straight to every switch on a Friday afternoon. The change lands everywhere at once, and the fabric loses its routing. A continuous integration pipeline exists so that the same typo is caught by a test on the engineer's pull request, before it can reach any device. The stages below are the path a change must pass before it earns the right to touch production.
 
+![Stacked boxes showing CI stages before production.](./img/g-772.jpg)
+*Figure 2.29.V. Each stage catches a different mistake before it reaches production.*
+
+
 Follow that typo through the pipeline. It enters as a text change in a pull request. A lint step flags the syntax. A test renders the template and compares the output with a known good file. A lab deploy catches a wrong value in a running session. Only then does a canary receive the change. Each stage catches a different kind of mistake, and the stages earlier in the line are cheaper to run.
 
 ### Principles
@@ -476,6 +484,10 @@ Onboarding a new GPU server touches many systems. The inventory changes, the add
 ## 7. On-box automation, controllers, VNFs, intent
 
 Picture three places to run the same automation. A script lives on the switch itself, a controller sits above a row of switches, and a function runs as a virtual machine on a server. Each place has a different failure mode, a different owner and a different cost. This section walks through the three choices, and asks for each one what happens when that place fails.
+
+![Table comparing three places to run automation.](./img/g-773.jpg)
+*Figure 2.29.V. Each place trades one thing for another, so ask what happens when it fails.*
+
 
 Each place trades one thing for another. On the device, the code sits close to the hardware and reacts fast, but it is hard to update. On a controller, one API serves the whole network, but the controller becomes a dependency. Off-box scripts live in your repository, where they are easy to review, but they reach out over the network to act.
 

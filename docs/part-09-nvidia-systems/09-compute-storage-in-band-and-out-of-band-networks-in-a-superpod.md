@@ -61,6 +61,10 @@ Keep the five segments apart on the wire, and you can size each of them on its o
 
 A server has all eight compute NICs plugged into one Top-of-Rack switch, as a web server would be. The switch reboots, and the whole server drops out of the training job. AI factories wire NICs by rail instead of by rack, because of how GPUs in one node talk to GPUs in other nodes. A NIC is the network card that gives a server its connection to the fabric, and a rail is the set of NICs with the same position across all the servers.
 
+![Two panels comparing single-switch wiring with rail wiring.](./img/g-1107.jpg)
+*Figure 9.9.V. Rails protect a job from losing a whole server to one switch.*
+
+
 ### 2.1 Rail-optimized, rail-only and rail-unified wiring
 
 Picture a rack builder who has to decide where each of a server's eight NICs goes before the first cable is pulled. Three wiring patterns are common, and each one trades cabling simplicity against what happens when a switch fails.
@@ -146,6 +150,10 @@ The block notes give the building blocks in one place. A block is the unit you a
 ## 3. The storage network: RoCEv2, elephant flows and congestion control
 
 A storage graph shows one spine uplink at 100 percent and dropping packets, while three neighbouring uplinks sit nearly idle, and checkpoints stall. The cause is high-speed RDMA storage running over Ethernet switches that still use TCP-style hashing. Switches tuned for a few very large flows, with hardware congestion control on, keep RoCEv2 storage lossless at line rate. Lossless means the network is set up so that packets are paused rather than dropped when a queue fills.
+
+![Two panels comparing the symptom with its cause and fix.](./img/g-1108.jpg)
+*Figure 9.9.V. RoCEv2 storage needs switches tuned for a few very large flows.*
+
 
 In a DGX GB300 SuperPOD, High-Performance Storage is reached over RoCEv2 at 400 Gbps through Spectrum-4 SN5600D switches. RoCEv2 is RDMA over Converged Ethernet version 2, and RDMA lets one machine read or write another machine's memory directly. Each compute tray uses port 1 of its BlueField-3 for this. The same behaviour applies if you build an Ethernet-based compute fabric.
 
@@ -294,6 +302,10 @@ nv show vrf default router bgp neighbor
 ## How it fails
 
 Picture a Scalable Unit whose compute and storage both look fine on the dashboard, while one spine link runs hot and the storage graph shows stalls every few minutes. A wrong load-balancing setting, a badly placed leaf switch, a missing flow-control watchdog, or a missing management cable can take down compute and storage across a whole Scalable Unit. These are five common failure modes and their fixes. Each one has a symptom that shows up first, a cause behind it, and a fix that removes the cause.
+
+![Stacked boxes showing an unbalanced spine.](./img/g-1109.jpg)
+*Figure 9.9.V. One hot link with idle neighbours points to load balancing.*
+
 
 ### 1. Elephant-flow spine collision under Static 5-Tuple ECMP (`SLB`)
 

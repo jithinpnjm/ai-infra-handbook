@@ -50,6 +50,10 @@ This chapter walks through six steps in order. It starts with the ownership deci
 
 ## Concepts: basics to intermediate to advanced
 
+![Two panels comparing lab and production installs.](./img/g-1197.jpg)
+*Figure 11.5.V. Treat Helm values as a governed contract, not defaults.*
+
+
 ### 1. Basics: Defining the platform boundary and treating Helm values as a governed interface
 
 Picture an engineer testing the GPU Operator in a lab. They run a one-line install with the default settings, and on a single disposable node everything seems to work. Move that same command to a production fleet, and the defaults can cause serious outages. The operator may overwrite host runtime configuration. It may try to compile kernel drivers on a hardened OS image that has no compiler. During a cluster recovery it may also pull container images from public registries through a throttled NAT gateway. A NAT gateway is the network device that lets private machines reach the internet, and a throttled one slows every pull down.
@@ -243,6 +247,10 @@ Keep the Recheck short and specific. It needs one number, the allocatable count,
 
 ## Commands and configurations that matter
 
+![A hub box for the artifacts to archive.](./img/g-1198.jpg)
+*Figure 11.5.V. Save the old state so you can restore it during an incident.*
+
+
 ### 1. Archiving pre-upgrade baseline and rollback artifacts
 
 Consider an upgrade that corrupts a node label halfway through a rollout. Without a saved copy of the old state, you have nothing to restore from during the incident. If a new chart version changes values or corrupts a node label, you need the exact pre-upgrade manifests to restore service. Archive the Helm revision history, effective values, rendered manifest, and canary node specification before you touch the cluster. The effective values are the full set of settings the release is actually using, including the defaults that the chart filled in.
@@ -346,6 +354,10 @@ kubectl uncordon "$CANARY_NODE"
 ## How it fails
 
 A failed install or upgrade often shows its symptom far from the real cause. You may see a Helm status, a Pod error, or a missing allocatable count, and none of them names the broken layer. The table maps each piece of command evidence to the failure boundary behind it and to the fix. Use it as a lookup when a symptom matches, and check the evidence before you act. You can start from the evidence you already have, because each row begins with the exact output you should see.
+
+![Stacked boxes showing how to triage an install failure.](./img/g-1199.jpg)
+*Figure 11.5.V. Symptoms appear far from the real cause.*
+
 
 Picture the on-call engineer who sees a green Helm status and a red Pod at the same time. The temptation is to pick the one that looks more serious and act on it. The table asks you to do something different. Match the evidence to a boundary first, and only then decide what to change.
 

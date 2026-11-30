@@ -60,6 +60,10 @@ The chapter starts with the three NVLink domain sizes and the control plane each
 
 A capacity planner compares two quotes. One server has a pair of GPUs joined by a bridge, and the other has eight GPUs on a shared board. Both advertise NVLink. Before signing, the planner needs to know which design depends on a host daemon to deliver its bandwidth, because that daemon becomes one more service to keep alive.
 
+![Two panels comparing a bridge pair with an NVSwitch board.](./img/g-1152.jpg)
+*Figure 10.10.V. Without the fabric control plane, GPUs cannot open peer-to-peer links.*
+
+
 ### 1.1 What is an NVLink domain, and why does NVSwitch require a Fabric Manager?
 
 An NVLink domain is the set of GPUs that can address one another's High-Bandwidth Memory directly over NVLink using peer-to-peer memory semantics. Peer-to-peer means one GPU reads or writes another GPU's memory directly, without a copy that passes through the CPU. If the fabric control plane for that domain is not running, GPUs inside the same server or rack cannot open peer-to-peer NVLink handles. Workloads then either fail initialization or silently fall back to host PCIe transfers.
@@ -169,6 +173,10 @@ To automate multi-plane log collection, the BCM 11 Administrator Manual Section 
 
 Picture a training job that spans a whole row of servers. The GPUs inside each box look perfect in `nvidia-smi`, yet the job slows every time a gradient has to leave the box. The problem sits somewhere on the way out of the server, and this section follows that path one stop at a time.
 
+![Row of four boxes showing the path from GPU to switch.](./img/g-1153.jpg)
+*Figure 10.10.V. Any weak link in the chain slows every gradient exchange.*
+
+
 Once intra-node NVLink and Fabric Manager are healthy, tensors must leave the NVLink domain over PCIe and network adapters to synchronize gradients or read training data across the cluster. A network adapter, called a NIC (network interface card), is the card that puts those bytes on the wire. RDMA (Remote Direct Memory Access) lets one machine write into another machine's memory while the CPUs stay out of the copy path. If any link in that GPU-to-PCIe-to-NIC-to-Switch chain falls back to host CPU staging, multi-node throughput collapses even when every GPU and NVSwitch inside the server is healthy.
 
 ```mermaid
@@ -260,6 +268,10 @@ Each row in the table above answers one design question. Which fabric shape does
 ## 4. Topology-Aware Placement & the 3-Step Benchmark Hierarchy (`nvbandwidth` → `ib_write_bw` → `nccl-tests`)
 
 A GPU server has two CPU sockets, and each socket owns part of the cores, memory, and GPUs. A scheduler that ignores that layout can hand one pod a GPU on one socket and its CPU cores on the other. The pod starts, but every transfer then crosses the link between the sockets. NUMA (non-uniform memory access) is the name for this layout, where each socket has local memory and reaching the other socket costs extra time. Keeping a pod on one socket is the job of the Topology Manager, and the next subsections explain how it decides.
+
+![Two panels comparing scheduling with and without topology awareness.](./img/g-1154.jpg)
+*Figure 10.10.V. Keep a pod's GPU and cores on the same socket.*
+
 
 ### 4.1 Kubernetes Topology Manager (`single-numa-node`) and the `16-Core → 12-Core` fix
 

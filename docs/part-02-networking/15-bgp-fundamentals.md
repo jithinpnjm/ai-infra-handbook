@@ -67,6 +67,10 @@ Decide your policy before you tune any path, because BGP follows the policy you 
 
 BGP never finds a neighbour on its own, in contrast to OSPF with its hellos. You configure each peer on both ends, with its IP address or interface and its remote ASN. It is like a business relationship that two companies agree to in writing. BGP runs over TCP port 179, so TCP does the transport work. TCP gives reliable, ordered delivery, flow control and MTU handling (path MTU discovery and MSS). The three-way handshake also proves two-way connectivity. BGP therefore needs no hello discovery, retransmission or flooding logic of its own. Peers can sit several hops apart (multihop, with `ebgp-multihop`) or be directly connected.
 
+![Stacked boxes showing BGP peering from configuration to the session states.](./img/g-750.jpg)
+*Figure 2.15.V. BGP peers are configured by hand and ride on TCP.*
+
+
 ### Session establishment
 
 ![Session establishment](./img/m2-15-2.svg)
@@ -97,6 +101,10 @@ Choose the session type first, because it decides the next hop, the AS_PATH and 
 *Figure 2.15.4. Attribute categories decide what each router must understand and what it passes on.*
 
 An UPDATE advertises a set of prefixes, the NLRI, and every prefix in the set shares the same path attributes. Think of the attributes as the labels on a shipment, which describe where it has been and how the sender wants it handled. Attributes fall into four categories. The category tells a router whether it must understand an attribute and whether it passes that attribute on. The table below lists each category with examples.
+
+![Table of BGP attribute categories with examples.](./img/g-751.jpg)
+*Figure 2.15.V. The category says whether a router must understand an attribute and whether it passes it on.*
+
 
 | Category | Meaning | Examples |
 |---|---|---|
@@ -224,6 +232,10 @@ When a session is stuck, match its state name against this list before you chang
 ## 7. Policy tools
 
 Policy tells BGP what you want, and you express it with filters and attribute changes. You apply them inbound or outbound, per neighbour. Think of inbound policy as the rules for what you let into your house, and outbound policy as the rules for what you tell the neighbours. Each tool either matches something, such as a prefix, an AS path or a community, or sets something, such as LOCAL_PREF. The table lists the common tools.
+
+![Table of common BGP policy tools.](./img/g-752.jpg)
+*Figure 2.15.V. Policy tools either match something or set something, per neighbour.*
+
 
 | Tool | Purpose | FRR/Cisco-like object |
 |---|---|---|

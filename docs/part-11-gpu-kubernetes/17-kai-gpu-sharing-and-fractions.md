@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture an AI platform where every data scientist and every small inference service gets an exclusive H100 GPU. The finance team pays top dollar for those flagship servers. Meanwhile, the engineering teams watch most of the silicon sit empty. A notebook that is open all afternoon but runs a cell only now and then keeps a whole card reserved for itself. A small embedding service that answers a few thousand requests a second may use a sliver of the compute. Both are paying for a card and using a fraction of it.
 
+![Two panels comparing exclusive and shared GPUs.](./img/g-1233.jpg)
+*Figure 11.17.V. Small workloads should not each reserve a flagship GPU.*
+
+
 Now consider three common workloads on a shared platform. A nightly batch vision job, an online embedding service, and a fine-tuning run for a small language model. Together they need only a tiny fraction of a single H100 card. Yet standard Kubernetes scheduling hands them three separate physical accelerators, because the default scheduler can only count whole GPUs. A whole GPU is the smallest unit it knows how to hand out.
 
 ```text
@@ -73,6 +77,10 @@ Idle silicon has a real cost, even when nobody notices it. A card that sits at a
 Suppose a platform team is about to put a notebook and an inference endpoint on the same card, and it needs to know whether that is safe. This chapter walks through the answer. It shows how to write fractional GPU Pods with the `gpu-fraction` and `gpu-memory` annotations and how the Binder uses integer reservation Pods to hold the card. It then measures a Time-Slicing concurrency envelope on an A100 card and protects production namespaces by setting `nvidia.com/gpu.shared` to zero in a ResourceQuota. Next, it solves a multi-tenant MIG layout on one H100. The last part gives a four-way decision tree for choosing a sharing model, along with the host commands that show which model a worker node is actually using.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing plain Kubernetes with KAI for fractions.](./img/g-1234.jpg)
+*Figure 11.17.V. Moving the request into annotations bypasses the integer rule.*
+
 
 ### 1. Basics: How KAI Scheduler implements fractional GPUs
 
@@ -360,6 +368,10 @@ Remember that changing MIG layout disturbs every tenant on the card. Before you 
 ## How it fails
 
 Picture an on-call page for a shared GPU node. The node is misbehaving, and the dashboard shows nothing obvious. The notebooks are slow, the endpoint is above its latency target, and the card's temperature and power look normal. Shared GPU nodes fail in five ways: memory oversubscription, pool misplacement, heap fragmentation, intra-slice contention, and telemetry blind spots. Each failure looks different from the outside, so you need to know which one you are seeing before you change anything.
+
+![A hub box for five shared GPU failure types.](./img/g-1235.jpg)
+*Figure 11.17.V. Each failure looks different from the outside.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

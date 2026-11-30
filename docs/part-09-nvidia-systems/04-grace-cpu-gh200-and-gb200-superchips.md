@@ -146,6 +146,10 @@ The two chips complement each other. The CPU covers the work GPUs do poorly, suc
 
 Picture a fine-tuning job that outgrows GPU memory. On a traditional server, the engineer writes explicit copy commands to move each block of data to and from the GPU, and manages a special staging buffer for each copy. Weeks of such code are common. Having a fast Arm CPU with half a terabyte of LPDDR5X only helps if the attached GPU can read and write that memory without squeezing through a 64 GB/s PCIe straw. On traditional systems, developers also waste weeks writing explicit host-to-device memory copies and managing pinned staging buffers whenever data spills out of GPU HBM. A pinned buffer is host memory that the operating system is not allowed to move, so the GPU can copy from it directly.
 
+![Two panels comparing PCIe and NVLink-C2C.](./img/g-1092.jpg)
+*Figure 9.4.V. NVLink-C2C removes the copy code and the bandwidth squeeze.*
+
+
 The bridge that removes both bottlenecks is NVLink-C2C. NVLink-C2C is a custom, ultra-short-reach die-to-die and package-to-package coherent interconnect etched directly onto the Superchip substrate between the Grace CPU and its paired Hopper or Blackwell GPUs. Die-to-die means the link joins two chips in the same package, and coherent means both sides agree on the latest value stored in memory.
 
 ### 3.1 Physical specs of NVLink-C2C vs PCIe Gen5 x16
@@ -208,6 +212,10 @@ The GPU pulls the extra data from CPU memory when it needs it, and the overflow 
 ## 4. The Superchip lineup: Grace CPU Superchip, GH200, GB200, GB300, and the Vera Rubin roadmap
 
 Imagine you are sizing the racks for a new AI factory. You must pick between CPU-only Grace nodes, single-GPU Grace Hopper nodes, and dual-GPU Grace Blackwell compute trays. Each choice sets how much HBM and how much CPU memory the rack will hold. Cluster architects make this choice before the hardware arrives. Picking the wrong module or misreading memory SKU tables leads to under-provisioned HBM capacity or wasted rack power. A SKU, or stock-keeping unit, is the specific model variant that the vendor sells, and two SKUs of the same module can carry different memory.
+
+![Table of Superchip modules.](./img/g-1093.jpg)
+*Figure 9.4.V. Each choice sets how much HBM and CPU memory the rack holds.*
+
 
 NVIDIA packages the Grace CPU and NVLink-C2C into four production Superchip modules today, with the next-generation Vera Rubin and Feynman architectures on the roadmap. The diagram below shows how each module pairs its CPU and GPUs.
 
@@ -298,6 +306,10 @@ For a performance engineer, the message is steady. Hardware will keep unlocking 
 ## 5. Software co-design on Grace Superchips: data placement, NUMA, hugepages, and SuperOffload
 
 Picture a team that tests a model on an 864 GB GB200 Superchip and treats the whole pool as one flat block of memory. Training steps and inference token times then jump by an order of magnitude. Having a 900 GB/s coherent NVLink-C2C link between the CPU and GPU prevents out-of-memory crashes, but it does not change memory physics or eliminate Linux page-table overhead. A page table is the data structure the operating system uses to translate addresses, and walking it costs time. The hardware makes the memory reachable, but the team still has to decide what lives where.
+
+![Two panels comparing hot and cold memory tiers.](./img/g-1094.jpg)
+*Figure 9.4.V. Do not treat the whole pool as one flat block.*
+
 
 ### 5.1 Two-tier memory placement: keeping hot tensors in HBM and cold overflow in LPDDR5X
 

@@ -107,6 +107,10 @@ When a problem appears, find its layer in this table first, then read the chapte
 
 Each BCM feature in this section exists because some piece of hardware needs a handle in the software. A handle is a command or setting that lets BCM see and control that piece. The Administrator Manual's Base View map and commands name these features. The list below covers their headings and some of their commands, not every procedure, so treat it as a map rather than a full guide.
 
+![A hub box for rack mode and the items it counts.](./img/g-1077.jpg)
+*Figure 8.15.V. Each BCM feature gives software a handle on a piece of hardware.*
+
+
 **Rack mode** is reached through `rack` and `rackoverview`. It shows UP, DOWN and CLOSED counts for nodes, DPU nodes, managed switches, NVLink switches and power shelves. A DPU node is a server whose networking card runs its own processor. The view also shows cores, GPUs, power draw and fabric status. Racks are 42U by default, as chapter 8.3 explains. A U is the standard unit of rack height, and 42U is a common full-height rack.
 
 `powershelfoverview` reports per-PSU input and rail power, current, voltage, fan speed and temperature. A PSU is a power supply unit, and a rail is a single output line from it at a set voltage. Reading the input and rail values side by side tells you whether the power going in matches the power the components are getting. Chapter 8.7 covers the power shelf details.
@@ -126,6 +130,10 @@ Before you open Base View on a new site, list which of these features your hardw
 ## 5. Power and cooling: the DGX B200 numbers
 
 The B200 deck is air-cooled, and it shows how to check a rack in a few minutes. The deck here means the reference document the chapter draws its numbers from. Air cooling means fans move air across the hot parts, and it is the simpler of the two methods. The method is useful because the arithmetic is short, and each step is a check you can repeat. Start with one system. One DGX B200 has a maximum draw of 14.3 kW. It is 10 RU and weighs about 130 kg. A scalable unit of up to 32 systems therefore draws 458 kW, because 32 × 14.3 = 457.6. A UFM appliance takes the place of one system, so a full SuperPOD holds at most 127 DGX B200 systems.
+
+![Table of DGX B200 power numbers.](./img/g-1078.jpg)
+*Figure 8.15.V. Short arithmetic lets you check a rack in minutes.*
+
 
 There are two rack patterns to know. 2 systems per rack draws 28.6 kW, which is typical in a 42U or 52U rack. 4 systems per rack draws 57.2 kW, which is high density in a 52U rack. Density is how much power and heat one rack carries, and a high-density rack needs more from the facility than a standard one.
 
@@ -171,6 +179,10 @@ Settle the redundancy scheme and its failure table before you sign anything. A t
 ## 7. Common first mistakes
 
 This section lists ten first mistakes in SuperPOD designs. Most of them come from trusting a number without asking how it was derived. Read them as a checklist for your own first review, and ask of each number where it came from.
+
+![Table of SuperPOD design mistakes.](./img/g-1079.jpg)
+*Figure 8.15.V. Ask of each number where it came from.*
+
 
 The first two are about numbers. The first is treating NVIDIA reference numbers as final designs. A reference is a starting point that the site has to check against its own facility. The second is dividing rack capacity by 14.3 instead of using the 2-or-4 patterns and N circuits. A third number-based mistake is ignoring supply air above 30 °C, because the air limit is what the equipment is rated for, and warmer air leaves the cooling with no margin.
 

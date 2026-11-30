@@ -40,6 +40,10 @@ The chapter moves in four steps. It starts with why ordinary cloud networking sl
 
 ## 1. Why cloud networking needs SR-IOV, and three kinds of cloud GPU platform
 
+![Stacked boxes showing the legacy VM network path.](./img/g-1122.jpg)
+*Figure 9.14.V. Small software costs add up at 400 Gbps training speeds.*
+
+
 ### 1.1 Why ordinary VM networking slows training, and how SR-IOV fixes it
 
 A guest virtual machine on a legacy cloud sends a network packet. The guest writes to a virtual driver such as `virtio`, and the hypervisor traps the write, translates the memory address in software and copies the packet through a virtual switch to the physical card. The hypervisor is the software that runs the virtual machines on a host. Each step is cheap on its own, but the path is repeated for every packet, and the software steps add up.
@@ -83,6 +87,10 @@ Pick DGX Cloud for a turnkey NVIDIA-managed stack, a neocloud for raw InfiniBand
 ---
 
 ## 2. NVIDIA DGX Cloud and BCM Topograph
+
+![Two panels comparing owning and renting a SuperPOD.](./img/g-1123.jpg)
+*Figure 9.14.V. DGX Cloud skips the months of waiting.*
+
 
 ### 2.1 How DGX Cloud delivers a SuperPOD inside a cloud provider
 
@@ -178,6 +186,10 @@ When you pick a neocloud, ask whether the scheduler can see the leaf switch of e
 ## 4. Google Cloud GPU machine families
 
 A team deploys multi-node training on Google Cloud with default single-NIC virtual machines, and the network stalls the GPUs at once. A single-NIC VM has one network interface, so every byte of GPU traffic shares one link, and the GPUs wait on the network. Google Cloud offers fixed Compute Engine and GKE machine families instead. Each bundles NVIDIA accelerators, host CPUs, local NVMe SSDs and multi-NIC high-speed networking. NVMe SSDs are fast local solid-state drives attached directly to the host.
+
+![Table of two Google Cloud GPU families.](./img/g-1124.jpg)
+*Figure 9.14.V. Pick a family with multi-NIC networking for multi-node training.*
+
 
 ```mermaid
 flowchart TD

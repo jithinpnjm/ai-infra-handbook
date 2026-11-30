@@ -61,6 +61,10 @@ The chapter moves through the material in order. It starts with concurrent kerne
 
 Suppose a training script launches every kernel into one queue. Small kernels that use only part of the GPU leave the rest of the Streaming Multiprocessors idle. Your question is how to let those kernels run side by side. The answer starts with the stream, a queue of GPU work that the hardware can run alongside other queues.
 
+![Two panels comparing a single queue with streams.](./img/g-1173.jpg)
+*Figure 10.17.V. Streams let small kernels share the GPU.*
+
+
 ### 1.1 Concurrent kernel dispatch and host interleaving
 
 When a training script launches every kernel into a single queue, small kernels that use only part of the GPU leave the remaining Streaming Multiprocessors idle. Worse, if the host waits for each launch before running CPU bookkeeping, host and device execution serialize completely. A CUDA Stream solves this problem by acting as an independent first-in, first-out queue of device operations. First-in, first-out means work leaves the queue in the same order it entered.
@@ -171,6 +175,10 @@ The table compares three versions of the same eight-batch workload. Each row cha
 
 Picture a serving engine that has been running steadily for hours. A request arrives with a longer prompt than usual, and the scratch buffer has to grow. Your question is why that one allocation makes other requests stall. The answer lies in how the allocator talks to the rest of the GPU.
 
+![Two panels comparing blocking and pooled allocation.](./img/g-1174.jpg)
+*Figure 10.17.V. A pool avoids stalling all streams when a buffer grows.*
+
+
 ### 2.1 Tuning the device memory pool (`cudaMemPoolSetAttribute` & `PYTORCH_ALLOC_CONF`)
 
 Dynamic deep learning workloads frequently allocate and free temporary tensors inside the training or inference loop. A tensor is a block of numbers on the GPU, and a temporary tensor lives only for part of a step. When a runtime falls back to OS-level blocking allocations, the driver halts every stream on the GPU to update page tables. Page tables are the bookkeeping that maps memory addresses to physical pages. Even PyTorch's default caching allocator, which is stream-aware on cache hits, synchronizes the entire device whenever a cache miss triggers a fresh allocation from the driver. A cache miss means the allocator has no free block of the right size and has to ask the driver for new memory.
@@ -261,6 +269,10 @@ Each row is a pattern you are likely to meet. The first is a fixed-size scratch 
 ## 3. Default vs. Explicit Streams, Per-Thread Default Streams (`PTDS`), Events, and Host Callbacks
 
 Think about a shared kitchen where one cook refuses to let anyone else use the stove until their own dish is finished. Your question is why a single CUDA call without a stream argument can freeze work that has nothing to do with it. The answer is the legacy default stream, and the stream choices in this section decide whether the kitchen runs in parallel.
+
+![Stacked boxes showing how one stray call serializes streams.](./img/g-1175.jpg)
+*Figure 10.17.V. One missing stream argument can destroy concurrency.*
+
 
 ### 3.1 Comparing Legacy Default Stream (`stream 0`), `PTDS`, and Explicit Non-Blocking Streams
 

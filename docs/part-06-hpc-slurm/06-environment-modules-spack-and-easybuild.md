@@ -78,6 +78,10 @@ This rule is easy to break with good intentions. A user who wants a specific com
 
 Most clusters want several compilers and MPI implementations installed at the same time. Typing full paths to every executable and library, in every session, quickly becomes tedious and error-prone. The Environment Modules package solves this by adding and removing paths from `PATH`, `LD_LIBRARY_PATH`, and other variables for you. It lives at `http://modules.sourceforge.net/`. The later Lua-based Lmod project lives at `https://www.tacc.utexas.edu/research-development/tacc-projects/lmod`. Both provide one command, `module`, which is really a shell function. It evaluates the output of the underlying module binary inside your current shell, so it can change your live environment directly. That is why a module can alter your session, and why a stray print statement inside a module file can break it.
 
+![Stacked boxes showing a module load changing the live environment.](./img/g-924.jpg)
+*Figure 6.6.V. module is a shell function, so it can change your current shell.*
+
+
 The table below follows *Supercomputers for Linux SysAdmins* Chapter 21, which lists the main `module` commands. Each subcommand changes your environment in a different way, so read the meanings before you use them. Start with load, unload, and list, which cover most daily work.
 
 | Command (`module <subcommand>`) | Meaning (*Supercomputers for Linux Sysadmins* Table 21-1) |
@@ -180,6 +184,10 @@ Here is how the hierarchy protects a user. A researcher loads `gcc/15.1.0` and t
 
 Suppose you need a new version of a solver, and it depends on a dozen libraries. Building that whole chain by hand, one library at a time, is slow and easy to get wrong. A single missing dependency can waste an afternoon, and the error often appears far from its real cause. Zhumatiy covers this problem in the *Build Systems* section of Chapter 21. Two open-source build frameworks dominate modern clusters: EasyBuild and Spack. Both automate the chain, but they think about it in different ways.
 
+![Two panels comparing manual builds with build frameworks.](./img/g-925.jpg)
+*Figure 6.6.V. Let a framework work out the steps for a deep dependency chain.*
+
+
 ### EasyBuild: Python venv bootstrap, `.eb` easyconfigs, and toolchains
 
 EasyBuild is an open-source Python package that needs `python3.6` or higher. It builds software from declarative easyconfig files, which end in `.eb`. A declarative file says what you want, and the tool works out the steps. These files are organized around toolchains such as `foss-2024a`, which bundles GCC, Open MPI, OpenBLAS, FFTW, and ScaLAPACK, or `intel`. Its documentation lives at `https://docs.easybuild.io/`. Zhumatiy recommends installing EasyBuild into an isolated Python venv (a private Python environment), then registering EasyBuild itself as a module. That keeps the build tool from fighting with the system Python.
@@ -268,6 +276,10 @@ The same idea applies to CUDA. The system CUDA toolkit and the fabric MPI are al
 ## 4. Node setup, minicluster staging, and the shared software tree (*Supercomputers for Linux Sysadmins* Chapter 24)
 
 How do you roll out operating systems, InfiniBand drivers, compilers, and shared software trees across a new cluster? You need a way to avoid cloning a broken configuration onto a hundred nodes. In *Supercomputers for Linux SysAdmins* Chapter 24, *Configuring the Control and Compute Nodes*, Zhumatiy lays out a battle-tested sequence of eleven steps for a minicluster deployment. A minicluster is a small test cluster with one control node and two compute nodes, which you build before the full system. Read the steps as a checklist that goes from the control server to the cloned fleet.
+
+![Stacked boxes showing the start of the minicluster setup sequence.](./img/g-926.jpg)
+*Figure 6.6.V. Prove the sequence on a small cluster before cloning it.*
+
 
 1. Install the control (head) server. This machine runs the scheduler and the shared services for everything else.
 2. If you use a network file system, install and configure its server. Set the exports in `/etc/exports` and run `exportfs -av`. The exports list which directories the clients may mount.

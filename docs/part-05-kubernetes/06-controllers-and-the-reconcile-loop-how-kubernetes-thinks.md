@@ -46,6 +46,10 @@ This chapter builds on 5.3 and 5.5, so review those first. The list below is a s
 
 You delete a pod that belongs to a Deployment, and a replacement appears within moments. Nobody typed a command to create it. That behavior comes from the controller pattern, and it is the idea behind everything else in this chapter. Once you see it, a lot of surprising cluster behavior stops being surprising.
 
+![Table mapping a thermostat to a controller.](./img/g-876.jpg)
+*Figure 5.6.V. A controller moves current state toward desired state, with no button press.*
+
+
 > A controller watches the state of the cluster and makes or requests changes where needed. Each controller tries to move the current cluster state closer to the desired state.
 
 Think of a thermostat. You set the desired temperature, which plays the role of the `spec`. The sensor reading plays the role of the `status`. The loop switches the heater on or off based on the difference, not on a button press. Nobody tells the heater "turn on because the window opened." The thermostat just looks at the gap and closes it. Five properties make this pattern robust.
@@ -97,6 +101,10 @@ Local caches matter for scale. With 5,000 nodes and 150,000 pods, hundreds of co
 ## 3. Built-in controllers (a tour)
 
 Every cluster ships with a set of controllers that already run your workloads. You do not install them. They are part of kube-controller-manager and the cloud controller manager. Knowing what each one owns tells you where to look when an object changes without your input. The tour below goes through the ones you will meet most often.
+
+![Stacked boxes showing the Deployment, ReplicaSet and Pod chain.](./img/g-877.jpg)
+*Figure 5.6.V. Each link in the chain has one job.*
+
 
 ### Deployment → ReplicaSet → Pod
 
@@ -194,6 +202,10 @@ The PersistentVolume controller binds PVCs to PVs, provisions volumes through ex
 To list them, run `kube-controller-manager --help | grep -A100 controllers`, or read the startup log lines that say "Started ... controller". When an object changes without your input, first check which controller in this list owns it. That single question often solves the mystery.
 
 ## 4. Owners, selectors, finalizers, conditions
+
+![Stacked boxes showing a loop closing the gap between desired and current.](./img/g-878.jpg)
+*Figure 5.6.V. One simple loop makes the cluster goal driven and self-healing.*
+
 
 ### Reconciliation loops and the loose link to Pods
 

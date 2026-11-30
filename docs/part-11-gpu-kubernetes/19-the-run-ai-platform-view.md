@@ -55,6 +55,10 @@ A new platform engineer often sees the words Run:ai and KAI on the same slide an
 
 ## Concepts: basics to intermediate to advanced
 
+![Two panels comparing per-cluster setup with a control plane.](./img/g-1239.jpg)
+*Figure 11.19.V. A fleet needs one place for quota decisions.*
+
+
 ### 1. Basics: How the Run:ai Platform relates to KAI Scheduler, MIG, and Time-Slicing
 
 Think about what happens when a department grows past a single Kubernetes cluster. Each cluster keeps its own list of queues. The budget that finance approved in one place now has to be typed in again, by hand, for every other cluster. Managing GPU quotas through raw custom resources works well enough for one cluster, but it grows fragile as the count of clusters grows. A custom resource is an extra kind of object that you add to Kubernetes, so that the scheduler can read it. A Queue, for example, is a custom resource that describes a team's quota.
@@ -330,6 +334,10 @@ Never grant permanent cluster-admin exceptions that bypass your tenant boundary.
 
 ## Commands and configurations that matter
 
+![Table of queue settings.](./img/g-1240.jpg)
+*Figure 11.19.V. Queues in a file can be reviewed and reapplied after a rebuild.*
+
+
 ### 1. Declarative Department and Project Hierarchy in Run:ai and KAI Scheduler
 
 A declarative setup means you write down the desired state in a file, and the cluster works to match it. Instead of clicking through a portal, you keep the queues in a file that can be reviewed, stored in version control, and applied again after a rebuild. The manifest below defines a department queue and a project queue beneath it. Each queue sets a guaranteed quota, a burst limit, and an over-quota weight. The burst limit is the ceiling a queue may climb to when other queues are idle. The over-quota weight decides how the spare capacity is shared among queues that want more than their guarantee.
@@ -418,6 +426,10 @@ The handler saves the model, optimizer, epoch, and step, then exits with status 
 ## How it fails
 
 A multi-tenant Run:ai or KAI cluster rarely fails in a dramatic way. More often, a job that was supposed to resume comes back with its progress gone, or a dashboard shows a number it should not show. When that happens in production, the cause almost always comes back to one of three things. The first is an unverified checkpoint handler. The second is a leaky observability or storage boundary. The third is missing preemption guardrails. You will find five failure modes below. The table pairs each one with its symptom, its root cause, and the fix. Read each row from left to right, starting with the symptom you would see. If you have seen one of these symptoms before, find its row first.
+
+![A hub box for three causes of lost progress.](./img/g-1241.jpg)
+*Figure 11.19.V. Most failures trace back to one of three things.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

@@ -154,6 +154,10 @@ The book sums up the principle this way: for a supercomputer, as for any server,
 
 Picture a biologist who has never used a terminal. She needs a notebook with a GPU, and she needs it before her meeting at two. A web portal lets her click through a form and get a running session without learning Slurm first. That is the job of Open OnDemand.
 
+![Two panels comparing cluster use with and without a portal.](./img/g-970.jpg)
+*Figure 6.25.V. Set defaults once and fewer how-do-I questions arrive.*
+
+
 The portal also changes who does the work. Without it, each researcher needs to know partition names, GPU flags and the right module to load. With it, the site decides those defaults once, in a form, and every user inherits them. That shift matters for support, because the number of "how do I" questions drops when the defaults are right. It also gives you one place to change a default for everyone, instead of editing a wiki page that nobody reads.
 
 Open OnDemand, called OOD in this chapter, comes from the Ohio Supercomputer Center. It is an open-source web portal that gives users browser access to a cluster. The portal offers a file manager, a shell, a job composer and an active-jobs viewer. It also runs interactive apps, such as Jupyter, RStudio, VS Code server, VNC desktops and TensorBoard. Those apps run as Slurm jobs, and the portal reaches them on the user's behalf.
@@ -246,6 +250,10 @@ Choose which of these rules you will enforce on login nodes, and publish them wh
 ## 5. Communicating with users (*Supercomputers for Linux Sysadmins* chapter 27)
 
 Imagine a user who emails the admin address on a Friday night with a question about a failed job. The message goes to one person's inbox. That person is on leave, and the question waits until Monday. Good communication practice exists to stop exactly that kind of gap.
+
+![Two panels comparing a personal inbox with a virtual address.](./img/g-971.jpg)
+*Figure 6.25.V. Use a shared alias so no question waits on one person.*
+
 
 The book opens with a blunt point: "one of the most important components of any supercomputer is its customers, or users. Without them, it is of no use to anyone". Four themes follow from that idea, and each one translates directly into practice.
 

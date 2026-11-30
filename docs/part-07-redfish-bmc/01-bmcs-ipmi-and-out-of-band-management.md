@@ -101,6 +101,10 @@ When one door closes, try the other, and check the BMC before you touch the hard
 
 Suppose a temperature reading looks wrong, and you need to know which chip produced it. On a GPU server, the answer depends on which tray holds that chip. A standard server is simpler, so start there, and then move to the larger GPU systems.
 
+![A hub box for the BMC with its buses.](./img/g-990.jpg)
+*Figure 7.1.V. The BMC is a separate small server watching the main one.*
+
+
 In *Supercomputers for Linux SysAdmins*, chapter 10, Sergey Zhumatiy describes the management controller as *"a small independent server"*. It connects to the main motherboard through low-level hardware buses. Two of them matter most in this chapter. I2C and its close relative SMBus are two-wire buses that carry sensor readings. UART is a serial line that carries console text. Across standard 1U and 2U servers and 8U GPU systems, the BMC provides eight core capabilities. You will use most of them without thinking about the hardware behind them, so the table below ties each capability to the bus or pin that makes it work.
 
 | Capability | Hardware Mechanism | Operational Use in an AI Cluster |
@@ -312,6 +316,10 @@ Before you move on from a new node, confirm that `lan print 1` shows the address
 
 A node hangs during UEFI POST and never reaches the network. Or it prints a kernel panic that never makes it to `rsyslog`, the system that collects log messages. In both cases the answer is on the console, the screen and keyboard that a person would normally use at the machine. You need to see what the console is printing, and this section explains the three ways to get that view over the network.
 
+![Stacked boxes showing why out-of-band consoles matter.](./img/g-991.jpg)
+*Figure 7.1.V. When the network is down, the console still shows what happened.*
+
+
 *Supercomputers for Linux SysAdmins*, chapter 10, and the Redfish Specification, section 5.5, compare three console mechanisms. Each one answers a different question, so the choice depends on what you need to see.
 
 ### 5.1 Serial over LAN (SOL)
@@ -417,6 +425,10 @@ Run the audit after every RMA swap, and treat an empty or factory-default passwo
 ## 7. Why the industry moved from IPMI to DMTF Redfish
 
 Most new automation you write for a GPU fleet will talk to Redfish, not IPMI. Why did the industry make that move? Why did the DMTF, the Distributed Management Task Force, create the Redfish standard (DSP0266) to succeed IPMI? And why does NVIDIA document Redfish as the primary management API for DGX H100, H200, B200, and GB200 systems? The short answer is that IPMI was built for one simple server, and AI systems are not simple. The table below compares the two designs one limit at a time.
+
+![Two panels comparing IPMI and Redfish transport.](./img/g-992.jpg)
+*Figure 7.1.V. IPMI was built for one simple server, and AI systems are not simple.*
+
 
 | Architectural Dimension | Legacy IPMI 2.0 | DMTF Redfish (DSP0266 v1.21.0) |
 |---|---|---|

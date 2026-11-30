@@ -91,6 +91,10 @@ Read the last column as the command or file that proves the mechanism is in plac
 
 Picture two containers in one pod that talk to each other over `localhost`, while a container in another pod must not see their processes at all. Namespaces make both behaviours possible. A namespace is a private view of one kind of system resource. Think of an office building where every tenant gets a floor plan and a directory of their own, even though they all share the same walls, wires and lifts. Linux has eight namespace types, and `man 7 namespaces` lists them. Each type hides a different part of the system from a process.
 
+![Table of three namespace types.](./img/g-885.jpg)
+*Figure 5.26.V. A namespace is a private view of one kind of system resource.*
+
+
 The mnt namespace holds the mount table, and `pivot_root` moves a container into its image rootfs. The pid namespace controls process numbering and which processes can signal each other. The net namespace holds interfaces, routing tables, netfilter rules and sockets. The uts namespace holds the hostname, and the ipc namespace holds SysV IPC and POSIX message queues. The user namespace maps UIDs and GIDs and scopes capabilities. The cgroup namespace virtualises the cgroup root, and the time namespace holds clock offsets.
 
 You create namespaces with the `clone(2)` flags, `unshare(2)` and `setns(2)`. A namespace lives on while a process is in it, while a file descriptor to `/proc/PID/ns/*` stays open, or while that file is bind-mounted, such as at `/var/run/netns/<name>`. Keeping the namespace alive without a process inside it is useful for tools that need to join it later. A pod is a group of containers that share the net, ipc and uts namespaces, and optionally the pid namespace when `shareProcessNamespace` is set. The pause container creates those shared namespaces. It does almost nothing else, which is why it sits quietly in the pod and holds the shared view open. Each container still gets its own mnt namespace and usually its own pid namespace.
@@ -108,6 +112,10 @@ The ipc namespace covers POSIX shared memory, which lives on `/dev/shm`. That pa
 ## 3. cgroups v2 in depth
 
 Suppose a training pod slows down with no visible CPU spike. Its average CPU looks fine, yet requests time out. The explanation usually sits in cgroup v2 files. A cgroup is a group of processes that the kernel treats as one unit for accounting and limits. cgroup v2 is a single unified hierarchy mounted at `/sys/fs/cgroup`, so every controller lives in one tree. You enable controllers per subtree through `cgroup.subtree_control`. Processes live only in leaf cgroups, which is the "no internal process" rule (the root is the exception). Kubernetes and systemd build the tree from `kubepods.slice` down through QoS slices and pod slices to container scopes, as described in 5.9.
+
+![Stacked boxes showing the Kubernetes cgroup tree.](./img/g-886.jpg)
+*Figure 5.26.V. The outer box holds the budget and each inner box gets a share.*
+
 
 Think of the tree as a set of nested boxes. The outer box holds the budget for every pod on the node. Each smaller box inside holds a pod, and each box inside that holds one container. The rules flow downward, so a limit set on a parent box caps the total of everything inside it. The table below is a lookup from each controller to its files and to the Kubernetes setting that uses them.
 
@@ -182,6 +190,10 @@ Put datasets and checkpoints on volumes, not in the container layer. A volume is
 ## 6. Networking in the kernel
 
 This section is detailed in Part 2 and in 5.10 to 5.15. It is summarised here so the map stays complete. Think of it as the wiring diagram after the electricians have finished. You do not need to rewire the building to read it, but you do need to know where each cable goes.
+
+![Row of three boxes showing a pod connecting through a veth pair to a bridge.](./img/g-887.jpg)
+*Figure 5.26.V. Pods plug into a host bridge through virtual cables.*
+
 
 Start with the devices. Pods reach the network through veth pairs and bridges. A veth pair is a virtual cable with two ends, one inside the pod and one on the host side. A bridge is a virtual switch that the host-side ends plug into. You can create a bridge with `brctl` or `ip link add type bridge`. Its STP is off, and `hairpin_mode` controls traffic that loops back out the port it arrived on. STP is the spanning tree protocol that prevents loops in a network of switches. macvlan and ipvlan, VXLAN, Geneve, IPIP and WireGuard tunnels, dummy devices such as `kube-ipvs0`, SR-IOV VFs and RDMA devices round out the list.
 

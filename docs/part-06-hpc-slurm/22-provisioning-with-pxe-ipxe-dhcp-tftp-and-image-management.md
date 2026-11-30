@@ -56,6 +56,10 @@ A simple way to work through it is to ask one question at each stage, and write 
 
 ## 2. Network boot protocols
 
+![Stacked boxes showing a node asking DHCP for boot information.](./img/g-960.jpg)
+*Figure 6.22.V. The node says what kind of machine it is and gets the right boot file.*
+
+
 ### DHCP
 
 When you power on a node, its first step is asking for an address. DHCP, the Dynamic Host Configuration Protocol, is the service that hands out addresses. The node's firmware broadcasts a DHCPDISCOVER message, which means "is there a DHCP server out there?" The server replies with an IP address, a router, a DNS server and boot information. The boot information has two parts: the next-server address (`siaddr`) and the boot file name (`file`, option 67). The server can also send vendor options.
@@ -195,6 +199,10 @@ For a GPU cluster, you decide which state must survive a reboot, and where that 
 
 Think of an image as one file set that many nodes will boot from. Change it carelessly and you change hundreds of nodes at once. An **image** is the node's root file system plus its kernel and initramfs. Good practice covers nine habits, and each one protects the cluster in a different way.
 
+![A hub box for an image with its three parts.](./img/g-961.jpg)
+*Figure 6.22.V. Change an image carelessly and hundreds of nodes change at once.*
+
+
 1. Build reproducibly from a definition kept under version control. A reproducible build gives the same result every time you run it from the same inputs. You can use `debootstrap` or `mmdebstrap` for the Debian family, and `dnf --installroot` or `mock` or `kiwi` for the RHEL family. Other options are `mkosi`, `Packer` with a chroot or QEMU builder, container-based builds that export the rootfs, and the cluster manager's image tooling, such as BCM software images or Warewulf containers. Pin package repositories to snapshots or a local mirror, so every rebuild stays repeatable. If the package source moves under you, two builds from the same definition can differ.
 2. Layer the image by role. A base OS layer comes first. A GPU layer follows, with the driver, CUDA, DCGM, NCCL, fabric manager and Mellanox OFED or DOCA. A Slurm layer and role overlays for login, compute and storage gateway nodes come after that. Keep the drivers in the same image build as the kernel they match. Layering by role means a change to the login node does not force a rebuild of the GPU layer.
 3. Test before you promote. Boot the candidate on a canary node group, which is a small set of nodes that take the new image first. Run health checks (6.14), a GPU smoke test, an NCCL test, a small Slurm job and storage mount checks. Promote the image only after all of them pass. Keep the previous image for instant rollback, which is only a pointer change, because images are files. Rolling back means pointing the nodes at the old file again, and nothing has to be rebuilt.
@@ -224,6 +232,10 @@ When you swap hardware, the inventory's MAC address is the edit that matters mos
 ## 7. Cluster managers built on this foundation
 
 Picture a team with a rack of spare servers and no budget for a commercial stack. They need to pick a tool that fits the job.
+
+![Table of ROCKS facts.](./img/g-962.jpg)
+*Figure 6.22.V. ROCKS is a historic cluster distribution.*
+
 
 This section covers the cluster managers that sit on top of this foundation. The details appear in 6.23 and Part 8. The book Supercomputers for Linux Sysadmins covers the same ground in its chapters 25 and 26. Each tool automates the steps in this chapter, so knowing the mechanisms helps you judge what each tool is doing for you.
 

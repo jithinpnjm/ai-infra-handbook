@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture two nodes with identical hardware. On one of them, every distributed training step takes twice as long as on the other. Nothing in the software differs, and the GPU model is the same. The difference is where the cards sit on the motherboard, and which path the data must take to reach them. An NVIDIA H100 GPU has a lot of memory bandwidth inside the chip. The moment a tensor leaves the GPU over the motherboard PCIe bus, the transfer speed drops by more than fifty times. PCIe is the standard high-speed wiring that connects GPUs, network cards, and storage to the CPU. Bandwidth is how much data can move per second, and it is the number that decides whether a GPU sits busy or waits.
 
+![Two panels comparing two identical nodes.](./img/g-1245.jpg)
+*Figure 11.21.V. Where the cards sit decides the data path.*
+
+
 A server may lack dedicated PCIe switches. A switch here is a small chip that connects several devices to each other without sending their traffic through the CPU. Kubernetes may also place a GPU and its RDMA network card on opposite CPU sockets. A socket is the physical slot where a CPU chip sits, and a two-socket server has two CPUs that share the memory through a link between them. Then every network packet must cross the CPU Root Complex and the inter-socket link. The Root Complex is the part of the CPU that starts and ends every PCIe path. That detour is what doubles distributed training step times across otherwise identical nodes.
 
 Here is the arithmetic behind that gap. A PCIe Gen5 x16 link moves about 64 GB/s in one direction. Fifty times that is 3,200 GB/s. The H100's internal HBM3 bandwidth is 3,350 GB/s, so it is more than fifty times the PCIe Gen5 x16 figure. The gap is the reason that the layout of cards on the board matters as much as the number of cards.
@@ -63,6 +67,10 @@ Picture a platform engineer who is handed a GPU node that is slow for no visible
 Work through the prerequisites first, so the topology commands and the VFIO steps make sense when you reach them.
 
 ## Concepts: basics to intermediate to advanced
+
+![Row of four boxes showing a tensor's path out of a server.](./img/g-1246.jpg)
+*Figure 11.21.V. The bottleneck is often inside the motherboard.*
+
 
 ### 1. Basics: PCIe generations, switches, NUMA boundaries, and the IOMMU DMA firewall
 
@@ -340,6 +348,10 @@ The first command runs on the hypervisor host, and the remaining lines inspect t
 ## How it fails
 
 Consider how a single wrong setting in one of four places can cause a serious security exposure or a slow job. Those places are the PCIe topology, the IOMMU BIOS settings, the VFIO group bindings and the container cgroups. If you are chasing one of these, the table below maps five production failure symptoms to their root causes and gives the exact remediation for each. Most of these failures share one trait. They do not crash anything, so they are easy to miss until someone tests the boundary on purpose.
+
+![A hub box for four risky configuration places.](./img/g-1247.jpg)
+*Figure 11.21.V. These failures often do not crash anything.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

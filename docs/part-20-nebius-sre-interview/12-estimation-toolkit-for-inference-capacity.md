@@ -24,6 +24,10 @@ Candidate reports are anecdotes, and none quotes an estimation question word for
 
 ## The core ideas
 
+![Stacked boxes showing the estimation chain.](./img/g-1313.jpg)
+*Figure 20.12.V. It is a chain of small steps, not one formula.*
+
+
 ### 1. The estimation chain
 
 ![The estimation chain runs from weights memory through KV cache, requests per GPU, tokens per second and requests per second to the GPU count.](./img/p2-2012-estimation-chain.svg)
@@ -375,6 +379,10 @@ Picture the interviewer finishing a question and waiting for your first sentence
 ## Worked scenarios
 
 These four scenarios reuse the numbers from the sections above, so the reasoning you practised there shows up again with a concrete customer attached. Each one starts from what the interviewer or the customer says, then walks through the steps in order.
+
+![Table of sizing steps for an 8B model.](./img/g-1314.jpg)
+*Figure 20.12.V. Say each step aloud so the interviewer can stop you at the first wrong input.*
+
 
 ### Scenario 1: the opening question
 

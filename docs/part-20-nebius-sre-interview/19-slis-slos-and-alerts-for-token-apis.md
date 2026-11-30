@@ -24,6 +24,10 @@ A realistic question: "You own the SLOs for a streaming chat completions endpoin
 
 ## The core ideas
 
+![Two panels comparing web and token API SLIs.](./img/g-1333.jpg)
+*Figure 20.19.V. Request latency alone hides streaming failures.*
+
+
 ### 1. A token API breaks the usual SLI recipe
 
 ![A table of eight SLIs with the good-event definition, where each is measured and the metric used.](./img/p3-2019-sli-menu.svg)
@@ -718,6 +722,10 @@ Say yes. On a dedicated endpoint the customer chose the capacity, so you set an 
 First, classify the last two weeks of pages: actionable and user-visible, or not. Move every cause alert to a ticket. Check for low-traffic series that page on three requests. Check the windows: a long-only threshold alert flaps. Replace it with the multiwindow form. Then count pages per shift. The SRE book gives the reason: noisy pages train people to skim. Expect "how do you know you did not hide a real problem", and answer that the burn-rate alert still covers every user-visible loss through the ticket tier.
 
 ## Worked scenarios
+
+![Table of error budget arithmetic.](./img/g-1334.jpg)
+*Figure 20.19.V. Tie the freeze decision to the written budget policy.*
+
 
 ### Scenario 1: A deploy takes a dedicated endpoint down
 

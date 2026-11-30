@@ -44,6 +44,10 @@ The chapter walks through the four limits that decide which GPU fits a workload,
 
 Picture a team that picks a GPU by the peak TFLOPS figure on the datasheet. TFLOPS means trillions of floating-point operations per second, a measure of how much math a chip can do at its fastest. The team then deploys that GPU for LLM token generation at low batch size, which means one or a few users at a time. Production misses its latency target. The reason is simple once you look at the work. Token generation reads every weight in the model for each new token, so the GPU spends most of its time waiting for memory and very little time doing math. The peak figure said nothing about that wait, because it measured the math and not the memory.
 
+![A hub box for the four GPU limits.](./img/g-1083.jpg)
+*Figure 9.1.V. Pick a GPU by the limit your workload hits, not peak TFLOPS.*
+
+
 ### 1.1 Compute, capacity, bandwidth and interconnect
 
 A GPU has four limits, and each workload runs into them in a different order. Think of a GPU as a busy kitchen. The cooks are the compute units, the counter space is the memory, the speed of the delivery door is the memory bandwidth, and the hallway between kitchens is the interconnect. A kitchen with fast cooks still stalls if the delivery door is slow. The four numbers below work the same way.
@@ -143,6 +147,10 @@ An SXM H100 or H200 costs more per hour than a PCIe server, but it often costs l
 
 Picture a team that moves a BF16 model onto older Turing cards and finds it running far slower than expected. BF16 is a 16-bit number format that many newer GPUs handle in hardware. The Turing card does not have that hardware, so it emulates BF16 in software, and software emulation is slow. Another team buys PCIe Hopper cards and finds them well below the SXM5 version of the same chip. Both mistakes come from reading only half of the label. Generation tells you which hardware features exist, and form factor tells you how much power and cooling the chip gets and how it is wired. Once you know your workload's profile, match it to NVIDIA's portfolio on those two axes.
 
+![Two panels comparing generation with form factor.](./img/g-1084.jpg)
+*Figure 9.1.V. Read both halves of the label.*
+
+
 ### 2.1 Five architectural generations: Volta to Blackwell
 
 Each NVIDIA data center GPU generation added hardware that removed the main scaling bottleneck of its time. Read the table as a history. Each row answers the question "what problem did this generation fix that the one before could not fix?" The table lists the main changes.
@@ -202,6 +210,10 @@ A simple rule ties these points together. Use PCIe GPUs when the model fits on o
 ## 3. Why DGX exists and the DGX family lineup
 
 Many vendors sell servers that hold NVIDIA GPUs, so buyers often ask why NVIDIA also sells DGX systems. The answer shows up when a team builds a server from eight high-wattage GPUs, two CPUs and eight network cards, each taken from a separate catalog. The parts may each be good. Once the server runs a real load, it throttles, GPUs drop off the PCIe bus, and traffic stalls on the link between the two CPU sockets. Nobody made an obvious mistake, and yet the machine does not perform.
+
+![A hub box for loose-part server problems.](./img/g-1085.jpg)
+*Figure 9.1.V. Good parts do not guarantee a good system.*
+
 
 ### 3.1 Why a server built from loose parts underperforms
 

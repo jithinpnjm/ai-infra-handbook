@@ -48,6 +48,10 @@ You need the material from 4.4 to 4.6 before you start. When you finish this cha
 
 A GPU fleet needs the same NCCL setting on every node, but two clusters need different values for it. NCCL is the communication library that moves data between GPUs during training, and its debug level is a setting people change often while they chase a slow job. Variables let one template or role carry both answers.
 
+![Stacked boxes showing a variable defined too widely.](./img/g-828.jpg)
+*Figure 4.7.V. A variable reaches as far as the place it is defined.*
+
+
 Imagine it is late on a Tuesday. A training job on the second cluster is slow, so you raise the NCCL debug level to get more detail in the logs. The next morning you find that the first cluster is printing the same verbose logs, and its disk is filling up. Nobody meant to change the first cluster. The setting was written in a place that reached further than you thought. The question this section answers is where a variable should be defined, so that the right value wins in the right place and nobody has to hunt for it later.
 
 ### Where and how
@@ -178,6 +182,10 @@ Keep the raw output in `register` and the cleaned value in `set_fact`, so each v
 
 Before a playbook can make a sensible decision about a node, it needs to know what the node is: its OS, its kernel, its memory. Facts are that description, gathered from the machine at the start of a play. They are the reason one playbook can handle Ubuntu and Rocky nodes without two copies of every task.
 
+![A hub box for fact cost with three ways to reduce it.](./img/g-829.jpg)
+*Figure 4.7.V. Gather less, cache more, and add GPU facts yourself.*
+
+
 Imagine you log in to a node that was reinstalled overnight. Before you run anything, you want its OS, kernel and memory. Facts answer those questions. Gathering them is not free, though, because fact gathering costs seconds per host. Ansible runs a small program on each target that inspects the machine and sends back what it finds, and that round trip happens before your first real task. On a fleet of hundreds of nodes, those seconds add up to minutes.
 
 Facts are variables that Ansible discovers about each host. The `setup` module returns hundreds of them when `gather_facts: true` is set. They cover the distribution, kernel, CPU count, memory, mounts, network interfaces and addresses, DMI info (the hardware identity the BIOS reports, such as the vendor and model), environment, date and time, SELinux (a Linux access-control system), user and Python. Each fact is a key in a dictionary, so you read it the way you would look up a field on a form.
@@ -288,6 +296,10 @@ Before a limited run that templates across hosts, gather facts for the whole gro
 *Figure 4.7.17. Lookups fetch values on the control node when a template is rendered, while data from a target comes back through a module and register.*
 
 Some data does not belong in the inventory. A secret lives in a vault, a value lives in a file, and a hostname comes from DNS. A lookup fetches that value at run time, so the playbook asks the source of truth instead of copying the value into code where it goes stale. Copying is tempting, because it works today. Next month the secret is rotated, the copy is not, and the job fails in the middle of the night with an error that points nowhere useful.
+
+![Two panels comparing lookup and query results.](./img/g-830.jpg)
+*Figure 4.7.V. Use query when you want to loop over each value.*
+
 
 Say a task needs an SSH public key that lives on your laptop, not on the target. A lookup can read that file for you, but it reads from the control node. The control node is the machine where you type `ansible-playbook`, and it is often your laptop or a bastion host. Lookups fetch data from outside the playbook, and they run on the control node at the moment the template is rendered. Rendering means filling in the `{{ }}` parts of a value, which happens just before a task uses it. The table lists the common ones and what each is for.
 

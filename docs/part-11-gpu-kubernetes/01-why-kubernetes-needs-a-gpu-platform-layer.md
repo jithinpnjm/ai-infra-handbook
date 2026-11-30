@@ -63,6 +63,10 @@ Work through the prerequisites first, since the later sections assume them.
 
 ## 1. CPU-Era Kubernetes vs. the GPU Operating Contract: The Two-Path Model
 
+![Two panels comparing CPU discovery and GPU discovery.](./img/g-1188.jpg)
+*Figure 11.1.V. kubelet needs extra help to learn about GPUs.*
+
+
 ### 1.1 Why kubelet understands CPUs and RAM natively—but not GPUs
 
 Platform engineers often expect kubelet to find a GPU the same way it finds CPU cores. When that expectation fails, a new GPU node cannot advertise its capacity. Understanding why the Linux kernel treats CPUs differently from GPUs stops you from debugging the scheduler when the host driver is the real problem.
@@ -151,6 +155,10 @@ Each vendor's extended resource name is what a Pod asks for under `resources.lim
 
 ## 2. Why an Integer Count (`nvidia.com/gpu: 1`) Is Not a GPU Service
 
+![Two panels comparing what the request guarantees and omits.](./img/g-1189.jpg)
+*Figure 11.1.V. A bare integer is not a GPU service.*
+
+
 ### 2.1 The 6-layer platform responsibility and false-positive table
 
 Many developers assume that a request for `nvidia.com/gpu: 1` gives them a working GPU of the right size. A new team member writes that line, the Pod schedules, and the team considers the problem solved. In production, that bare integer only reserves one countable token from kube-scheduler. It says nothing about VRAM capacity or compute capability. It also says nothing about NVLink adjacency, NUMA locality, or whether the six software layers underneath are healthy.
@@ -218,6 +226,10 @@ Before you choose a sharing strategy, calculate the footprint in both GB and GiB
 ---
 
 ## 3. The GPU Software Lifecycle, Combinatorial Qualification, and Operator Ownership Models
+
+![Stacked boxes listing GPU node software layers.](./img/g-1190.jpg)
+*Figure 11.1.V. Each patch creates a version combination that must be qualified.*
+
 
 ### 3.1 Why manual configuration fails at fleet scale and how to bound the qualification matrix
 

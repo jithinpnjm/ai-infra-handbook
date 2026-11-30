@@ -43,6 +43,10 @@ Two terms come up in almost every section. A reconciler is a loop that keeps com
 
 Picture a cluster that someone changed by hand on a Friday night. Nobody wrote the change down, and nobody can say what the cluster should look like on Monday. GitOps is designed to catch exactly this kind of drift. The OpenGitOps principles describe a system that is declarative. Its desired state is versioned and immutable, and it lives in Git. Approved changes are pulled automatically by software agents, and those agents continuously reconcile actual state with desired state.
 
+![Stacked boxes showing a change flowing through the GitOps loop.](./img/g-870.jpg)
+*Figure 4.26.V. Git holds desired state and an in-cluster agent keeps reality matching it.*
+
+
 The diagram below shows the whole loop. Read it from left to right. A human proposes a change, the change is reviewed and merged, and then a controller inside the cluster does the work and reports back.
 
 ![GitOps principles and architecture](./img/m4-26-1.svg)
@@ -106,6 +110,10 @@ Keep application code and deployment configuration in separate repositories. Eac
 ## 2. Argo CD
 
 Suppose an upgrade of the GPU operator stalls at two in the morning. Before you touch anything, you need to know which object holds the desired state and which one holds the live state. Argo CD is built around a small set of objects that answer that question. Once you can name the desired object and the live object, most of the troubleshooting is already done.
+
+![Table of three Argo CD components.](./img/g-871.jpg)
+*Figure 4.26.V. Know which object holds desired state and which holds live state.*
+
 
 ### Architecture and objects
 
@@ -297,6 +305,10 @@ Both tools work well. Whichever you pick, do not run both against the same objec
 ## 4. Repository design
 
 Consider a team that runs `prod-us` and `staging-eu`. Someone asks which chart version runs in production right now. The repository layout decides how quickly you can answer that question. A good layout keeps every environment visible in one place, so the answer is one `grep` away instead of a search through old branches.
+
+![Table of config repo folders.](./img/g-872.jpg)
+*Figure 4.26.V. A clear layout makes every environment visible in one place.*
+
 
 ```text
 config-repo/

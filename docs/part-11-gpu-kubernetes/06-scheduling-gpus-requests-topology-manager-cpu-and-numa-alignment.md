@@ -68,6 +68,10 @@ This chapter gives you four things. It starts with the ordered questions that se
 
 ## Concepts: basics to intermediate to advanced
 
+![Two panels comparing scheduling and admission failures.](./img/g-1200.jpg)
+*Figure 11.6.V. They are separate failures with separate fixes.*
+
+
 ### 1. Basics: The four placement questions and the physical motherboard data path
 
 Think about the moment a Pod is stuck in Pending on Monday morning. Someone asks whether the cluster is out of GPUs, and the honest answer is that it depends on which step failed. A GPU Pod can fail in two different places. It can stay Pending because no node qualifies. Or the scheduler can bind it to a node where the kubelet later refuses it. These are two separate failures with two separate fixes, and mixing them up is the most common way to waste a morning.
@@ -290,6 +294,10 @@ For performance-sensitive jobs, the cleanest setup is to request all of the CPUs
 
 ## Commands and configurations that matter
 
+![Two panels comparing a default kubelet with an aligned one.](./img/g-1201.jpg)
+*Figure 11.6.V. Perfect manifests do not help if the node is not configured to honor them.*
+
+
 ### 1. Configuring kubelet for static CPU Manager and single-numa-node Topology Manager
 
 Start with the kubelet, because you configure it first. Without explicit kubelet configuration, every Pod gets shared CPU cores and unaligned devices, whatever its manifest says. Picture a platform engineer who writes perfect Pod manifests and still sees misaligned placement, because the node was never configured to honor them. To enable strict NUMA alignment on a GPU worker node, configure `/var/lib/kubelet/config.yaml`. Also make sure `--pass-device-specs=true` is enabled on the NVIDIA device plugin. Finally, make sure you reserve CPU and memory for host daemons. Otherwise user Pods can starve the kubelet or exhaust the cores of a socket.
@@ -389,6 +397,10 @@ In this output, GPU0 and GPU1 talk across a PCIe Host Bridge, and they sit on di
 ## How it fails
 
 Scheduling blocks, admission rejections, and silent locality regressions look different on the surface. Match the symptom to its cause before you change anything. The table below does that for the failures you can meet on multi-socket GPU servers. Each row keeps the evidence and the boundary together, so you can see why the remedy belongs to that boundary and not to another.
+
+![Stacked boxes showing a topology error with idle GPUs.](./img/g-1202.jpg)
+*Figure 11.6.V. Idle GPUs are not enough if the matching cores are used up.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

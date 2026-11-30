@@ -58,6 +58,10 @@ Imagine typing those thirty version strings for every node in a rack, once a mon
 
 A new server arrives from the vendor, and your manager asks which firmware it carries before it goes into production. You could click through a web page, but a script can ask the same question for every node in the rack. To write that script, you first need to know the path the data takes through the Redfish tree.
 
+![Stacked boxes showing the path to firmware inventory.](./img/g-1017.jpg)
+*Figure 7.10.V. Follow links from the service root to read every firmware version.*
+
+
 Start at the service root. It links to `UpdateService`, and `UpdateService` links to `FirmwareInventory`. The service root is the front door of the tree, and each link you follow takes you one level deeper. `FirmwareInventory` is a collection, which is a list of resources of one kind. Each item in that list is a `SoftwareInventory` resource, one for each updatable component. The schema defines these properties on each `SoftwareInventory`:
 
 | Property | Meaning |
@@ -136,6 +140,10 @@ The harder question is where the baseline comes from. It should be the validated
 ## 3. Two ways to send an image
 
 You have a new firmware package and 100 BMCs to update. The package has to reach every one of them, and there are two ways to make that happen. In one, the BMC fetches the file itself from a web address you give it. In the other, your script sends the whole file inside the request. Both are defined in the Redfish spec, in clause 12.6.2. A service may offer either method or both.
+
+![Table comparing two ways to send a firmware image.](./img/g-1018.jpg)
+*Figure 7.10.V. A service may offer either method or both.*
+
 
 The table compares them.
 
@@ -276,6 +284,10 @@ Before you run anything from this list, check the details for `nvfwupd` against 
 ## 8. A safe fleet procedure
 
 Suppose you must bring a rack of nodes to the same firmware in one maintenance window. A maintenance window is a planned time when the nodes can stop taking jobs. The steps below keep a bad update from reaching the whole cluster. Work through them in order:
+
+![Stacked boxes showing the first steps of a fleet update.](./img/g-1019.jpg)
+*Figure 7.10.V. Small ordered steps keep a bad update from reaching the whole cluster.*
+
 
 1. **Decide the baseline.** Take it from the vendor's validated bundle for your platform, and write it to a file in version control.
 2. **Read the vendor's update guide** for this exact platform and release. Check the prerequisites, the known issues, the order of components, and which activation each component needs.

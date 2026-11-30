@@ -32,6 +32,10 @@ Notice that the question asks what you check, not what you build. That wording i
 
 ## The core ideas
 
+![Row of four layers.](./img/g-1368.jpg)
+*Figure 20.31.V. Split any request into layers and name an owner for each.*
+
+
 ### 1. Know the layers and who owns each
 
 Imagine a customer email that asks for "an AI platform" in a single sentence. That sentence hides several owners. Someone owns the model, someone owns the GPUs, someone owns the network between the GPUs, and someone owns the data. Until you split the sentence apart, you cannot say who fixes what when something breaks.

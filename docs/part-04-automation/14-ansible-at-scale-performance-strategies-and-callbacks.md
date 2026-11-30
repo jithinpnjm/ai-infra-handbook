@@ -72,6 +72,10 @@ Measure, change one setting, and measure again. That single habit prevents most 
 
 Raising forks helps, but only up to a point. Past that point, the controller runs short of CPU, memory or file descriptors, and the run gets slower instead of faster. This section covers the controller first, then the SSH connection, then facts and the work each task does.
 
+![Table of facts about the forks setting.](./img/g-840.jpg)
+*Figure 4.14.V. More forks help only until the controller runs out of resources.*
+
+
 ### Forks and the control node
 
 `forks` (default 5) sets how many host connections the controller works on in parallel. Think of forks as the number of checkout lanes at a supermarket. Five lanes are fine for a small shop, but a busy store needs more lanes, and each lane needs staff. Each fork is a worker process, so more lanes means more staff on the controller. On a well-provisioned controller, you can raise it to 50 to 200.
@@ -148,6 +152,10 @@ If you remember only two settings, make them `ControlPersist` and `pipelining`, 
 ## 3. Strategies and batching
 
 The strategy you pick decides whether your hosts move in step. Think of a group of hikers. In `linear`, the group waits at each checkpoint until the slowest hiker arrives, and then everyone moves on together. In `free`, each hiker walks at their own pace and reaches the end when they reach it. The right choice depends on whether the next step needs the whole group to be ready.
+
+![Two panels comparing the linear and free strategies.](./img/g-841.jpg)
+*Figure 4.14.V. Pick linear when the next step needs everyone ready, free for independent work.*
+
 
 The table below is a lookup of the four options.
 
@@ -248,6 +256,10 @@ Choose push or pull for each kind of change, based on whether the order of opera
 ## 5. Callbacks: observing and reporting
 
 When a run touches many hosts, the terminal output alone does not tell you what happened. Scrolling through 2,000 lines of output is not a plan for an audit. Callbacks let you see each event as it happens, and send it somewhere useful, such as a timing report, a dashboard or a log store.
+
+![Stacked boxes showing callback events from start to totals.](./img/g-842.jpg)
+*Figure 4.14.V. Callbacks hook into run events so you can report on them.*
+
 
 Every callback plugin hooks into playbook events. The events are named as they happen in a run, such as `v2_playbook_on_start` at the beginning, `v2_runner_on_ok` when a task succeeds on one host, `...failed` when it fails, `...unreachable` when a host cannot be reached, and `v2_playbook_on_stats` at the end, with the totals.
 

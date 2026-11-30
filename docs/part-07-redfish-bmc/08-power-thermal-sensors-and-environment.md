@@ -69,6 +69,10 @@ Here is what that looks like in practice. You open the chassis resource and read
 
 A GPU alarm fires at 3 a.m. The alert says "hot", but a number alone does not tell you much. You need to know what was measured, in which unit, and where on the machine. A `Sensor` answers all three questions in one resource, which is why it is the workhorse of this chapter. The table below lists the properties you will use most.
 
+![Table of Sensor properties.](./img/g-1011.jpg)
+*Figure 7.8.V. A sensor says what was measured, in which unit and where.*
+
+
 | Property | Meaning |
 |---|---|
 | `Reading` | the current value |
@@ -127,6 +131,10 @@ Once you can read the fans and their redundancy, the next question is what they 
 ## 4. Power: supplies, draw and limits
 
 A power supply can fail long before the server goes dark. It often warns first, and that warning is the signal you want to catch. Under `PowerSubsystem`, the table below lists the links that hold power data.
+
+![Table of power data links.](./img/g-1012.jpg)
+*Figure 7.8.V. A power supply often warns before the server goes dark.*
+
 
 | Link or property | Meaning |
 |---|---|
@@ -250,6 +258,10 @@ Sometimes the two views seem to disagree. The driver may report a thermal slowdo
 ## 8. Finding data on an unknown machine
 
 Layouts differ from vendor to vendor, so you cannot always go straight to the answer. You need a fallback order that works even on a server you have never seen. The order matters because the most specific route is usually the most accurate. A GPU's own metrics link is closer to the chip than a chassis sensor that happens to be labelled GPU, so you try it first and move outward only when it is missing. Suppose the question is "what is the GPU temperature?" The steps below run in order, and you stop at the first one that gives you an answer.
+
+![Stacked boxes showing a fallback order for finding data.](./img/g-1013.jpg)
+*Figure 7.8.V. Try the most specific route first and move outward.*
+
 
 1. From each `ComputerSystem`, look at `Processors` for `ProcessorType` equal to `GPU`. Follow the GPU's `EnvironmentMetrics` link if it exists. The notes show `GPU_SXM_<id>/EnvironmentMetrics` on the HGX baseboard.
 2. If that fails, search the chassis `Sensors` for `ReadingType: Temperature` and a `PhysicalContext` of `GPU`.

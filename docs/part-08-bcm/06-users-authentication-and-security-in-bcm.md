@@ -100,6 +100,10 @@ Test both directions after any change, so you know which way the boundary runs. 
 
 **Certificates (2.3.3).** Every `cmsh` or Base View session talks to CMDaemon, and CMDaemon accepts only SSL connections on port 8081. It checks the client's X509 certificate before it does anything. A certificate is a digital ID card signed by a trusted authority, and X509 is the standard format for them. On a new cluster, `root` already has one, stored as `/root/.cm/admin.pem` and `admin.key`. `cmsh` uses these files by default, so root is never asked for a password. Base View is different: it asks for a username and password, unless you import a PKCS#12 file made from the same pair. PKCS#12 is a single file that bundles a certificate and its private key, which is what a browser needs. You create that file with `openssl pkcs12 -export -in ~/.cm/admin.pem -inkey ~/.cm/admin.key -out ~/.cm/admin.pfx`.
 
+![Two panels comparing cmsh and Base View access.](./img/g-1050.jpg)
+*Figure 8.6.V. Every session is checked against an X509 certificate.*
+
+
 Certificates have two warnings attached. If you replace the administrator certificate, every certificate it signed must be made again. The same rule applies to the regular user certificates when a license, including an evaluation license, is replaced. A certificate signed by an old signer no longer proves anything once that signer is replaced, so the chain must be rebuilt. To check whether your certificates are still current, run `cm-check-certificates.sh`.
 
 **Profiles and tokens (6.5).** Access is then limited by profiles. The certificate carries a **profile**, and a profile is a named set of **tokens**. Every cluster management operation needs the matching token, even when the administrator runs it. Think of tokens as fine-grained permissions and profiles as roles. A token is one door, and a profile is the badge that opens a set of doors. The manual ships these preconfigured profiles:
@@ -127,6 +131,10 @@ Choose the narrowest profile that does the job, and hand out a time-limited cert
 ## 6. External LDAP and Keycloak (6.3 and 6.4)
 
 Many companies already have a directory of users. If yours does, the cluster can check logins against it instead of keeping a second list. A second list drifts out of date quickly, because people leave the company and the two lists do not agree. For a small cluster, you point the LDAP client on every node straight at the external server. You change `/etc/nslcd.conf` and `/etc/openldap/ldap.conf` on the RHEL 8 family, or `/etc/sssd/sssd.conf` instead of nslcd on the RHEL 9 family. The LDAP client is the small program on each machine that asks the directory who a user is. You make the change on the head node **and** in the node image, because a node that reboots from an old image would quietly go back to BCM's local directory. Then restart `nslcd` or `sssd`, run `updateprovisioners`, and run `imageupdate` or reboot the nodes.
+
+![Two panels comparing LDAP client config files.](./img/g-1051.jpg)
+*Figure 8.6.V. Point each node at the external directory instead of a second user list.*
+
 
 If you still manage users with BCM against that external server, the `cmd.conf` directives `LDAPHost`, `LDAPUser`, `LDAPPass` and `LDAPSearchDN` have to change. This is rare, because schemas seldom match. A schema is the agreed layout of fields in a directory, and two directories rarely share one. BCM also runs an `ldap` health check that logs in as `cmsupport`. With an external server, that check can raise false alarms, so give it a permanent check user or disable it. If outside nodes need the directory, open port 636 in the head node firewall (Shorewall). Port 636 is the standard port for LDAP over TLS, which means the traffic is encrypted.
 
@@ -171,6 +179,10 @@ Read the BMC row twice. BCM created those credentials during install, so they ar
 ## 9. Common first mistakes
 
 Ten mistakes come up again and again on new clusters. Each one looks small on the day it happens, and each one can take a long time to trace back to its cause. Check your cluster against each one. When one of them shows up in your cluster, the section above that covers the topic tells you where to reread the mechanism.
+
+![Table of common access mistakes.](./img/g-1052.jpg)
+*Figure 8.6.V. Each small slip can take a long time to trace.*
+
 
 1. Using root and the shared `admin.pem` for everyone hides who did what.
 2. Editing a nonuser profile can break the services that depend on it.

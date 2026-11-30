@@ -22,6 +22,10 @@ Imagine the interviewer's question arriving while the dashboard is still open on
 
 ## The core ideas
 
+![Row of three boxes showing where a request waits.](./img/g-1330.jpg)
+*Figure 20.18.V. Every LLM failure is a story about one of three places.*
+
+
 ### 1. Every failure is a story about three places where a request can wait
 
 ![A request waits in the engine's queue, runs in the batch and holds KV cache, and the metrics for each place show which one is full.](./img/p2-2018-three-waits.svg)
@@ -429,6 +433,10 @@ The five answers below follow one shape: say the order, name the first check, an
 ## Worked scenarios
 
 Two of the scenarios below are worth working on paper before you read the answer. Each one gives you a situation, a reasoning path and a short answer you can say aloud.
+
+![Table of the burst scenario arithmetic.](./img/g-1331.jpg)
+*Figure 20.18.V. No request is unusual, but together they overfill the cache.*
+
 
 ### Scenario A. The 16-request burst
 

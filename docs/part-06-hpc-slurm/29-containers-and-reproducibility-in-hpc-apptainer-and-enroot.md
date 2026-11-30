@@ -36,6 +36,10 @@ This chapter builds on 6.6, 6.13, and either 6.4 or 6.12, which cover MPI (the M
 
 Picture a shared research cluster where a dozen teams each want their own version of Python, CUDA and a handful of scientific libraries. One team upgrades a shared library on a Friday afternoon, and on Monday another team's job fails to start. Nobody did anything wrong, but everyone shares one set of files. Containers are one way out of that trap. They are also the reason HPC sites need runtimes that behave differently from the ones built for cloud servers.
 
+![Two panels comparing shared files with containers.](./img/g-981.jpg)
+*Figure 6.29.V. Containers stop one team's change from breaking another's job.*
+
+
 The diagram below shows the path a container takes on a well-run cluster. Read it from left to right. Each box is a step that someone performs, and each step has a clear owner.
 
 ![What a container is, and why HPC needed new runtimes](./img/m6-29-1.svg)
@@ -83,6 +87,10 @@ In short, a container is an isolated set of processes and a light alternative to
 ## 2. Apptainer
 
 Imagine you have just received a container file from a collaborator, and you want to run it on your cluster tomorrow morning. You need a format that is one file, that you can copy to a shared disk, and that runs without asking the cluster for root access. Apptainer is built around that need. It runs a container from a single **SIF** file. SIF stands for Singularity Image Format. It is a squashfs-based, immutable image that can also carry signatures, definition files and extra data partitions. Immutable means the file cannot be changed after it is built. Apptainer is the Linux Foundation project formerly known as Singularity. The name "Singularity" also belongs to a separate commercial line from Sylabs Inc.
+
+![A hub box for the SIF format with three traits.](./img/g-982.jpg)
+*Figure 6.29.V. One immutable file is easy to move and run on a shared cluster.*
+
 
 ### Singularity and Apptainer
 
@@ -201,6 +209,10 @@ All four can consume OCI and Docker images. You can therefore build once with a 
 ## 4. Reproducibility discipline
 
 Imagine a reviewer asks you to rerun an analysis from a paper you published two years ago. The image file still exists on the shared disk, but nobody can say which base image it came from or which package versions it holds. Reproducibility is the work of making that question easy to answer, long before anyone asks it.
+
+![Table of four reproducibility levels.](./img/g-983.jpg)
+*Figure 6.29.V. Each level asks more of you than the one before.*
+
 
 Reproducibility comes in four levels. You can *rerun* the same image, which depends on immutability. You can *rebuild* the same image, which depends on the build being deterministic, meaning the same recipe always produces the same result. You can *reuse* the environment on another system, which depends on portability. And you can *understand* it, which depends on provenance and metadata. Provenance means a written record of where each piece came from. Each level asks more of your process, so most teams aim for the first two and make the last two possible.
 

@@ -131,6 +131,10 @@ If something goes wrong, the Google Cloud Platform documentation has the complet
 
 The node pool is the unit of GPU hardware in GKE, so most of the important choices live in this one command. A node pool is a group of nodes that share one machine type, one configuration and one set of labels. When you need a different kind of hardware, you create a different pool. The command below creates two nodes, each with eight GPUs. It places them in a compact placement policy and ties them to a reservation.
 
+![Table of node pool creation flags.](./img/g-909.jpg)
+*Figure 5.34.V. A node pool is the unit of GPU hardware in GKE.*
+
+
 ```bash
 gcloud container node-pools create h100-pool \
   --cluster "$CLUSTER" --zone "$ZONE" \
@@ -188,6 +192,10 @@ The image tag is only an example. Choose a CUDA base image that is compatible wi
 ## 5. Quotas, reservations and consumption models
 
 Picture a Friday afternoon. You submit the request for a new GPU node pool, and the console shows an error. The error could mean two very different things, and the fix for one makes the other worse. Capacity failures come in three kinds, so the first job is to read the message and decide which kind you are looking at. The table maps each symptom to its meaning and its fix.
+
+![Table of two capacity error symptoms and fixes.](./img/g-910.jpg)
+*Figure 5.34.V. Read the message first, because different errors need opposite fixes.*
+
 
 | Symptom | Meaning | Fix |
 |---|---|---|
@@ -248,6 +256,10 @@ Decide per workload whether it should spread out or pack tightly. Inference and 
 ## 7. Sharing a GPU: time-sharing, MPS, MIG
 
 Sometimes one GPU is too large for a single small workload. A small inference server might use a few gigabytes of a card that holds 80. Sharing lets several workloads use the same card, and that can save a lot of money. The `--accelerator` flag takes `gpu-sharing-strategy` and `max-shared-clients-per-gpu` to split a GPU, and `gpu-partition-size` is the setting for MIG. The table compares the three sharing techniques. They differ mainly in how well they isolate one workload from another, so pick by how much you trust the tenants.
+
+![Two panels describing time-sharing and the sharing settings.](./img/g-911.jpg)
+*Figure 5.34.V. Sharing saves money, but isolation is the trade-off.*
+
 
 | Technique | How it works | Isolation | When to use |
 |---|---|---|---|

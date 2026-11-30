@@ -133,6 +133,10 @@ Settle the mode before an outage, and check power control now, since a manual fa
 
 Build the pair with `cmha-setup`. The manual is explicit that building it by hand is not supported, so use the tool. The build runs in stages, and each stage depends on the one before it. Skipping ahead leaves a half-built pair, which is harder to fix than a clean failure.
 
+![Stacked boxes showing stages of building the pair.](./img/g-1068.jpg)
+*Figure 8.12.V. Each stage depends on the one before it.*
+
+
 Start with preparation on the primary. Power off the other nodes if you can, and test bonding before you go further. Testing bonding means confirming that the joined network links carry traffic before the pair depends on them. Then run `cmha-setup`, choose Setup, then Configure. The tool checks the license first, because HA needs an HA-enabled license. You can see the MAC addresses in `verify-license info`, and an HA license shows two. A MAC address is the hardware identity of a network port, and the two MACs belong to the two heads. Next the tool asks for the shared internal and external IPs and the alias interface names. It also asks for the passive head's host name, the failover network and its interfaces, and the secondary's other interfaces, such as InfiniBand and BMC. It then shows a summary. External addresses must be static, because DHCP does not work for HA. The last question is for the MySQL root password, and whether to replicate all non-system databases.
 
 Next, clone the secondary. PXE boot the secondary into the rescue environment from the primary. PXE is network booting, and the rescue environment is a small temporary system used for repair and copying. Log in as root with no password, then run `/cm/cmcloneinstall --failover`. Give the boot interface, confirm the disk layout and the erasing, and wait for the syncing to finish. Erasing is destructive, so read the disk layout before you confirm it. Then choose Finalize on the primary. Identical hardware and BIOS clocks set to local time are strongly recommended. The BIOS clock is the hardware clock that starts before the operating system, and a mismatch between the heads makes their timestamps disagree. An ARM64 secondary needs a workaround. Put `set -e grub yes` and `set -e bootloaderprotocol tftp` in one commit, because the generated PXE file name can be wrong. ARM is a processor family used in many servers, and a wrong file name stops the boot before it starts.
@@ -167,6 +171,10 @@ Do not call the pair finished until `cmha status` looks right from either head. 
 ## 7. Operating the pair
 
 Picture a quiet Thursday when `cmha status` shows the pair healthy, but a mount script has failed in the logs. Once the pair is running, most of your time goes to checking its state and tuning its timers. A timer here is a number of seconds that decides how long the pair waits before it reacts. A head can be in one of several states, and `cmha status` shows the current one. The same state appears in the login banner and in `/var/spool/cmd/state`. The states are `INIT`, `FENCING`, `ACTIVE`, `PASSIVE`, `BECOMEACTIVE`, `BECOMEPASSIVE`, `UNABLETOBECOMEACTIVE` and `ERROR`. If a mount script misbehaves, look in `/var/log/cmdaemon`. Then run `cmha makeactive` to tell a head to try again.
+
+![Two panels listing HA states and where they appear.](./img/g-1069.jpg)
+*Figure 8.12.V. The same state shows in several places.*
+
 
 The failover parameters live in `partition failover base`. In Base View you find them at Cluster > Partition[base] > Settings > Failover. *Dead time* is how long a head can go without an answer before the active head is treated as dead and a quorum starts. *Warn time* is when BCM logs a warning, and *Init dead* replaces Dead time while a head is just starting. A starting head is slow to answer, so it needs a longer wait. *Keep alive* sets the check interval, and *Quorum time* sets how long the quorum poll waits. *Failover network* names the heartbeat network. The *Mount script* and *Unmount script* handle shared storage. The *Prefailover script* runs on both heads once the decision is made, before the change. It must unmount and return a non-zero code on problems. The *Postfailover script* runs on both heads after the former passive head becomes active. The list also includes *Disable automatic failover* and *Secondary headnode*. The manual's `show` output gives these defaults:
 
@@ -240,6 +248,10 @@ Take one row as a walkthrough. Suppose the active head was pulled from its rack 
 ## 10. Common first mistakes
 
 Each of these mistakes is easy to avoid before a failover and hard to diagnose during one. Read the list as a checklist for your own pair, and be honest with yourself about which items you have already done. Several of them look harmless on a quiet day.
+
+![Table of HA mistakes.](./img/g-1070.jpg)
+*Figure 8.12.V. Easy to avoid before a failover and hard to diagnose during one.*
+
 
 1. Testing failover by pulling the cable or by a graceful shutdown. Pulling the cable does not fail over automatically, and a graceful shutdown tests nothing.
 2. Promising full HA without first listing every database on the head.

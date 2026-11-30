@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture a researcher who submits one Pod that asks for 64 GPUs on a cluster built from 8-GPU servers. The Pod stays Pending forever, and the scheduler's event log says it cannot find enough GPUs. The total may look large enough on a dashboard, since the cluster holds many servers. What it lacks is one server with 64 GPUs inside it. Everything you learned about single-node Kubernetes hits a hard wall once a model or training run needs more capacity than one server can offer.
 
+![Stacked boxes showing why a 64-GPU Pod cannot schedule.](./img/g-1203.jpg)
+*Figure 11.7.V. A large job must become several Pods.*
+
+
 A Kubernetes Pod cannot span multiple nodes. A node is one machine in the cluster. A Pod is the smallest unit the scheduler places, and you can think of it as a sealed box that holds one or more containers. The box is never split across machines, so it lands on one node or it does not land at all. In the Kubernetes object model, a Pod is the smallest atomic unit of placement. Its `spec.nodeName` field holds one string that names one Node. Every container inside that Pod shares a single Linux network namespace, which is a private set of network interfaces and routes. The containers also share an IPC namespace, which holds the shared memory and message queues that processes use to talk on one machine. They share one local kubelet lifecycle too. The kubelet is the agent on each node that starts and watches the containers. Physical GPU servers typically hold at most 8 or 16 GPUs per baseboard, which is the main circuit board that carries the GPU sockets. That is why any large training job or sharded inference pipeline must be split into a group of coordinated Pods across multiple nodes.
 
 The block below lists the failure modes and the scales at which they appear. Read each line as a symptom, the size of job that triggers it, and the cost it causes. That way you can match what you see on screen to its cause.
@@ -59,6 +63,10 @@ If the prerequisites feel unfamiliar, read those chapters before you move on to 
 ## Concepts: basics to intermediate to advanced
 
 Why can't one Pod simply hold the whole job? That question shapes everything else in this chapter. A single Pod cannot cross the boundary of one machine, so the answer starts there. The sections below begin with that boundary and then work toward the harder failures that appear once a job becomes several Pods.
+
+![Two panels comparing one Pod with a multi-Pod job.](./img/g-1204.jpg)
+*Figure 11.7.V. The node boundary shapes everything about multi-node jobs.*
+
 
 ### 1. Basics: Why a Pod cannot span nodes and why microservices scheduling breaks batch AI
 
@@ -353,6 +361,10 @@ API versions change between releases, so check the `apiVersion` values and resou
 ## How it fails
 
 When a multi-node job misbehaves, start with what you can see. Each row below pairs a symptom with the evidence that shows it, the boundary where the cause lives, and the fix. Scan the first column for the symptom on your screen, then read across to the remediation. When you triage, start with the row whose symptom matches yours.
+
+![Stacked boxes showing a partial-allocation deadlock.](./img/g-1205.jpg)
+*Figure 11.7.V. Partial allocation wastes GPUs and blocks the job.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

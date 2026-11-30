@@ -58,6 +58,10 @@ Suppose a platform lead asks you to explain, before a change window, why one GPU
 
 ## Concepts: basics to intermediate to advanced
 
+![Stacked boxes showing three steps to a usable MIG device.](./img/g-1254.jpg)
+*Figure 11.24.V. A pod needs both a GPU Instance and a Compute Instance.*
+
+
 ### 1. Basics: the two-layer MIG hierarchy and the six-layer validation chain
 
 #### Inside a MIG-enabled GPU: GPU Instances and Compute Instances
@@ -329,6 +333,10 @@ A good record reads like a diary of one change. Someone who was not in the room 
 
 ## Commands and configurations that matter
 
+![Two panels comparing MIG strategies.](./img/g-1255.jpg)
+*Figure 11.24.V. Use mixed when slice sizes differ on a node.*
+
+
 ### 1. Declarative Kubernetes MIG Configuration
 Partitions created by hand with `nvidia-smi mig -cgi` over SSH do not survive node replacement or autoscaling. A better pattern is to write your approved node geometry into a custom `mig-parted` configuration map. The GPU Operator's `mig-manager` then reconciles each node from labels. Set `mig.strategy` to `mixed`, and the Kubernetes scheduler sees explicit profile names such as `nvidia.com/mig-1g.10gb` and `nvidia.com/mig-3g.40gb`.
 
@@ -414,6 +422,10 @@ A node pool is a group of identical machines, so the partition choice applies to
 ## How it fails
 
 On a Monday, a pod sits in Pending even though the node looks fine on the host. A MIG layout can be created cleanly and still break scheduling. Mismatches between workload concurrency, the device-plugin discovery strategy and the node's lifecycle state can stop production work from being placed. The table covers the five most common MIG and shared-GPU operational failures. For each one, it gives the symptom, the root cause and the remediation.
+
+![Stacked boxes showing a safe triage order.](./img/g-1256.jpg)
+*Figure 11.24.V. Confirm before you touch anything.*
+
 
 When you triage a MIG node, start by matching the symptom to a row. Then confirm the root cause with the evidence in that row before you touch anything. The remediation column is written for that moment, so follow it in order and stop if the evidence does not match.
 

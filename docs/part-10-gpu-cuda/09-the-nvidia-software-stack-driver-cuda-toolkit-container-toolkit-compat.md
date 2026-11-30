@@ -59,6 +59,10 @@ This chapter follows the stack from Python to the kernel. It starts with the Run
 
 When a researcher runs a single line of PyTorch code on a GPU, that call crosses seven distinct software and hardware layers. Each layer does one job and hands the work to the next. When any one of those layers is missing or mismatched, the job fails with an opaque runtime error. Knowing which boundary sits inside the container image and which sits on the host is the foundation of GPU troubleshooting, because it tells you which team and which image to look at first.
 
+![Stacked boxes showing software layers from Python to the driver.](./img/g-1149.jpg)
+*Figure 10.9.V. Know which layers live in the image and which on the host.*
+
+
 ![The seven software layers from the AI framework down to the GPU hardware](./img/pre-nvidia-seven-layers.jpg)
 
 *Figure 10.9.1. One framework call crosses seven layers before it reaches the GPU.*
@@ -162,6 +166,10 @@ System-level tuning is often overlooked in favor of model changes. Yet it can yi
 ## 2. Compilation, Fatbinaries (`PTX` vs `SASS` / `CUBIN`), and Version Compatibility
 
 Compilation decides which binary a GPU actually runs. A container image built for one GPU generation can crash immediately, or stall for 15 minutes, when it is scheduled onto a newer GPU generation. That happens because native GPU machine instructions are not binary-compatible across hardware generations the way `x86_64` CPU instructions are. An Intel or AMD server runs the same instructions across a decade of CPUs. A GPU's native instruction set changes from one generation to the next, so the binary has to name the generations it was built for.
+
+![Two panels comparing PTX with SASS.](./img/g-1150.jpg)
+*Figure 10.9.V. A binary built for one generation can fail on a newer one.*
+
 
 ### 2.1 How `nvcc` compiles CUDA code: Host code, `PTX` (`compute_XX`), and `SASS` / `CUBIN` (`sm_XX`)
 
@@ -289,6 +297,10 @@ The line goes into the entrypoint script, so it runs before the application star
 ## 3. Containerizing the GPU: NVIDIA Container Toolkit, `CDI`, and Namespace Traps
 
 Containerizing a GPU workload means giving the container the device nodes and driver libraries that a plain container does not have. The job is done by a runtime component, and the way that component works has changed several times. This section follows the change from the early wrapper tools to the declarative CDI standard, then looks at two traps that surprise people in production.
+
+![Two panels comparing default and GPU containers.](./img/g-1151.jpg)
+*Figure 10.9.V. Methods moved from wrapper tools to the CDI standard.*
+
 
 ### 3.1 Four generations of container GPU injection: From `nvidia-docker` to `CDI`
 

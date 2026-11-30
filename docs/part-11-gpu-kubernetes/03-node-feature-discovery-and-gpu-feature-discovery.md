@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture a mixed AI cluster with older inference GPUs in one set of nodes and newer training GPUs in another. A platform engineer opens the scheduler logs on a busy morning and sees a training job waiting, while a small inference server has landed on the expensive training nodes. Nothing in the logs says the placement was wrong, because the scheduler did exactly what it was told. An allocator can assign only the resources it knows about. A scheduler can filter nodes only with facts that reach the Kubernetes API. If the facts are missing, the scheduler is working blind.
 
+![Two panels comparing what the device plugin reports and omits.](./img/g-1191.jpg)
+*Figure 11.3.V. Labels must fill in the missing hardware details.*
+
+
 The NVIDIA Device Plugin tells Kubernetes how many healthy GPU units exist on a node. It intentionally does not describe what kind of GPU is installed or how much high-bandwidth memory each card holds. High-bandwidth memory, or HBM, is the fast memory package that sits right next to the GPU die. The plugin also does not report whether the silicon supports BF16 or FP8 instructions, whether Multi-Instance GPU partitioning is active, or whether the node passed validation. BF16 and FP8 are two compact number formats that newer tensor cores can compute with directly.
 
 Now consider what a bare resource request does in that cluster. Asking for one GPU treats every accelerator node as interchangeable. Without descriptive node metadata, a small quantized inference model can land on an expensive Hopper training node and strand scarce HBM3 capacity. Go the other way, and a large language model that needs modern tensor cores can land on an older Turing or Volta node. That misplaced Pod crashes immediately with an out-of-memory error or an unsupported instruction exception. In both directions the scheduler saw a valid GPU and made a valid placement, and the mismatch only surfaced once the workload started.
@@ -57,6 +61,10 @@ Before you start, you should have finished Chapter 11.1 on the seven-layer GPU p
 This chapter walks through how NFD probes PCIe class and vendor IDs to start GPU Operator reconciliation, and the trigger it sets is the label `feature.node.kubernetes.io/pci-10de.present=true`. It then reads every GFD label in the `nvidia.com/*` namespace, whether the node uses physical GPUs, time-slicing replicas, or single or mixed MIG strategies. From there it designs a three-tier label taxonomy that keeps discovered hardware facts, platform lifecycle assertions, and tenant-facing service classes apart. The taxonomy is what stops application manifests from churning during hardware refreshes across fleets with several GPU generations. The chapter then writes node selector, node affinity, and taint and toleration specifications that keep CPU workloads off GPU node pools. It finishes with diagnosing Pending Pods and silent misplacements caused by NFD and GFD timestamp drift and by per-node label asymmetry.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing NFD and GFD.](./img/g-1192.jpg)
+*Figure 11.3.V. The kernel sees PCI devices even before the driver loads.*
+
 
 ### 1. Basics: Node Feature Discovery (NFD) and GPU Feature Discovery (GFD)
 
@@ -439,6 +447,10 @@ Run this peer comparison whenever a node pool changes, and fix any node that dif
 ## How it fails
 
 If you are on call, an alert usually starts with one of two symptoms. A GPU Pod sits in Pending, or it runs on hardware that no longer matches what the workload expects. Discovery failures fall into two categories. Loud scheduling blocks leave Pods Pending, because a required label is missing or misspelled. Silent misplacements are more dangerous, because stale labels lead the scheduler to a wrong hardware state with zero errors logged. The diagram below shows how you can tell the two apart. Start with the event message, because it names the label the scheduler could not match. Once you know the missing label, you know which discovery worker or platform controller to examine. Silent misplacements need a different first step, which is to compare timestamps before you look at any Pod.
+
+![Two panels comparing loud and silent failures.](./img/g-1193.jpg)
+*Figure 11.3.V. Silent misplacements are more dangerous.*
+
 
 ```mermaid
 flowchart TD

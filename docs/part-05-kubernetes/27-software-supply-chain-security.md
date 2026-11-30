@@ -79,6 +79,10 @@ Choose the standards your compliance work requires, and map your tools to them. 
 
 A build is only as trustworthy as the source and the steps around it. Think of a factory line. The finished product carries the factory's name, so a contaminated ingredient at the start harms the product at the end. This section walks through the controls at each step, starting with the source.
 
+![Table of source integrity controls.](./img/g-888.jpg)
+*Figure 5.27.V. A contaminated source harms everything built from it.*
+
+
 ### Source integrity
 
 Protect branches and require reviews, so that no single person can push unreviewed code to the branch that ships. Use CODEOWNERS, covered in 4.1, to name the reviewers for each area of the repository. Sign commits and tags, using gitsign for keyless signing, so that a commit can be traced to an identity you can check. Require MFA or passkeys for maintainers, because a stolen password is the cheapest way into a repository. Turn on secret scanning and push protection, which stops a secret from landing in history in the first place. Dependency update bots should open changes that go through review, and workflow permissions should be restricted to what each workflow needs. Apply branch protection to IaC and Dockerfiles, and require 2-person review for build config. Watch for drift in repository settings with OpenSSF Scorecard and `allstar`. Drift matters because a setting that was tightened last year can quietly loosen without anyone noticing.
@@ -258,6 +262,10 @@ The push model has limits. Promoting releases across environments and clusters n
 
 ## 4. SBOMs and vulnerability management
 
+![Two panels comparing SPDX and CycloneDX.](./img/g-889.jpg)
+*Figure 5.27.V. An SBOM lists what is inside an artefact, in a standard format.*
+
+
 ### SBOM
 
 A Software Bill of Materials, or SBOM, lists the components inside an artefact. Think of it as the ingredients list on a food package. The list covers packages, versions, licences, hashes, suppliers and relationships. Two common formats are SPDX, an ISO standard, and CycloneDX, which comes from OWASP and supports VEX and ML-BOM. You can generate an SBOM at build time. Syft does it with `syft packages registry/app@sha256:... -o spdx-json`. Other options include BuildKit's `--sbom`, `trivy image --format cyclonedx`, language tools such as `pip-audit` and `cyclonedx-py`, and `docker sbom`.
@@ -289,6 +297,10 @@ Blocking pulls has a cost too. Suppose a core application's image gets a new CVE
 Write down whether you block pulls or alert on findings, and run every patch through your normal pipeline.
 
 ## 5. Signing and verification
+
+![Stacked boxes showing keyless signing steps.](./img/g-890.jpg)
+*Figure 5.27.V. Keyless signing ties a signature to who ran the pipeline.*
+
 
 ### Cosign basics
 

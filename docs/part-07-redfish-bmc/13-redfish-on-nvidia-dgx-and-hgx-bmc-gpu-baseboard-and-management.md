@@ -36,6 +36,10 @@ Work through chapters 7.1 to 7.12 first. This chapter assumes you already know w
 
 Picture a GPU server with a failing fan and an open support ticket. Before you call anyone, you have to know who built the box, because that answer tells you who owns the BMC, the BIOS and the firmware bundle. The BIOS is the basic input and output system, the firmware that starts the machine before the operating system loads. A firmware bundle is the set of firmware versions that were tested together and shipped as one package. There are three families of NVIDIA GPU system, and each one hands ownership to a different party. Find the family first, because it also decides who answers the support call.
 
+![Stacked boxes showing how the system family decides ownership.](./img/g-1026.jpg)
+*Figure 7.13.V. Find the family first, because it decides who answers the ticket.*
+
+
 Look at the middle column of the table in particular. On an OEM system, the BMC and the BIOS belong to the OEM, even though the GPUs themselves come from NVIDIA. That split is the source of most confusion on these platforms, so keep it in mind as you read the rest of the table.
 
 | | **DGX** (NVIDIA-built server) | **HGX** (GPU baseboard in an OEM server) | **Rack-scale** (GB200 or GB300 NVL72) |
@@ -66,6 +70,10 @@ The fourth point is who fixes the server when it breaks. On an OEM HGX server, t
 ## 2. Inside a GPU server, from the management point of view
 
 When a GPU node misbehaves, the first question is which controller to ask. The NVIDIA-DevOps notes on the bare-metal and BMC lifecycle describe a DGX H100 as two trays in an 8U chassis. An 8U chassis is a box eight rack units tall, and a tray is a sub-assembly that slides into it. One tray holds the host computer, and the other holds the GPU baseboard. The diagram below shows how the two trays connect, and it is worth reading slowly once, because the arrows show who talks to whom.
+
+![Two panels comparing the host tray and GPU tray.](./img/g-1027.jpg)
+*Figure 7.13.V. The two trays have separate controllers, so know which to ask.*
+
 
 ```mermaid
 flowchart TB
@@ -215,6 +223,10 @@ Do this once on a real DGX, on one machine, with permission, and keep the record
 ## 7. A bring-up checklist for a new GPU server model
 
 Bring-up is the work you do between the moment a new server model arrives and the moment it runs real jobs. Imagine a delivery of identical nodes that must be in production before a fixed date. Without a checklist, each person on the team sets up the nodes in a different order, and the nodes end up slightly different from each other. A checklist keeps every node the same and leaves evidence that the work was done.
+
+![Stacked boxes showing the first step of bring-up.](./img/g-1028.jpg)
+*Figure 7.13.V. Know who owns the firmware before anything else.*
+
 
 Work through the steps below in order, because each one depends on the one before it. You cannot skip ahead. Start by knowing who owns the BMC and the firmware bundle. That answer is the difference between a DGX, an OEM HGX and a rack-scale system, and it decides which vendor procedure applies in the later steps.
 

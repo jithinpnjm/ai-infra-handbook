@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Suppose your training job runs slowly, and its network traffic passes through a software proxy in the hypervisor. Routing high-speed guest network or storage traffic that way adds severe latency and CPU overhead. Every packet or block operation takes five to ten extra control and data steps through the host proxy. Giving the whole PCIe (Peripheral Component Interconnect Express) card to one virtual machine removes that proxy and fixes the speed problem. It creates a different problem: no other tenant on that server can share the ConnectX-7 network card or the H100 GPU.
 
+![Two panels comparing proxy and passthrough.](./img/g-1248.jpg)
+*Figure 11.22.V. Passthrough is fast but exclusive.*
+
+
 A helpful picture is a hotel with one private elevator. The guest who holds the key rides it fast, with no waiting. Every other guest in the building, however, loses the use of that elevator entirely. Passthrough works the same way, so the speed comes at the cost of sharing.
 
 Keep this trade-off in mind for the whole chapter. Every technique below tries to keep the speed of that private elevator while letting more guests ride safely. The question you should keep asking is whether a technique keeps the speed, the sharing, or both.
@@ -72,6 +76,10 @@ Picture a security reviewer who asks how one ConnectX card can serve several ten
 Finish the three prerequisite chapters before you go on.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing plain passthrough with SR-IOV.](./img/g-1249.jpg)
+*Figure 11.22.V. The card itself splits into Virtual Functions.*
+
 
 ### 1. Basics: How SR-IOV works on PCIe for ConnectX NICs and NVIDIA GPUs
 
@@ -329,6 +337,10 @@ If the host check fails, stop there. A guest that cannot see its device is usual
 ## How it fails
 
 On a Monday morning a tenant reports that adding more Virtual Functions did not help, and the host looks healthy. Even when your SR-IOV hardware is healthy, configuration ceilings, kernel bypass behavior, and security mistakes can cause serious failures. The table below lists five common failure modes, so you can match each symptom to its cause and fix.
+
+![Stacked boxes showing why deleting a pod backfires.](./img/g-1250.jpg)
+*Figure 11.22.V. Preserve evidence before you remove a compromised workload.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

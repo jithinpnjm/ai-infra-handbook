@@ -46,6 +46,10 @@ After this chapter, you should be able to do the following.
 
 Suppose a small ops script grows until it needs a second file. The helpers now live somewhere else, and suddenly you need to know what runs when, and which file can see which name. That question is the whole of the import system, and it starts with the module.
 
+![Stacked boxes showing an import running once and being cached.](./img/g-777.jpg)
+*Figure 3.2.V. A module is a namespace that Python runs once and then caches.*
+
+
 A module is a single Python file. It can also be a built-in or extension module. Either way, it provides a namespace of names. Think of a namespace as a labelled box: every name the module defines goes into that box, and other files reach in by the box's name.
 
 ![A module is a namespace: util.py becomes a module object](./img/p02-module.jpg)
@@ -348,6 +352,10 @@ Python caches compiled bytecode in `__pycache__/name.cpython-312.pyc`. This is t
 
 A module keeps its names apart from other modules. A package does the same job one level up, for whole folders, so two projects can each keep a `utilities.py` without fighting over the name.
 
+![Row of three boxes mapping a dotted import to a file path.](./img/g-778.jpg)
+*Figure 3.2.V. Dotted names in imports map to nested folders on sys.path.*
+
+
 A package is a directory of modules. Python imports it as a hierarchical namespace, which means names that nest, the way folders nest inside folders. Take the dotted path `import dir1.dir2.mod`. The leftmost name, `dir1`, must sit inside a container directory, `dir0`, that is on `sys.path`. The remaining names map to subdirectories. So the code lives in `dir0/dir1/dir2/mod.py` on Unix, or in `dir0\dir1\dir2\mod.py` on Windows.
 
 An `import` statement never takes a file system path. Writing `import C:\dir1` or `import /Users/me/dir1` is invalid. Platform paths belong in `sys.path`, in `PYTHONPATH` or in `.pth` files. Dotted names belong in `import`.
@@ -545,6 +553,10 @@ Your support window is set by the oldest Python that your dependencies still sup
 ## 4. Installing and managing dependencies
 
 You have an environment, and now something has to go into it. Here is where most of the surprises live. Someone runs `pip install` in a terminal and the package lands in a different Python than the one that runs the job. Or the same command installs a different set of files on two machines, and nobody can say why.
+
+![Table of four pip install forms.](./img/g-779.jpg)
+*Figure 3.2.V. Know the few install patterns, and always install into the Python that runs the job.*
+
 
 ### pip
 

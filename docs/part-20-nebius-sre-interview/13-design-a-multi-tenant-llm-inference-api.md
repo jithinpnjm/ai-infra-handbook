@@ -16,6 +16,10 @@ lab_venue: "Laptop / Docker"
 
 Picture the system design round starting with one flat sentence from the interviewer and a blank whiteboard. The sentence is short, but everything after it depends on the questions you ask next. This chapter serves that round. Nebius states that this round asks you to design a whole or partial distributed system, meet load and availability targets, estimate performance and compute, and discuss data storage and processing trade-offs. A trade-off is a choice that helps one goal and costs you another, such as speed against money. Nebius also says you may use any language or technology, and that you should speak your reasoning aloud, ask for hints and offer alternatives.
 
+![A hub box for what the round tests.](./img/g-1316.jpg)
+*Figure 20.13.V. The first questions you ask decide everything after.*
+
+
 The job posting adds three lines that this design touches directly. It asks for request routing and retry logic so transient failures do not reach users. A transient failure is an error that goes away on its own when you try again, such as a connection that dropped for a moment. The posting also asks for Kubernetes autoscaling tuned for GPU efficiency, and for alert design and SLOs for high-throughput APIs. An SLO, or service level objective, is a stated target for how well a service must behave, such as how many requests must finish within a set time. So the interviewer wants a design where reliability is a feature of the architecture, not an afterthought.
 
 One realistic question, in the interviewer's voice: "Design the API behind a service like Token Factory. Many customers call it with an OpenAI-style request. Some want shared capacity, some want a dedicated endpoint. You have 45 minutes. Where do you start?"
@@ -41,6 +45,10 @@ Picture a candidate who says "Nebius routes requests this way" about a router wh
 The right sentence in the room is: "Nebius has not published its router, so here is the design I would build, and here is why." The sentence is long on purpose, because it does two jobs at once. It admits what you do not know, and it still gives the interviewer a design to judge. Never say "Nebius uses" for anything outside this table.
 
 ## The core ideas
+
+![Table of opening questions and their effects.](./img/g-1317.jpg)
+*Figure 20.13.V. Ask questions that change the design, not just any questions.*
+
 
 ### 1. Requirements and numbers first (minutes 0 to 5)
 
@@ -356,6 +364,10 @@ Use this table when an interviewer asks you to compare two options in one senten
 ## How to answer out loud
 
 Picture yourself at the whiteboard with a clock on the wall and about 45 minutes left. This section gives the plan you can rehearse until it feels ordinary.
+
+![Table of the first six time blocks.](./img/g-1318.jpg)
+*Figure 20.13.V. Rehearse the plan until it feels ordinary.*
+
 
 ### The 45-minute speaking plan
 

@@ -24,6 +24,10 @@ A realistic question in the interviewer's voice: "Your vLLM fleet is on Kubernet
 
 ## The core ideas
 
+![Two panels comparing a quiet fleet with a busy one.](./img/g-1336.jpg)
+*Figure 20.20.V. Utilisation saturates exactly when you most need a signal.*
+
+
 ### 1. Why CPU and GPU utilisation fail for LLM engines
 
 ![Three stacked line charts share one time axis. Load rises steadily. GPU utilisation climbs quickly and flattens at 100 percent once the batch is full. The waiting queue stays at zero until the batch is full and then grows, so utilisation cannot tell busy from overloaded.](./img/x20-utilisation-saturates-queue-grows.svg)
@@ -289,6 +293,10 @@ When you explain this in the room, start with what the engineer will see. The re
 **Question 5. "How do you scale down without hurting users?"** Say that Kubernetes does not choose the idle pod. Then list the four layers: a grace period longer than your longest stream, a preStop pause, an engine drain, and a disruption budget. Mention the deletion-cost annotation as an option and say that you would verify it on your cluster. Close by saying how you would detect the problem, with a count of streams cut at termination.
 
 ## Worked scenarios
+
+![Stacked boxes showing HPA steps.](./img/g-1337.jpg)
+*Figure 20.20.V. Not-ready pods change the calculation at the second sync.*
+
 
 ### Scenario A. The HPA arithmetic during a burst
 

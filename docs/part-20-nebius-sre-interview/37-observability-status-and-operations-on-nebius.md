@@ -28,6 +28,10 @@ A realistic question: "A customer says our Token Factory endpoint was down for a
 
 ## The core ideas
 
+![Three stacked visibility layers.](./img/g-1380.jpg)
+*Figure 20.37.V. You own one layer and infer the rest.*
+
+
 ### 1. The visibility map: three layers, and you own only one
 
 Picture a Friday afternoon when a customer's application starts timing out, and the customer asks which part of the stack is failing. Before you can answer, you need to know how much of the stack you can see at all. Picture three layers stacked on top of each other. The top layer is your client, and from it you see every request you sent. The middle layer is the provider's dashboard and metrics API for your endpoint. The bottom layer is the provider's fleet: GPUs, fabric, power, cooling and the control plane. You never see the bottom layer directly. You see it through the middle layer, through the status page, and through the post-mortems the provider writes after a bad event.

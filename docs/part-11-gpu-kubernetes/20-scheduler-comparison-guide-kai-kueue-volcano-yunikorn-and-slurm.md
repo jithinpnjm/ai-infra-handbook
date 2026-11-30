@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Sooner or later, every AI platform team faces the same expensive architectural decision. Picture a team that runs research notebooks, foundation-model training, data engineering, and production serving on 500 to 4,096 GPUs. Leadership has to choose the scheduling control plane for that fleet. A control plane here is the software layer that decides which job runs where and when. The first decision is whether to standardize on bare-metal Slurm or on Kubernetes. Bare metal means the software runs directly on the server, with no virtual layer in between. If the team chooses Kubernetes, it must then select between NVIDIA KAI Scheduler, Kueue, Volcano, Apache YuniKorn, and the Coscheduling plugin. A plugin is an add-on that extends a program's behavior without changing its core code.
 
+![Two panels describing the fleet and the decision.](./img/g-1242.jpg)
+*Figure 11.20.V. Pick the control plane before the fleet grows.*
+
+
 Choosing the wrong scheduler, or relying on the default Kubernetes scheduler for distributed GPU work, causes failures right away. Consider a researcher who submits a 16-GPU distributed training job to vanilla Kubernetes while only 8 GPUs are free. The default scheduler starts 8 pods immediately and leaves 8 pods pending. A pod is the smallest unit that Kubernetes runs. The running ranks wait for collective rendezvous, which is the moment every worker in the job has found the others. Then they crash with NCCL timeout errors. NCCL is the library that moves data between GPUs. The allocated GPUs are wasted for that entire time, and the researcher sees only a timeout.
 
 At larger scales, hardware physics makes the problem worse. Picture a 512-node cluster with 4,096 GPUs. Each node has a 1,000-day mean time between failures, or MTBF, which is the average time a node runs before it fails. Across the whole fleet, a node or link fault arrives every 1.95 days. Without gang scheduling, topology awareness and automated pre-job health gating, a single degraded optical transceiver stalls all 4,095 peer GPUs inside collective spinlocks. A transceiver is the small module that turns electrical signals into light for a fiber link. A spinlock is a wait in which the processor keeps checking a condition in a tight loop instead of sleeping, so a stuck GPU looks busy when it is not doing useful work.
@@ -56,6 +60,10 @@ A reader who opens this chapter cold may not know which earlier chapter introduc
 A platform lead often receives a slide deck that lists six schedulers in one table and asks which one to buy. This chapter helps you read that table with the right questions in mind. It compares Coscheduling, Kueue, Volcano, NVIDIA KAI Scheduler, Apache YuniKorn, and Slurm across nine architectural dimensions. It then explains when Apache YuniKorn fits a mixed Spark and PyTorch cluster, and how Kueue admission can work together with KAI Scheduler or Volcano pod placement. Next comes the bare-metal Slurm container stack, with three-tier health gating, NVIDIA Xid Catalog automation, and BCM Auto Scaler coexistence. The chapter closes with the six-stage Solutions Architect methodology and the DGX H100 SuperPOD sizing rules that you apply in an enterprise design review.
 
 ## Concepts: basics to intermediate to advanced
+
+![Stacked boxes showing a scheduler conflict.](./img/g-1243.jpg)
+*Figure 11.20.V. Feature checklists hide ownership conflicts.*
+
 
 ### 1. Basics: The 6-scheduler taxonomy and complete feature comparison
 
@@ -356,6 +364,10 @@ If you look at the `suspend: true` line, you see that Kueue controls admission t
 ## How it fails
 
 Across both Kubernetes and Slurm clusters, production scheduling failures come from one of five causes. You may see missing gang semantics, silent collective stragglers, misclassified Xid codes, SPANK plugin version mismatches, or a job cancelled before hang forensics are collected. The table lists each failure with its symptom, its root cause and its fix. Each of these causes shows up first as a symptom that someone notices on a dashboard or in a log, so the table starts from the symptom and works backward.
+
+![A hub box for five scheduling failure causes.](./img/g-1244.jpg)
+*Figure 11.20.V. Each shows up first as a symptom someone notices.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

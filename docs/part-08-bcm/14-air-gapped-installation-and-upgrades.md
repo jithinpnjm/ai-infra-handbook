@@ -85,6 +85,10 @@ None of these choices can be made after the cut-off, so settle every one of them
 
 Everything the cluster needs must be downloaded on the connected host first. Once the cut-off happens, a missing or wrong-version download cannot be fixed from inside. The steps below make up the preparation, and you should work through them in order.
 
+![Two panels listing repo files to copy per OS.](./img/g-1074.jpg)
+*Figure 8.14.V. Copied repo files keep package versions identical.*
+
+
 1. OS match. The BCM repository files must come from a working cluster that runs the same OS. On Ubuntu, copy `cm-*.list` and `ubuntu.sources` from `/etc/apt/sources.list.d/`. On RHEL, copy `cm.repo` and `epel.repo` from `/etc/yum.repos.d/`. The repository files tell the host where to find the right packages, so copying them from the working cluster keeps the versions identical. BCM 11.33 needs small fixes to the architecture lines: `Architectures: amd64` or `arm64` in `ubuntu.sources`, and `arch=` in the CUDA and `cm.list` files. The problem is fixed from 11.34 onward, so on 11.34 you can leave these lines alone.
 2. Tools. Use Helm 3.x, not 4.x, at the time of writing. Helm is the tool that installs charts, and the bundle scripts expect the 3.x behaviour. The script `download_helm_binary.sh` installs it. Install Skopeo only on the connected host. Skopeo is the tool that copies container images between registries without running them. The air-gapped head gets its own Skopeo from the bundle. Do not install it there from a distribution repository, because no such repository exists on that network.
 3. Docker Hub limits. Unauthenticated pulls are limited to 100 per 6 hours. Authenticated pulls get 200 per 6 hours. Sign up for any account, then run `skopeo login docker.io`. The credentials are not put in the bundle, so they stay on the connected host. A rate limit matters here because a bundle can need hundreds of image layers, and an anonymous download can stop partway through.
@@ -119,6 +123,10 @@ If the wizard reports a version mismatch, fix the bundle before you deploy anyth
 ## 6. Upgrading Kubernetes air-gapped
 
 Picture a control plane that is one minor behind the workers, and a change window that opens in an hour.
+
+![Table of air-gapped upgrade rules.](./img/g-1075.jpg)
+*Figure 8.14.V. If BCM is below the minimum, update BCM first.*
+
 
 Upgrading an air-gapped cluster follows the same principles as the install in chapter 8.9. The difference is that every binary and image has to arrive in the new bundle, and no node can fetch anything on its own. A few differences matter here, and they are the ones this section covers.
 
@@ -203,6 +211,10 @@ Store the checksum and configuration files with the bundle on the day you build 
 ## 9. Common first mistakes
 
 Picture a failed install at the end of a long window, with the team waiting for the head node to come back.
+
+![Table of install mistakes.](./img/g-1076.jpg)
+*Figure 8.14.V. Check the short list before you start.*
+
 
 Most failed air-gapped installs come down to a short list of mistakes. The ten below are the ones to check before you start. Each one is easy to make on a busy day, and each one is cheap to avoid if you check it early.
 

@@ -25,6 +25,10 @@ lab_venue: "GCP / GKE"
 
 Picture a GPU cluster that has been running for months. Its hardware is aging, several teams share the same machines, and the cloud bill keeps climbing. Nobody planned any of this when the cluster was first built, and nobody has a clear picture of who is using what. That is the situation day-two operations exist to handle. Building a cluster is only the start of an AI platform team's work. Day-two operations are the work that keeps the cluster safe, fair, and affordable after the launch is over. Without strict isolation and automated recovery, one user mistake or one uncoordinated patch can take down hundreds of GPUs.
 
+![Stacked boxes showing why day-two operations exist.](./img/g-1269.jpg)
+*Figure 11.29.V. Building a cluster is only the start.*
+
+
 Each control in this chapter answers a failure that really happened. The table below lists five of them, along with the fix that followed each one. Read the first column as the story and the last column as the lesson.
 
 | Incident name | Triggering event | Production impact | Primary fix |
@@ -52,6 +56,10 @@ Before you start, you should have finished Chapters 11.1 through 11.28. Those ch
 This chapter follows the path a platform team walks after the cluster is up. It starts with the three isolation pillars that keep tenants apart, then adds identity, image scanning, and the FinOps controls that cut waste. It moves on to the six-step eviction pipeline and the three-stage canary that make upgrades safe, followed by the Thanos stack and the disaster recovery design for petabyte-scale data. It finishes with the Universal AI SRE Diagnostic Matrix, which helps you tell a throttled GPU from a stalled network link. SRE stands for site reliability engineering.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing what quotas do with what they miss.](./img/g-1270.jpg)
+*Figure 11.29.V. Multi-tenant isolation needs more than namespaces.*
+
 
 ### 1. Basics: Three-pillar multi-tenancy, DevSecOps identity, and FinOps reapers
 
@@ -309,6 +317,10 @@ The first rule stores a value that dashboards can read cheaply. The second rule 
 ## How it fails
 
 Even mature platform teams fall into subtle traps when they upgrade kernels, cool high-density racks, or scale inference services. Each trap starts with a symptom that looks like something else. The table below pairs five high-impact symptoms with the command evidence that shows them, the root cause, and the fix. Read each row from left to right: the symptom, the evidence, the cause, and then the fix.
+
+![Stacked boxes showing a kernel patch breaking GPU capacity.](./img/g-1271.jpg)
+*Figure 11.29.V. Upgrade kernels in small batches, not all at once.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

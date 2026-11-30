@@ -56,6 +56,10 @@ This chapter walks through five things in order. It starts by showing how to tel
 
 When an AI service runs five times slower than expected while `nvidia-smi` reports 91% GPU utilization, infrastructure teams often assume the hardware is maxed out and buy more nodes. In reality, general-purpose hardware flexibility costs silicon area and power. Whenever a specific mathematical pattern dominates a workload, dedicated hardware datapaths deliver far more work per clock cycle and per watt. The general scalar pipelines stay in place to handle the glue logic around that work.
 
+![A hub box for the SM and its engines.](./img/g-1134.jpg)
+*Figure 10.4.V. Specialized hardware beats general cores on dominant patterns.*
+
+
 A useful way to hold this in your head is a commercial kitchen. A general cook can do every task, but a dedicated pastry station turns out one kind of product much faster and with less effort. The GPU works the same way. Its general cores do everything. Its specialized units do one class of operation very well, and the trick is to keep the specialized units fed.
 
 ### 1.1 How warp instructions route to specialized SM pipelines
@@ -121,6 +125,10 @@ Think about what a reader of the output might do next. If the team sees 91% and 
 ## 2. Numerical precision formats: from FP64 and FP32 to TF32, BF16, FP8, INT8, and NVFP4
 
 Picture a training run that behaves well for a few hundred steps and then drifts into NaN, which is the not-a-number value that means the math has broken down. The engineer switched the job from FP32 to a smaller format to save memory, and the change looked harmless in the config. The problem is that the format decides how large and how small a number can be, and how finely it can tell two numbers apart. Choosing the wrong format either wastes most of your GPU's memory bandwidth and Tensor Core throughput, or quietly destroys convergence when gradients underflow to zero. Training and inference engineers therefore need to know what the sign, exponent, and mantissa bits do.
+
+![Row of three boxes for the fields of a floating-point number.](./img/g-1135.jpg)
+*Figure 10.4.V. The format decides how large, how small and how fine a number can be.*
+
 
 ### 2.1 Bit layouts: Sign, Exponent, and Mantissa
 
@@ -212,6 +220,10 @@ The two lines of Python at the end are the most common change people make. The f
 ## 3. The Transformer Engine, 2:4 Structured Sparsity, and feeding Tensor Cores with TMEM and TMA
 
 Suppose you want to serve a model at 8-bit FP8 or 4-bit NVFP4 to cut the cost of each answer. The simplest plan is a static cast, where every weight in the network is converted to the smaller format in one pass. That plan often fails. Early layers and a few outlier activations can be much larger or much smaller than the tiny exponent range can hold, so they overflow or collapse to zero, and the answers get worse. Even when the precision is stable, the newest Tensor Cores compute tiles so quickly that they can starve. If the accumulators sit in the normal register file and operands arrive through scalar load instructions, the matrix units spend their time waiting. The rest of this section covers the three tools NVIDIA uses against those two problems.
+
+![Stacked boxes showing why casting all weights fails.](./img/g-1136.jpg)
+*Figure 10.4.V. Small formats cannot hold every layer's range, so answers get worse.*
+
 
 ### 3.1 The Transformer Engine and two-level micro-scaled NVFP4
 

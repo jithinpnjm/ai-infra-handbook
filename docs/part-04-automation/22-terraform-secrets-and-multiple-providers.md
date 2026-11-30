@@ -64,6 +64,10 @@ Decide now who may read your state, because anyone who can read it can read its 
 
 A database that needs a password is a good test case. Imagine the mlflow metadata database that your experiment tracker depends on. It needs a master password, and somebody has to decide where that password lives. The seven strategies below run from best to worst, so work down the list until one fits your case. The first strategy that your provider and version support is usually the right one.
 
+![Two panels comparing passwords with identity-based access.](./img/g-858.jpg)
+*Figure 4.22.V. Prefer an identity the platform checks over a secret that can be copied.*
+
+
 Strategy 1 is to avoid secrets altogether. Prefer identity-based access, such as IAM roles, workload identity, managed identities, IAM database authentication, IRSA and Kubernetes service accounts, over passwords and keys. A password is a thing that can be copied. An identity is a thing that the platform checks at the moment of access. Many cases that seem to need a password can be replaced by a role bound to the workload, so the workload never holds a secret at all.
 
 Strategy 2 lets the target service generate and store the secret, so Terraform only holds a reference. A managed database with `manage_master_user_password = true` is one example, because AWS RDS creates the password in Secrets Manager and rotates it there. Another is Cloud SQL IAM auth. Terraform stores only the secret's ARN or name, which is an address rather than the secret itself.
@@ -207,6 +211,10 @@ Choose the federated mechanism for each platform first, and only then write its 
 
 Suppose your GPU capacity sits in two regions, and you want a checkpoint bucket in each. Checkpoints are the saved snapshots of a model during training, and losing them means losing hours of compute. Terraform needs a way to point one resource at one region and another resource at the other. Provider aliases do that. An alias is a second name for a provider configuration, so that a resource can choose which one to use.
 
+![Two panels comparing the default provider with an alias.](./img/g-859.jpg)
+*Figure 4.22.V. An alias is a second configuration, such as another region.*
+
+
 ### Aliases
 
 Start with the default provider configuration. Any resource that names no other provider uses it. An alias adds a second configuration, such as a second region or account. Each resource or data source selects its alias with the `provider` meta-argument. A meta-argument is a setting that Terraform itself understands, rather than the cloud API, and `provider` is one of them. If you omit that argument, Terraform uses the default, unaliased configuration.
@@ -324,6 +332,10 @@ For the Kubernetes layer, build the cluster first, and configure the providers i
 ## 5. Provider versioning, locking and distribution
 
 How do you know that your laptop and your CI runner use the same provider? A provider is a separate program with its own version, and two machines can quietly run different versions of it. Locking answers that question. A lock file records the exact version and fingerprint of every provider the root module uses, so every machine installs the same binary.
+
+![Stacked boxes showing a lock file keeping providers identical.](./img/g-860.jpg)
+*Figure 4.22.V. A lock file makes laptop and CI use the same provider.*
+
 
 Declare `required_providers` with a `source` and a `version` range in every module. The `source` says where to fetch the provider, and the `version` says which releases are acceptable. The root's `.terraform.lock.hcl` file records the exact versions and hashes, using `h1:` and `zh:` checksums. A checksum is a fingerprint, so a changed binary produces a different value and fails the check. Commit that file. Then run `terraform providers lock -platform=linux_amd64 -platform=darwin_arm64 ...`, so that CI and laptops share the same hashes. Without this step, a lock file made on a Mac may not work on a Linux runner.
 

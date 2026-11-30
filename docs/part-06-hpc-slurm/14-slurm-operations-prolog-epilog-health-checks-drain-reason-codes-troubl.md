@@ -40,6 +40,10 @@ This chapter covers when prolog and epilog scripts run, what happens when they f
 
 Picture a shared GPU node where one job has just finished. Its temporary files are still on the local disk, a few of its processes may still be holding GPU memory, and the next job is already waiting in the queue. Nobody wants that next job to inherit the mess. Slurm handles this with two scripts that it runs at the edges of every job. A prolog runs on a node before the work starts, and an epilog runs after the allocation is released. An allocation is the set of nodes that Slurm reserved for one job.
 
+![Two panels comparing prolog and epilog.](./img/g-936.jpg)
+*Figure 6.14.V. These scripts sit at the edges of every job.*
+
+
 Before you write either script, you need to know which machine runs it, as which user, and at which moment. Those three answers decide what the script is allowed to touch and what happens when it fails. The table is a lookup for exactly that.
 
 | Script | Where and who | When |
@@ -83,6 +87,10 @@ On a shared node, make the epilog check for other jobs before it kills anything.
 ## 2. Health checks
 
 Picture a GPU that is quietly losing its link to the rest of the node. Nothing has crashed yet, but the next job that uses it will fail in a confusing way, and the user will blame the code. A health check is how the cluster notices this on its own, before a user does.
+
+![Table of health check settings.](./img/g-937.jpg)
+*Figure 6.14.V. The cluster should notice a bad GPU before a user does.*
+
 
 A health check is a script that Slurm runs on a schedule, as root, on compute nodes. Slurm runs the script but does not judge its output. The program decides what counts as a failure and what to do about it. `HealthCheckProgram` names the script, and `HealthCheckInterval` sets how often it runs. The default interval is 0, which leaves the check disabled. `HealthCheckNodeState` chooses which node states get checked, and its default is `ANY`. Other values include `ALLOC`, `IDLE`, `MIXED` and `CYCLE`. With `CYCLE`, the runs are spread across the interval instead of hitting every node at once. That avoids a thundering herd against shared storage, which is what happens when thousands of nodes all check the same mount in the same second.
 
@@ -167,6 +175,10 @@ Fix the underlying cause, and plan on rebooting the node.
 ## 5. Logs and diagnostics
 
 Picture a user who writes in the morning to say their job died overnight and asks why. Your first move is to open the right log, not to guess. The answer is almost always in one of a handful of places, and knowing which place to check saves an hour of searching.
+
+![A hub box for Slurm log locations.](./img/g-938.jpg)
+*Figure 6.14.V. The answer is almost always in one of a few places.*
+
 
 When a job or a node fails, the answer is usually in a log. Slurm writes logs on the controller, on every compute node, and in the accounting database. The accounting database is where Slurm keeps the permanent record of every job, including who ran it and how it ended. The table shows where each one lives and what it tells you.
 

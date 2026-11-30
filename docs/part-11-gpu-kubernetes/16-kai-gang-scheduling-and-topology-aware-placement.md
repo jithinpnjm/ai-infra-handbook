@@ -25,6 +25,10 @@ lab_venue: "GCP / GKE"
 
 Picture a training job that needs eight worker Pods. Each Pod holds one or more GPUs, and the Pods must talk to each other constantly to share gradients and activations. If the scheduler starts only some of them, the job cannot make progress, and the GPUs that were already allocated to it sit unused. Two scheduler behaviors decide whether that happens, and a healthy AI cluster needs both of them.
 
+![Two panels comparing gang scheduling and topology.](./img/g-1230.jpg)
+*Figure 11.16.V. A healthy AI cluster needs both.*
+
+
 The first behavior is gang scheduling. A gang is a group of Pods that belong to one job and must start together or not at all. The second behavior is topology-aware placement. Topology is the physical wiring of the cluster, meaning which GPUs share a server, which servers share a switch, and how many hops a message crosses on its way between them. Gang scheduling controls when the Pods of a distributed job start. Topology-aware placement controls where those Pods land in that physical hierarchy. Solving only one half leaves your AI cluster broken.
 
 Suppose a scheduler without gang scheduling places seven of the eight worker Pods. The job then waits at the PyTorch rendezvous barrier, which is the checkpoint where every worker has to check in before training can begin. The seventh Pod never arrives, so the job deadlocks, and every GPU already allocated to it sits at zero percent compute. Now suppose a gang scheduler that lacks topology awareness starts all eight Pods at once. It may scatter them across separate servers linked by slow Ethernet or by multi-hop spine switches, when it could have packed them onto a single NVSwitch server. Every gradient exchange then crosses the slow path, and the job runs far below what the hardware can do.
@@ -69,6 +73,10 @@ Chapters 11.14 and 11.15 cover the KAI Scheduler `pod-grouper`, PodGroup, and Qu
 This chapter walks through how each parallelism strategy maps to the KAI Scheduler Topology domain it needs, and how to write the Topology custom resource and the workload annotations that request a domain. It then applies sub-group topology constraints to LeaderWorkerSet and JobSet workloads. The host work follows the eight-step placement plan, which uses `nvidia-smi`, Linux sysfs `numa_node` files, `lspci -Dnn`, `numactl --hardware`, and `nvidia-smi nvlink --status`. The chapter ends with the Training Cluster Throughput and Topology sanity check for a 50-billion-parameter LLM, and with the trade-offs of node consolidation.
 
 ## Concepts: basics to intermediate to advanced
+
+![Stacked boxes showing a mismatched placement.](./img/g-1231.jpg)
+*Figure 11.16.V. Different parallelism strategies need different placement.*
+
 
 ### 1. Basics: How parallelism strategies dictate gang and topology requirements
 
@@ -344,6 +352,10 @@ When you read a placement manifest for the first time, follow the names. The Top
 ## How it fails
 
 Four problems quietly slow down or stop distributed training runs. A silent NVLink lane drop cuts bandwidth without any error. Node fragmentation leaves free GPUs that no job can use. PCIe re-enumeration renumbers devices after a repair. Uncapped power spikes can trip a rack's breaker. Each one looks like a different problem at first, which is why the table below pairs every failure mode with its command evidence, its root cause, and its fix.
+
+![Table of four quiet problems.](./img/g-1232.jpg)
+*Figure 11.16.V. The job reports no error, yet the run misses its deadline.*
+
 
 Each one looks like a different problem at first, which is why the table below pairs every failure mode with its command evidence, its root cause, and its fix. Picture the usual page for this chapter. A run that finished on time last week now misses its deadline, and the job itself reports no error. The dashboard shows GPUs busy, so nobody suspects the interconnect. The table helps you move from that vague slowdown to one specific cause.
 

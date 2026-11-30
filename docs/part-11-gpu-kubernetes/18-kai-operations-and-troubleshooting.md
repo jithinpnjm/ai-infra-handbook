@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 A developer submits a single-GPU Pod to a dedicated cluster, and it stays pending. On that cluster the troubleshooting has only two branches. Either the cluster is out of GPUs, or a worker node is broken. Running NVIDIA KAI Scheduler on a shared, multi-tenant cluster changes that picture. You now manage hierarchical Queue quotas, PodGroup gang scheduling, BindRequest reservation Pods, hardware MIG partitions, and software Time-Slicing or fractional GPUs. Each of these adds its own place to fail, so the failure surface spreads across six distinct layers.
 
+![Stacked boxes showing bottom-up triage.](./img/g-1236.jpg)
+*Figure 11.18.V. Do not doubt a lower floor while working on a higher one.*
+
+
 Think of the six layers as floors in a building.
 
 The picture helps with one habit in particular. When you go up a floor, you should already trust everything below it. If you find yourself doubting a lower floor while you work on a higher one, stop and go back down before you continue. A problem on a lower floor makes everything above it look broken, so a responder who starts on the top floor chases ghosts. The failures show up at different layers depending on where the workload is. A Pod that asks for a MIG profile or a fractional GPU share can stay pending for several reasons. A hardware XID fault sits at the first layer. MIG mode disabled on the host sits at the second, and a crashed device plugin sits at the third. At the fourth layer, the request can be blocked by a namespace ResourceQuota admission denial, a missing PodGroup, an exhausted Queue limit, or MIG slice fragmentation.
@@ -71,6 +75,10 @@ Picture your first week on call for a shared GPU cluster. A page arrives at nigh
 If any prerequisite is new to you, go back to Chapters 11.13 through 11.17 before you continue. Each later section assumes you already know the terms those chapters introduced.
 
 ## Concepts: basics to intermediate to advanced
+
+![Stacked boxes showing safe triage steps.](./img/g-1237.jpg)
+*Figure 11.18.V. Restarts wipe the evidence and disturb other tenants.*
+
 
 ### 1. Basics: The six-layer triage model for KAI Scheduler and shared GPUs
 
@@ -438,6 +446,10 @@ Compare the timestamps of the capture with the timestamps of the user complaints
 ## How it fails
 
 When you run a KAI-scheduled shared GPU cluster, most operational failures fall into five patterns. The device plugin loses registration. Workload Pods have no PodGroup. A BindRequest gets stuck. Stale DCGM telemetry hides contention. And overly aggressive liveness probes restart the plugin during a control-plane blip. The table below pairs each pattern with the evidence you will see, the layer where it breaks, and the fix.
+
+![A hub box for five KAI failure patterns.](./img/g-1238.jpg)
+*Figure 11.18.V. Each pattern breaks a different layer.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

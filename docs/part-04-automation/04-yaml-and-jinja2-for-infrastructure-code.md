@@ -40,6 +40,10 @@ On the template side, you will work with Jinja2 variables, expressions, filters,
 
 Picture a pull request that changes the `mode` of a sudoers drop-in in a playbook. The reviewer reads `0644` in the diff, nods, and approves. The file is valid YAML, so every check passes. The parser, though, reads the unquoted `0644` as an octal number, and the file lands on the target with permissions nobody intended. Most of YAML's traps look harmless in a diff, which is why this section matters before you write your first real file.
 
+![Stacked boxes showing a YAML value misread as a number.](./img/g-819.jpg)
+*Figure 4.4.V. The parser types every value, so quote anything that looks like a number.*
+
+
 A YAML file looks like plain text, but a parser turns each value into a typed object before any tool reads it. Think of the parser as a clerk at a counter. The clerk looks at each word, decides whether it is a number, a true or false value, or plain text, and files it in the right box. Those types are the source of several traps. YAML ("YAML Ain't Markup Language") is a human-friendly serialisation format, which means a way of writing data as text. In practice it is a superset of JSON, because JSON is valid YAML 1.2. So `{"a": 1}` works anywhere YAML does. Every YAML file is built from three structures, shown in the table below.
 
 | Structure | Syntax | JSON/Python equivalent |
@@ -210,6 +214,10 @@ rules:
 *Figure 4.4.15. Rendering turns a template and a context into plain text, using expression, statement and comment delimiters.*
 
 A network engineer needs forty switch configurations by Friday. Writing them by hand means forty chances for one interface to get the wrong VLAN. A template writes the pattern once, and a data file decides what differs from switch to switch. Think of the template as a form letter and the data as the names and addresses on the envelopes. The letter stays the same, and each envelope gets its own details.
+
+![Row of three boxes showing a template and data becoming text.](./img/g-820.jpg)
+*Figure 4.4.V. Write the pattern once and let data fill in the differences.*
+
 
 Writing a Slurm node list by hand for every machine invites mistakes. Each line looks almost the same, and the one that goes wrong is the one nobody re-reads. Jinja2 lets you write the pattern once and feed it data. It is a Python templating engine, which means it reads a template file, fills in the blanks from a Python dictionary or list, and returns plain text. A template mixes literal text with three kinds of delimiters, shown in the table below. Each kind does a different job, so learn to recognise them at a glance.
 
@@ -399,6 +407,10 @@ A macro is like a small function that returns text. You define it once, give it 
 *Figure 4.4.28. Ansible renders a template on the control node, validates the copy, and installs it only if the check passes.*
 
 Your Ansible run fails with `AnsibleUndefinedVariable` on one host, while the same playbook works on the others. The template uses a variable that is defined only in a different inventory group. Knowing where Ansible evaluates a template, and which variables are visible at that point, tells you where to look first. The sections below walk through the places where Jinja2 shows up in a playbook, and the quoting rules that go with each one.
+
+![Stacked boxes showing a boolean turned into a string.](./img/g-821.jpg)
+*Figure 4.4.V. A template can turn a boolean into text, so convert it back.*
+
 
 Ansible adds its own variables, filters and tests on top of Jinja2. It evaluates templates on the control node, the machine you run Ansible from, and not on the servers being configured. That split explains a lot of confusion. A `template` task fills in its blanks on your laptop or CI runner, then copies the finished text to the target. A `shell` task runs on the target. You will meet Jinja2 in several places, and each place has its own quoting rules.
 

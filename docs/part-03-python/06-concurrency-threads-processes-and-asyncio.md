@@ -46,6 +46,10 @@ By the end of this chapter, you should be able to:
 
 Imagine a script on your team that must poll many endpoints while also crunching numbers on the same machine. The polling spends its life waiting. The crunching spends its life computing. Before you pick a model, you need to know which of those two things dominates, because the two situations call for different tools. The terms below name the difference.
 
+![Two panels comparing waiting work and computing work.](./img/g-786.jpg)
+*Figure 3.6.V. Pick the tool by what your program mostly does: wait or compute.*
+
+
 **Concurrency** means structuring a program so that several tasks make progress in overlapping time periods. Rob Pike defined it as "dealing with lots of things at once". **Parallelism** means running several computations at the same moment on several cores, or "doing lots of things at once". The two are not the same: one core can interleave tasks, so you can have concurrency without parallelism.
 
 **I/O-bound** work spends its time waiting for the network, disks, subprocesses or a sleep. Concurrency helps here even on one core, because the waits overlap. **CPU-bound** work spends its time computing. Only parallelism across cores, or faster code such as native libraries, speeds it up.
@@ -154,6 +158,10 @@ Always apply **bounded concurrency**. Unbounded fan-out overwhelms the targets, 
 ## 2. Threads
 
 Threads are the easiest model to reach for, and for the right jobs they are the right one. Picture the 800-node health check from the exercises: a blocking `requests` call per node, run one after another. Each call spends most of its life waiting for the network while the CPU sits idle. Threads let those waits overlap, and your code barely changes.
+
+![Stacked boxes showing creating, starting and joining threads.](./img/g-787.jpg)
+*Figure 3.6.V. Threads overlap waiting time, and a join timeout shows stuck ones.*
+
 
 ### Basics
 
@@ -401,6 +409,10 @@ Size your pools to the cores your container really gets, and keep the tasks coar
 PyTorch's `DataLoader(num_workers=N)` uses worker processes to decode and augment data. Tune `num_workers`, `prefetch_factor`, `pin_memory` and `persistent_workers`. Avoid forking after CUDA is initialised, and watch for memory duplication. Training launchers such as `torchrun`, accelerate, DeepSpeed, `mpirun` and Slurm `srun` give each GPU its own process. Concurrency here means one process per GPU, with NCCL handling communication, as Part 14 covers. Threads inside a rank, meaning one process of the distributed job, are for I/O, such as prefetching, not for compute. Keep one process per GPU, and let threads handle only the I/O.
 
 ## 4. asyncio
+
+![Two panels comparing threads with asyncio.](./img/g-788.jpg)
+*Figure 3.6.V. asyncio scales further, but all code on the loop must be non-blocking.*
+
 
 ### Why asyncio
 

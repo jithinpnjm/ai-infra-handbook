@@ -78,6 +78,10 @@ Decide early whether each target will use ldiskfs or ZFS, because the choice is 
 
 Suppose you need to create a new file system called `testfs`. Each target gets formatted once with `mkfs.lustre` and then mounted. Formatting writes the target's identity and settings onto the device. Mounting then starts the service on that server. The shortened examples below cover a combined MGS and MDT, an OST that uses that MGS, a failover pair, and a ZFS back end.
 
+![Stacked boxes showing format then mount.](./img/g-951.jpg)
+*Figure 6.19.V. Each target is formatted once and then mounted.*
+
+
 ```bash
 # combined MGS + MDT0 for file system "testfs"
 mkfs.lustre --fsname=testfs --index=0 --mdt --mgs /dev/sda1
@@ -195,6 +199,10 @@ Give each extra OST a new `--index` number, because that value must be unique fo
 ## 3. Striping
 
 Striping decides which OSTs hold a file's bytes, and that decides how much bandwidth the file can use. The layout is the part you should understand first. If you understand the layout, most of the defaults and the tuning advice in the rest of the chapter follow from it.
+
+![Stacked boxes showing striping of chunks across OSTs.](./img/g-952.jpg)
+*Figure 6.19.V. Striping spreads chunks across OSTs so bandwidth adds up.*
+
 
 ### The raid0 layout
 
@@ -345,6 +353,10 @@ Before you size an HA design, confirm that every MDT and OST can be reached from
 ## 6. Monitoring and tuning
 
 When a ticket says a job is slow, you need to know where to look first. The table lists the tools, and each one answers a different question about space, layout, counters or logs. Start with the question, then pick the tool. Do not start by changing a tunable.
+
+![Table of Lustre monitoring tools.](./img/g-953.jpg)
+*Figure 6.19.V. Each tool answers a different question.*
+
 
 | Tool | Use |
 |---|---|

@@ -203,6 +203,10 @@ In short, the dynamic queue keeps SM use nearly uniform. Every warp keeps claimi
 
 Picture a decode loop that runs the same sequence of tiny kernels for every token. The GPU does the math in microseconds, but the CPU has to submit each launch one by one. Your question is whether the CPU can submit the whole sequence once and let the GPU replay it. A CUDA Graph is the answer to that question, and this section explains the cost it removes.
 
+![Two panels comparing per-launch submission with a graph.](./img/g-1176.jpg)
+*Figure 10.18.V. Launch overhead can dominate LLM decode.*
+
+
 ### 2.1 Why CPU launch overhead dominates LLM decode (`15 µs` launch vs `3 µs` kernel & `40,000` launches)
 
 A standard CUDA kernel launch is asynchronous, which means the CPU does not wait for the kernel to finish. The CPU still spends time, though. It validates state and submits command descriptors over PCIe or NVLink-C2C. Those costs add up. The host CPU spends 5 to 15 µs on a launch, or up to ~20 µs with driver and sync bookkeeping. The text below explains where that cost matters.
@@ -342,6 +346,10 @@ Before you commit to graphs, check whether launch overhead is the real cost at a
 ---
 
 ## 3. Device-Initiated CUDA Graph Launches and Conditional Graph Nodes
+
+![A hub box for three device-side launch modes.](./img/g-1177.jpg)
+*Figure 10.18.V. A running kernel can trigger a recorded graph directly.*
+
 
 ### 3.1 Device-side graph launch modes (`Fire-and-Forget`, `Tail`, and `Sibling`, `Figures 12-5 to 12-8`)
 
@@ -579,6 +587,10 @@ Dynamic parallelism does not win every time. Treat the timings in this section a
 ---
 
 ## 5. Multi-GPU Orchestration (`NVSHMEM` PGAS & Graph-Captured `NCCL`), Roofline Decisions, and the Volume 03 Production Profiling Funnel
+
+![Stacked boxes showing overlap of compute and copies.](./img/g-1178.jpg)
+*Figure 10.18.V. Hide data movement behind useful work.*
+
 
 ### Overlapping peer copies, NCCL, and CUDA-aware MPI
 

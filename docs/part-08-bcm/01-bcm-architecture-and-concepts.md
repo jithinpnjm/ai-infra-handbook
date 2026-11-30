@@ -82,6 +82,10 @@ Notice that both front ends, the BMCs and the regular nodes all talk to CMDaemon
 
 Suppose Base View stops answering after a firewall change. The page times out, and your first guess could be the network, the daemon or the browser. To tell those apart, you need to know which ports CMDaemon uses and which files it owns. This section walks through them, along with the front ends and the files that matter most.
 
+![A hub box for CMDaemon with its three facts.](./img/g-1035.jpg)
+*Figure 8.1.V. All BCM management goes through one daemon.*
+
+
 CMDaemon is the cluster management daemon. A daemon is a program that runs quietly in the background and waits for requests. CMDaemon runs on the head node and on every regular node, and all management goes through it. During normal operation, the only management route to CMDaemon is TCP port `8081` over SSL. SSL is the encryption layer that protects the traffic. Clients authenticate with client-side X509v3 certificates, which are digital identity cards that prove who is asking.
 
 Two port directives in `/cm/local/apps/cmd/etc/cmd.conf` control how CMDaemon listens. A directive is a setting written in a configuration file. `Port = 8080` is the non-SSL HTTP port, with a default of `8080`. By default it is used only during `init` / pre-init boot. It is required when `bootloaderprotocol` is set to `HTTP`, the default, because most bootloaders do not support HTTPS. `SSLPort = 8081` is the SSL port, with a default of `8081`. Base View and `cmsh` use it for all communication once CMDaemon is up.
@@ -107,6 +111,10 @@ The safe habit is simple. Change the setting in BCM, and let CMDaemon write the 
 ## 3. The object model
 
 Most BCM mistakes come from not knowing which object a setting belongs to. A setting placed on the wrong object either reaches too many nodes or too few. This section is the most important part of the chapter, so take it slowly. BCM keeps the cluster in a database as objects. An object is a named record with properties, and each object owns a different kind of setting.
+
+![Table of BCM objects.](./img/g-1036.jpg)
+*Figure 8.1.V. A setting on the wrong object reaches too many nodes or too few.*
+
 
 The diagram below shows how the objects connect. Read the arrows as "is in", "uses", "can hold" or "assigns". Those verbs are the relationships you need to remember.
 
@@ -286,6 +294,10 @@ For now, when you see a SuperPOD, look for the BCM layer. It is the layer that p
 ## 7. Common first mistakes
 
 The mistakes below are the ones this chapter has already warned about. Each one has a clear fix, and each fix points back to a rule you have just read. Use this list as a checklist during your first weeks with a cluster.
+
+![Table of common BCM mistakes and fixes.](./img/g-1037.jpg)
+*Figure 8.1.V. Each mistake points back to a rule you have just read.*
+
 
 1. Editing a generated file by hand loses the change. Add the file to `FrozenFile`, or change the setting in BCM.
 2. Expecting a node to switch off a Boolean that its category switches on will fail, because the two values are combined with OR.

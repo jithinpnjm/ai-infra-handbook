@@ -83,6 +83,10 @@ Closures are also a lightweight alternative to a class with a single method. A c
 
 Suppose every service in your team needs the same timing code, and the function bodies keep changing underneath it. You do not want to edit each function, and you do not want to forget one. A decorator wraps the function once, when Python defines it.
 
+![Stacked boxes showing a decorator replacing a function with a wrapper.](./img/g-798.jpg)
+*Figure 3.11.V. A decorator wraps a function once, at definition time.*
+
+
 `@decorator` above a `def` is exactly `f = decorator(f)`, executed at definition time. In plain words, a decorator is any callable that takes a callable and returns a replacement, often a wrapper. Every later call goes through that replacement.
 
 ```python
@@ -206,6 +210,10 @@ When you write a decorator, add `functools.wraps` and a precise type hint from t
 
 ## 3. Attribute access and the descriptor protocol
 
+![Stacked boxes showing the four steps of attribute lookup.](./img/g-799.jpg)
+*Figure 3.11.V. A fixed lookup order decides which value you get.*
+
+
 ### Lookup order
 
 ![Attribute lookup with descriptors](./img/s11-lookup.svg)
@@ -327,6 +335,10 @@ Django and SQLAlchemy columns and relationships are descriptors, and they turn `
 When a framework field behaves strangely, check whether it is a descriptor before you blame the framework.
 
 ## 4. Class creation and customisation
+
+![Stacked boxes showing the order of class creation.](./img/g-800.jpg)
+*Figure 3.11.V. A class statement is a small program with a fixed order of steps.*
+
 
 ### What class does
 

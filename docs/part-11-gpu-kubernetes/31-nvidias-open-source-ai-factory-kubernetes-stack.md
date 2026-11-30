@@ -185,6 +185,10 @@ A short question like that saves a long argument. If the answer is the scheduler
 
 An AI factory operator owns a few hundred bare-metal GPU servers and sells clusters to internal teams or outside customers. Each customer wants an isolated Kubernetes cluster with its own control plane. The control plane is the set of components that makes the decisions for a cluster, such as the API server and the database behind it. Today the operator writes scripts around kubeadm and Cluster API, and every upgrade is a small project. Kubeadm is the standard tool for building a Kubernetes cluster by hand, and Cluster API is a Kubernetes-style way to describe and create clusters as objects. On 10 November 2026, at KubeCon and CloudNativeCon North America, NVIDIA released software for exactly this job.
 
+![Two panels comparing scripts with NVKE.](./img/g-1275.jpg)
+*Figure 11.31.V. Isolated tenant clusters become a service.*
+
+
 Think about what the operator does on a normal Tuesday. A customer asks for a new cluster. Someone runs the scripts, watches the machines boot, waits for the control plane to come up, and then checks each node by hand. If a node fails halfway through, the script has to be cleaned up before anyone can try again. NVKE is meant to replace that hand-held routine with a service that keeps track of each step, so a failed step can be retried without starting over.
 
 NVIDIA Kubernetes Engine (NVKE) is the management plane. Its README says it lets you "run a managed Kubernetes service on your own NVIDIA GPU infrastructure". You install it, customers request clusters through its API, and NVKE provisions the nodes and operates the clusters afterwards. Its companion, NVIDIA Kubernetes Recipes (NVKR), is the build system. It produces the node OS images, binaries, container images and Helm charts from pinned sources, records their software bills of materials, and signs hosted releases. A software bill of materials, or SBOM, is a list of every component inside a piece of software, which helps you check for known problems later. Pinned sources means each input is locked to a fixed version, so the same recipe gives the same output every time. Both are Apache 2.0 and live in the `dsx-ai-factory` GitHub organisation. NVIDIA's announcement and the NVKE README both label them a public preview and say they are not recommended for production.
@@ -337,6 +341,10 @@ Each part of that rule answers a limit from the table. The lab rule is about the
 ## 4. Run:ai: open source against commercial, and where KAI sits
 
 A platform lead asks: "We have budget for the Run:ai licence. Do we still need it?" The honest answer depends on what you buy a licence for. Since October 2026 the code itself is open, so a licence no longer buys the software. What it may buy is support, a promise about how long a version will be looked after, and the commercial channel through which NVIDIA sells the product. Those three things are the real question, and this section shows how to separate them.
+
+![A hub box for what a licence may buy.](./img/g-1276.jpg)
+*Figure 11.31.V. A licence no longer buys the software.*
+
 
 The repository's documentation says it directly. "NVIDIA Run:ai is available as open source. The NVIDIA Run:ai Support-Entitled Release is available for organizations that require NVIDIA enterprise support and an SLA." An SLA, or service level agreement, is a written promise about response times and uptime. The product code is the same monorepo. The commercial offering adds a support relationship, a defined support lifecycle and the channels through which NVIDIA sells it.
 
@@ -643,6 +651,10 @@ Maturity: version 0.11.0 on 2026-11-09 and `v1alpha1` APIs. The repository is ac
 ## 8. NVSentinel: operate and heal
 
 At two in the morning a GPU throws a fatal Xid error. Xid is the number NVIDIA's driver writes to the system log when a GPU hits a serious problem. The training job on that node hangs, the other seven nodes wait, and the scheduler keeps placing new pods on the broken node. The first person to notice is a researcher in the morning. By then the job has lost hours, and the broken node has taken more work it cannot finish.
+
+![Row of three boxes showing detection, protection and repair.](./img/g-1277.jpg)
+*Figure 11.31.V. Close each gap between a fault and its fix.*
+
 
 Count what went wrong in that story. The fault was detected by the driver, but nothing acted on it. The node stayed open for new pods. The job waited on a node that could not answer. Each of those gaps is one of the jobs NVSentinel is designed to close. The jobs are detection, protection and repair, and the order matters.
 

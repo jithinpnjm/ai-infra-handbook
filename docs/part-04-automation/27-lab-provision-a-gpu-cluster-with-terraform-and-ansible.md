@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture a small GPU cluster that you have to build from nothing, then rebuild, change and finally tear down. This lab ties Part 4 together by building one small but realistic platform. **Terraform creates the infrastructure**: the network, storage, nodes and outputs. **Ansible configures it**, covering the base OS, the GPU stack, monitoring and a small Slurm cluster. Validation then proves that it works, and a pipeline runs the same flow repeatably.
 
+![Row of three boxes showing Terraform, Ansible and validation as a relay.](./img/g-873.jpg)
+*Figure 4.27.V. Build, configure, then verify before calling a cluster ready.*
+
+
 Think of the three parts as a relay. Terraform hands the list of machines to Ansible, Ansible prepares each machine, and validation checks the result before anyone calls the cluster ready. If any leg drops the baton, the cluster is not ready, no matter how green the earlier steps looked.
 
 Drift and upgrade exercises show how the platform behaves on Day 2, and teardown returns everything to zero. Day 2 is the stretch of life after the first build, when the real work is change, repair and growth. Each step reuses patterns from earlier chapters. The Git workflow comes from 4.1 and pipeline design from 4.2. Ansible roles, variables, handlers and testing come from 4.3 to 4.17, while Terraform modules, state, loops, secrets and team workflow come from 4.18 to 4.25.
@@ -93,6 +97,10 @@ The `.gitignore` keeps Terraform state, plan files and generated inventory out o
 ## Part 1: Terraform: nodes and network (Path A: Docker)
 
 Suppose a node has to appear before anything else can run on it. In Path A, that node is a container, and Terraform is the tool that creates it. The three files below define the node model, the Docker module that builds the containers, and the live root that exports the inventory for Ansible. Read them in that order, because each one depends on the one before.
+
+![Row of three boxes showing the Terraform files in order.](./img/g-874.jpg)
+*Figure 4.27.V. Read the files in order because each builds on the last.*
+
 
 ### 1.1 Variables and the node model
 
@@ -301,6 +309,10 @@ The module returns the same output shape: `address`, `ssh_host` (the instance pr
 ## Part 2: Ansible: configure the cluster
 
 Terraform has created five machines, but they are still bare. Ansible turns them into a working cluster: it sets the base OS, installs the GPU stack, starts monitoring and brings up Slurm. Slurm is the job scheduler that decides which node runs which job. The project settings and group variables come first, because every role reads them.
+
+![Stacked boxes showing Ansible turning bare machines into a cluster.](./img/g-875.jpg)
+*Figure 4.27.V. Terraform makes bare machines and Ansible makes them a cluster.*
+
 
 ### 2.1 Project settings
 

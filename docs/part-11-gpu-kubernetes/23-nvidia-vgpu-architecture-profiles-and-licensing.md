@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Most GPU sharing debates start with a chart that looks harmless. A finance leader opens the dashboard for an H100 card and sees average GPU utilization hovering around fifteen percent across one-minute samples. The question follows right away: why does the platform team not pack eight inference services onto that single accelerator?
 
+![Two panels comparing a chart with the real card state.](./img/g-1251.jpg)
+*Figure 11.23.V. Memory, not compute, can be the limit.*
+
+
 The average hides what is really happening on the card. When you query the device directly with `nvidia-smi dmon -s puctem`, two facts appear. The model weights and the KV cache (the key-value memory that an LLM serving stack fills as it writes each new token) already fill nearly ninety percent of the card's HBM3 pool. HBM3 is the high-bandwidth memory on the card. The service also needs burst headroom, meaning spare capacity for sudden spikes, because two user requests can arrive at the same millisecond.
 
 A useful way to read this is to picture a restaurant kitchen. The average busyness across a whole shift looks calm, but the lunch rush arrives in a short, sharp burst. A kitchen sized for the average fails at the rush, and a kitchen sized for the rush sits idle for most of the shift. GPU sharing has the same tension, and the rest of the chapter is about managing it deliberately.
@@ -66,6 +70,10 @@ Your manager wants vGPU running for a customer pilot next month, and the first q
 A new platform engineer is asked to decide, in one meeting, which tenants get a virtual machine boundary and which get a shared GPU. This chapter prepares you for that meeting. It explains why low average GPU utilization is an unsafe sizing signal, and how to write a workload intake contract across four service tiers. It traces the two-path NVIDIA vGPU architecture through the direct hardware path, the paravirtualized control path, and the NVIDIA License System (NLS) entitlement path. It then walks through the seven-state device lifecycle, the host and guest diagnostics, and the eight-step maintenance runbook. The chapter ends with the four validation labs for MIG reconfiguration, device-plugin time-slicing, comparative benchmarking, and multi-tenant fault triage.
 
 ## Concepts: basics to intermediate to advanced
+
+![Table of six intake contract fields.](./img/g-1252.jpg)
+*Figure 11.23.V. A written contract stops a notebook from crashing production.*
+
 
 ### 1. Basics: The GPU sharing contract and the two-path NVIDIA vGPU architecture
 
@@ -340,6 +348,10 @@ Allocatable is the number of GPUs the node reports to the scheduler as available
 ## How it fails
 
 At three in the afternoon, a guest reports a CUDA error, and the host looks healthy. Symptoms on a multi-tenant vGPU or shared-GPU node often point you in the wrong direction. A guest or a pod shows an error, but the true cause sits in another layer. The fault table below maps the command evidence to the architectural boundary that broke, and it gives the safe fix for each case.
+
+![Stacked boxes showing a vGPU mismatch symptom.](./img/g-1253.jpg)
+*Figure 11.23.V. The VM looks healthy but host and guest versions disagree.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

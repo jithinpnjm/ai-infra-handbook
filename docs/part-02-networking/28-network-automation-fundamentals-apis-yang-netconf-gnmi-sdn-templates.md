@@ -115,6 +115,10 @@ Before you pick tools for a switch, check which network operating system it runs
 
 ## 3. Structured data formats
 
+![Two panels comparing human text with structured data.](./img/g-768.jpg)
+*Figure 2.28.V. Structured data gives each fact a name so scripts can read it reliably.*
+
+
 ### Why structured data
 
 Scripts can only act on data they can read reliably. A person can read "Ethernet1 is up, line protocol is up" and understand it at a glance. A script needs to know which word is the name and which is the state. Good automation data is **structured**, so each field has a known name and type. It is also **supported**, with libraries in every language, and **portable**, so you can move it between tools and systems. Compare the text output of `show interface` with the same facts as data.
@@ -373,6 +377,10 @@ Before you write a template, decide which system is the source of truth for its 
 
 ## 6. Working with network APIs
 
+![Table of REST methods and their jobs.](./img/g-769.jpg)
+*Figure 2.28.V. Know each method and whether a retry is safe.*
+
+
 ### REST fundamentals
 
 Suppose your script changes an interface and gets back `404`. You need to know what that status code means before you can debug further. REST, short for representational state transfer, is a style of HTTP API. Its main traits are **client-server** design, **stateless** requests where each request carries all the context it needs, and a **uniform interface**. In that interface, resources are identified by URLs and manipulated through standard methods. REST APIs are also cacheable and layered.
@@ -573,6 +581,10 @@ Start every new script in dry-run mode, and remove that default only when the di
 ## 7. Software-defined networking and centralised control planes
 
 Picture a central controller that computes every path for a fabric of hundreds of switches. The controller goes down for an hour during a power problem in its own data hall. The question an engineer should ask before adopting such a design is simple: what do the switches do while the controller is gone? The section below describes the models and their trade-offs, and it keeps returning to that question, because the honest answer shapes the whole design.
+
+![Two panels comparing the gain and cost of central control.](./img/g-770.jpg)
+*Figure 2.28.V. Central control sees more but adds a dependency.*
+
 
 Why would anyone move decisions away from the switch? A controller sees the whole fabric in one place, so it can compute a path that no single switch could know about. The price is that each switch now depends on the controller staying reachable. The rest of this section weighs that trade-off, one model at a time.
 

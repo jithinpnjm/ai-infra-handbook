@@ -45,6 +45,10 @@ Use this list as a self-check when you finish. Each line is something you should
 
 Picture a new GPU node with no address, no gateway and no DNS server. It cannot call anyone, because it does not even know who is on the line. Something has to hand it those settings, or it cannot talk to anyone. That job belongs to the Dynamic Host Configuration Protocol (RFC 2131 for IPv4). DHCP gives a host what it needs to join a network: an IP address and mask, a default gateway, DNS servers, a search domain, NTP servers, a lease time, and vendor options such as the PXE boot file, the MTU or classless static routes.
 
+![Stacked boxes showing the four DHCP DORA messages.](./img/g-741.jpg)
+*Figure 2.9.V. A new host shouts for help, then agrees an address lease in four steps.*
+
+
 Without DHCP, an administrator configures each host by hand, which is like writing a name badge for every visitor in a hotel lobby. With DHCP, hosts are configured from one place. Addresses are leased, which means they are handed out for a fixed time and reused after they expire. It works like a coat check ticket that is valid for an evening.
 
 ### DORA
@@ -183,6 +187,10 @@ NAT also became an accidental security boundary, because inbound connections are
 
 NAT comes in several forms, and each one rewrites a different part of the packet. When you choose a type, ask which side of the connection needs the address, and whether many hosts must share it. The table lists each type with its typical use.
 
+![Table of four NAT types and what each rewrites.](./img/g-742.jpg)
+*Figure 2.9.V. Each NAT type rewrites a different part of the packet.*
+
+
 | Type | What changes | Typical use |
 |---|---|---|
 | **Static NAT (1:1)** | A fixed inside address ↔ fixed outside address | Publish a server on a public IP; elastic IPs in the cloud |
@@ -234,6 +242,10 @@ Before you put a NAT gateway in front of a service, decide which inbound paths i
 ## 4. NAT on Linux
 
 On Linux, NAT is done by netfilter, and conntrack tracks each flow. Packets pass through hooks along the way, which are fixed points where rules can act. DNAT happens at PREROUTING, before routing. SNAT and masquerade happen at POSTROUTING, after routing. Only the first packet of a flow walks the NAT chains. Later packets are translated by the conntrack entry that the first packet created. Chapter 2.23 covers the full ruleset model. The essentials are below.
+
+![Stacked boxes showing DNAT before routing and SNAT after routing.](./img/g-743.jpg)
+*Figure 2.9.V. DNAT acts before routing and SNAT acts after it.*
+
 
 ![Destination NAT before routing and source NAT after routing on a Linux router](./img/pre-nat-linux.jpg)
 

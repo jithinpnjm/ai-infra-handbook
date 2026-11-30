@@ -36,6 +36,10 @@ This chapter walks through the architecture and object model of xCAT, Warewulf 4
 
 Imagine you join a team that runs two clusters, one built with xCAT and one with Warewulf. The first person you ask talks about a node object. The second talks about a node in a YAML file. A vendor slide deck shows a device in a database. All three describe the same physical machine. The vocabulary changes from tool to tool, but the jobs behind it stay the same. Once you see the common model, you can move between these tools without starting from zero each time.
 
+![A hub box for a cluster manager with three shared parts.](./img/g-963.jpg)
+*Figure 6.23.V. Every tool has a database, a node record and an image.*
+
+
 Each manager has its own vocabulary, so the same job can look different from one tool to the next. The diagram below shows how each one is organized. You will find the database, the node record and the image in every design, but the names change.
 
 ![Common model](./img/m6-23-1.svg)
@@ -64,6 +68,10 @@ Here is a worked translation. Suppose a colleague asks you to power off a node n
 ## 2. xCAT
 
 Suppose your site inherited a large cluster from a research group that has since moved on. The documentation is decent and the naming is consistent. Then you open a terminal and find xCAT commands everywhere. Before you change anything, it helps to know where the tool came from and what it was built to do.
+
+![Table of xCAT facts.](./img/g-964.jpg)
+*Figure 6.23.V. xCAT has long been a standard tool for large HPC systems.*
+
 
 xCAT stands for Extreme Cloud Administration Toolkit. IBM started it, and Lenovo later supported it. You can use it to deploy and administer clusters of all sizes. For many large HPC systems, it has been the standard tool. The project README describes it this way.
 
@@ -245,6 +253,10 @@ Practically, xCAT is maintained, but new designs should not start there. If you 
 ## 3. Warewulf 4
 
 Imagine a research group that wants every compute node rebuilt from a clean image each morning. That way, no leftover file from yesterday's experiment can cause a mystery bug. That idea sits at the heart of Warewulf.
+
+![A hub box for Warewulf with four traits.](./img/g-965.jpg)
+*Figure 6.23.V. Stateless nodes start clean every time.*
+
 
 Warewulf has been around since 2001. The README calls it "a stateless, network-boot cluster provisioning system designed primarily for use in HPC clusters." Stateless here means a node keeps nothing across a reboot. The v4 documentation lists its design tenets. Warewulf aims to be lightweight, simple, flexible and agnostic, running on x86 and ARM across many distributions. It is secure, with SELinux supported, and it is open source.
 

@@ -24,6 +24,10 @@ A realistic question in the interviewer's voice: "Your function checks each of 1
 
 ## The core ideas
 
+![Stacked boxes showing a Big-O follow-up.](./img/g-1308.jpg)
+*Figure 20.10.V. An answer that names no size invites the follow-up.*
+
+
 ### 1. Say Big-O in a way that survives a follow-up
 
 ![A list membership test scans every blocked address per log line, while a set lookup finds the address in one step on average.](./img/p2-2010-blocklist-bigo.svg)
@@ -542,6 +546,10 @@ if __name__ == "__main__":
 ## How to answer out loud
 
 Imagine the interviewer has just finished the question and is waiting for you to begin. Your first sentence sets the tone, so each answer below starts with a frame you can say aloud. The frame gives the interviewer a map before the details arrive, and a map is easier to follow than a list of facts. Keep each one short enough to finish without rushing, then listen back for the places where you hesitate.
+
+![Stacked boxes showing the order of a complexity answer.](./img/g-1309.jpg)
+*Figure 20.10.V. Give the interviewer a map before the details.*
+
 
 **Question 1. "What is the complexity of this, and would it scale?"** Name the variables first, because the interviewer is listening for sizes and not for a single letter. Give the cost per step, multiply, and say whether you mean average or worst case. Give the memory cost. Then offer a better version and state its cost.
 

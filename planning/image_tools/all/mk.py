@@ -4,7 +4,7 @@ import json,sys,os
 D=os.path.dirname(os.path.abspath(__file__))
 def specs():
     s={}
-    for f in('specs_a.json','specs_b.json','specs_c.json','specs_d.json'):
+    for f in('specs_a.json','specs_b.json','specs_c.json','specs_d.json','specs_e.json'):
         p=f'{D}/{f}'
         if os.path.exists(p):
             try:

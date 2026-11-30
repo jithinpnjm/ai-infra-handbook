@@ -57,6 +57,10 @@ The chapter starts with the seven memory tiers and the Points of Coherency, whic
 
 Picture a workload that runs at a fraction of the GPU's rated speed. The team has three guesses. Maybe the batch is too small, maybe a kernel needs a rewrite, or maybe the hardware is simply too slow. Each guess sends the team down an expensive path. Without a clear map of where bytes sit and how many cycles each hop costs, you cannot tell whether the threads are starving on off-chip DRAM or fighting over the small on-chip scratchpad. The map answers that question before anyone spends a week on the wrong fix.
 
+![Stacked boxes showing memory tiers from near to far.](./img/g-1131.jpg)
+*Figure 10.3.V. Farther storage is bigger but slower.*
+
+
 The rule behind the map is simple. Every step further away from the SM's arithmetic units gives you roughly an order of magnitude more storage capacity, and it costs you higher latency and lower per-SM bandwidth. A register is the closest storage and the smallest. HBM is the farthest on the device and the largest. Keep that trade-off in mind, because each tier in the rest of this chapter is one point on that line.
 
 ### 1.1 Architectural map from Registers and TMEM to L2, HBM3e, and Host RAM
@@ -149,6 +153,10 @@ The first row is a layout problem. Data is read in a pattern the caches cannot r
 ## 2. On-chip storage: Registers, Local Memory spills, Shared Memory tiling, Bank Conflicts, and Warp Shuffles
 
 Picture a kernel review. A developer unrolls a loop to cut the instruction count, expecting a faster kernel. The benchmark comes back at half the old throughput. Nothing in the source code looks wrong, and the arithmetic has not changed. The cause sits one level down, in the registers. Even when data fits on chip, a single compiler decision or indexing stride can quietly route on-chip accesses into off-chip DRAM, or serialize a 32-thread warp into 32 sequential steps. Kernel authors and performance engineers feel this most when an apparent optimization, such as unrolling a loop or staging a matrix tile in shared memory, cuts throughput in half instead of raising it.
+
+![Table of two on-chip slowdowns.](./img/g-1132.jpg)
+*Figure 10.3.V. A small compiler or indexing choice can halve throughput.*
+
 
 This section takes the on-chip tiers one at a time. It starts with registers and the local memory that they spill into. Then it covers shared memory as a tile you control, the bank conflicts that can slow it down, and the warp shuffles that let threads trade values without using shared memory at all.
 
@@ -293,6 +301,10 @@ The loop runs five times, halving the offset each time, so the values add up in 
 ## 3. Global memory access: Coalescing, Vectorization, Read-Only Cache, and TMA Async Prefetch
 
 A kernel can have plenty of HBM bandwidth on paper and still stall constantly, if its threads request scattered addresses or wait idle while data travels across the chip. Picture a delivery driver who must visit one house on every block in a city, instead of visiting the houses on one street in order. The same number of packages goes out, but the route is many times longer. When global memory loads are unaligned or strided, the memory controllers fetch many more cache sectors than the kernel actually uses. That saturates the HBM bus while delivering only a fraction of peak throughput to the SMs.
+
+![Two panels comparing scattered and coalesced loads.](./img/g-1133.jpg)
+*Figure 10.3.V. Plenty of bandwidth on paper is wasted by scattered addresses.*
+
 
 ---
 

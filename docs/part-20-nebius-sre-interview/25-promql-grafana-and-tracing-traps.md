@@ -28,6 +28,10 @@ A realistic question: "Your p99 TTFT panel uses `avg` across pods and the alert 
 
 Picture a dashboard review where every panel on the wall hides one trap in its query. The ideas below are the traps, in the order you are likely to meet them while you read a screen out loud.
 
+![Stacked boxes showing a counter reset.](./img/g-1351.jpg)
+*Figure 20.25.V. Use rate, not raw subtraction, on counters.*
+
+
 ### 1. Counters, resets and what rate really computes
 
 ![Chart of a counter that resets to zero, with a subtraction over ten minutes giving minus ten and increase giving 88.9](./img/x25-counter-reset-compare.svg)
@@ -394,6 +398,10 @@ With an exemplar on a slow bucket you go from the panel to one trace. In that tr
 ## How to answer out loud
 
 Picture the end of the round, when the interviewer asks you to walk through each answer again in your own words. Each of these answers is written to be said, not read. Say it once aloud, then listen for the place where you stumbled. That stumble is usually a missing sentence about why.
+
+![Two panels with p99 from two pods.](./img/g-1352.jpg)
+*Figure 20.25.V. Each percentile hides how many requests stand behind it.*
+
 
 ### Question 1: "What is wrong with a p99 panel that averages across pods?"
 

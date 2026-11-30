@@ -62,6 +62,10 @@ The chapter maps the internal geography of a modern NVIDIA GPU, from the GigaThr
 
 Picture a computer-vision training pipeline. The data loader decodes JPEG images on the host CPU, and somewhere in the training loop someone calls `.cpu().numpy()`, which copies a tensor back to the host for a quick check. The `nvidia-smi` utilization graph now oscillates between 0 percent and 100 percent every few seconds. The GPU finishes its matrix math in milliseconds and then sits idle, waiting for data to cross the PCIe bus. The graph looks like a problem with the GPU, but the GPU is only waiting. Understanding why that happens requires looking inside the GPU die to see how compute engines, caches, copy engines, and media decoders interact.
 
+![Stacked boxes showing a GPU idling on host copies.](./img/g-1128.jpg)
+*Figure 10.2.V. The graph looks like a GPU problem but the GPU is only waiting.*
+
+
 ### 1.1 Silicon geography: GigaThread Engine, L2 Cache, SMs, Copy Engines, and NVDEC
 
 Think of a modern GPU as a hierarchical silicon factory. Data enters through the PCIe or NVLink loading dock and rests in the off-chip HBM warehouse. It then flows through the central L2 cache hub and gets processed on dozens of Streaming Multiprocessor assembly lines. Each part of the factory has a clear job, and a delay at any one of them shows up as idle time on the lines. If you removed the heatsink from an NVIDIA Hopper H100 SXM5 or Blackwell B200 package, you would find five hardware subsystems working together inside the processor die.
@@ -213,6 +217,10 @@ Read the table row by row, and the names stop feeling foreign. The Work Group in
 
 A kernel can pass unit tests on power-of-two batch sizes like 256 or 1,024, then crash in production with `cudaErrorIllegalAddress` on a 63-token prompt. The unit tests were fine because their sizes divided evenly. The production input did not. A compiled CUDA binary can also fail to load when it is deployed onto a newer GPU generation. Both bugs come from how the launch geometry and the binary compilation interact with the GPU runtime, and this section walks through both.
 
+![Two panels comparing even test sizes with an odd production size.](./img/g-1129.jpg)
+*Figure 10.2.V. Always guard thread indexes for sizes that do not divide evenly.*
+
+
 ### 3.1 1D, 2D, and 3D indexing and the `if (idx < N)` bounds check
 
 GPU programming is often called "Me" programming. You replace the outer CPU `for` loop with a grid of threads, and each thread computes its own global index. Think of it as handing every worker a numbered seat in a stadium. When the host launches `myKernel<<<blocksPerGrid, threadsPerBlock>>>(d_input, N)`, each thread calculates its unique 1D coordinate using three built-in variables: `blockIdx.x`, `blockDim.x`, and `threadIdx.x`. The first gives the block's position in the grid, the second gives the size of a block, and the third gives the thread's position inside its block.
@@ -286,6 +294,10 @@ The three steps form a safety net. SASS gives speed on the GPU you have today. P
 ## 4. Residency, Occupancy, and how to calculate and tune them
 
 A minor compiler change that adds 16 registers per thread can suddenly cut resident warps from 48 to 32. Launching 1,024 threads per block can also leave half the SM empty. Both behaviors come from how the SM admission gate calculates **Occupancy**, the ratio of active resident warps on an SM to the hardware maximum of 64 warps. Occupancy is a measure of how much of the SM's capacity is loaded with work at any moment. It is not a measure of how fast the work runs.
+
+![Table of changes that cut occupancy.](./img/g-1130.jpg)
+*Figure 10.2.V. Occupancy shows how loaded the SM is, not how fast work runs.*
+
 
 ```text
 SM Occupancy Definition (ASP Ch 6, V2 Ch 6):

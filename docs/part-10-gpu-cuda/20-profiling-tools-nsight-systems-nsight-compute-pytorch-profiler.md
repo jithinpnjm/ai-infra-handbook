@@ -54,6 +54,10 @@ The profile outputs, step times, call-stack percentages and Grace hardware count
 
 ## 1. The Profiling Ecosystem, NVTX Markers, and the 4-Layer Evidence Ladder
 
+![Two panels comparing wrong and right tool choices.](./img/g-1182.jpg)
+*Figure 10.20.V. Match the tool to the layer of the problem.*
+
+
 ### 1.1 The 4-Layer Evidence Ladder and NVTX Cross-Tool Correlation
 
 When a distributed training job slows down, engineers often reach for whichever profiler they used last. That habit is understandable, because the last tool worked well once. Running a heavy kernel replay tool on a cluster-wide network stall freezes the job for hours without revealing the straggler rank, which is the one process that is holding everyone else back. Conversely, staring at a coarse cluster dashboard when a single fused attention kernel is spilling registers tells you only that the GPU is busy, not why the math pipeline is stalled. The fix is to start from the question and work down through the layers.
@@ -100,6 +104,10 @@ Most of your work will sit in the first four rows. Those tools cover the cluster
 ---
 
 ## 2. Four-Tool Walkthrough: Profiling a 64-Expert Mixture-of-Experts Training Step
+
+![Stacked boxes showing first steps of MoE profiling.](./img/g-1183.jpg)
+*Figure 10.20.V. Dispatch overhead hides in many small operations.*
+
 
 ### 2.1 Step 1 — Operator-level attribution with `torch.profiler`
 
@@ -256,6 +264,10 @@ Notice that the hotspots point in different directions. The top two rows are abo
 ---
 
 ## 3. Applying Compiler, Stream, CUDA Graph Tree, and Memory Allocator Optimizations
+
+![Two panels comparing careless and careful timing.](./img/g-1184.jpg)
+*Figure 10.20.V. A timer around an async launch measures the wrong thing.*
+
 
 ### 3.1 `torch.compile` MoE benchmark, Table 13-5 modes, Mega-Cache, and Regional Compilation
 

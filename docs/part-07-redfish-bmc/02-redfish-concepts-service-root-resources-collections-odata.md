@@ -51,6 +51,10 @@ The design rule behind all of this is the separation of protocol from data model
 
 Consider the way you used to talk to a BMC over IPMI. You sent a command to a flat controller address, and the controller answered with a packed reply. There was no map of the box and no list of what it contained. Redfish works differently, and the difference matters the first time you script it. The whole BMC is organized as a **hypermedia graph**, with one well-known entry point called the **Service Root**: **`/redfish/v1/`**. Think of it as the home page of a website. Every subsystem is one or more clicks away, and you do not need to memorize the address of each one.
 
+![Stacked boxes showing a script following links from the Service Root.](./img/g-993.jpg)
+*Figure 7.2.V. Redfish is a graph you walk, not a list of addresses.*
+
+
 From `/redfish/v1/`, you reach each subsystem by following the `@odata.id` links in the JSON responses. Your script never needs to know a path in advance. It reads a link, fetches that URI, and reads the next link. This is the same idea as a web crawler, and it is why the same script can run against servers it has never seen before.
 
 ```mermaid
@@ -126,6 +130,10 @@ Before you write any query-heavy script, read `ProtocolFeaturesSupported` on the
 ## 3. Anatomy of a Redfish resource
 
 A **resource** is one JSON document returned at an `@odata.id` URI. When you request a resource, the response tells you what it is, where it lives, and what it contains. Think of it as a labeled card for one piece of hardware. The card says what kind of thing it is, where to find it again, and what state it is in. DSP0266 §9.5 and §9.6 require four properties in every individual resource: `@odata.id`, `@odata.type`, `Id`, and `Name`. Schema-defined properties come on top of those four. A schema is the formal definition of what a resource type is allowed to contain.
+
+![Table of required resource properties.](./img/g-994.jpg)
+*Figure 7.2.V. Every resource is a labeled card with the same four fields.*
+
 
 The example below is a live response from `code/part07/redfish_mock.py` (`dgx` profile) for `/redfish/v1/Systems/System_0`. Read it top to bottom once, and you will recognize the same pattern in every other resource. Start with the four required fields at the top, then look at `Status`, then look at the subordinate references and `Actions`.
 
@@ -222,6 +230,10 @@ The fourth is enumerations that grow over time. A firmware update can add a new 
 ## 4. Payload annotations, `/Settings` resources, and OEM extensions
 
 Look back at the `ComputerSystem` JSON in Section 3. You will see keys with an `@` sign in the middle, such as `"ResetType@Redfish.AllowableValues"`. These keys are **payload annotations**. They do not hold hardware data. They tell you what a value is allowed to be, which is information you would otherwise have to find in a separate manual. An annotation is like a sticky note on a form field that says which answers the form accepts. DSP0266 §9.9 gives them this form:
+
+![A hub box for annotations with the three official namespaces.](./img/g-995.jpg)
+*Figure 7.2.V. Annotations are sticky notes saying what a value may be.*
+
 
 ```text
 [<PropertyName>]@<Namespace>.<TermName>

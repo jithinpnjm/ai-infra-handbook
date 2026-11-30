@@ -114,6 +114,10 @@ DPUs and SmartNICs are also computers. They have their own `ComputerSystem` of t
 
 Every GPU, NIC and NVMe drive connects through PCI Express, and that link sets how much data can reach the device. Think of it as the road between the device and the CPU. A fast car on a narrow road still moves slowly. Suppose a device built for Gen5 x16 has trained down to Gen3 x8. It now has a fraction of its bandwidth, and nothing says so unless you look. A PCIe link has a speed, which is the generation (Gen3, Gen4, Gen5), and a width, which is the number of lanes (x1, x4, x8, x16). A lane is one pair of wires that carries data in each direction. Bandwidth is roughly the product of the two, so a faster generation and more lanes both raise the ceiling.
 
+![Two panels comparing a full PCIe link with a degraded one.](./img/g-1014.jpg)
+*Figure 7.9.V. A degraded link says nothing unless you look.*
+
+
 Here is the arithmetic. Gen5 gives 32 GT/s on each of 16 lanes, which is about 64 GB/s. GT/s means giga-transfers per second, the number of signal changes each lane makes in one second. Gen3 gives 8 GT/s on each of 8 lanes, which is about 8 GB/s. The degraded link keeps only about one-eighth of the original bandwidth. This can happen with a bad cable or riser, dust, a loose card, a BIOS setting, or power problems. None of those causes produce an error message. The link is simply slower, and the device keeps working.
 
 The `PCIeDevice` resource has a `PCIeInterface` block with exactly the numbers you need. The table lists its fields.
@@ -132,6 +136,10 @@ The field notes this chapter draws on describe the same failure: a PCIe link run
 ## 5. The tool: find the degraded things
 
 Checking each device by hand does not scale. A node has dozens of devices, and a rack has dozens of nodes. A script can walk the Redfish tree, look at each resource and apply a few simple rules. That is the job of `code/part07/rf_hardware.py`. It walks the `Systems` and `Chassis` trees by following links, and it skips logs, sensors and certificates to save time. Those subtrees are large and rarely hold the fields this check needs. It looks at each resource by `@odata.type`, which is the type label every Redfish resource carries, and then applies the rules in the table.
+
+![Table of two rule groups.](./img/g-1015.jpg)
+*Figure 7.9.V. A script can walk the tree and apply simple rules to every device.*
+
 
 | Group | Flag when |
 |---|---|
@@ -199,6 +207,10 @@ Notice the second check, "only that one device is flagged." A tool that flags ev
 ## 6. What Redfish does not tell you
 
 Suppose a node passes every Redfish check and still runs slowly. Redfish is a cheap first check, not the final word. It has blind spots, and you need to know them before you trust a clean result. A clean run means the BMC sees nothing wrong with the fields it reports. It does not mean the hardware is performing at its best.
+
+![Two panels comparing what Redfish shows with its blind spots.](./img/g-1016.jpg)
+*Figure 7.9.V. A clean Redfish run is a cheap first check, not the final word.*
+
 
 Redfish does not show how fast data actually moves. A link can run at full width and still be slow, because of congestion or a software setting. The speed and width it reports are the values the BMC reads, which describe the negotiated link, not the traffic on it. Some BMCs cannot see every device, since they only see what is wired to them or what the vendor mapped. A device missing from the list is therefore not proof that the device is absent. It may simply be a device the BMC cannot see, and that is a question for the host tools.
 

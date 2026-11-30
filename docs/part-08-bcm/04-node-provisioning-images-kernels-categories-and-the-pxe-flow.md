@@ -70,6 +70,10 @@ DHCP and TFTP can be overwhelmed when hundreds of nodes boot together. Imagine a
 
 A node that stalls halfway through an install gives you very little to go on, unless you already know the order of the work. The node installer is the program that does that work. Once the ramdisk is running, the node installer takes over. It works through 13 steps in a fixed order. The diagram shows that order. The numbered notes after it explain what each step does and where it can go wrong.
 
+![Stacked boxes showing the first six node installer steps.](./img/g-1044.jpg)
+*Figure 8.4.V. Knowing the order tells you where a stalled install stopped.*
+
+
 ```mermaid
 flowchart TB
   S1[1 request a node certificate] --> S2[2 decide node configuration]
@@ -140,6 +144,10 @@ Before the racks arrive, decide the naming order, so you do not have to rename n
 
 Picture a node that was repaired last week, and its disk still holds last year's data. Whether that data survives the next boot depends on one setting, the install mode. The install mode tells the installer what to do with the node's disk. Pick the wrong one and the node can lose its local data. The table lists the five values.
 
+![Table of install modes.](./img/g-1045.jpg)
+*Figure 8.4.V. The install mode decides whether local data survives the next boot.*
+
+
 | Mode | Disk check | What happens | Wipes data? |
 |---|---|---|---|
 | **FULL** | none | repartition, new filesystems, full image copy | **yes** |
@@ -196,6 +204,10 @@ Provisioning nodes scale image delivery and booting. They do not move the whole 
 ## 7. Software images and kernels (5.3, chapter 9)
 
 Suppose you update a package in the software image on a Friday, and on Monday the nodes come up without a network. The change happened in one place, the image, and the damage showed up at the next reboot. That gap in time is why image work needs care. A software image is a directory on the head node, such as `/cm/images/default-image`. It holds a kernel and a ramdisk. The ramdisk carries the drivers a node needs to reach the network and the disk. The rest of the image arrives later, during provisioning.
+
+![A hub box for a software image and its parts.](./img/g-1046.jpg)
+*Figure 8.4.V. An image change shows up only at the next reboot.*
+
 
 A wrong kernel module list at a lower level can stop a node from booting, so image changes need care. Kernel modules are the driver pieces that the kernel loads on demand. Kernel modules for the ramdisk can be set on the image, on the category, or on the node. **A lower level replaces the higher level completely; it does not add to it.** Normally, set the list on the image only. Changing the list makes CMDaemon rebuild the ramdisk with `createramdisk`.
 

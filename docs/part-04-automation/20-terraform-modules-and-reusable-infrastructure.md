@@ -84,6 +84,10 @@ Here is what happens when you run `terraform plan` on that root. Terraform sees 
 
 Good modules look the same every time, and that sameness is the point. Picture an on-call engineer at 2 a.m. who needs to change the autoscaling bounds of a GPU pool. If every module has the same shape, that engineer knows at once that the inputs are in `variables.tf` and the resources are in `main.tf`. Nobody has to hunt through the repository while the pager keeps ringing. The tree below shows the files that a GPU pool module needs.
 
+![Table of standard module files.](./img/g-852.jpg)
+*Figure 4.20.V. Every module has the same shape, so on-call knows where to look.*
+
+
 ```text
 modules/gke-gpu-pool/
 ├── main.tf          # resources
@@ -232,6 +236,10 @@ Decide which knobs are public before you publish a module, because every public 
 
 A team that copies one root configuration for each environment soon finds the copies disagree. Composition patterns keep each root thin, so the shared logic lives in modules instead. Think of a root as the conductor of an orchestra. It decides which section plays and when, but it does not play the instruments itself. These are the patterns to reach for.
 
+![Two panels comparing a thin root with shared modules.](./img/g-853.jpg)
+*Figure 4.20.V. Keep logic in modules so a fix lands in every environment.*
+
+
 - Keep the root module as a composition layer. Environment directories mostly contain module calls and environment-specific values, such as `envs/prod/main.tf` and `terraform.tfvars`. They also hold the backend and provider configuration. Keep logic out of roots, because a fix made inside one root has to be copied by hand into every other root.
 - Use dependency inversion. Modules take IDs as inputs, such as `subnet_id`, instead of creating or looking up the network themselves. The same module then works in different topologies, and a unit test can pass a dummy ID without building a real network.
 - Build layered stacks, as in 4.19. A `network` stack's outputs feed the `cluster` stack through data sources, and modules are used inside each stack.
@@ -291,6 +299,10 @@ You cannot choose a provider per instance inside `for_each`, because provider ma
 ## 4. Sources, versions and distribution
 
 A module helps only when every environment can pull the same version of it. Picture two teams that both use the network module. If one team pins `v1.4.0` and the other pulls whatever is on `main` on Friday, the same code can produce two different plans. The source you choose decides how you pin and upgrade that version. The table compares the common source types.
+
+![Table of two module source types.](./img/g-854.jpg)
+*Figure 4.20.V. Pinning a version keeps all environments on the same code.*
+
 
 | Source | Example | Notes |
 |---|---|---|

@@ -55,6 +55,10 @@ For a real fleet, put one internal CA on all BMCs (chapter 7.4 and 7.15) and tru
 
 ## 2. Python
 
+![Stacked boxes showing habits of a careful Redfish client.](./img/g-1023.jpg)
+*Figure 7.12.V. Do the boring parts every time so the BMC session table stays clean.*
+
+
 ### 2.1 The client I used in all labs
 
 Think of this client as the template you copy when you write your own tool. Its job is not clever. Its job is to make the boring parts happen every time, so the clever part of your script can stay small.
@@ -100,6 +104,10 @@ Rule 7 is the one that protects you from your own script. Reading the state firs
 ## 3. Ansible
 
 Ansible is a good fit when you want to run the same step on many hosts, in batches, and see exactly what changed. A typical case is a playbook that reads the firmware version on a rack and reports the nodes that differ. You have two ways to talk to Redfish from it.
+
+![Stacked boxes showing a block with an always logout.](./img/g-1024.jpg)
+*Figure 7.12.V. Use block and always so the session is closed on failure too.*
+
 
 ### 3.1 The `uri` module (generic HTTP)
 
@@ -263,6 +271,10 @@ The runner only **reads**. A runner that changes things needs more: batches, a s
 ## 6. A choice table
 
 No single tool is right for every Redfish job. Each one does some things well and others badly. The table helps you pick one for the task in front of you.
+
+![Table of Redfish tools and their strengths.](./img/g-1025.jpg)
+*Figure 7.12.V. No single tool is right for every job.*
+
 
 | Tool | Best for | Weak at |
 |---|---|---|

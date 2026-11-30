@@ -22,6 +22,10 @@ A realistic question: "You have a script that creates 200 nodes. Halfway through
 
 ## The core ideas
 
+![Hub with one API and four clients.](./img/g-1377.jpg)
+*Figure 20.35.V. All clients use the same API.*
+
+
 ### 1. One API, several front doors
 
 A colleague asks you how to add a set of machines, and you realise the command line tool, the Python library and Terraform all seem to do the same job. They do, because they are all clients of one API. The API is defined in `.proto` files, which are protobuf schema files. Protobuf is a compact binary format for structured messages, and gRPC is the remote procedure call system that carries those messages over the network. A remote procedure call is a function call whose code runs on another machine.
@@ -264,6 +268,10 @@ These are short scripts for the interview. Each one gives the answer you can sta
 ## Worked scenarios
 
 Each scenario starts from a symptom you might actually see. Read the symptom first, then try to name the layer and the rule before you read the answer.
+
+![Stacked boxes showing how to handle exit 52.](./img/g-1378.jpg)
+*Figure 20.35.V. A timeout does not mean the create failed.*
+
 
 ### Scenario A: the CI job exits with 52
 

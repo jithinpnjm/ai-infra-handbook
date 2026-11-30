@@ -105,6 +105,10 @@ Every column grows in step with the number of units. That is what a repeatable b
 
 A procurement team buys NICs, switches and a scheduler from different vendors. The NIC firmware and the switch operating system do not quite agree, and performance drops with no error to point at. A NIC is the network interface card that plugs a server into the fabric. A validated bill of materials prevents this, because every rack, switch, storage array and orchestrator in it was tested together. The two tables list the hardware and software of one Scalable Unit.
 
+![Two panels comparing mixed purchases with a validated BOM.](./img/g-1104.jpg)
+*Figure 9.8.V. A tested list prevents silent mismatches.*
+
+
 ### 2.1 Hardware components of 1 Scalable Unit
 
 Picture a receiving clerk at the loading dock with a pallet of rack parts and one packing list. Every delivered item has to match a row on that list. A bill of materials is the complete list of what you order, and here the list covers one unit. Each line names a component, the technology behind it and the specification that the design depends on. When an order arrives, you can check each delivered item against its row.
@@ -202,6 +206,10 @@ Each unit always brings eight leaves, so the leaf column is simple. The spine co
 ## 4. Ethernet, Out-of-Band, and Customer Edge architecture
 
 A multi-rack checkpoint write saturates oversubscribed uplinks, and training stalls. Oversubscribed means the uplinks carry less capacity than the ports that feed them, so when every host sends at once the uplinks become the bottleneck. At another site, a building controller can reach the server BMCs directly. Both come from an Ethernet network that mixes storage and management traffic without enough sizing or separation. Three measures fix them: separate host ports, storage leaves sized to be non-blocking, and strict border routing.
+
+![Table of Ethernet network carriers.](./img/g-1105.jpg)
+*Figure 9.8.V. Separate host ports, size storage leaves non-blocking, and keep management apart.*
+
 
 The SuperPOD carries the storage network and the in-band management network on a two-layer Spectrum-4 SN5600D fabric, and the out-of-band network on dedicated SN2201 switches. In-band management is the traffic that operators send through the same network as the data, while out-of-band is a separate network kept just for management. This keeps cost down and still gives fast RoCEv2 storage access. RoCEv2 is RDMA over Converged Ethernet, a way to move data between machines with very little CPU work on either side.
 
@@ -317,6 +325,10 @@ python3 -B code/part09/gb300_superpod_ra_lab.py
 ## How it fails
 
 Picture a cluster that passes its burn-in test and then runs for a month with a fault that nobody sees. A standard design can still fail in the field when optics, security zones, or switch ports are wired to the wrong tier. The table lists five failures with their symptoms, causes, and fixes. Each one is a wiring or placement mistake, which is why the fix is usually a change to the cabling or to where a service runs.
+
+![Two panels comparing the mistake with the recommendation.](./img/g-1106.jpg)
+*Figure 9.8.V. Undersized or mismatched uplinks bottleneck dataset ingestion.*
+
 
 ### 1. Customer edge uplink saturation or optics mismatch
 

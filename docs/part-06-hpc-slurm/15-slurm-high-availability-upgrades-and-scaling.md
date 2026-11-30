@@ -38,6 +38,10 @@ The chapter explains what fails and what survives when each Slurm part goes down
 
 Picture a late-night page. The scheduler is slow, a node has stopped answering, and someone asks whether the running training jobs are safe. Before you can answer, you need to know what each failure actually damages. The pieces of the cluster are `slurmctld` (the scheduler, which holds the state), `slurmdbd` (accounting) with its database, `slurmd` on each node, `munge`, the shared storage behind `StateSaveLocation`, and name services. Each one fails differently, so learn the damage each failure causes before you design redundancy.
 
+![Two panels comparing what survives with the pieces that can fail.](./img/g-939.jpg)
+*Figure 6.15.V. Learn what each failure damages before designing redundancy.*
+
+
 When `slurmctld` is down, running jobs keep going, because the `slurmstepd` processes on the nodes carry on without it. A `slurmstepd` is the small per-job process that manages the job's own tasks on a node, so the job does not depend on the controller to keep running. No new jobs start, and commands like `squeue` fail. Job completion messages wait on the nodes and are delivered when the controller returns, and node health checks keep running locally. If the outage exceeds `SlurmdTimeout`, nodes are marked down only after the controller is back and notices they stopped responding. A controller restart does not kill jobs by itself.
 
 When `slurmdbd` is down, scheduling continues. `slurmctld` buffers accounting records in memory and in the state files, and writes them later. A long outage risks loss or memory growth, because the buffer has to live somewhere until the database comes back. With `AccountingStorageEnforce=associations,limits`, jobs from users who lack cached associations may be rejected, so check how your version behaves. An association is Slurm's link between a user, an account and a cluster, and the cache is what lets the controller make decisions without asking the database each time. Fair-share priority calculations stall in the meantime, so the queue order stops reflecting recent usage until the database returns.
@@ -110,6 +114,10 @@ A backup you have never restored is only a hope. Practise restoring the accounti
 
 Picture a security bulletin that names a Slurm fix, and a team that has been running a version from two years ago. The fix is needed, but the jump is large, and the team does not yet know which steps are safe. Upgrades are where a careful plan matters most, because the rules are strict and the mistakes are permanent. This section gives you the rules, the order and a procedure to follow.
 
+![Table explaining Slurm version numbers.](./img/g-940.jpg)
+*Figure 6.15.V. Read the version as a date and a level of change.*
+
+
 ### Rules from the Upgrade Guide
 
 Slurm versions follow the pattern `YY.MM.patch`. The first two numbers name the major release, and patch releases are maintenance updates. Since 24.05, Slurm ships two major releases a year, where it used to ship one every nine months. Read the version number as a date and a level of change. A jump in the `YY.MM` part is a major change, while a jump in the patch part is a bug-fix update that is much easier to take.
@@ -174,6 +182,10 @@ Follow these steps in order for a rolling upgrade that uses downtime windows. A 
 ## 5. Scaling
 
 Picture a cluster that worked well last year and now feels slow. The hardware has not changed, but the job rate has climbed. Scaling means finding which limit you hit first and raising it in a controlled way.
+
+![Table of two system limits for large clusters.](./img/g-941.jpg)
+*Figure 6.15.V. Raise system limits first, because you hit them first.*
+
 
 ### Large clusters (1,024 or more nodes) — Large Cluster Administration Guide
 

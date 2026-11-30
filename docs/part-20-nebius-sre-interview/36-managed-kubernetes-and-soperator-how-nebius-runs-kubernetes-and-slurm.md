@@ -24,6 +24,10 @@ A realistic question: "A GPU node reports Xid errors under a 64-node training jo
 
 ## The core ideas
 
+![Two panels comparing managed and customer parts.](./img/g-1379.jpg)
+*Figure 20.36.V. Ask whose job a component is before touching it.*
+
+
 ### 1. What the managed service runs and what you run
 
 Imagine a cluster that a colleague breaks by editing a system component in the middle of the night. The useful first question is whose job that component is. Nebius runs the control plane: API server, scheduler, cluster autoscaler, controller manager and etcd. The API server is the front door every component talks through, the scheduler places pods on nodes, the autoscaler adds and removes nodes, the controller manager runs the control loops, and etcd is the database that stores the cluster state. A new cluster gets three etcd members by default at no extra cost, and a control plane with one member is unavailable during its own upgrade [official, components page]. Nodes are Compute VMs in node groups of up to 100 nodes sharing one template. Do not modify them in Compute, because the service reconciles them [official]. Reconcile means the service keeps comparing the real nodes against the template and corrects any difference, which is why a manual edit does not stick.

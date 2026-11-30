@@ -90,6 +90,10 @@ Run `measurables node001` on one node first, so you see what is already watched 
 
 Suppose a CPU value climbs above 50 and stays there. Does the trigger fire once, or on every sample? The answer depends on the launch option you choose, and the options are easy to mix up. A sample is one reading taken at the sampling interval, so a value that stays high produces many samples.
 
+![Table of two trigger launch options.](./img/g-1065.jpg)
+*Figure 8.11.V. Choose the launch option that matches the question you ask.*
+
+
 A trigger watches one measurable. The zone is the region where its condition is true. For example, the zone for `CPUUser > 50` is every sample above 50. Think of the zone as a room, and each sample as a person walking in or out. The manual defines four launch options, and each one answers a different question about the room.
 
 | Option | Fires when |
@@ -194,6 +198,10 @@ For each fault you automate, write down the tier first and the action second, so
 
 The Base View window is where you will spend most of your monitoring time, so it helps to know what each part does. The top-right bar holds eight icons. From left to right they are: (1) **Cluster Overview**, (2) **Job Accounting**, (3) **Monitoring** (visual graphs), (4) **Chargeback**, (5) **Events**, (6) **Background Tasks**, (7) **Package Updates** (the GUI equivalent of `packages --outdated` in `cmsh`), and (8) the **Menu (`≡`)** icon, which holds the dark mode toggle and logout. Chargeback is the report that assigns cluster use to the groups who used it.
 
+![A hub box for four of the Base View icons.](./img/g-1066.jpg)
+*Figure 8.11.V. Know what each icon does before you spend time in Base View.*
+
+
 The monitoring visualization window opens the **Critical Services** dashboard by default. It shows two plot panels for the `ManagedServicesOK` health check. Panel 1 covers the head node, and panel 2 covers all regular nodes in the `default` category. The left navigation filter ignores case and accepts regexes such as `node001.*cpuuser` and `(node001|node002).*cpuuser`. A regex is a pattern that matches many names at once, so one filter can select several nodes. It uses `/` for tree depth, as in `node001/cpu/cpuuser`. Dragging a measurable into a panel draws two graphs: a smaller bottom bar chart of polled values, and a larger upper interpolated line graph. Interpolated means the line connects the points smoothly between samples.
 
 Data producers compress their samples with **run length encoding (RLE)**. RLE stores a run of identical values as one value and a count, which saves space when a reading stays flat for a long time. Two settings decide how much history survives. `Maximal samples` and `Maximal Age` work together, and whichever limit is reached first drops the older RLE samples. A value of `0` means ignore that limit. Setting both to `0` keeps samples forever, which the manual discourages because it exhausts the disk. Reducing `Maximal samples` discards previously consolidated values after about **30 minutes**. Read that carefully, because it is easy to lose history by changing a setting that looks harmless.
@@ -223,6 +231,10 @@ When you change a data producer, check `Maximal samples` and the consolidator's 
 ## 8.2 The User Portal, Cloud Job Tagging, Events, the Event Bucket, and InfoMessages
 
 Not every user ought to change the cluster. The User Portal gives non-root users a restricted, read-only version of Base View. Read-only means users can look at the cluster but cannot change it. You install it with the `cm-webportal` package, using `yum install cm-webportal`. Until it is installed, the head-node landing page shows a grey block with `⊕`. After installation, the block turns colored and shows a chain-link icon. The block is a shortcut, so its change in appearance tells you the portal is ready.
+
+![Stacked boxes showing how to enable the User Portal.](./img/g-1067.jpg)
+*Figure 8.11.V. Give users a safe, read-only window into the cluster.*
+
 
 Users reach the portal at `https://<head>:8081/userportal`. CMDaemon serves it directly, unlike the landing page, which Apache serves. Apache is a general web server, and CMDaemon is BCM's own service. It uses BCM's self-signed X509v3 certificate, `NVIDIA Bright CA`, unless you replace it with a public CA certificate. A self-signed certificate is one that the cluster's own software issued for itself, so browsers warn about it until you replace it. A public CA certificate comes from a certificate authority that browsers already trust. Users log in with their own credentials and get the `readonly` profile by default. If you want one shared login for everyone, create a user in `cmsh`, then set `"username"` and `"password"` in `/cm/local/apps/cmd/etc/htdocs/userportal/assets/config/common-credentials.json`. That file is blank by default, which disables common access. Shared logins are convenient, but they remove the record of who logged in, so think before you use one.
 

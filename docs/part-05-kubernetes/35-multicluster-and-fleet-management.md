@@ -41,6 +41,10 @@ Before you start, work through 5.5, 5.14 to 5.16 (networking), 5.21 and 5.22 (se
 
 One cluster is hard enough to run, so why would anyone want several? Real systems often leave you no choice. Picture a single datacenter knocked out by a cut fiber-optic cable, an ice storm or a botched software rollout. That datacenter is a single failure domain, which means everything inside it fails together, and users have nowhere else to go. A regional cluster spans several independent zones, so it handles many infrastructure failures. It still does not protect you from Kubernetes itself, because Kubernetes can be a single point of failure. A bad control plane takes down every zone that depends on it.
 
+![Two panels comparing what a regional cluster covers and misses.](./img/g-912.jpg)
+*Figure 5.35.V. Kubernetes itself can be a single point of failure.*
+
+
 Every cluster is tied to one Kubernetes version, such as 1.21.3, and an upgrade can break your application. Kubernetes deprecates APIs and changes how they behave from time to time. Bugs also slip into releases now and then. Any one of these events is unlikely to hit you on a given day. Over the years an application lives, though, it is probable that one of them will. For most applications, that is not an acceptable risk, so a second cluster becomes a way to keep serving users while the first one is repaired.
 
 Regional affinity is the second pressure. A game server has to sit near its players to keep latency low, and latency is the delay between a player's action and the response. Some data must stay inside a legal or regulatory region. Because every cluster is tied to a place, these needs push an application across several clusters.
@@ -150,6 +154,10 @@ Why one state per cluster? Imagine a single Terraform state file for the whole f
 
 Picture a platform team that must keep many clusters on the same base platform, while each cluster still differs a little. One cluster has a bigger GPU pool, another serves a different country, and a third is a test cluster that runs the newest version early. Without a system, the team ends up logging in to each cluster and fixing things by hand, and the clusters slowly stop matching. GitOps is how that team keeps the differences small and visible. In GitOps, Git holds the desired state of every cluster, and a controller makes each cluster match what Git says.
 
+![A hub box for the base platform with four parts.](./img/g-913.jpg)
+*Figure 5.35.V. GitOps keeps many clusters on one base while differences stay visible.*
+
+
 One Git repository, or a structured set of them, describes the **base platform**. The base platform covers the CNI, ingress, cert-manager, GPU stack, observability agents and policy. cert-manager is the tool that issues and renews TLS certificates inside the cluster. The repository also holds **overlays**, one per environment, region or hardware type, that adapt the base. An overlay is a small layer that changes only what differs, such as a region name or a GPU type. A GitOps controller in or near each cluster applies the result. Chapter 5.27 covers GitOps itself.
 
 Argo CD gives you two ways to run this, and they differ in where the credentials live. Credentials here means the keys that let a controller change a cluster.
@@ -224,6 +232,10 @@ parameters.yaml
 If you use version control and tags instead, the parameters for each region sit at the root. You add a new tag for each region. The file contents at that tag then deploy to that region. Decide on the layout before you add the second region, so every region follows the same pattern. Changing the layout after several regions exist means moving every one of them.
 
 ## 5. Placing workloads across clusters
+
+![Two panels comparing cluster management and workload placement.](./img/g-914.jpg)
+*Figure 5.35.V. Running many clusters is one job, choosing where work goes is another.*
+
 
 ### Federated software deployment
 

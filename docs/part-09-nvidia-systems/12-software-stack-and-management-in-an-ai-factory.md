@@ -87,6 +87,10 @@ Slurm and Run:ai are the two schedulers. Slurm handles batch multi-node training
 
 A researcher pulls a brand-new NGC container onto a cluster whose host kernel driver is older, and the job crashes before the first line of model code. The container looks fine on its own. The mismatch is between the container and the machine underneath it. Even when the container starts, the default device numbering can pair workers with the wrong network cards, and the default memory settings can cause out-of-memory errors while plenty of VRAM is free.
 
+![Two panels comparing host driver and container libraries.](./img/g-1116.jpg)
+*Figure 9.12.V. A new container on an old driver crashes before model code runs.*
+
+
 Two pieces of NVIDIA software must agree across the container boundary. The host kernel driver, `nvidia.ko`, lives in the host OS or the BCM golden image. It talks to the GPU hardware and sets the highest CUDA version the node supports, which `nvidia-smi` shows in its top-right banner. The user-space CUDA runtime and libraries, such as `libcudart.so`, cuBLAS, cuDNN and NCCL, are bundled in the container image, and PyTorch and JAX link against them. NCCL is the NVIDIA collective communication library that moves data between GPUs during training. A useful way to remember the split is that the driver lives on the host and the libraries live in the box.
 
 ### 2.1 CUDA minor-version compatibility rules
@@ -122,6 +126,10 @@ Put the three settings in the job template, not in each user's shell. A user's s
 ## 3. Distributed training: `torchrun`, DeepSpeed ZeRO memory and DLPack
 
 Drivers and containers match, and a naive launch still fails once the model outgrows one GPU. Picture a team that copies a 70B model onto eight H100 GPUs, starts training, and sees the first step crash. Standard data parallelism copies the whole model state onto every GPU. Data parallelism means each GPU holds a full copy of the model and works on a different slice of the data. Training a 70B-parameter model on 80 GB H100 GPUs then crashes with an out-of-memory error straight away. Model state here means the weights, the gradients and the optimizer's own memory, all of which must fit on the GPU during training.
+
+![Stacked boxes showing why naive data parallelism fails.](./img/g-1117.jpg)
+*Figure 9.12.V. Once a model outgrows one GPU, naive launches fail.*
+
 
 ### 3.1 How `torchrun` sets RANK, LOCAL_RANK and WORLD_SIZE
 
@@ -205,6 +213,10 @@ Production clusters therefore never submit multi-node jobs as bare Kubernetes Jo
 ## 5. Observability, alerts and incident response
 
 A data scientist messages the team on Slack that training feels slow today. By the time the message arrives, the service commitment may already be broken. The utilization dashboard may still show 99 percent while one degraded network link stalls the whole synchronous job. Synchronous means every GPU waits at a checkpoint in the code until the slowest one arrives, so one slow link slows everyone. The lesson of this section is that a healthy-looking number can hide a stalled job, so the team needs to measure the things that matter to the job.
+
+![Stacked boxes showing how a good number hides a stall.](./img/g-1118.jpg)
+*Figure 9.12.V. Watch more than utilization, because one slow link slows all GPUs.*
+
 
 ### 5.1 What to scrape, and why GPU utilization misleads
 

@@ -38,6 +38,10 @@ The chapter starts with the reasons HPC sites avoid running Docker on compute no
 
 Suppose a user asks you to run Docker on the compute nodes of a shared GPU cluster. The request sounds reasonable, because the user already has a working Docker image on a laptop. Before you agree, you should know why most HPC sites say no. The diagram below shows the path a container image takes with enroot and pyxis instead.
 
+![Stacked boxes showing a container image going through enroot and pyxis.](./img/g-933.jpg)
+*Figure 6.13.V. Enroot and pyxis run containers without a Docker daemon on compute nodes.*
+
+
 ![Why not Docker on compute nodes](./img/m6-13-1.svg)
 
 *Figure 6.13.1. Why not Docker on compute nodes, as a diagram.*
@@ -75,6 +79,10 @@ Docker daemons are poor fits for shared nodes, so enroot and pyxis are the refer
 ## 2. enroot
 
 Your first job on a new cluster usually starts with one question: how does the PyTorch image get from the registry onto the node? The answer is a short sequence of commands. The workflow below answers that question one command at a time, and each command produces something the next one needs.
+
+![Table of enroot commands.](./img/g-934.jpg)
+*Figure 6.13.V. Each command produces something the next one needs.*
+
 
 ### Workflow
 
@@ -134,6 +142,10 @@ So the image's CUDA version and the host driver must agree. Keep that rule in mi
 ## 3. pyxis
 
 A colleague sends you a one-line `srun` command with a container image option, and asks why every job takes several minutes to start. The command looks normal, so the cause must be hidden in what the option does. pyxis is the piece that makes this option work, and it takes over the container work for you. Understanding what it does is the fastest route to explaining the delay.
+
+![Stacked boxes showing pyxis starting a container task.](./img/g-935.jpg)
+*Figure 6.13.V. pyxis does the container work behind a single srun option.*
+
 
 pyxis is a SPANK plugin. SPANK is Slurm's extension point for adding command-line options and running code when a task launches. pyxis adds options to `srun` and `sbatch`. It imports or creates the container with enroot on the compute node, and then it runs each task inside that container. The container therefore *is* the Slurm task. The README sets two requirements. enroot must be version 3.1.0 or later. pyxis must be built against the Slurm version in use, which has been required since Slurm 21.08. It is installed on the compute nodes, and on any node where `srun` is used. You enable it with a `plugstack.conf` entry, for example by symlinking `pyxis.conf` into `/etc/slurm/plugstack.conf.d/` and restarting slurmd.
 

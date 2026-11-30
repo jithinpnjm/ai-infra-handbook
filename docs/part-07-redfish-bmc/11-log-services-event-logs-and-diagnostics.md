@@ -99,6 +99,10 @@ Before you read any entries, list the log services on the machine. The names dif
 
 Suppose a node went down at night, and you want to know whether someone powered it off or the hardware failed. A log entry is the record that answers that question, so it helps to know how one is built. A log service is only useful if you can read its entries. Two kinds show up most often, and a single machine can have both.
 
+![Table of fields in a log entry.](./img/g-1020.jpg)
+*Figure 7.11.V. A log entry answers whether someone powered off the node.*
+
+
 **Event entries** (`EntryType: Event`) follow the Redfish message design from chapters 7.5 and 7.6. A `MessageId` points into a message registry, which is a lookup table of known messages. This event came from the mock after a power-off:
 
 ```json
@@ -146,6 +150,10 @@ A habit that pays off is to read one entry of each type by hand before you write
 ## 3. The tool: read, filter and group
 
 A fan alarm goes off on a rack, and the fault you need might sit in a log you did not open. Reading one log at a time is slow, and it is easy to miss the one entry that matters. The `show` command reads every log service, normalizes the entries, applies your filters and prints the result in time order. Here is a command that keeps Warning entries and anything worse, from a given date, that mention fans:
+
+![Stacked boxes showing the steps of the log reader.](./img/g-1021.jpg)
+*Figure 7.11.V. One command reads every log so the key entry is not missed.*
+
 
 ```bash
 python3 rf_logs.py show http://<bmc> <user> <password> --min Warning --since 2026-10-24T00:00:00Z --grep fan
@@ -282,6 +290,10 @@ If any check fails, fix the tool or the mock before you trust either one against
 ## 8. Logs in a fleet
 
 One BMC's log is easy to read. A fleet of them needs a plan, because a single missed alert can hide a problem across many nodes. Start by centralising. Each BMC keeps only a small log, so subscribe to events (chapter 7.5), or poll each BMC and ship its entries to a log system. Tag every entry with the BMC name and the original timestamp, so you can line them up later.
+
+![Stacked boxes showing a plan for fleet logs.](./img/g-1022.jpg)
+*Figure 7.11.V. A fleet needs a plan so one missed alert cannot hide a problem.*
+
 
 Fix the clock on every BMC with NTP before the machine goes into service. Then alert on Critical entries and on the log-health warnings from section 4. Collect bundles before any repair that might reset the BMC or erase state. Tie logs to jobs as well, because the scheduler knows which job ran on a node when an event happened. Finally, keep sample logs from healthy nodes. Normal chatter is what makes the unusual entry stand out. If you know what a healthy log looks like, a strange entry is easy to spot.
 

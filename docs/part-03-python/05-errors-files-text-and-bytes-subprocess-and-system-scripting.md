@@ -40,6 +40,10 @@ You will run subprocesses safely, using `subprocess.run`, `Popen`, pipes, timeou
 
 ## 1. Exceptions
 
+![Stacked boxes showing an exception jumping to a handler.](./img/g-783.jpg)
+*Figure 3.5.V. An exception is a structured jump, so catch only what you expect.*
+
+
 ### Why exceptions exist
 
 A script has run every night for a year. One morning an engineer finds that the cleanup step deleted the wrong directory, and the job has been reporting success for months. The culprit is a bare `except:` that swallowed the typo in a variable name. Nothing failed loudly, so nobody looked.
@@ -1026,6 +1030,10 @@ In containers, log to stdout and stderr and let the platform ship the logs, as t
 
 A training job dies while it is writing the manifest that lists its checkpoint files. The next job starts, reads a file that ends in the middle of a line, and fails in a place that has nothing to do with the cause. Later that week, two operators run the same cleanup script at the same time and delete each other's work.
 
+![Stacked boxes showing data moving from buffer to OS to disk.](./img/g-784.jpg)
+*Figure 3.5.V. flush hands data to the OS and fsync makes it reach the disk.*
+
+
 Many production failures come down to files like these. Both problems start with how you open, write and lock a file.
 
 ### `open()` and modes
@@ -1354,6 +1362,10 @@ A library call returns values, and its failure modes are documented. A parsed ta
 ## 7. Interacting with the operating system
 
 A script works when you run it by hand, then fails at 2 a.m. under cron. The Python is different, the `PATH` is shorter, the current directory is `/`, and there is no terminal to print to. The script itself did not change. The world around it did.
+
+![Two panels comparing a hand run with a cron run.](./img/g-785.jpg)
+*Figure 3.5.V. The script did not change, the world around it did.*
+
 
 This section shows how a Python program can read that world: its environment, its arguments, its own identity, and the kernel's view of the machine through `/proc` and `/sys`.
 

@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture a GPU node that passed its installation script last week and misbehaves today. The script ran once, printed its success message and exited with status zero. Nobody has looked at that node since, but the node has kept changing the whole time. Across the life of a five-hundred-node AI cluster, autoscalers add new machines, administrators drain hosts for kernel security patches, and technicians swap out failed GPUs. A script that finished on Monday says very little about the state of the machine on Thursday.
 
+![A hub box for parts that must realign.](./img/g-1194.jpg)
+*Figure 11.4.V. A script that ran once says nothing about today.*
+
+
 Every time a node boots or changes state, several parts must line up again. Its kernel driver, container runtime, device plugin, feature discovery daemons, telemetry exporter and validation pods all need to converge back to one compatible set of versions. If one of them comes back on a different version, or comes back before its neighbor is ready, the node can look healthy from the outside and still run no GPU work at all.
 
 Managing those seven moving parts by hand, with SSH scripts or ten independent Helm charts, breaks down at cluster scale. Someone has to remember the order, someone has to check each node, and someone has to repeat the work after every reboot. The NVIDIA GPU Operator solves this with the Kubernetes Operator pattern. An operator is a controller that watches a custom resource and keeps the cluster matching what that resource describes. You describe the whole node-level GPU software stack in one ClusterPolicy custom resource, and the operator keeps the cluster matching that description.
@@ -57,6 +61,10 @@ This chapter walks through how the GPU Operator controller turns a ClusterPolicy
 Check that you can read a DaemonSet and an init container before you go further, because the rest of the chapter depends on both.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing a web Deployment with the GPU stack.](./img/g-1195.jpg)
+*Figure 11.4.V. The GPU stack needs ordering that a plain Deployment cannot give.*
+
 
 ### 1. Basics: The Kubernetes Operator pattern, ClusterPolicy, and node operand targeting
 
@@ -421,6 +429,10 @@ Work through the four steps in order, so that the first failing layer is the fir
 ## How it fails
 
 When a GPU node fails to schedule or run workloads, your first reflex might be to delete every Pod in the GPU Operator namespace. It is an easy reflex to have in the middle of the night when a node is down and the team wants it back. Do not do that. Deleting operands wipes out the init-container ordering evidence you need, and it can trigger disruptive module unloads on healthy nodes. Inspect the Pod status and logs instead, so you can pinpoint the earliest broken gate in the dependency chain.
+
+![Two panels comparing a bad reflex with a good one.](./img/g-1196.jpg)
+*Figure 11.4.V. Deleting operands destroys the evidence you need.*
+
 
 The table below lists six failures that look different on the surface and come from different boundaries underneath. Each row gives the symptom you will see, the boundary that caused it, and the first remedy to try.
 

@@ -88,6 +88,10 @@ For private modules, configure `GOPROXY` and `GOFLAGS` together with `GOPRIVATE`
 
 You do not need all of Go to read Kubernetes code. You need a small set of features that appear again and again. This section covers that set, and it introduces each feature through a small example from a GPU health tool.
 
+![Table of fields in a Go struct.](./img/g-897.jpg)
+*Figure 5.30.V. A struct is a named bundle of labelled fields.*
+
+
 ### Types, structs, methods
 
 Most Kubernetes controllers rely on the same handful of language features. The example below models a GPU error event as a struct and maps its error code to a severity. A struct is a named bundle of fields, a bit like a form with labelled boxes. Here the form records which node, which GPU, which code and when.
@@ -308,6 +312,10 @@ Do not store a context in a struct for long-lived use. A context belongs to one 
 
 Suppose you need to build a test pod in code and print it as YAML. Kubernetes types make that a short job, and the example below does exactly that. It creates a pod with one GPU limit, writes it out as YAML, and reads the YAML back into a typed object. This round trip is a useful check that your types and your YAML agree.
 
+![Stacked boxes showing a pod going to YAML and back.](./img/g-898.jpg)
+*Figure 5.30.V. The round trip proves your types and your YAML agree.*
+
+
 ```go
 import (
 	corev1 "k8s.io/api/core/v1"
@@ -381,6 +389,10 @@ Read the diagram from left to right. The reflector feeds the queue, and the work
 ## 5. client-go
 
 client-go is the official Go library for talking to the Kubernetes API. It has a typed client for each group, a dynamic client for anything untyped, and the informer machinery that controllers depend on. This section shows how to build a client, change objects safely, watch for changes and write a controller loop.
+
+![Stacked boxes showing the order of client config sources.](./img/g-899.jpg)
+*Figure 5.30.V. Try the pod's own identity first, then fall back to a kubeconfig.*
+
 
 ### Building clients
 

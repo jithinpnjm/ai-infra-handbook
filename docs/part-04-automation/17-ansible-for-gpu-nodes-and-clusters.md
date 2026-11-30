@@ -103,6 +103,10 @@ Notice the `serial` line. Without it, Ansible would start the same install on ev
 
 Each role does one job, and that job is easier to get right once you know the hardware underneath it. Read the roles in the order they run, because each one assumes the roles before it have already left the node in a known state. A role that writes a config file assumes the package is installed. A role that starts a service assumes the kernel module is loaded. When a role fails, the first question is which assumption broke.
 
+![Table of roles and what they assume.](./img/g-849.jpg)
+*Figure 4.17.V. Roles run in order because each trusts the previous one.*
+
+
 ### 3.1 gpu_facts: know the hardware before changing it
 
 Consider a node where one GPU has dropped off the PCIe bus after a failed power cycle. The server still boots, the operating system still runs, and seven GPUs still answer. If the playbook keeps going, it installs software on a machine that is missing a GPU, and the job queue later sends an 8-GPU job to a 7-GPU node. The `gpu_facts` role prevents that by looking first. It asks the hardware what is there, and it records the answer before anything changes.
@@ -346,6 +350,10 @@ Scheduler agents come last, because a scheduler that sees a node will send it wo
 
 A driver upgrade on a busy node raises one question first: does this node need a full reboot, or only a module reload? The answer shapes the rest of the upgrade, and it decides how long the node stays out of service. A reboot can take a long time on a GPU server, while a reload can take seconds when nothing holds the device.
 
+![Two panels comparing reboot and module reload.](./img/g-850.jpg)
+*Figure 4.17.V. Choose the smaller action when the node allows it.*
+
+
 Put reboots where they belong, which is after kernel, OFED or driver changes that need new modules. A module is a piece of kernel code, and the running kernel keeps the copy it loaded at boot until something replaces it. Use handlers with `meta: flush_handlers`, so the play continues on a clean boot. A handler is a task that runs once, at the end of a play or at a flush point, and it fires only when another task reports a change. Do not reboot blindly. Detect the need first, by checking `/var/run/reboot-required` or `needs-restarting -r`, or by comparing running and installed module versions with `modinfo` and `cat /proc/driver/nvidia/version`. The last command prints the version of the driver the kernel is running, so it tells you what is live, and that can differ from what the package manager installed.
 
 OFED installs, DKMS builds and large package sets can take a long time. Run them with `async` and `poll`, or set a `timeout`, so one stuck task cannot hold the whole play. Keep `forks` and `throttle` in mind as well. `forks` controls how many hosts Ansible works on at once, and `throttle` limits how many tasks run at the same time. Many parallel installs put heavy load on the package mirror, and a mirror that slows to a crawl makes every node look broken.
@@ -363,6 +371,10 @@ Decide the reload-or-reboot path before the upgrade starts, and write the rollba
 ## 5. Validation and burn-in
 
 A node can pass every install step and still be wrong under load. Every package installed cleanly, every service started, and the node still drops a GPU the first time it runs a heavy load. Validation is how you find that out before the node takes work, and it is the reason a fast install is not the same as a ready node.
+
+![Stacked boxes showing gates from install to production.](./img/g-851.jpg)
+*Figure 4.17.V. Only nodes that pass cheap checks earn the expensive tests.*
+
 
 Gate a node's entry to production with progressively heavier tests. Start with the cheap checks, because they catch most dead hardware in seconds. Only a node that passes them earns the expensive stress tests. Each test runs as a task in `gpu_validate`. The table lists the stages from cheapest to most expensive.
 

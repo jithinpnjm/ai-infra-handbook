@@ -1231,6 +1231,10 @@ The `__all__` list also declares `from *` exports for simple file-based modules,
 
 Up to now, every package import in this chapter has come from outside the package. Files inside a package can import each other the same way, with the full path, and often should. They have a second option as well. A relative import points at the package itself, so the import cannot wander off and load some other file that happens to share the name.
 
+![Table of four relative import forms.](./img/g-810.jpg)
+*Figure 3.15.V. One dot is this package, two dots its parent.*
+
+
 ### Relative and absolute imports
 
 Files used as part of a package can use special syntax like this. It works only in package files, and only in `from` statements, not in `import`:
@@ -1420,6 +1424,10 @@ Namespace packages do not add new syntax. They allow a module to span folders. T
 ## Namespace packages
 
 Imagine two teams ship parts of one library from two different folders on the same machine. Neither folder knows about the other, yet a single import name has to reach both of them. That is what a namespace package does. Namespace packages are the last package topic. They are packages that may be built from one or more folders, located in different parts of the module search path.
+
+![Table of three import models.](./img/g-811.jpg)
+*Figure 3.15.V. Namespace packages let one name span several folders.*
+
 
 Packages split across folders are probably rare in practice. But the import search changes that made them possible also allow packages without `__init__.py` files. Since this revised algorithm is now the import search itself, namespace packages are a side topic. They are still worth understanding.
 
@@ -2456,6 +2464,10 @@ This is another reason to prefer `import` over `from`. The next section covers t
 ## Module gotchas
 
 The import bugs that hurt most are usually not deep. A name clash, or an import that ran before a name existed, is enough to end the afternoon. This section covers the boundary cases that trip up Python learners. Some repeat earlier points. A few are so obscure that good examples are hard to find. Most show something important about the language.
+
+![Two panels comparing the clash and its fixes.](./img/g-812.jpg)
+*Figure 3.15.V. Python takes the first match on sys.path, so keep names unique.*
+
 
 ### Module name clashes
 

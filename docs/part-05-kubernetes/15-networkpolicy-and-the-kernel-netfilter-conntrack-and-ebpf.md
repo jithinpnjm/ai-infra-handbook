@@ -53,6 +53,10 @@ If a line feels unfamiliar when you reach its section, go back and read that sec
 
 Suppose you want only the gateway to reach your model server. Without a policy, every pod in the cluster can reach it. A `NetworkPolicy` closes that gap, but its rules are easy to misread. So start with the key ideas.
 
+![Two panels comparing open and selected pods.](./img/g-879.jpg)
+*Figure 5.15.V. Once a policy selects a pod, only allow-listed traffic gets in.*
+
+
 Think of a policy as a guest list at a door. Pods that are not on any list may come in freely, but once a list names the model server, anyone not on it is turned away. A second list, written by a different team, may add more names. The door admits anyone who appears on at least one list. Nothing on a list ever removes a name from another list, and that single rule explains most of what follows.
 
 A `NetworkPolicy` belongs to one namespace. It is additive, and it works from an allow-list. A policy selects pods with `podSelector` in its own namespace. A pod that no policy selects for a given direction is non-isolated in that direction, so all of its traffic is allowed. Once at least one policy selects the pod and lists that direction in `policyTypes`, the pod becomes isolated in that direction. From then on, only the union of all applicable policies gets through. In plain terms, a flow passes if any one policy allows it.
@@ -339,6 +343,10 @@ Most of these mitigations depend on which CNI you run, so check its features bef
 
 When a packet leaves a source pod or arrives at a destination pod, the policy engine checks it in a fixed order. The diagram shows that order. The sections after it explain each stage in turn.
 
+![Stacked boxes showing the order of policy checks.](./img/g-880.jpg)
+*Figure 5.15.V. Only new connections walk the full check order.*
+
+
 ![How enforcement works in the kernel](./img/m5-15-1.svg)
 
 *Figure 5.15.8. How enforcement works in the kernel, as a diagram.*
@@ -405,6 +413,10 @@ A useful analogy is a building with a single security desk and many visitor badg
 ## 4. Extended policy models
 
 Suppose your security team wants to block the cloud metadata address for every tenant, no matter what any namespace policy says. A standard NetworkPolicy cannot express that, because it lives inside one namespace and has no deny rule. Standard NetworkPolicy cannot express a cluster-wide deny, so each CNI offers its own extended model. You will meet Calico first.
+
+![Two panels comparing Calico namespaced and global policies.](./img/g-881.jpg)
+*Figure 5.15.V. Calico adds cluster-wide deny that standard NetworkPolicy lacks.*
+
 
 ### Calico
 

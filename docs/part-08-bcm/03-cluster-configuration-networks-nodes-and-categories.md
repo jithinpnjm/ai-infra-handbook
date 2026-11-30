@@ -80,6 +80,10 @@ Keep site-specific file-max changes in your own file, and leave BCM's files alon
 
 Picture a node that cannot reach the storage server while every other node can. The first place to look is the network objects, which act as the address books of the cluster. Each one says which addresses belong to which role, and each node picks its address from them. You will return to these objects whenever a node cannot reach something, so it helps to know what each one holds.
 
+![Table of default BCM networks.](./img/g-1041.jpg)
+*Figure 8.3.V. Networks act as the address books of the cluster.*
+
+
 ### The three default networks
 
 BCM ships with three network objects. Each one has a different job, so know them before you change a network setting. The table lists what each one is for.
@@ -161,6 +165,10 @@ Before you run `cm-iperf.py` on a large cluster, decide how many pairs you reall
 ## 4. Bridges, VLANs and bonds (sections 3.3 to 3.5)
 
 Picture a bond you built the quick way, with the defaults. It looks fine on the screen, and then one switch port fails and the node drops off the network. The problem was not the bond itself. The bond was set up with options the manual warns about. Node networking often combines bridges, VLANs and bonds on one machine. Each one changes how packets reach the wire, so a small mistake here can take a node off the network. Start with the three building blocks, then read the rules the manual warns about.
+
+![Table of three node networking blocks.](./img/g-1042.jpg)
+*Figure 8.3.V. A small mistake here can take a node off the network.*
+
 
 A bridge, named `br<number>`, joins network segments at layer 2. Its member interfaces must have an empty IP and an empty network, because the bridge itself carries the address. A VLAN is a virtual network on a shared link, and it is added with `add vlan BOOTIF.1` in the interfaces submode. You then set its network and IP. A bond combines several physical links into one logical link, which gives you failover or more bandwidth. A bond is added with `add bond bond0`. You then set its network, IP, `mode` and `interfaces`. Bonds come in seven modes, and mode 0 is the default.
 
@@ -280,6 +288,10 @@ Check the free positions before you add devices. A rack that looks full on paper
 ## 7. GPU settings (3.17)
 
 Picture a GPU that runs slower than its neighbours on the same node type. GPU settings tell BCM how to treat each GPU on a node. You can set them on a node or on a category. A GPU setting controls things like clock speed, power limit and memory error correction. Start with the everyday options, then read the MIG rules, because MIG changes the GPU itself.
+
+![Table of GPU setting options.](./img/g-1043.jpg)
+*Figure 8.3.V. Set GPU settings on a node or on a category.*
+
 
 In `gpusettings`, add `nvidia 1-3` or `all` to target a range of GPU slots. A range may be a single number, `0-2`, `1,3-5`, or `all` or `*`. If the hardware supports them, the options are `clockspeeds`, `clocksyncboostmode`, `computemode`, `eccmode` and `powerlimit`. Clock speeds set how fast the GPU runs. ECC mode turns on error correction in memory. The `computemode` values are default, exclusive thread, exclusive process and prohibited. Exclusive modes allow only one process to use the GPU at a time, and prohibited blocks new work entirely. The `powerlimit` values are `min`, `max`, a number, or `default`. No value means the hardware default, and a node value overrides a category value. So a single node can differ from its category without a second setting to undo.
 

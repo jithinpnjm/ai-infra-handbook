@@ -233,6 +233,10 @@ void gemm_tiled_pipeline(const float* __restrict__ A_global, // [M x K]
 
 Consider a kernel where every warp is doing both jobs, loading and computing. The scheduler keeps switching between the two kinds of instruction, and neither job runs at full speed. Your question is whether it helps to give the jobs to different warps. The next subsection explains why it does.
 
+![Two panels comparing uniform and specialized warps.](./img/g-1170.jpg)
+*Figure 10.16.V. Giving each job to different warps keeps both running.*
+
+
 ### 2.1 Why warp specialization beats uniform double buffering
 
 In a uniform double-buffered kernel, every warp executes the exact same instruction sequence. Each warp issues loads, waits on `consumer_wait()`, and then computes dot products. Each warp also belongs to one of the SM's four hardware warp schedulers. An SM is a streaming multiprocessor, the unit that runs thread blocks. A warp that is busy issuing address calculation and `memcpy_async` instructions cannot issue Tensor Core instructions in that same cycle, because the scheduler is working on the first kind of instruction. Moreover, whenever DRAM latency spikes, `pipe.consumer_wait()` stalls every warp in the block simultaneously. Everyone waits for the same slow copy.
@@ -399,6 +403,10 @@ context = torch.nn.functional.scaled_dot_product_attention(queries, keys, values
 
 Picture an inference server that receives a thousand tiny tasks in a burst. If each task launches its own kernel, the GPU spends more time being told what to do than doing the work. Your question becomes how to stop paying the launch cost over and over. The answer is to launch once and let the work come to the kernel.
 
+![Two panels comparing per-task launches with a persistent kernel.](./img/g-1171.jpg)
+*Figure 10.16.V. Stop paying the launch cost over and over.*
+
+
 ### 3.1 Persistent kernels: eliminating launch overhead and uneven tail waves
 
 When an inference server or graph-processing stage executes a thousand tiny independent tasks, launching a separate CUDA kernel for every task wastes a large share of wall-clock time. Wall-clock time is the real elapsed time you would measure with a stopwatch. Each kernel launch incurs roughly twenty microseconds of host-to-device launch overhead. Host-to-device overhead is the cost of the CPU telling the GPU to start work. That adds twenty milliseconds of pure overhead on top of a hundred milliseconds of actual GPU work. Worse, because each tiny grid occupies only a few SMs and drains between launches, average GPU utilization hovers around thirty-five percent. Draining means the last blocks finish and the GPU sits partly empty before the next launch arrives.
@@ -528,6 +536,10 @@ void launchCombinedCooperative(float* dA, float* dB, int N, int iterations) {
 ## 4. Thread Block Clusters, DSMEM, Scratch Memory, Swizzling, and 2-SM CTA Pairs
 
 Imagine two neighbors who each need a few bags of flour from the same warehouse. If each one drives to the warehouse separately, the trips are wasted. If they share a car, one trip serves both. Thread Block Clusters apply the same idea to GPU blocks, which are called CTAs in the hardware documentation. CTA stands for cooperative thread array, which is another name for a thread block. Your question is how neighboring blocks can share data without a trip to global memory.
+
+![Two panels comparing separate blocks with a cluster.](./img/g-1172.jpg)
+*Figure 10.16.V. Clusters let neighbouring blocks share without global memory.*
+
 
 ### 4.1 Hardware hierarchy: GPC coscheduling, NV-HBI logical GPC, and Thread Block Swizzling
 

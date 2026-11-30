@@ -53,6 +53,10 @@ The shape of the pyramid is a cost decision. The base is wide because those test
 
 Static analysis reads your code without running it. It catches the typo, the wrong indentation and the deprecated module before a single host is touched. It is the cheapest test you have, so it runs first and on every change.
 
+![Two panels describing static analysis and what yamllint finds.](./img/g-837.jpg)
+*Figure 4.13.V. Cheap checks run first and catch mistakes in seconds.*
+
+
 Static analysis is the cheapest gate you have. It reads your files without running anything, so a mistake shows up in seconds rather than on a host. Think of it as a proofreader who checks the spelling before the page goes to print. The proofreader cannot tell you whether the story is good, but they will catch a missing letter that would otherwise appear on every page.
 
 ### yamllint
@@ -111,6 +115,10 @@ Sometimes a rule must be broken on purpose. Suppose a task must call a vendor to
 
 These tests run the playbook without changing a host. They confirm that the playbook parses, that check mode reports sensible changes, and that templates render. They catch mistakes that linters cannot see, such as a variable that is missing only at run time. A linter reads the text of a file. These tests follow the logic far enough to see what the run would try to do.
 
+![Table of three no-change tests.](./img/g-838.jpg)
+*Figure 4.13.V. These tests follow the logic further than a linter does.*
+
+
 Suppose a template renders fine for one environment and breaks in another, because an optional variable is unset there. Render tests catch that before a host does. The production inventory may always set that variable, so nobody notices until a lab or a new environment is added. A render test with the variable unset shows the problem the day it is written.
 
 A syntax check reads each playbook without running it, so structural errors show up early. Run `ansible-playbook playbooks/site.yml --syntax-check -i inventories/lab` for each playbook in CI. Include a variant for each environment, so that conditional imports get exercised too. A conditional import only loads when its condition is true, so a syntax check against one inventory may never read that branch.
@@ -124,6 +132,10 @@ Role inputs need checking too. Describe them with a JSON Schema or an argument s
 ## 4. Molecule
 
 Molecule runs a role against a disposable target, usually a container or a VM. In one command it can create the target, apply the role, test the result and destroy the target again. Each run starts from a fresh machine, so the test does not depend on what ran before it. Think of a Molecule instance as a rented test kitchen. The kitchen is stocked the same way every time, you cook the recipe in it, and then the kitchen is cleaned out. If the dish comes out right only in a kitchen with yesterday's leftovers, the recipe is wrong.
+
+![Stacked boxes showing a Molecule run.](./img/g-839.jpg)
+*Figure 4.13.V. Molecule tests a role on a disposable machine every time.*
+
 
 Suppose you have changed a role and want to know, before you merge, whether it still works on both Ubuntu and Rocky Linux. Molecule automates that check. It is the standard framework for testing roles and collections. It creates instances, runs your role on them, checks idempotence, verifies the results and destroys the instances afterwards. An instance is one target machine, which in this chapter is a container. Each test setup lives in a scenario folder, `molecule/<name>/`, and the default scenario is called `default`. A scenario is a complete test recipe. It names the platforms, the steps and the checks, so the same scenario can run on a laptop and in CI with the same result.
 

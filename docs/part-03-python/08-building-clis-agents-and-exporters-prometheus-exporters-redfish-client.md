@@ -64,6 +64,10 @@ Before you write the first flag, decide what your tool will and will not do on i
 
 Picture your first fleet tool. It began as a script with a few flags, and a colleague asked for `--output json`. Then someone wanted a `status` subcommand and a `drain` subcommand, and a dozen options crept in. At that point the question is which framework to build it on. Start with the standard library, and move to Click or Typer when the command tree grows.
 
+![Two panels comparing argparse with Click or Typer.](./img/g-789.jpg)
+*Figure 3.8.V. Start with the standard library and move up as the tool grows.*
+
+
 ### 2.1 argparse: the standard library baseline
 
 ![An annotated gpuctl argparse parser with verbose count, status and drain subcommands, nargs plus, timeout default 600 and an injectable argv, beside how the Click version shares context.](./img/p3-0308-argparse-anatomy.svg)
@@ -227,6 +231,10 @@ Now think about the person running your tool at 3 a.m. A long loop with no progr
 
 A fleet-health CLI that someone must use at 3 a.m. is really a network client in disguise. Network calls fail in many ways. DNS can break, a connection can be refused, a TLS handshake can fail, and a server can time out or answer 429 and 503 under load. A response can arrive only partly, and pagination can quietly stop early. A client library for an internal API should handle these cases once, so every tool that uses it inherits the protection.
 
+![Table of the four httpx timeouts.](./img/g-790.jpg)
+*Figure 3.8.V. Always set all four timeouts and reuse one client.*
+
+
 ### 3.1 Sessions, timeouts and connection reuse
 
 ![A request timeline through four httpx timeouts of pool 5, connect 3, write 15 and read 15 seconds, with the rules to reuse one client, pin the CA and set a User-Agent.](./img/p3-0308-four-timeouts.svg)
@@ -326,6 +334,10 @@ Before the next outage, make sure your client library carries these defences onc
 ## 4. Prometheus exporters
 
 Suppose a BMC shows the temperature of a GPU server, but Prometheus cannot read BMCs. Prometheus reads metrics from an HTTP endpoint, in its own format. An exporter fills that gap. It reads the state of something that does not speak Prometheus, such as a BMC, an InfiniBand fabric, a license server or a vendor CLI, and publishes it as metrics. Prometheus then scrapes that endpoint on its own schedule.
+
+![Table of Prometheus metric types.](./img/g-791.jpg)
+*Figure 3.8.V. Pick the metric type first, because each answers a different question.*
+
 
 ### 4.1 Metric model essentials
 

@@ -79,6 +79,10 @@ This chapter walks through all seven memory-access techniques in turn. Each sect
 
 A developer writes a kernel where each thread processes every second or fourth element of an array. Another kernel reads one field from an array of C++ structures. Both kernels do very little math, yet they run nearly four times slower than a simple contiguous copy. Nsight Compute reports that three-quarters of the bytes transferred across the HBM bus are thrown away before they reach the registers. The developer's first guess is that the math is the problem. The counters say the memory layout is the problem. This section explains how the GPU turns a warp's loads into bus traffic, so the layout problem becomes visible.
 
+![Two panels comparing strided and contiguous loads.](./img/g-1161.jpg)
+*Figure 10.13.V. Wasted bytes on the memory bus slow a kernel with little math.*
+
+
 ### 1.1 How the GPU memory controller services a 32-thread warp load
 
 Start with what happens when a warp runs one load instruction. The 32 threads do not each send a request for one float. Instead, the memory coalescer, which is the hardware unit in the load and store path, looks at all 32 addresses together and groups them into the fewest memory requests it can. Global memory is the large off-chip memory that every thread can see, and it is backed by HBM. Think of a bus route. If all the passengers live on one street, the bus makes one stop. If they live on different streets, the bus has to visit each street. Modern NVIDIA GPUs service global memory through 128-byte cache lines, and each cache line is divided into four 32-byte sectors. A cache line is the chunk the cache fetches at once, and a sector is the smallest piece the memory system returns.
@@ -503,6 +507,10 @@ Even a Blackwell thread that loads 32 bytes still gets serviced in 128-byte chun
 
 Coalescing and vectorizing make every trip to off-chip HBM efficient, but they do not reduce how many times the kernel goes out to HBM. Imagine a cook who makes every trip to the warehouse full, yet still walks to the warehouse for the same flour again and again. In a naive matrix multiplication, every thread loops across an entire row and column and reads inputs directly from global memory. Each matrix element is fetched from off-chip HBM a thousand times, saturating the DRAM bus with redundant reads.
 
+![Two panels comparing naive and tiled matrix multiplication.](./img/g-1162.jpg)
+*Figure 10.13.V. Tiling cuts how often the kernel goes out to HBM.*
+
+
 ### 3.1 Tiling matrix multiplication in shared memory
 
 Shared-memory tiling partitions the input matrices into square tiles stored in fast on-chip SRAM arrays. SRAM is the fast on-chip memory built from static RAM cells, and shared memory is one such array. The idea is to copy one small tile of each input into shared memory once, then let many threads use it. A thread block is a group of threads that can all see the same shared memory.
@@ -793,6 +801,10 @@ The tiling, padding, and transpose sections all came back to one habit: look at 
 ## 4. Warp Shuffle Intrinsics, Read-Only Caches, and TMA Prefetching
 
 Even after coalescing global accesses and padding shared-memory tiles, kernels still lose performance in three common situations. Think of a kitchen where the cooks are fast but spend their time waiting. The three situations are three kinds of waiting. Warps waste shared memory and barrier cycles on intra-warp reductions. Lookup tables thrash the L1 data cache because the compiler cannot prove they are read-only. Finally, Streaming Multiprocessors stall for hundreds of cycles waiting on synchronous DRAM loads.
+
+![Table of three waits and their remedies.](./img/g-1163.jpg)
+*Figure 10.13.V. Fast cooks still waste time waiting, so remove each wait.*
+
 
 ### 4.1 Intra-warp register reductions with `__shfl_down_sync`
 

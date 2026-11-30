@@ -46,6 +46,10 @@ Nothing else is assumed. Each new name in this chapter, from ASN plans to DPF, i
 
 Suppose you are handed a blank fabric and told to make every rack reach every other rack. Before any protocol runs, you have two questions. The first is the shape of the wiring, and the second is the protocol that fills the routing tables. The shape comes first, because the shape is what makes the protocol's job easy.
 
+![Stacked boxes describing the leaf-spine wiring shape.](./img/g-753.jpg)
+*Figure 2.16.V. Equal-length paths let ECMP use every link.*
+
+
 ![A leaf-spine fabric where every leaf connects to every spine](./img/pre-clos-leaf-spine.jpg)
 
 *Figure 2.16.1. In leaf-spine every leaf connects to every spine, so any two servers are the same distance apart.*
@@ -151,6 +155,10 @@ After you configure a leaf, check the result in three places, because each shows
 
 Here is the kind of night this section is about. A single link in rack 17 flaps, and ten minutes later half the fabric is reloading. Nobody touched the other racks, so why did they fail? The answer is that control planes learn everything by default, and every device that knows a fact must react when the fact changes. A rack-17 problem becomes everybody's problem because everybody was told about rack 17. A scope limit is the cure: tell fewer devices fewer things.
 
+![Two panels comparing a flat control plane with a scoped one.](./img/g-754.jpg)
+*Figure 2.16.V. A small failure domain keeps one flap from becoming everyone's problem.*
+
+
 A **failure domain** for a piece of information is the set of devices that must recompute or update when it changes. If a leaf in rack 17 flaps a prefix, every router that knows that prefix must process an update. Routers that do not know it are not affected. So the goal is never to make failures impossible. It is to make the number of devices that notice them small.
 
 Limiting scope brings several benefits:
@@ -200,6 +208,10 @@ Two rules follow. First, do not summarise on any path where a specific route is 
 ## 4. Advanced BGP capabilities for AI fabrics
 
 The standard design works well for ordinary traffic. AI traffic stresses it in specific ways, and BGP has grown a few tools to answer. They are ADD-PATH, AS-PATH normalisation, link bandwidth, and DPF. Each one comes from a concrete complaint, so we take each complaint first.
+
+![Two panels comparing default best-path advertising with ADD-PATH.](./img/g-755.jpg)
+*Figure 2.16.V. ADD-PATH lets a leaf see every good path, so flows can be shared.*
+
 
 ### ADD-PATH
 

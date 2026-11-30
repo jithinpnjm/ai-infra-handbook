@@ -125,6 +125,10 @@ Decide where the accounting database will live before you run the express setup,
 
 Sometimes the express layout is not the one you need. One node may need its own `corespeccount`, which is the number of cores kept back from jobs, or an overlay may need a different queue. That is when you edit the roles from cmsh. The settings live in the role, and you can put them in an overlay, a category or a node. A node setting wins over the others, which follows the same rule you saw for partition, category and node in chapter 8.1.
 
+![Stacked boxes showing overlay, category and node precedence.](./img/g-1056.jpg)
+*Figure 8.8.V. Put a setting where it should reach, and a node setting always wins.*
+
+
 ```text
 [basecm11->configurationoverlay]% roles slurm-client
 [...->roles]% show slurmclient              # slots, queues, features, sockets, GPU auto detect, nodesets ...
@@ -161,6 +165,10 @@ If you run a single `slurmctld`, set its policy to `ALWAYS`. For head node HA it
 
 Suppose you have a user who wants to run a container job on the cluster, but the nodes have no Docker. Enroot and Pyxis give that user a path that works without it, and you decide how the image caches are shared. A container image is a packaged filesystem with the software a job needs, and a cache is a local copy so that each node does not download the same image again.
 
+![Two panels comparing Enroot and Pyxis.](./img/g-1057.jpg)
+*Figure 8.8.V. Together they run containers without Docker on the nodes.*
+
+
 Enroot turns container images into unprivileged sandboxes, and you can think of it as an enhanced `chroot`. `chroot` is the older Linux command that changes the root folder a process sees, and Enroot adds the container details on top of that idea. Pyxis is a Slurm SPANK plugin that adds container options to `srun` and `sbatch`. SPANK is Slurm's plugin interface, and `srun` and `sbatch` are the commands that start jobs. Together they let a user run `srun --container-image=...` without Docker. BCM sets both up from `cm-wlm-setup`, using the options `--with-pyxis`, `--add-pyxis`, `--reinstall-pyxis`, `--remove-pyxis` and `--pyxis-data-directory`.
 
 The setup supports RHEL 8-based systems and Ubuntu 20 and beyond. Enroot is installed into the images that have the client role, in a standard or a hardened flavour. Pyxis is compiled against the installed Slurm. No reboot is needed. Compiling against the installed Slurm is why the Pyxis plugin must be rebuilt after a Slurm upgrade, a point that section 10 returns to.
@@ -194,6 +202,10 @@ Make `ConstrainDevices` the first cgroup setting you check on any GPU cluster.
 ## 10. Draining nodes, jobs and upgrades
 
 Suppose you need to pull a node out of service for a reimage, but jobs are still running on it. Draining handles that. The running jobs finish, and the node accepts no new ones. A reimage is the reinstall of a node's operating system image, and you do not want to start it while a job is still using the node. You can drain a node, wait, and then reimage it safely.
+
+![Stacked boxes showing a safe drain before reimage.](./img/g-1058.jpg)
+*Figure 8.8.V. Drain first so a reimage never hits a running job.*
+
 
 `drain`, `undrain` and `drainstatus` (device mode) take the usual node selection options. A drained node starts no new jobs, while running jobs finish. `drain --setactions reboot` reboots the node once the last job ends. Do this before a reimage, which chapter 8.4 covers. The `drainstatus` command tells you where each node stands, so you can see when the last job has finished.
 

@@ -41,6 +41,10 @@ This chapter builds on 4.3 to 4.10, so have those close by. When you finish, you
 
 A team has the same NTP setup copied into five playbooks, and each copy has drifted a little. A role packages that setup once, with its tasks, defaults and templates in one folder. Every playbook then calls the role, so a fix lands everywhere at the same time. The anatomy below is what sits inside that folder, and why each part is where it is.
 
+![Table of role folders and what each holds.](./img/g-831.jpg)
+*Figure 4.11.V. Each part of a role has one fixed place.*
+
+
 You are about to write a role for the NVIDIA driver, and the first question is where each piece goes. Think of a role as a kitchen with labelled drawers. The knives go in one drawer, the recipes in another, and the spare parts in a third. A cook who walks into any kitchen of this design knows where to look, and that is the whole point of the fixed layout. A role is a directory with a fixed layout, and each subdirectory has one job. Once you know the layout, anyone who opens the role can find the part they need without asking the author. The tree below shows what a driver role looks like on disk.
 
 ```text
@@ -248,6 +252,10 @@ Run order is `pre_tasks`, then role dependencies and roles, then `tasks`, then `
 
 A good role does one job and exposes a few clear inputs. A poor role grows into a grab bag that nobody wants to change, because every change might break some caller. The rules below keep a role small enough to test and safe to reuse across teams.
 
+![Table of four habits for roles.](./img/g-832.jpg)
+*Figure 4.11.V. Small, predictable roles are safe to reuse.*
+
+
 Good roles follow a handful of habits, and each one guards against a particular kind of trouble. Think of these habits as the house rules of a shared workshop. Each rule exists because someone once left a tool in the wrong place, or cut a board to the wrong length, and the next person paid for it. A role that breaks a rule is not necessarily broken today, but it becomes harder to trust every time someone else depends on it. As you write a role, check it against these twelve points.
 
 1. Give each role a single responsibility. One role should install and configure one thing, such as `gpu_driver`, `container_toolkit`, `chrony`, `slurm_client` or `dcgm_exporter`. A role named `everything` is a playbook in disguise.
@@ -354,6 +362,10 @@ Pin exact versions, or tight ranges, and commit `requirements.yml`. Committing t
 ## 5. Collections
 
 Roles solve one problem at a time. Collections bundle roles, modules and plugins under one name and one version. A collection is the unit you install and pin, so the whole toolkit moves together and you do not chase a dozen separate versions. Picture a GPU platform that depends on a driver role, a DCGM role, a custom filter and a module that reads GPU facts. Without a collection, four separate versions must agree, and a single mismatch can break the run in a confusing way. With a collection, one version number covers all four, and a team that upgrades to 1.4.0 knows that every piece was tested together.
+
+![Two panels comparing separate content with a collection.](./img/g-833.jpg)
+*Figure 4.11.V. A collection ships roles, modules and plugins under one name and version.*
+
 
 A role works well inside one repository. When content has to travel between repositories and teams, it needs a package format, and a collection is that format. Think of a collection as a shipping box. The box has a label, a manifest that lists what is inside, and a version printed on the side. Anyone who receives the box can check the contents without opening every item. A collection is Ansible's distribution format. It is a namespaced package, named `namespace.name`, that bundles modules, plugins, roles, playbooks and documentation. Plugins come in several kinds, including filter, lookup, inventory, callback and connection. You refer to content by its FQCN, the fully qualified collection name, such as `community.general.ufw` or `nvidia.gpu.gpu_driver`.
 

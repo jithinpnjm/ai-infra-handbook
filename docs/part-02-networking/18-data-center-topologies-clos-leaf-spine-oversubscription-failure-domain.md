@@ -36,6 +36,10 @@ New vocabulary appears as the story needs it. Leaf, spine, stage, oversubscripti
 
 Picture a planning meeting. A manager asks whether the new training cluster can finish a model in the time the business has promised. An engineer who starts by listing switch models will struggle to answer. An engineer who starts by turning the promise into throughput, latency and failure budgets can answer clearly, and can say what would change the answer. This section is about that second habit. Read the table below as the translation work the meeting needs, before any diagram of leaves and spines is drawn.
 
+![Table translating business statements into network requirements.](./img/g-759.jpg)
+*Figure 2.18.V. Start from requirements, not from a list of switch models.*
+
+
 Networks exist to support applications, and applications support the business. A design that starts from a product list tends to miss what the business needs, so start from the requirements instead. Suppose a manager says a training run must finish in a fixed number of days. You need to know what that means for the network, and the table below shows one workable translation.
 
 ### From business needs to a network
@@ -98,6 +102,10 @@ For any AI design, treat the network as part of the computer, and size it with j
 ## 3. Leaf-spine (folded Clos)
 
 Picture a team that has been given a room and a budget and told to fit as many servers into it as the switches allow. The first thing they must decide is not which brand to buy. It is the shape of the wiring, because the shape sets how many servers the room can ever hold. The leaf-spine idea answers that question with two rules that are easy to remember: every leaf reaches every spine, and no spine talks to another spine. Those two rules make the sums in the next pages come out cleanly, and the walkthrough below shows each sum in turn.
+
+![Two panels comparing leaf and spine roles.](./img/g-760.jpg)
+*Figure 2.18.V. Two rules shape the fabric: every leaf reaches every spine, and spines never link.*
+
 
 ![Leaf-spine](./img/n18-fig1-leafspine.jpg)
 
@@ -177,6 +185,10 @@ Before you commit to a 1:1 leaf tier, work out what survives losing one spine, o
 ## 4. AI back-end designs: rails
 
 A server such as a DGX or HGX H100 holds 8 GPUs. An internal NVSwitch fabric moves data between those GPUs inside the server, which is the fastest path you have. Each GPU typically gets its own NIC for the compute fabric, and the server adds storage and management NICs. Once a job spans servers, its traffic crosses the network, and how the NICs attach to the leaves decides the topology. It also decides how much of the job's traffic is a short hop and how much is a long one.
+
+![Two panels comparing same-rail and cross-rail paths.](./img/g-761.jpg)
+*Figure 2.18.V. Matching-rail traffic stays on one leaf, so the costly climb is rare.*
+
 
 ### Rail-optimised design (ROD)
 

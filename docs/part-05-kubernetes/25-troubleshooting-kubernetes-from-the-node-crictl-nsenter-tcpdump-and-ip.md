@@ -50,6 +50,10 @@ On the node, the toolkit reads runtime state with `crictl`, enters container nam
 
 A doctor facing a patient with chest pain does not start with surgery. The doctor asks where the pain is, how long it has lasted and who else feels it, and each answer removes some causes from the list. Debugging a cluster works the same way. A failing workload rarely tells you where the fault is, so the first job is to measure how wide the failure is. Before you touch anything, define how wide the failure is: one pod, one node, one namespace, or the whole cluster. The diagram below turns that scope into a choice of layer, and each layer has its own first checks.
 
+![Table mapping failure scope to likely cause.](./img/g-882.jpg)
+*Figure 5.25.V. Scope cuts the list of causes fastest.*
+
+
 ![Method](./img/m5-25-1.svg)
 
 *Figure 5.25.3. Method, as a diagram.*
@@ -120,6 +124,10 @@ Plan your debug image before you need it. Keep a team-approved toolbox image, su
 *Figure 5.25.5. Start from the question you need answered and reach for the matching tool.*
 
 Some problems only show up on the worker node. Picture a pod that reports `Running` while its traffic never arrives. kubectl talks to the API server, which stores what should exist. The node is where things actually run, so kubectl cannot show you the packets, the namespaces or the runtime state. You need to look at the node itself. The tools below cover those layers one at a time.
+
+![Two panels comparing kubectl with node-level tools.](./img/g-883.jpg)
+*Figure 5.25.V. Some problems only appear on the worker node.*
+
 
 ### 3.1 Container runtime state (crictl / ctr)
 
@@ -264,6 +272,10 @@ Before you remediate, copy the evidence to an incident folder with timestamps: `
 ## 4. Failure playbooks
 
 Most failures in this section follow one pattern. An event or a log names the layer, and the checks for that layer confirm it. Read each playbook as a short story. It starts with what you see, then names the layer, then lists the checks in the order that narrows the list fastest.
+
+![Stacked boxes showing how to debug a Pending pod.](./img/g-884.jpg)
+*Figure 5.25.V. Pending means the problem is before the node, not on it.*
+
 
 ### 4.1 Pod Pending
 

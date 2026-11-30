@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture a four-Pod training job where 3 Pods fit on the cluster and the fourth cannot find a node. The three Pods that fit sit there holding their GPUs, and the job makes no progress. In Chapter 11.7, we saw why multi-node GPU jobs cannot run inside a single Pod. We also saw why standard per-Pod scheduling deadlocks distributed training runs when only a subset of Pods can fit on the cluster. Fixing that in a multi-tenant production AI cluster means answering three control-plane questions, one for each layer of Kubernetes involved. A multi-tenant cluster is one shared cluster that several teams use at the same time, and each team expects its own fair share.
 
+![Stacked boxes showing a partial job holding resources.](./img/g-1206.jpg)
+*Figure 11.8.V. Schedule all Pods together or none.*
+
+
 The first question is about kube-scheduler itself. How does the scheduler hold 3 already-filtered Pods of a 4-Pod job in memory, without binding them to a node, until the fourth Pod also finds a valid node? Filtered means the Pod has passed the checks that decide which nodes could run it. If the fourth Pod fails before the timeout expires, how does the scheduler roll back those tentative reservations? The Kubernetes Scheduling Framework and the Coscheduling PodGroup plugin answer both parts. They use the Reserve, Permit, and Unreserve extension points, which are hooks where a plugin can step into the scheduling flow.
 
 The second question sits above kube-scheduler. Standard Kubernetes ResourceQuota objects act as rigid namespace ceilings, and those ceilings leave expensive GPUs sitting idle. Say Team A has a guaranteed quota of 10 GPUs while Team B and Team C each have 16 GPUs. With hard ResourceQuotas, Team A cannot borrow the idle GPUs when Team B and Team C are inactive. A second cost follows. If unadmitted batch jobs immediately create thousands of Pending Pods in kube-apiserver, the etcd watch caches and Raft consensus can stall or crash. Kueue fixes both problems by sitting above the scheduler as a job-level admission controller. It keeps each job suspended, with zero Pods created, until nominal or borrowed cohort quota is reserved. Nominal quota is the share a team is guaranteed, and a cohort is a group of queues that can lend unused quota to each other.
@@ -53,6 +57,10 @@ The chapter covers the path a Pod takes through the 11 extension points of the K
 If the prerequisites feel unfamiliar, read those two chapters before you move on to the intermediate material.
 
 ## Concepts: basics to intermediate to advanced
+
+![Row of two boxes showing the scheduler's two cycles.](./img/g-1207.jpg)
+*Figure 11.8.V. Splitting thinking from writing avoids double-booking.*
+
 
 ### 1. Basics: The Kubernetes Scheduling Framework and the Coscheduling PodGroup plugin
 
@@ -399,6 +407,10 @@ When a job looks stuck, start with `kubectl get workloads`, and take the etcd sn
 ## How it fails
 
 Picture an on-call page late at night. A PyTorchJob shows no Pods, a Volcano job hangs with seven Pods waiting, and etcd reports trouble on a control-plane node. Each symptom points at a different layer, so the first step is to match the symptom to a row. Each row below starts with a symptom you can see on screen and traces it to the layer where the cause lives. Read a row from left to right, and the remediation sits at the end. The first and second symptoms both look like a job that is not running, but the causes sit in different places.
+
+![A hub box for three symptoms.](./img/g-1208.jpg)
+*Figure 11.8.V. Each symptom points at a different layer.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

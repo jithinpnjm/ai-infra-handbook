@@ -88,6 +88,10 @@ Plan each rack against the vendor's rated maximum for every server. You can refi
 
 Suppose you plan to put four GPU servers in one rack. Before you order anything, consider the circuits that will feed it. A circuit is the electrical path from the building's panel to the rack, protected by a breaker, which is a switch that trips to stop the current if it gets too high. Data-center racks are fed by three-phase circuits, and one formula tells you what a circuit can deliver.
 
+![Table of rack power planning facts.](./img/g-984.jpg)
+*Figure 6.30.V. Know what a circuit can really deliver before you order servers.*
+
+
 ### 3.1 Circuits, voltage and amps
 
 ```text
@@ -179,6 +183,10 @@ Checkpointed training jobs should survive a power loss, because they can restart
 
 Air cooling is the familiar approach. Cold air goes in at the front of the rack, passes over the hot parts, and leaves warm at the back. The question is always whether enough cold air arrives and whether the hot air leaves before it mixes back in. Most of the problems in an air-cooled room come down to those two questions.
 
+![Table of cold air needed for two rack sizes.](./img/g-985.jpg)
+*Figure 6.30.V. More servers need proportionally more cold air.*
+
+
 ### 4.1 How much air?
 
 Suppose you plan an air-cooled rack of DGX B200 servers. Air has to carry all of that heat away, so you need to know how much air to move. NVIDIA's planning figure is about 150 cubic feet per minute (CFM) of cold air per kilowatt. CFM is the volume of air that moves each minute. A rack with two DGX B200 servers draws 28.6 kW, so it needs about 4,290 CFM. Four per rack, at 57.2 kW, need about 8,580 CFM. The calculator printed the same 4290 and 8580, so the figures check out.
@@ -246,6 +254,10 @@ Compare cooling options with the PUE you have measured on your own site, and tre
 ## 7. Space, racks and cables
 
 Suppose the first rack arrives at the loading dock and the doorway is a few centimetres too narrow. The rack has to fit through the door, the floor has to hold its weight, and the cables have to reach the switches. Each of those is a fact you can measure before the truck arrives. The size of a rack decides whether your servers fit, whether the floor can carry the weight, and whether the cables can reach the switches. NVIDIA does not name a rack brand. It does set standards. Racks must follow the EIA-310 standard for 19-inch mounting, which describes the rail spacing that servers bolt into. They must be at least 24 x 44 inches (600 x 1100 mm) and at least 48U tall. A U is one rack unit, the standard height step that rack rails are drilled to. NVIDIA recommends 30 x 48 x 52U (700 x 1200 mm). A DGX B200 is 10U tall, weighs over 130 kg and is 897 mm deep, so floor loading and doorways matter.
+
+![A hub box for rack arrival checks.](./img/g-986.jpg)
+*Figure 6.30.V. Measure each fact before the truck arrives.*
+
 
 Do not share DGX racks with unrelated equipment. Keep unrelated equipment out of the spaces between DGX racks, because those spaces exist to spread the cooling load. A rack that is packed tight with other gear loses the airflow it was designed around.
 

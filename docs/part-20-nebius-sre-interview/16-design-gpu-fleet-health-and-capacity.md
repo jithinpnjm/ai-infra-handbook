@@ -24,6 +24,10 @@ In a real round the follow-up often arrives while you are still drawing, and it 
 
 ## The core ideas
 
+![A hub box for three signal sources.](./img/g-1325.jpg)
+*Figure 20.16.V. Catch a bad GPU before the customer sees slow responses.*
+
+
 ### 1. A failing GPU shows up in three places before the customer notices
 
 ![Three columns for hardware counters, physical state and workload comparison, with the workload check catching quiet throttling.](./img/p3-2016-three-places.svg)
@@ -527,6 +531,10 @@ Time also changes the economics of the case. A node that is out for a week costs
 
 You have 45 minutes and a whiteboard. Say the structure first, then fill it in. An interviewer who hears the structure can follow you even when one detail goes wrong. Here are the questions most likely to come, with the order to speak.
 
+![Stacked boxes showing the repair loop.](./img/g-1326.jpg)
+*Figure 20.16.V. Give the interviewer the map before the details.*
+
+
 **Question 1. Design the system that catches a failing GPU before the customer notices.** Start with the loop in one sentence: detect, decide, isolate, repair, validate, return. Treat that sentence as the map you draw before the details. Then list the three signal sources: hardware counters such as Xid and ECC, physical state such as temperature and throttling, and workload effect such as per-replica tokens per second against peers. Say that the third catches throttled GPUs that raise no error. Name the real components: DCGM exporter into Prometheus, node problem detector for node conditions, a controller for decisions. Expect the follow-up "what is your false positive rate". A false positive is an alarm with nothing wrong behind it. Answer that suspect states and active diagnostics exist to bring it down, and that you would measure it by checking how many drained nodes pass level 3.
 
 **Question 2. How do you stop the automation from draining the fleet.** This is the question the interview is built around, so slow down here. Give the four defences in order: fleet budget, failure-domain cap, hourly rate, circuit breaker. Give the example numbers, 5 percent, one per rack, four per hour, six flags in ten minutes. Say they are starting values to tune, not facts. Say that a held node goes to a human and stays counted. Expect "what if the cause is a real fleet-wide hardware issue". Answer that the freeze costs you minutes of human attention. A wrong mass drain costs you the fleet, so you accept the first.
@@ -538,6 +546,10 @@ You have 45 minutes and a whiteboard. Say the structure first, then fill it in. 
 **Question 5. How do you know capacity is shrinking silently.** Start from the absence: nothing fired, yet the pool is smaller. Compare owned GPUs to serving GPUs, time-limit every non-healthy state, and alert on cordons older than a day. Tie the answer to the case study about workers that did not rejoin, so the interviewer hears that you know why it matters.
 
 ## Worked scenarios
+
+![A hub box for shared causes of simultaneous Xid 79.](./img/g-1327.jpg)
+*Figure 20.16.V. Three at once points to a shared cause, not three bad GPUs.*
+
 
 ### Scenario A. Three GPUs report Xid 79 within five minutes
 

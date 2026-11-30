@@ -55,6 +55,10 @@ This chapter assumes 4.3 to 4.5. When you finish it, you will be able to:
 
 A playbook is the written version of a runbook. Instead of an engineer reading ten steps from a wiki page and typing each one by hand, the file lists the same steps in order, and Ansible runs them the same way every time. The Friday change that used to depend on who was on shift becomes a file that anyone on the team can read, review and repeat. Picture a runbook that lives in one person's head. When that person is on leave, the change waits. A playbook removes that wait, because the steps and their order are written down and reviewed like any other code.
 
+![Stacked boxes showing the three phases of a play.](./img/g-825.jpg)
+*Figure 4.6.V. A play runs in fixed phases with handler flushes between them.*
+
+
 A playbook looks intimidating the first time you open it, but its shape is simple. It is a list of plays. Each play names the hosts it targets and lists the work for them. Think of a play as one chapter of the runbook, addressed to one group of machines. The file is the whole book, and Ansible reads the chapters from top to bottom.
 
 ```yaml
@@ -259,6 +263,10 @@ If a module can express the state you want, use the module. Keep `command` for t
 *Figure 4.6.12. Know the families, packages, files, users, services and kernel, and find modules with ansible-doc -l.*
 
 Modules are the vocabulary of a playbook. A new engineer learns a few families first: packages, files, users, services. Knowing which family a task belongs to tells you which module to reach for, and what check mode will report for it. The families below are the ones you will meet on almost every GPU node.
+
+![A hub box for modules with four family boxes.](./img/g-826.jpg)
+*Figure 4.6.V. Know the module families and you know which drawer to open.*
+
 
 Think of the module set as a toolbox with labelled drawers. You do not need to memorize every drawer. You need to know where to look when a task calls for a particular tool. To find a module, run `ansible-doc -l | grep -i <topic>`, or read the examples at the end of `ansible-doc ansible.builtin.copy`. The module index for each collection works too, and it is often faster when you are not sure of a module's exact name.
 
@@ -474,6 +482,10 @@ Keep the skipped tasks in mind when you read a clean check run. A skipped task h
 ## 6. Controlling execution
 
 Picture a playbook that is correct on one test node and then runs on forty production nodes in a single wave. If the change breaks something subtle, every node breaks together, and the only recovery is a rebuild. A playbook that is correct on one node can still fail badly on forty nodes at once. Execution control decides which hosts run, in what order, how many at a time, and when to stop. These settings turn a risky change into a staged one, and they are the difference between a bad batch and a bad fleet.
+
+![Table of ansible-playbook execution flags.](./img/g-827.jpg)
+*Figure 4.6.V. Stage a risky change instead of hitting the whole fleet at once.*
+
 
 Most runs do not need to touch the whole fleet, and most playbooks contain tasks you do not want to repeat every time. Think of these flags as the controls on a dimmer switch. They let you turn the change down to a single host, a single task, or a single step before you turn it up to the whole room. The flags below let you choose the hosts, choose the tasks, and inspect a run before it happens.
 

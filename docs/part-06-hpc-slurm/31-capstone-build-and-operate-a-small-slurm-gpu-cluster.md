@@ -60,6 +60,10 @@ Plan the inventory first, because every later step reads from it. If you skip th
 
 Picture a team that starts with the scheduler, because it is the part they know best and the part that shows results first. They install Slurm, run `sinfo`, see green nodes, and feel done. A week later, every multi-node job fails for reasons that look like application bugs. The reason is that the layers under the scheduler were never ready. Every layer in the build sequence depends on the invariants that the layer below it establishes. If you skip ahead, you get subtle failures that look like hardware or application bugs. Those are the hardest kind to trace, because the cause sits several layers down.
 
+![Two panels comparing a top-down start with a bottom-up build.](./img/g-987.jpg)
+*Figure 6.31.V. Skipping layers causes failures that look like application bugs.*
+
+
 1. **Facility power, cooling, and rack layout (Chapter 6.30):** Before you bolt a chassis into a rack, check the rack power budget, the breaker rating, the PSU redundancy (`N+N` or `N+1`) and the cooling loop capacity (`kW` air or direct-to-chip cold plates). Take a rack capped at `30 kW` where each 8-GPU node draws `10.2 kW` at peak. Three nodes draw `30.6 kW` before switches are counted, so they will trip the branch circuit breaker during the first all-GPU burn-in test. A branch circuit is one of the separately protected circuits that feed a rack, and the burn-in test is the first time every GPU runs at full power for a long period.
 2. **Out-of-band (OOB) and in-band management networks (Chapters 6.22, 7.1):** Cable every BMC port to the OOB switch, which is `SN2201` in the H100 SuperPOD reference design. Cable the host management NICs to the in-band switch, `SN4600C`. A NIC is a network interface card. Verify Redfish reachability next. Redfish is the standard web API that a server's BMC uses to report and control hardware. Set strong BMC credentials as well: on DGX H100 they need `13–20` characters, including an uppercase letter, a lowercase letter, a digit and a special character. Verify DHCP relay and VLAN tagging before you attempt a network boot. A VLAN tag labels which logical network a packet belongs to, so the boot traffic reaches the right server.
 3. **Bare-metal provisioning and OS image delivery (Chapters 6.22, 6.23):** Configure DHCP and TFTP from `nodes.csv`, using `dnsmasq` or the **boot role** in BCM. DHCP hands each node its address, and TFTP serves the first boot files that PXE, the network boot standard, asks for. Then set up the HTTP and image servers. Warewulf, xCAT, or the **provisioning role** in BCM can fill that job. Every compute node should boot into a golden Linux image. A golden image is the single approved operating system image that all nodes copy. That image holds matched kernel headers, `MLNX_OFED`/`DOCA-Host`, the NVIDIA GPU driver, `nvidia-peermem`, `nvidia-fs`, and MUNGE/PMIx libraries. MUNGE is the authentication service that Slurm uses between its daemons.
@@ -171,6 +175,10 @@ Read the three PASS lines in order. The first says the generators produced the f
 
 Suppose every node has booted to a login prompt. That tells you the cluster powers on, but it does not tell you the cluster is ready for researchers. Before you hand a new cluster, or a newly added scalable unit, to its users, run a structured ten-layer acceptance protocol. Commit the resulting log files and JSON summaries to a baseline repository. Future performance regressions can then be proved with numbers instead of guesses. The protocol is ordered from the cheapest checks to the most expensive. Each gate assumes the gates before it have passed.
 
+![Stacked boxes showing acceptance testing after boot.](./img/g-988.jpg)
+*Figure 6.31.V. Booting only proves the cluster powers on, not that it is ready.*
+
+
 | Gate | Subsystem | Tool / Command | Chapter | Pass Criterion & Baseline Recorded |
 |---|---|---|---|---|
 | **1** | **Out-of-Band & Sensors** | Redfish `/redfish/v1/Chassis/DGX/Sensors` & `/Managers/BMC/LogServices/SEL/Entries` | 6.30, 7.1 | All `6` PSUs healthy (`3.3 kW` each), inlet/exhaust/GPU temps within spec, `0` critical SEL assertions |
@@ -195,6 +203,10 @@ Save the Day-1 baselines in Git before any researcher logs in.
 ## 5. Day-2 operations drills: practicing the bad day
 
 It is 03:00, a GPU has dropped off the bus, and the on-call engineer has never seen this fault on your cluster. A GPU that has fallen off the bus has disappeared from the PCIe bus, which is the internal highway that connects it to the CPU. The time to learn the response is before production cutover, not during the page. So run these eight operational drills on the cluster first. Then your team has the steps in muscle memory when the real incident arrives.
+
+![Stacked boxes showing a dropped GPU drill.](./img/g-989.jpg)
+*Figure 6.31.V. Drills put the response in muscle memory.*
+
 
 | Drill | Fault Injected | Detection & Recovery Procedure | Primary Chapters |
 |---|---|---|---|

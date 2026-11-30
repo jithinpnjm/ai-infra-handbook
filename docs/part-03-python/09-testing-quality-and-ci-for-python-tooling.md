@@ -161,6 +161,10 @@ The classic leak is quieter than a crash. A test mutates a module-level dict or 
 
 Suppose a test calls a real API. The test is slow, it depends on the network, and it can fail for reasons that have nothing to do with your code. Isolating the dependency fixes all three problems: the test talks to a stand-in instead. The words for the stand-ins are easy to mix up, so here they are in plain terms. A **stub** returns canned answers. A **fake** is a working, lightweight implementation, such as an in-memory repository. A **mock** records calls so you can assert on the interactions. A **spy** wraps the real thing. Prefer fakes and stubs over heavy mocking. Fakes and stubs let tests assert on outcomes, while mocks tend to assert on implementation, and those tests break whenever you refactor.
 
+![Table of four test doubles.](./img/g-792.jpg)
+*Figure 3.9.V. Fakes and stubs check outcomes, so they survive refactors.*
+
+
 ### Dependency injection beats patching
 
 ![A step-by-step run of the Drainer test where a fake pod sequence and a fake clock stepping by five seconds let the loop finish instantly, with the timeout branch covered by a clock that jumps past the deadline.](./img/p3-0309-drainer-timeline.svg)
@@ -256,6 +260,10 @@ With pytest-asyncio, or the pytest plugin from anyio, mark tests as `async def`.
 ## 4. Beyond example-based tests
 
 A parser you trust passes every example in its test file. Then someone feeds it an input with an empty field, and it dies. Example-based tests check the inputs you thought of. The tests in this section check more than that: they go looking for the inputs you missed.
+
+![Stacked boxes showing property-based testing steps.](./img/g-793.jpg)
+*Figure 3.9.V. Hypothesis hunts for the inputs you did not think of.*
+
 
 ### Property-based testing with Hypothesis
 
@@ -533,6 +541,10 @@ GitLab CI has the same ideas under different keywords: stages, `needs`, `cache`,
 *Figure 3.9.25. Each infrastructure file type has its own linter or validator, and each should be a required CI step.*
 
 Many repositories mix Python with declarative infrastructure, and those layers need tests too. A green Python suite says nothing about the playbooks, the manifests or the templates beside it. When you work in such a repository, you test those layers with their own tools. Start with Ansible. This material comes from *Ansible: Up and Running*, chapter 14, *Quality Assurance with Molecule*. Run `yamllint .` and `ansible-lint`, plus `ansible-later` configured through `.later.yml`. Then run `ansible-playbook --syntax-check`, and `--check --diff` against a staging host.
+
+![Stacked boxes showing the Molecule lifecycle.](./img/g-794.jpg)
+*Figure 3.9.V. Molecule tests infrastructure code on a throwaway host.*
+
 
 For full role lifecycle testing, use Molecule. Create a scenario with `molecule init scenario -r ssh --driver-name docker`. Then run `molecule create`, `molecule converge`, `molecule idempotence`, `molecule verify` and `molecule destroy`. Molecule works across Docker, Podman, Vagrant or VirtualBox, and cloud drivers. Pair it with Testinfra, which checks the real state of the host. A Testinfra check starts with `testinfra.utils.ansible_runner.AnsibleRunner(os.environ['MOLECULE_INVENTORY_FILE']).get_hosts('all')`. It then asserts on `host.package("openssh-server").is_installed`, `host.service("sshd").is_running`, `host.file("/etc/ssh/ssh_host_ed25519_key.pub").mode == 0o644` and `host.user("sshd").exists`. The file `code/part03/python_testing_quality_ci.py` models these checks. You can also use Goss, with `goss -g test_sshd.yml validate`.
 

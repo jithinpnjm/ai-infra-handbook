@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Many GPU sharing projects fail before they begin. The usual story goes like this. The infrastructure team starts from a hardware feature instead of the workload contract. An engineer sees that H100 cards support MIG, or that the device plugin can advertise ten logical replicas, and switches the feature on. Nobody has checked latency sensitivity, peak memory bursts or tenant fault boundaries. The feature works exactly as documented, and the project still fails, because the question nobody asked was what the workload needs.
 
+![Two panels comparing feature-first with contract-first.](./img/g-1260.jpg)
+*Figure 11.26.V. Plan from the workload, not the feature.*
+
+
 Worse, a shared GPU platform can fail commercially before it fails technically. That happens when its capacity and chargeback model counts time-sliced replicas, MIG slices and whole GPUs as interchangeable units. This chapter's planning example shows the problem clearly. A platform team saw a low fleet utilization average and deferred a hardware purchase. Two weeks later, a new inference tenant was stuck in Pending state with nowhere to run. The average looked comfortable, and the people who needed a GPU could not get one.
 
 The fleet average had blended incompatible MIG layouts, counted nodes undergoing maintenance drains and ignored the spare capacity reserved for tail-latency targets. A drain is the controlled emptying of a node before maintenance, so its GPUs stop counting as usable for the duration. Packing ten inference pods onto a single GPU with Time-Slicing gives a full allocation dashboard in Kubernetes. Meanwhile, context-switch jitter ruins the latency that users actually receive. The dashboard says the card is full, and the users say the service is slow. Both statements can be true at the same time.
@@ -59,6 +63,10 @@ Picture a new engineer who opens this chapter without the earlier material. The 
 Picture a GPU platform owner who has to answer a tenant's request for a new kind of slice tomorrow morning. This chapter gives that owner a path through the answer. It walks through the five-way decision tree across Dedicated Whole GPU, Hardware MIG, NVIDIA vGPU, Time-Slicing and CUDA MPS, and it compares their resource boundaries, operational costs and lifecycle traps. It then covers the three-step incident mechanism diagnostic playbook, which uses host queries, node statuses and pod UUID cross-referencing to show which sharing mode a node and a pod are using. The chapter continues with the five-layer capacity chain, the five named reserves that size a node pool, and an Allocation-Contract showback and chargeback rate card. The last part is a cross-functional decision workshop across four owners, a four-service catalog and comparative benchmarking trials.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing sharing pressure with the rule.](./img/g-1261.jpg)
+*Figure 11.26.V. Tightly coupled jobs need dedicated GPUs.*
+
 
 ### 1. Basics: The five-way GPU sharing decision tree and active-mechanism diagnostics
 
@@ -411,6 +419,10 @@ Look for the completion marker in the pod logs. Its presence confirms that the p
 ## How it fails
 
 When a sharing strategy or capacity model breaks, you usually see the symptoms as a stuck Pending pod, an erratic latency spike, an out-of-memory crash or a budget shortfall. Each of those symptoms can look like a different problem, and that is why the table below matters. It helps you map each symptom to its root cause boundary and to a fix.
+
+![Stacked boxes showing an average hiding a shortage.](./img/g-1262.jpg)
+*Figure 11.26.V. Count capacity by slice type, not one blended number.*
+
 
 | Failure mode | Exact symptom and command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

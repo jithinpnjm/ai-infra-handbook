@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Picture a platform team with a busy cluster and a queue of developers who cannot get a GPU. The queue looks strange at first, because the racks already hold accelerators. Many GPUs in production clusters lack hardware Multi-Instance GPU silicon, which is the feature that cuts one physical card into several isolated slices. NVIDIA T4, L4, L40S and A10G inference cards cannot split their compute engines or memory controllers in hardware. Even on A100 or H100 nodes that support MIG, interactive Jupyter notebooks, continuous integration runners and lightweight microservices sit idle most of the time between short bursts. You feel that pressure when dozens of developers wait in pending queues while the allocated accelerators burn budget at low utilization.
 
+![Two panels comparing MIG-capable and other cards.](./img/g-1257.jpg)
+*Figure 11.25.V. Many production GPUs cannot be sliced in hardware.*
+
+
 A helpful picture is a shared office kitchen with a single good oven. Several people want to bake at once, and the real question is whether they take turns or work side by side. The two software answers in this chapter are the two ways that kitchen can be shared, and each one comes with a cost.
 
 Without hardware partitioning, NVIDIA offers two software ways to share a GPU. Each one trades hard isolation for higher density. Density here means how many workloads fit on one card, and isolation means how well each workload is walled off from the others. The first way is temporal sharing, known as Time-Slicing. Temporal means the sharing happens over time, so the workloads take turns. The NVIDIA Device Plugin, which is the software that tells Kubernetes how many GPUs a node offers, advertises several logical tokens for each physical GPU. Every scheduled Pod mounts the exact same `/dev/nvidia0` device file and takes its turn through round-robin GPU context switching. Round-robin means the turns follow a fixed rotation, so each workload gets its slot in order.
@@ -61,6 +65,10 @@ A notebook pool that works well on Monday can fail on Tuesday, when a new team j
 The first part explains the architectural difference between device-plugin time-slicing and CUDA Multi-Process Service across context switching, SM execution and HBM isolation. The second part shows how to write a safe time-slicing ConfigMap with explicit naming and single-token guards, and how to start CUDA MPS daemons with thread and memory limits. The third part covers a five-phase replica-ratio benchmark on an A100 node, which helps you choose a safe concurrency envelope with adequate memory headroom. The last part covers the six-step rollout sequence, the ten-field operating policy contract, the eight-item contention evidence package and the production namespace ResourceQuota guards.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing the belief and the reality of time-slicing.](./img/g-1258.jpg)
+*Figure 11.25.V. Time-slicing shares a card without isolating its users.*
+
 
 ### 1. Basics: Time-slicing and CUDA Multi-Process Service
 
@@ -346,6 +354,10 @@ The first command samples over time, while the other two show which processes ar
 ## How it fails
 
 Picture a Tuesday morning when the daytime notebook crowd arrives, and latency climbs while the dashboard stays green. Software GPU sharing fails when the combined demand from workloads crosses physical HBM capacity, a latency budget or a shared fault boundary. The Kubernetes scheduler counts only logical admission tokens, so these failures show up as latency spikes, mysterious out-of-memory kills or crashes that hit several containers at once. When you see one of these symptoms, the table tells you which boundary failed. It maps the five main production failure modes to their exact symptoms, root cause boundaries and architectural fixes.
+
+![A hub box for three limits of software sharing.](./img/g-1259.jpg)
+*Figure 11.25.V. Failures look like spikes, OOM kills and crashes.*
+
 
 | Failure mode | Exact symptom and command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

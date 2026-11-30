@@ -150,6 +150,10 @@ A cable that has been pulled, or a switch port that is down, shows `Link detecte
 
 Why not just run a boot script? Because networks change all the time. A laptop moves between wired, Wi-Fi and VPN. Servers get their addresses from DHCP. Clouds assign addresses and routes through metadata. Interfaces also appear and disappear through hotplug, containers and SR-IOV VFs. A configuration manager has to decide which interface to use. It brings up the physical layer and configures the IP layer, either static or DHCP/SLAAC. It lets users change connectivity without being root, and it decides what to do when connectivity is lost.
 
+![Row of three boxes showing front ends rendering config for a network manager.](./img/g-765.jpg)
+*Figure 2.22.V. Pick one manager per interface and test changes safely.*
+
+
 The table lists the common tools and where each keeps its files. Use it to find which manager a given machine runs.
 
 | Tool | Where used | Config location | Notes |
@@ -250,6 +254,10 @@ When an interface goes up or down, NetworkManager runs the scripts in `/etc/Netw
 *Figure 2.22.8. A server calls socket, bind and listen, then accept returns a new connected socket for each client.*
 
 Picture a web server handling thousands of clients at the same time, each with its own conversation. The server cannot hold every conversation in its head at once, and it cannot start a new server for every client. Sockets are the handles that let one process keep many conversations open together. The section explains how a server uses them, and what the kernel keeps for it.
+
+![Row of four boxes showing the server socket calls.](./img/g-766.jpg)
+*Figure 2.22.V. A server listens on one socket and gets a new socket for each client.*
+
 
 Picture a web server that accepts thousands of clients at once. Each connection needs its own handle, and the process needs a way to read and write it. That handle is a **socket**. It is the kernel interface through which a process reads and writes network data, and it sits on the boundary between user-space applications and the transport layer of the kernel. If the interface is a socket in the wall, a network socket is the phone handset: each call gets its own.
 
@@ -412,6 +420,10 @@ Run the script when you first reach a host, and compare its output with the coun
 *Figure 2.22.15. Follow a method, monitoring first, then USE, static tuning and workload characterization, so you know which numbers to read first.*
 
 Picture a colleague who opens every monitoring tool they know, reads a hundred numbers, and cannot say which one matters. The result is a long meeting and no fix. A method prevents that. It tells you which numbers to read first, and which question each number answers. This section describes the method the rest of the chapter depends on.
+
+![Stacked boxes giving the recommended order of analysis methods.](./img/g-767.jpg)
+*Figure 2.22.V. Follow a method so you know which numbers to read first.*
+
 
 Use a method, not random tool-running. Without one, you run every tool you know, collect a hundred numbers, and cannot tell which of them matter. A method tells you which numbers to read first. For network analysis, the recommended order is performance monitoring (a baseline over time), then the USE method, then static performance tuning, then workload characterization. Latency analysis, TCP analysis and packet sniffing answer specific questions. Micro-benchmarking then confirms your hypotheses.
 

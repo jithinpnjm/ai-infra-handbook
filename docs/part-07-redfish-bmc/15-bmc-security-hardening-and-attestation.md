@@ -53,6 +53,10 @@ The NVIDIA-DevOps security notes state the requirement directly. They call it "t
 
 Think of the defences as a row of doors. An attacker has to get through all of them, and each door does a different job. A single weak door does not give the attacker the whole building, because the next door still stands. The diagram shows the seven layers in order, from the outside in.
 
+![Stacked boxes listing the BMC defence layers.](./img/g-1032.jpg)
+*Figure 7.15.V. A weak layer does not give up the whole building.*
+
+
 ```mermaid
 flowchart TB
     L1["1. Network isolation<br/>OOB network, no user access, VPN plus MFA bastion"]
@@ -136,6 +140,10 @@ Real DGX and OEM BMCs may behave differently with `GenerateCSR`. Some BMCs have 
 ## 4. The hardening audit tool
 
 Once the channel and the certificate are in place, you still need a way to check the rest of the BMC against your policy. `code/part07/rf_harden.py` audits a BMC against a policy file, `profiles/bmc_policy.json`. A policy file is a list of settings you want, such as "HTTP off" or "password length 12". The tool compares the live BMC with that list and reports every difference. Every finding carries one of two labels. `FIX` means the tool can change the setting itself. `MANUAL` means a person must decide, because the right answer depends on your process. On the practice TLS mock, before hardening, the audit printed this:
+
+![Two panels comparing the two audit labels.](./img/g-1033.jpg)
+*Figure 7.15.V. Some findings are safe to auto-fix and others depend on your process.*
+
 
 ```text
 HIGH   FIX    HTTP is enabled (policy: off)
@@ -233,6 +241,10 @@ Listing measurements is not attestation. Real attestation needs four things. Fir
 ## 8. A BMC security checklist
 
 Use this list as a final pass before you call a BMC hardened. A checklist is useful at the end of a long job, because it catches the step you forgot. Most lines point back to a section of this chapter or to an earlier chapter, so if one line is unclear, go back to its source before you tick it off.
+
+![Stacked boxes showing the first checklist items.](./img/g-1034.jpg)
+*Figure 7.15.V. Use the list as a last pass to catch the step you forgot.*
+
 
 1. Keep the BMC and OOB switch management on an isolated network. Allow access only through a bastion with MFA, and keep every route from tenant networks away from it.
 2. Change all factory passwords at first contact, and handle `PasswordChangeRequired`. Do this before the BMC joins any shared network, because a default password on a reachable box is the easiest door to find.

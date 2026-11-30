@@ -45,6 +45,10 @@ If any of those earlier chapters is unfamiliar, read it before you go on. Each o
 
 Picture an operator as a single Pod that watches the API server and reacts to what it sees. The Pod is one process, but inside that process several parts cooperate. Each part has one job, and the diagram shows how they connect. Read it as a team: the manager is the foreman, the cache is the shared notebook, and the controllers are the workers who use the notebook to decide what to do.
 
+![Stacked boxes showing controllers using a cache built on informers.](./img/g-900.jpg)
+*Figure 5.31.V. Workers decide from a shared cache kept current by informers.*
+
+
 ![Where controller-runtime sits](./img/m5-31-1.svg)
 
 *Figure 5.31.1. Where controller-runtime sits, as a diagram.*
@@ -104,6 +108,10 @@ If you are a Go programmer, Kubebuilder is the tool to start with.
 ## 2. Defining the API
 
 Start with a question you would ask on your first day with a new operator. What does a user type into a file to ask for the behavior, and what does the operator promise to do with it? The answer is the API. An API type is a Go struct with JSON tags and markers. The struct describes the shape of the object a user writes in YAML, and the markers add rules about that shape. Markers are comments that begin with `+kubebuilder:`, and `controller-gen` reads them. The example below shows a type with its markers.
+
+![Stacked boxes showing a Go struct with markers read by controller-gen.](./img/g-901.jpg)
+*Figure 5.31.V. The struct gives the shape and markers add the rules.*
+
 
 ```go
 // +kubebuilder:object:root=true
@@ -321,6 +329,10 @@ Check the scheme and leader election first, since most failures in this list sta
 ## 4. The reconcile function
 
 A GPU node goes unhealthy, and your reconciler wakes up holding only a name. It has to work out what to do from the current state of the cluster. This is the moment that the whole operator exists for, so the function signature matters. The reconciler receives a request, and the request carries no details about the problem.
+
+![Table of Reconcile signature parts.](./img/g-902.jpg)
+*Figure 5.31.V. The request carries only a name, so state comes from the cluster.*
+
 
 ```go
 func (r *R) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error)

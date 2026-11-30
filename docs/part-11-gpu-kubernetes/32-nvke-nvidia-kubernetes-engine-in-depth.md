@@ -93,6 +93,10 @@ CNCF merged two related changes in October. CNCF is the Cloud Native Computing F
 
 An on-call engineer sees a cluster stuck in `Provisioning`. Where do they look first? The answer depends on a fact that surprises many readers. One controller process holds a REST API, a Temporal worker and a set of Kubernetes reconcilers **[source-code]**. The REST API is the web interface that clients call. Temporal is a workflow engine that runs multi-step jobs and retries them safely. A reconciler is a loop that compares what you asked for with what exists and makes the two match. Reading only the workflows, or only the reconcilers, gives an incomplete picture of what reacts to a change.
 
+![A hub box for the controller and its three engines.](./img/g-1278.jpg)
+*Figure 11.32.V. Know where to look when a cluster is stuck in Provisioning.*
+
+
 The management plane is the set of parts that run NVKE itself. It is separate from the workload clusters it creates. Read the diagram below from the top. A request enters at the client, and the controller writes to PostgreSQL before anything else happens. Work then flows down through the outbox, Temporal and Cluster API until it reaches the machines.
 
 ```mermaid
@@ -198,6 +202,10 @@ Steps 1 to 4 ran on my laptop. Steps 5 to 8 need NICo and bare metal, so they di
 ## 5. The REST API
 
 An automation engineer wants to build a customer portal on top of NVKE. A REST API is a set of web addresses that accept requests and return JSON, a text format for structured data. The first question is what the API offers and how it fails. The OpenAPI document is the contract **[source-code]**. OpenAPI is a standard format for describing a web API, and it is the file a client generator reads.
+
+![Stacked boxes showing an asynchronous create call.](./img/g-1279.jpg)
+*Figure 11.32.V. Do not wait on the same request for the cluster to be ready.*
+
 
 ### 5.1 Conventions
 
@@ -333,6 +341,10 @@ Notice what the server filled in. `cniVersion` became `2.4.2`. The network defau
 ## 6. The cluster specification
 
 A tenant asks for a cluster with three control plane nodes and one GPU pool. You need the exact fields, which of them are fixed forever, and what the API will reject. The cluster spec is the `CreateClusterRequest` schema. You can think of it as the form the tenant fills in, and the API checks the form before it accepts it. `nvkectl` rejects any field the schema does not define **[official]**. I confirmed that with a spec carrying an unknown nested field, where `nvkectl` answered `unmarshal request: json: unknown field "bogus"` **[ran]**. A form that refuses typos at the door saves you from debugging them at three in the morning.
+
+![Stacked boxes showing the spec form and its check.](./img/g-1280.jpg)
+*Figure 11.32.V. Know which answers you cannot change later.*
+
 
 ### 6.1 Top-level fields
 

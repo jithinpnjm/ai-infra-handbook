@@ -103,6 +103,10 @@ Bigger is not automatically faster. A 16-block cluster can raise data reuse to 1
 
 ## 2. Kernel Fusion, 2:4 Structured Sparsity, Recomputation, and PyTorch Intensity Levers
 
+![Two panels comparing separate and fused kernels.](./img/g-1167.jpg)
+*Figure 10.15.V. Fusion removes HBM round-trips and launch gaps.*
+
+
 ### 2.1 Vertical and horizontal kernel fusion and the fusedL2Norm worked example
 
 Whenever a kernel finishes and writes an intermediate tensor back to HBM just so the next kernel can read it, the workload pays a full HBM round-trip and a kernel launch gap. In a naive multi-pass pipeline such as row-wise L2 normalization, separate kernels square each element, sum the squares across each row, and divide every element by the row norm. Each pass streams the entire tensor through global memory while performing only a single arithmetic operation per element. The data moves three times, and the math barely changes. Think of a baker who carries the dough from the mixer to the table, back to the mixer, and then to the oven, when one bench would have done all three jobs.
@@ -210,6 +214,10 @@ with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
 ---
 
 ## 3. Feeding Tensor Cores with TMEM, TMA, Mixed Precision, and CUTLASS
+
+![Stacked boxes showing how reduced precision raises intensity.](./img/g-1168.jpg)
+*Figure 10.15.V. Each step down the precision ladder raises speed and intensity together.*
+
 
 ### 3.1 How reduced precision multiplies arithmetic intensity
 
@@ -368,6 +376,10 @@ The payoff can be large. *AI Systems Performance Engineering* notes that a memor
 ---
 
 ## 4. Inline PTX and SASS Micro-Optimizations and DeepSeek DeepEP Cache Bypass
+
+![Stacked boxes showing why engineers use inline PTX.](./img/g-1169.jpg)
+*Figure 10.15.V. Use it only after the higher-level tricks are in place.*
+
 
 ### 4.1 Four legitimate use cases for inline PTX and Table 9-2
 

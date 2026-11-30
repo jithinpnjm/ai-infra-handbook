@@ -38,6 +38,10 @@ The chapter starts with how to parallelize loops with OpenMP, which means reason
 
 Suppose one loop in your code keeps a single core busy while the rest of the node sits idle. The job is slow, the fans are loud, and most of the processor has nothing to do. OpenMP is one way to put those other cores to work. It is an API (a set of compiler directives and runtime functions) for shared-memory thread parallelism, which means several threads working on one block of memory. You use it from C, C++, and Fortran by adding special lines to the source. Each line is a hint that tells the compiler where to split the work. The sources for this section are *Parallel and High Performance Computing* Chapter 7 and *Supercomputers for Linux SysAdmins* Chapter 21.
 
+![Stacked boxes showing the fork-join model.](./img/g-921.jpg)
+*Figure 6.5.V. OpenMP splits one loop across idle cores and then merges.*
+
+
 Picture a team of cooks in one kitchen. One cook starts the work alone. When the dish needs several pairs of hands, the cook calls the team in, and everyone works from one shared pantry. At the end, everyone stops at the same line before the next course starts. OpenMP works the same way. An OpenMP program begins as a single master thread. When it reaches a `#pragma omp parallel` directive, or `!$omp parallel` in Fortran, the master thread forks a team of worker threads. The team shares the process's virtual address space, which is the one memory map that every thread can see. The team divides the loop or work block across its members. At the end of the region, the threads join at an implicit barrier, a point where every thread waits until the last one arrives.
 
 This design has a useful side effect. An OpenMP directive is a compiler pragma (a line the compiler reads as an instruction) or a special comment. A compiler that does not know OpenMP simply skips it. So the exact same source file compiles cleanly as a standard sequential program when the OpenMP flag is omitted. You can check a parallel program against its serial version without maintaining two code bases.
@@ -195,6 +199,10 @@ A useful test for any shared-memory loop is to ask who writes where. If every th
 
 A new engineer on a cluster team gets a ticket. The code builds on the login node and fails on the GPU nodes, and the error mentions a symbol that nobody can find. Each compiler family has its own binaries, its own OpenMP flag, and its own strengths. The table compares them for HPC and AI clusters, so you know which tool to reach for first.
 
+![Table of two compiler families.](./img/g-922.jpg)
+*Figure 6.5.V. Each compiler family has its own binaries and runtime.*
+
+
 | Compiler family | C / C++ / Fortran binaries | OpenMP flag & runtime | Key strengths on HPC & AI clusters |
 |---|---|---|---|
 | **GNU (GCC)** | `gcc`, `g++`, `gfortran` (replaced legacy `g77`) | `-fopenmp` (`libgomp`) | Installed on every Linux distribution; baseline compatibility across all open-source stacks |
@@ -243,6 +251,10 @@ When a link fails, read the first unresolved symbol in the error. That name tell
 > - `libcuda` comes with the host GPU driver, and `libcudart` comes with the CUDA Toolkit in `/usr/local/CUDA-VERSION/lib64`. Enable persistence mode with `nvidia-smi`.
 
 ## 6. Optimization levels, `-march=native` hazards, and `-ffast-math` (`flags_kernel.c`)
+
+![Table of three optimization levels.](./img/g-923.jpg)
+*Figure 6.5.V. Pick the level by whether you are debugging or running for speed.*
+
 
 ### Optimization levels (`-O0` through `-Ofast`) and target architecture flags
 

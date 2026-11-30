@@ -28,6 +28,10 @@ The chapter answers one practical question. Why does the default Kubernetes sche
 
 Picture a company that starts with a few dedicated GPU servers. Each team gets one server, and the arrangement works for a while. Then leadership decides to turn those servers into one shared platform for many teams. The hardware has not changed, but the people using it have. At that point the default Kubernetes scheduler often becomes the bottleneck. Hardware sits idle while researchers wait in long queues, and both the infrastructure budget and engineering speed suffer.
 
+![Two panels comparing two bad sharing rules.](./img/g-1221.jpg)
+*Figure 11.13.V. A shared GPU platform needs fairness that is neither fixed nor greedy.*
+
+
 A useful comparison is a shared kitchen. When one cook uses every burner for a long banquet, the cooks who only need one burner for a quick sauce are stuck waiting. When each cook owns a fixed set of burners, the burners sit empty whenever their owner steps away. A good kitchen needs a rule that lets quick jobs slip in, lets long jobs use spare burners, and hands a burner back when its owner returns. A scheduler for shared GPUs has the same job.
 
 Why does kube-scheduler fail so predictably on shared GPU infrastructure? It was designed around six assumptions that hold for stateless CPU microservices. A stateless service can be restarted at any time, it needs only a little memory, and it does not care which neighbor it shares a machine with. AI and machine learning workloads break those assumptions. The six problems below show where they break, so you can check which ones apply to your own cluster.
@@ -75,6 +79,10 @@ Finish Chapters 11.6 through 11.9 first. They cover Topology Manager, gang sched
 This chapter walks through the six structural failure modes of the default kube-scheduler on a shared GPU cluster. It then explains what the NVIDIA KAI Scheduler is, how it relates to the commercial Run:ai platform on NVIDIA Base Command Manager 11, and how Project and Queue resources bind distributed jobs. After that, it works through fair-share deficit scores and priority boosts on a multi-team cluster. It ends with a graceful 30-second preemption and three-tier checkpoint recovery protocol, and a short guide to choosing between KAI Scheduler on its own and KAI Scheduler under Kueue.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing static silos with fair share.](./img/g-1222.jpg)
+*Figure 11.13.V. Fixed partitions waste hardware when demand shifts.*
+
 
 ### 1. Basics: The six failure modes of default Kubernetes scheduling on shared GPU clusters
 
@@ -369,6 +377,10 @@ After you install, run the three checks. They confirm that both Helm releases an
 ## How it fails
 
 When KAI Scheduler or fair-share preemption is misconfigured, the symptoms show up in pod status, exit codes, and training throughput. The table below maps each symptom to its root cause and to a fix. Start with the evidence column, since that is what you see first on a failing job.
+
+![Stacked boxes showing a missing scheduler name.](./img/g-1223.jpg)
+*Figure 11.13.V. Set the scheduler name in the Pod template.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

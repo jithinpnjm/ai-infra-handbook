@@ -46,6 +46,10 @@ This chapter builds on 3.1 to 3.6, which cover the Python core, generators and c
 
 Why does transposing a huge array cost almost nothing, while a small change to its layout forces a full copy? Picture a machine with plenty of RAM. A transpose returns instantly. Then you change the same array's element type, and the machine grinds while it copies gigabytes. None of the numbers changed, so what made the difference? The answer sits in how a NumPy array is stored in memory.
 
+![A hub box for ndarray with its memory and three metadata parts.](./img/g-795.jpg)
+*Figure 3.10.V. An array is raw memory plus metadata that says how to read it.*
+
+
 A NumPy `ndarray` is two things wearing one name. The first is a block of typed memory, usually contiguous, holding the actual bits. The second is a small bundle of metadata that says how to read that block. The metadata has three parts. `dtype` is the element type, so it says how many bytes each number takes. `shape` says how many elements lie along each axis. `strides` says how many bytes to step to move one place along each axis.
 
 Almost everything else in the Python data ecosystem, including pandas, scikit-learn, PyTorch interop and image libraries, is built around this idea or copies it. Learn the three parts once and the rest of the stack stops looking like magic.
@@ -97,6 +101,10 @@ Every term is a whole-array operation, so NumPy hands the whole grid to compiled
 
 Picture the scene. Your exploration notebook reads a CSV, and its memory graph climbs and climbs until the machine runs out. The file looked modest on disk, so where did the rest go? Before you reach for a bigger machine, find out where the memory goes. Then find out which tool replaces pandas when the data outgrows it.
 
+![Table of pandas habits for saving memory.](./img/g-796.jpg)
+*Figure 3.10.V. Find where memory goes before buying a bigger machine.*
+
+
 pandas gives you a `DataFrame`, which holds labelled two-dimensional columns, each one a NumPy array or an extension array. It also gives you the `Series`, its one-dimensional companion. pandas is the default tool for exploration and feature engineering on data that fits in memory. For infrastructure work, three questions matter: how much memory it uses, whether it runs on a single thread, and what replaces it at scale.
 
 ```python
@@ -138,6 +146,10 @@ RAPIDS cuDF offers a pandas-like API on the GPU. The `cudf.pandas` accelerator m
 Let the dataset size and the team's skills choose the tool. Switch away from pandas only when RAM or the single thread is the limit you have measured.
 
 ## 3. PyTorch fundamentals
+
+![Two panels comparing a NumPy array with a PyTorch tensor.](./img/g-797.jpg)
+*Figure 3.10.V. A tensor is an array that also knows which device holds it.*
+
 
 ### 3.1 Tensors and devices
 

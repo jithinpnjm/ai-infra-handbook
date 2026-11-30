@@ -25,6 +25,10 @@ lab_venue: "Nebius GPU"
 
 In Chapter 10.11, we saw that moving data across the PCIe bus took roughly 13 times longer than executing the vector-add kernel itself. If a production inference server or training loop runs sequentially, it copies Batch 1 to the GPU, computes Batch 1, and copies Result 1 back to the CPU before touching Batch 2. Under that serial pattern, the hardware sits idle half the time. The GPU Streaming Multiprocessors wait while the PCIe bus transfers bytes, and the PCIe bus waits while the SMs run math. Picture a bakery with one oven and one loading dock. The dock unloads a tray, the oven bakes it, and the dock sits idle while the oven works. Nothing is wrong with either piece on its own. The bakery is slow because the two never work at the same time.
 
+![Two panels comparing serial and overlapped pipelines.](./img/g-1158.jpg)
+*Figure 10.12.V. Overlap keeps both the bus and the SMs busy.*
+
+
 Modern NVIDIA data-center GPUs such as A100, H100, and B200 include independent hardware DMA Copy Engines alongside the SM compute engines. One DMA engine handles Host-to-Device transfers and a second DMA engine handles Device-to-Host transfers. When properly configured, the GPU executes three-way overlap simultaneously. Stream 0 computes Batch $t$ on the SMs, Stream 1 copies Batch $t+1$ from host to device, and Stream 2 copies the finished output of Batch $t-1$ from device to host. Read that sentence as a schedule. At any moment, the oven, the inbound dock, and the outbound dock are each working on a different batch. That is the picture the rest of the chapter tries to build.
 
 Yet in production, engineering teams routinely add CUDA Streams and `cudaMemcpyAsync` to their service, open an NVIDIA Nsight Systems timeline, and discover zero overlap. Four production incidents from the reference runs behind this chapter illustrate what breaks multi-stream concurrency in the real world. Each one passed a quick read of the code, and the gap only appeared in a profiler trace. The profiler is the tool that shows overlap, or the lack of it, so the incidents below each come with a trace or a timing.
@@ -60,6 +64,10 @@ The trace values, bandwidths, runtimes, and failure indexes quoted from the `nvi
 ---
 
 ## 1. CUDA Streams, Copy-Compute Overlap, and the Default-Stream Barrier
+
+![Two panels comparing host asynchrony with device concurrency.](./img/g-1159.jpg)
+*Figure 10.12.V. A fast return to the CPU does not mean copy and kernel overlap.*
+
 
 ### 1.1 Host asynchrony vs device concurrency and 3-way hardware engine overlap
 
@@ -126,6 +134,10 @@ The table is a lookup. The short rule is to create explicit non-blocking streams
 ## 2. Pinned Host Memory, NUMA Locality, and Stream-Ordered LLM Scratch Pools
 
 A team has two streams, both marked non-blocking, and the profiler still shows one stream waiting for the other. The copy engines are idle, the GPU is idle, and the host is busy. This section explains the most common reason for that picture, which is the kind of host buffer the copy reads from.
+
+![Two panels comparing pageable and pinned host buffers.](./img/g-1160.jpg)
+*Figure 10.12.V. Use pinned memory for async copies that overlap.*
+
 
 ### 2.1 Why DMA requires Pinned Memory and the 256 MiB benchmark
 

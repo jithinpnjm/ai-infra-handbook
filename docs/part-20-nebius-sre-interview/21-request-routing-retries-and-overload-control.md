@@ -22,6 +22,10 @@ A realistic question in the interviewer's voice: "A quarter of your replicas are
 
 ## The core ideas
 
+![Two panels comparing safe and unsafe retries.](./img/g-1339.jpg)
+*Figure 20.21.V. Decide what is safe to retry before deciding how.*
+
+
 ### 1. Decide what is safe to retry before you decide how
 
 ![A decision flow starts with an error. If the first token has already been sent, the stream ends with an error and is never replayed. Otherwise the flow checks for side effects without an idempotency key, client errors, and 429. Only a request that passes all of these is retried on another replica within the budget.](./img/x21-retry-commit-point-flow.svg)
@@ -760,6 +764,10 @@ spec:
 **Question 5. "A rolling update drops user streams. Why, and how do you fix it?"** Describe the race between SIGTERM and endpoint removal. Give the sequence: drain at the router, preStop sleep, stop accepting, finish streams, exit. Size the grace period from the longest stream. Say that you would test it with live streams, and that you have not verified vLLM's SIGTERM behaviour.
 
 ## Worked scenarios
+
+![Stacked boxes showing triage of a retry storm.](./img/g-1340.jpg)
+*Figure 20.21.V. Retries can keep a service down after the fault ends.*
+
 
 ### Scenario A. Two of eight replicas fail and the whole service goes down
 

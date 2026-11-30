@@ -134,6 +134,10 @@ Before you block any ICMP type on a firewall, check which of the types above it 
 
 Your first instinct, when a node stops answering, is to run `ping`. It sends ICMP echo requests (type 8) and reports the echo replies (type 0). It is the network equivalent of calling out "are you there?" From that exchange you learn three things: whether the target is reachable, how long a round trip takes, and whether any packets are lost.
 
+![A hub box for ping with three things it reveals.](./img/g-735.jpg)
+*Figure 2.7.V. One ping answers three questions: reachable, how fast, and how lossy.*
+
+
 ```bash
 ping -c 4 10.0.0.5                       # 4 probes
 ping -c 100 -i 0.2 host                  # faster interval (root may use smaller); summarises min/avg/max/mdev
@@ -192,6 +196,10 @@ On a wired LAN you should see no loss and very low round-trip times. Some intern
 
 A user says the service is slow, and you suspect a router somewhere along the path. `traceroute` finds that path for you, one router at a time. It uses an old trick: it sends probes with an increasing TTL (IPv4) or hop limit (IPv6). Each router that decrements the TTL to 0 returns ICMP time exceeded (type 11), and that reply reveals the router's address. The first probe dies at the first router, the second at the second router, and so on, so each router introduces itself in turn. The destination answers in its own way. It sends ICMP port unreachable for UDP probes, an echo reply for ICMP probes, and SYN-ACK or RST for TCP probes.
 
+![Stacked boxes showing probes with growing TTL each revealing one router.](./img/g-736.jpg)
+*Figure 2.7.V. Traceroute raises the TTL one step at a time so every router reveals itself.*
+
+
 ![How traceroute finds each hop](./img/n07-fig1-traceroute.jpg)
 
 *Figure 2.7.9. Each probe has a larger TTL; the router where it expires replies with Time exceeded.*
@@ -235,6 +243,10 @@ When a trace looks wrong, check the forward path with `mtr` from both ends befor
 ## 5. MTU, MSS, fragmentation and Path MTU Discovery
 
 A file copy starts, and then it stalls. The small requests all work, and the big transfer goes nowhere. The cause is often a size limit somewhere on the path, like a narrow doorway that a small box fits through and a big one does not. **MTU** is the largest IP packet a link carries. Ethernet's default is 1500. Jumbo frames go to 9000, and switches often run at 9216 to leave room for headers. **MSS** is the largest TCP payload per segment, and TCP negotiates it from the MTU.
+
+![Stacked boxes subtracting headers from the MTU to get the MSS.](./img/g-737.jpg)
+*Figure 2.7.V. MSS is the MTU minus the IP and TCP headers.*
+
 
 Here is the arithmetic, so you can check it yourself. Start with an MTU of 1500. Subtract the 20-byte IP header and the 20-byte TCP header. The result is an MSS of 1460. On IPv6 the MSS is 1440. If timestamps are on, it is 12 bytes less.
 

@@ -44,6 +44,10 @@ By the end of this chapter, you will be able to:
 
 ## 1. Classes and objects
 
+![Two panels showing each class rewriting __X with its own name.](./img/g-780.jpg)
+*Figure 3.4.V. Mangling lets two classes use the same private name without clashing.*
+
+
 ### Class definition and instances
 
 ![A table of five Vector2d habits, __iter__, a subclass-friendly __repr__, __bytes__ with frombytes, a polar __format__ and a hashable immutable design, with what each gives.](./img/p3-0304-vector2d-habits.svg)
@@ -592,6 +596,10 @@ Normally a `class` statement and the methods inside it build these namespaces. T
 
 ## 2. Inheritance, composition and protocols
 
+![Stacked boxes showing the MRO of a diamond of four classes.](./img/g-781.jpg)
+*Figure 3.4.V. super() follows the MRO, not just the direct parent.*
+
+
 ### Inheritance and `super()`
 
 ![A table of Inheritor, Replacer, Extender and Provider subclass patterns, with mixin ordering on the MRO, the UserDict advice and delegation through __getattr__.](./img/p3-0304-subclass-ways.svg)
@@ -750,6 +758,10 @@ Choose a Protocol for interfaces at boundaries, where the implementers are third
 *Figure 3.4.19. A dataclass generates __init__, __repr__ and __eq__ from the field list.*
 
 You have just written the fourth `__init__`, the fourth `__repr__` and the fourth `__eq__` for what is really the same kind of record. Nothing in those lines is new, and every one of them can drift. That is the moment to reach for a data class builder. A **dataclass** is a class whose boring methods Python writes for you from the field annotations. The table compares the builders, so you can pick one for the job at hand.
+
+![Table of data class builders and runtime validation.](./img/g-782.jpg)
+*Figure 3.4.V. Only pydantic enforces types at runtime.*
+
 
 | Builder | Mutable? | Typing | Validation | Notes |
 |---|---|---|---|---|

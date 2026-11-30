@@ -18,6 +18,10 @@ Chapter 3.1 introduced this material, and here we go deeper. You will meet it ag
 
 Picture a checkpoint loader on a shared cluster. It reads a manifest, opens a file, and talks to a storage server, and any of those steps can fail. When one does, you want your code to decide what happens next, not the interpreter. The `try` statement is how you take that decision into your own hands.
 
+![A hub box for try with its three clauses.](./img/g-816.jpg)
+*Figure 3.17.V. Each clause has its own job in handling a failure.*
+
+
 A `try` statement wraps a block of code in handlers. If an exception happens while the main block runs, Python jumps to one of those handlers and carries on from there. The handlers are the `except`, `else`, `finally`, and `except*` clauses nested under the `try`. Each clause has its own job and its own rules for how it may be combined with the others.
 
 Because of that, we will learn the common roles of `try` one at a time, then put the pieces together at the end of this section. Python once used separate statements for these jobs. The combined form is easier to read once the parts are clear.
@@ -1554,6 +1558,10 @@ Exception groups and `except*` let one `try` run several handlers. We questioned
 ## Unicode and byte strings
 
 A log file from another region opens in your editor and shows odd symbols where an accent should be. A checkpoint file loads as text and refuses to decode at all. Both problems start with the same question: is this data text, or is it bytes? Earlier in this part, the string story was kept simple on purpose, so you could get started quickly. This section widens it to full Unicode text and to binary data. Python handles both with its string types, and the difference matters as soon as your data leaves the simple ASCII world.
+
+![Two panels comparing str and bytes uses.](./img/g-817.jpg)
+*Figure 3.17.V. Keep a clear line between text and binary data.*
+
 
 How much of this you need depends on your work. If you handle non-ASCII text, such as internet content, internationalized applications, XML parsers, or some GUIs, Python's `str` type and its Unicode-aware text files support you directly. If you handle binary data, such as image or audio files, network transfers, or packed data shared with lower-level tools, you need the `bytes` type and a clear line between text and binary.
 
@@ -3458,6 +3466,10 @@ Chapter 32 of the book explains slots, and it explains why they are rarely worth
 ## The `__getattr__` and `__getattribute__` methods
 
 Picture a proxy object that must log every attribute fetch made on the object it wraps, whatever the name. A property cannot do that, because it manages one known name. The `__getattr__` and `__getattribute__` methods can, because they are operator-overloading methods that intercept attribute fetches in a more general way. They run automatically when an instance is used in an attribute fetch. Unlike properties and descriptors, they can catch any name. That makes them more flexible, but it can also add extra calls.
+
+![Two panels comparing the two attribute hooks.](./img/g-818.jpg)
+*Figure 3.17.V. One catches missing names, the other catches every name.*
+
 
 Attribute fetch interception comes in two forms. The `__getattr__` method runs only for attributes that are undefined, which means the attribute is not stored on the instance or inherited from its classes. The `__getattribute__` method runs for every attribute. Because it catches everything, it must be used carefully to avoid loops.
 

@@ -46,6 +46,10 @@ Slurm changes quickly. The parameter names, defaults and plugin behaviour in thi
 
 Picture a cluster with no scheduling software at all. Users ssh to nodes, fight over GPUs, leave stray processes behind, and have no fair way to share the machine. A **workload manager** (also called a batch scheduler or resource manager) fixes this. It solves four separate problems. Keep them apart in your head, because Slurm implements each one with different components.
 
+![Table of workload manager problems.](./img/g-927.jpg)
+*Figure 6.7.V. Keep the problems apart, because Slurm uses different parts for each.*
+
+
 1. Resource management: know what exists (nodes, CPUs, memory, GPUs, licences) and what is currently in use, and enforce that jobs only use what they were given.
 2. Scheduling: decide who runs where and when, given the queue, priorities, limits, fairness policies and the shape of each request. This is the part people usually mean by "the scheduler."
 3. Launching and control: start a program on the chosen nodes, set up its environment, track every process it creates, and clean up when it ends or is killed.
@@ -149,6 +153,10 @@ The command-line tools (`sbatch`, `srun`, `salloc`, `squeue`, `sinfo`, `scancel`
 *Figure 6.7.5. A two-node batch job moves from submission to pending, allocation, running steps, cleanup and accounting, with each arrow a message between daemons.*
 
 The easiest way to understand the architecture is to follow one job from start to finish. In this example, a user submits a batch script that requests two nodes. Each arrow in the diagram below is one message, and the names on the left are the daemons you have just met.
+
+![Stacked boxes showing the submission steps of a Slurm job.](./img/g-928.jpg)
+*Figure 6.7.V. Follow one job to learn which daemon owns each step.*
+
 
 ![The life of a job](./img/m6-07-2.svg)
 
@@ -582,6 +590,10 @@ Read the log files when something fails: `slurmctld.log`, `slurmd.log` and `slur
 *Figure 6.7.21. Match the symptom, then read the first error in the log rather than the last.*
 
 Something will go wrong during your first install, and you need a path to follow when it does. The failures below each give you the symptom, the cause, how to diagnose it, and the fix. Each one is a real pattern from first installs, so read them even if your install goes smoothly.
+
+![Table describing a munge failure.](./img/g-929.jpg)
+*Figure 6.7.V. Check munge first when every Slurm command fails.*
+
 
 ### 1. "Invalid authentication credential" or "Unable to contact slurm controller"
 

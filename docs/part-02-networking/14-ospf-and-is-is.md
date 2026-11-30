@@ -54,6 +54,10 @@ A single tree wastes capacity, converges slowly in its classic form and has no h
 
 Imagine a router that only knows what its neighbours tell it. It never sees the whole map, it just trusts each neighbour's distance to each destination, like a traveller who follows signposts without ever seeing a map. That is distance-vector routing, and it is the family RIP and EIGRP belong to. You will meet both on old equipment, so it helps to know what they do and why new fabrics skip them.
 
+![Table of RIP timers and metric limits.](./img/g-747.jpg)
+*Figure 2.14.V. RIP is slow and simple, which is why new fabrics skip it.*
+
+
 The Routing Information Protocol sends its whole routing table to its neighbours every 30 seconds, as multicast to 224.0.0.9 on UDP port 520. Every router repeats everything it knows, whether or not anything changed. The metric is hop count, and a metric of 16 means unreachable. A RIP network therefore cannot be wider than 15 hops. A route that is not refreshed for 180 seconds is marked invalid and is flushed after 240 seconds. RIPv2 is defined in RFC 2453, and RIPng carries the same idea to IPv6.
 
 RIP fights count-to-infinity, where a bad route keeps counting upward between two routers, with triggered updates, split horizon with poison reverse and hold-down timers. These are patches on a basic weakness. It still converges in tens of seconds to minutes, wastes bandwidth on full-table updates, ignores link speed and has no hierarchy.
@@ -92,6 +96,10 @@ Notice that the shortest-path math is the same in both protocols. Only the wrapp
 ## 4. IS-IS in depth
 
 Why does IS-IS look so different from OSPF? IS-IS stands for Intermediate System to Intermediate System, and it came out of the OSI protocol suite. In that suite, a router is an Intermediate System (IS) and a host is an End System (ES). IS-IS runs at the link layer, next to IP rather than on top of it. It does not need IP addressing to bring up adjacencies, and it never forwards IS-IS packets. Its addresses differ from the addresses it routes, which keeps nodes and destinations clearly apart. That also makes the protocol robust to IP misconfiguration. A router can form an adjacency even when the IP addresses on the link are wrong, because the protocol does not depend on them.
+
+![Three boxes showing the parts of an IS-IS NET address.](./img/g-748.jpg)
+*Figure 2.14.V. A NET is the router's name tag made of area, System ID and selector.*
+
 
 ### NSAP/NET addressing
 
@@ -175,6 +183,10 @@ vtysh -c 'show isis neighbor' -c 'show isis database detail' -c 'show isis route
 ## 5. OSPF in depth
 
 OSPF stands for Open Shortest Path First. It is the most widely deployed IGP. OSPFv2 is defined in RFC 2328 for IPv4. OSPFv3 is defined in RFC 5340 for IPv6, and it can carry IPv4 through address families. OSPF runs directly over IP, using protocol 89. If IS-IS is the protocol that came from the OSI world, OSPF is the one that grew up inside IP.
+
+![Two panels comparing OSPF router and network LSAs.](./img/g-749.jpg)
+*Figure 2.14.V. OSPF splits its data into LSA types with different originators.*
+
 
 ### Router ID, packets and LSAs
 

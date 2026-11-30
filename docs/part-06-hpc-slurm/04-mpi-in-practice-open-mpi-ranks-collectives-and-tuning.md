@@ -68,6 +68,10 @@ Pin each application to one MPI module before you build it. A program that was c
 
 Suppose Rank 0 sends a tensor or halo buffer to Rank 1 with blocking `MPI_Send` and `MPI_Recv`. The code looks correct, and it may even pass every test you run on your laptop. What happens inside MPI depends on the message size, and that size dependence is the source of one of the most common bugs in parallel programming. A blocking call means the function does not return until it is safe to reuse the buffer. How long that takes depends on the protocol MPI picks.
 
+![Two panels comparing eager and rendezvous protocols.](./img/g-918.jpg)
+*Figure 6.4.V. A program that works with small messages can hang with large ones.*
+
+
 For small messages, MPI uses the eager protocol. A message below the eager limit, which is typically 8 KB to 64 KB, is pushed straight into a pre-allocated bounce buffer on the receiver. The sender does not wait for the receiver to call `MPI_Recv`, so you may never notice the limit at all. The copy into that system buffer finishes right away, so `MPI_Send` returns almost immediately. Eager is fast, and it hides the fact that the two ranks are not actually in step.
 
 Large messages, above the eager limit, take the rendezvous protocol instead. Copying a 100 MB array into a hidden bounce buffer would waste memory and bandwidth. So the sender first sends a tiny envelope header, and it **blocks inside `MPI_Send` until the receiver posts a matching `MPI_Recv`**. After the receiver returns a clear-to-send handshake, the NIC moves the payload from the sender's user buffer straight into the receiver's user buffer by RDMA, with zero intermediate copies. The rendezvous path is efficient, but it makes the two sides wait for each other.
@@ -132,6 +136,10 @@ Fix the rank count and the reduction algorithm before you compare two runs. Othe
 
 A program that combines MPI with node-level threads, such as OpenMP or Python dataloader threads, has to tell MPI how much thread safety it needs. It does that by initializing MPI with `MPI_Init_thread`. That call picks one of four thread-safety levels. The choice matters because a higher level costs more locking inside the library, and a lower level can be unsafe if your threads call MPI in ways it did not expect.
 
+![Table of four MPI thread levels.](./img/g-919.jpg)
+*Figure 6.4.V. Ask for only the thread safety you need.*
+
+
 | Thread level | Meaning | Overhead & typical use case |
 |---|---|---|
 | `MPI_THREAD_SINGLE` | Only 1 thread exists in the process | Zero internal lock overhead; pure single-threaded MPI |
@@ -158,6 +166,10 @@ For a standard MPI+OpenMP program, start with the `MPI_THREAD_FUNNELED` level. I
 ## 5. Open MPI architecture (MCA), 5-level priority, HCOLL, and UCX
 
 Open MPI is not one big program. It is a set of plugins, and the plugins can be swapped at runtime. That design is powerful, because you can change the transport or the collective algorithm without rebuilding the application. It is also confusing, because the same setting can come from several places, and the one that wins is not always the one you expected. This section shows the moving parts, and the precedence rules that decide which setting is used.
+
+![Row of three boxes showing MCA frameworks, components and selection.](./img/g-920.jpg)
+*Figure 6.4.V. Open MPI is a set of swappable plugins.*
+
 
 ![Open MPI architecture (MCA), 5-level priority, HCOLL, and UCX](./img/m6-04-1.svg)
 

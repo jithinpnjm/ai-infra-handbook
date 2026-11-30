@@ -25,6 +25,10 @@ lab_venue: "Nebius GPU"
 
 Picture the first day a new GPU cluster is handed to a team. The dashboards look green, every node reports Ready, and the Helm install exited without an error. Then a researcher submits a job, and it sits in Pending for an hour. Nothing in the console said anything was wrong, and that gap between "looks healthy" and "actually works" is what this capstone chapter teaches you to close.
 
+![Stacked boxes showing a healthy-looking cluster that does not work.](./img/g-1272.jpg)
+*Figure 11.30.V. Close the gap between looks healthy and actually works.*
+
+
 Across Part 11 you built the architecture of GPU-enabled Kubernetes one layer at a time. You covered kernel drivers and CDI, then the GPU Operator, the Network Operator, KAI Scheduler, MIG, Time-Slicing, vGPU, KubeVirt, Kata, and BlueField DPUs. CDI, the Container Device Interface, is the standard way to hand a device to a container. This chapter moves from diagrams to a live cloud GPU cluster on Nebius, Google Kubernetes Engine, or Amazon EKS. That is where the hard lessons show up. A cloud GPU VM or managed Kubernetes node pool is not ready for production just because the instance state says running. The same is true of a `helm upgrade --install` that exits cleanly. Helm is the package manager that installs software into Kubernetes, and a clean exit only means Helm finished sending its requests.
 
 A worker node can report Ready with eight physical GPUs in its capacity field. Yet it can expose zero allocatable GPUs to the scheduler once the device plugin socket drops. The device plugin is the component that tells Kubernetes how many GPUs a node can hand out, and its socket is the connection between the two. On a fresh Nebius GPU VM, `nvidia-smi` can succeed on the host while containers fail to launch, because the container runtime was never wired to the NVIDIA toolkit. The container runtime is the software that starts containers, such as containerd or Docker. Formatting the wrong block device, enabling a firewall before allowing SSH, or running Horizontal and Vertical Pod Autoscalers together in automatic mode can take down a deployment in minutes.
@@ -64,6 +68,10 @@ This chapter closes Part 11 with one hands-on path through a cloud GPU cluster. 
 ## Concepts: basics to intermediate to advanced
 
 The concepts build in three steps. You start with the first VM and cluster checks, move on to Terraform and autoscaling, and finish with cloud networking. Each step assumes the one before it, so read them in order.
+
+![A hub box for the three proofs a new VM needs.](./img/g-1273.jpg)
+*Figure 11.30.V. An active console status proves very little.*
+
 
 ### 1. Basics: Phase 1 Nebius GPU VM verification and Phase 2 multi-node Kubernetes baseline
 
@@ -213,6 +221,10 @@ Run this checklist before you hand the cluster to any team, because one missed l
 ## Commands and configurations that matter
 
 The commands below were not run on live hardware. Each block carries out one phase of the multi-node cloud deployment. Run them in order when you bring up a new GPU VM, provision a managed node pool, or wire up KEDA, Karpenter, and zero-trust NetworkPolicies. Confirm the exact names, regions, and versions in your own account before you run anything, because a copied name can point at the wrong resource.
+
+![Stacked boxes showing three checks on a new GPU VM.](./img/g-1274.jpg)
+*Figure 11.30.V. Do not assume passthrough, storage or firewall are ready.*
+
 
 ### 1. Phase 1: Nebius L40S and Cloud GPU VM 4-Layer Verification Script
 

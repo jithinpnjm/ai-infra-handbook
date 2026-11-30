@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Chapter 11.24 showed how Multi-Instance GPU, or MIG, isolates GPU compute, HBM memory capacity, L2 cache banks, memory controllers and crossbar paths in silicon. That raises a direct question for AI platform engineers. Why run Virtual Machines with KubeVirt, or MicroVMs with Kata Containers, inside a Kubernetes cluster when hardware MIG already exists? Two hard security and operational problems answer that question. Both come from the GPU sharing and confidential computing threat models. A threat model is the written list of who might attack a system and how they would do it.
 
+![Two panels comparing MIG isolation with the shared kernel.](./img/g-1263.jpg)
+*Figure 11.27.V. VMs and MicroVMs add a kernel boundary MIG lacks.*
+
+
 The first problem is that standard Linux containers still share one host OS kernel, even with MIG enabled. The kernel is the core of the operating system, and every container on the node makes its system calls into it. The isolation tiers compare in plain terms. Time-Slicing is a hostel room, MIG is a set of concrete-walled hotel suites, and vGPU or VM virtualization is a VIP penthouse guarded by a hypervisor. All seven MIG containers on a bare-metal worker node still make syscalls to the same host Linux kernel. A syscall is the request a program makes to the kernel for a service, such as opening a file. Picture a hostile tenant in MIG Instance 0 who exploits a Linux kernel vulnerability to escape the container and gain host root. That tenant can then run `nvidia-smi mig` on the host, destroy sibling partitions and inspect host memory. The walls of the hotel suites do not help, because the tenant went through the floor.
 
 The second problem is Data in Use. Disk encryption protects Data at Rest, and network encryption protects Data in Transit. Neither one protects proprietary LLM weights or classified user prompts while they sit decrypted in system RAM and GPU VRAM during inference. The model weights are the learned numbers that make the model work, and a prompt is what a user types in. Protecting Data in Use against an untrusted cloud hypervisor takes a hardware-encrypted Confidential Virtual Machine. That VM pairs a CPU Trusted Execution Environment, such as AMD SEV-SNP or Intel TDX, with NVIDIA Hopper H100 Confidential Computing and Remote Attestation. A Trusted Execution Environment, or TEE, is a protected region of the CPU that the host software cannot read.
@@ -46,6 +50,10 @@ Before you pick a runtime for a tenant, decide whether a host-kernel escape belo
 Picture a platform engineer who must hand a regulated team a GPU environment next quarter. The chapter walks that engineer through the four skills that make the design defensible. It traces how kubelet starts a Pod over the Container Runtime Interface and Open Container Initiative specifications, and it contrasts containerd, CRI-O and Kata Containers. It then shows how to architect KubeVirt and NVIDIA GPU Operator Sandboxed Workloads with the VFIO manager, the vGPU manager and the KubeVirt GPU device plugin, which attach whole GPUs or vGPU profiles into guest VMs. The next part applies the Multi-Tenant GPU Security Threat Matrix to regulated medical workloads on HGX H100 servers, since the matrix defends against both VRAM snooping and host-kernel container escapes. The last part designs a Confidential Computing AI architecture that combines AMD SEV-SNP or Intel TDX Confidential VMs with NVIDIA Hopper H100 Confidential Computing, and it walks through the five-step Cryptographic Remote Attestation Protocol.
 
 ## Concepts: basics to intermediate to advanced
+
+![Stacked boxes showing the container start path.](./img/g-1264.jpg)
+*Figure 11.27.V. Kubernetes hands creation to a pluggable runtime.*
+
 
 ### 1. Basics: From OCI/CRI containers to Kata MicroVMs and KubeVirt VMs
 
@@ -281,6 +289,10 @@ If you want to see what containerd runs, use the first command. The second shows
 ## How it fails
 
 When a VM or MicroVM deployment fails on Kubernetes, you usually see one of three visible symptoms. A compliance audit rejects the design, a Pod gets stuck in creation, or a VirtualMachine stays pending forever. Each symptom points to a different layer, so start by naming the layer before you change anything. The table below maps each failure mode to the command evidence you can gather, its root cause boundary and its fix.
+
+![Stacked boxes showing a compliance failure.](./img/g-1265.jpg)
+*Figure 11.27.V. Namespaces do not give hardware or kernel isolation.*
+
 
 | Failure mode | Exact symptom & command evidence | Root cause boundary | Remediation |
 |---|---|---|---|

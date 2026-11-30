@@ -43,6 +43,10 @@ You need 4.3 and 4.4 before this chapter. When you finish it, you will be able t
 
 You inherit a repository whose hosts file is in INI format, and a colleague's branch adds a second inventory in YAML. Ansible reads both and merges them, but the two formats follow slightly different rules. This section puts them side by side, so you can read either one without guessing what it means. Once you can read both, the merged result stops being a surprise.
 
+![Table of INI inventory features.](./img/g-822.jpg)
+*Figure 4.5.V. INI is a flat list of hosts with bracketed group names.*
+
+
 Ansible reads its inventory in a few formats. INI is a flat list of hosts with bracketed group names. The example below shows a small GPU fleet written that way.
 
 ### INI
@@ -217,6 +221,10 @@ Before a rolling change, decide the order and make sure failures are captured, s
 
 A new cluster needs a different NTP server than the old one. If that value lives inside a playbook, every change means editing code, and two clusters drift apart. Variables kept in inventory files let one playbook serve both clusters. Each cluster's values sit next to its hosts, where a reviewer can see them.
 
+![Table of where each kind of variable belongs.](./img/g-823.jpg)
+*Figure 4.5.V. Put each variable on the group that owns it.*
+
+
 Think of the inventory directory as a folder for one building. The hosts file is the floor plan, and `group_vars` and `host_vars` are the room labels and fittings. A single room label can serve every room on a floor, and a fitting placed in one room affects only that room. Variables live beside the inventory, in `group_vars` and `host_vars` directories. The tree below keeps production and staging apart, and each one has its own variable tree.
 
 ```text
@@ -348,6 +356,10 @@ Use `group_by` to branch plays on facts, such as the OS family or the GPU model.
 *Figure 4.5.21. A dynamic inventory plugin asks the cloud for the current hosts on each run, so the list never goes stale.*
 
 Think of a static inventory file as a printed phone directory. It is accurate on the day it was printed, and every change after that makes it a little less useful. Nodes come and go with autoscaling and repair cycles. A static list of hosts can be stale within a day. A dynamic inventory asks the cloud, or a source of truth, for the current list every time you run. The list is then always as fresh as the system that owns it, and the work moves from keeping a file correct to keeping the source correct.
+
+![Stacked boxes showing a dynamic inventory plugin asking the cloud for hosts.](./img/g-824.jpg)
+*Figure 4.5.V. A dynamic inventory asks the cloud for current hosts each run.*
+
 
 Static files go stale. Inventory plugins avoid that by building the inventory from an authoritative source at run time. Picture a plugin as a clerk who looks up the current roster each time you ask, instead of reading from a copy in your drawer. The config file tells the clerk which system to ask and which records to keep. You point Ansible at a small YAML config file, and the file name must end with the plugin's required suffix. The first file below configures the GCP plugin, and the second configures the AWS plugin.
 

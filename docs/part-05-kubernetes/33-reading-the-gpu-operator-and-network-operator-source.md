@@ -89,6 +89,10 @@ When you need the main loop, start with `clusterpolicy_controller.go`, which dep
 
 The `ClusterPolicy` reconciler is the loop that deploys every operand, so it helps to see the whole loop in one picture before you read the code. The diagram shows what wakes the loop and what it does with each state. Start at the top left with the ClusterPolicy and follow the arrows. Notice that a state marked not ready leads back into the loop, not out of it.
 
+![Stacked boxes showing the loop continuing past a not-ready state.](./img/g-906.jpg)
+*Figure 5.33.V. Keep going and record the problem so you can see why.*
+
+
 ![The ClusterPolicy flow](./img/m5-33-1.svg)
 
 *Figure 5.33.1. The ClusterPolicy flow, as a diagram.*
@@ -131,6 +135,10 @@ Readiness is decided by `isDaemonSetReady`, which follows several rules. The Dae
 ## 5. Node gating and the validator chain
 
 Node labels decide where each operand runs. Labels such as `nvidia.com/gpu.deploy.driver`, `nvidia.com/gpu.deploy.container-toolkit`, `nvidia.com/gpu.deploy.device-plugin`, `nvidia.com/gpu.deploy.dcgm-exporter` and `nvidia.com/gpu.deploy.operator-validator` match each DaemonSet's `nodeSelector`. A nodeSelector is the rule that says which nodes a DaemonSet may run on. A node with the common label `nvidia.com/gpu.present=true` is a GPU node. Setting `nvidia.com/gpu.deploy.operands=false` disables all operands on that node. Think of the labels as name tags on doors. A DaemonSet only walks through the door whose tag matches.
+
+![Table of GPU Operator node labels.](./img/g-907.jpg)
+*Figure 5.33.V. Labels are name tags on doors, and each DaemonSet follows its own tag.*
+
 
 The workload configuration of a node sets which deploy labels it gets. That setting is `nvidia.com/gpu.workload.config`, and its value is `container`, `vm-passthrough` or `vm-vgpu`. The mapping from each value to a set of labels is a table named `gpuStateLabels` in `state_manager.go`. Container nodes get the driver, toolkit, device plugin, DCGM, GFD and validator labels. VM-passthrough nodes get the VFIO and sandbox plugin labels instead. Passthrough means a whole GPU is handed to one virtual machine, so the container software is not needed on that node.
 
@@ -203,6 +211,10 @@ When you need a component, look for its field in `nicclusterpolicy_types.go` fir
 ## 9. The Network Operator reconcile and State interface
 
 The design is more abstract here. A `State` has a `Name`, a `Description`, a `Sync` method and a `GetWatchSources` method. `Sync(ctx, customResource, infoCatalog)` returns a `SyncState`, which is one of `ready`, `notReady`, `ignore`, `reset` or `error`. The state manager calls `Sync` on each registered state in order and collects the results. It reports overall Ready only when no state is notReady or error. A state can also give a `RequeueAfter` duration, and the smallest of those durations is used. Notice how this differs from the GPU Operator. Here every state reports its own answer, and the manager combines them into one overall verdict.
+
+![Stacked boxes showing a state manager combining state results.](./img/g-908.jpg)
+*Figure 5.33.V. Every state answers for itself and the manager gives one verdict.*
+
 
 The diagram below shows how a policy change moves through the reconciler, so you can follow it state by state. Start at the NicClusterPolicy on the left. The InfoCatalog is the bag of facts about the cluster that every state receives, and the state manager then runs each state against it.
 

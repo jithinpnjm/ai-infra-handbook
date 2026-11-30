@@ -28,6 +28,10 @@ The skill being checked is blast-radius thinking. You name the domain, say how b
 
 ## The core ideas
 
+![Five stacked fleet levels.](./img/g-1375.jpg)
+*Figure 20.34.V. Each level shares something that can fail.*
+
+
 ### 1. A fleet is a tree, and each level shares something
 
 Suppose one page says a rack went dark, and a few minutes later a second page says a different rack in another row went dark too. You want to know whether those two events are related. The answer lives in the shape of the fleet, so start by drawing that shape.
@@ -229,6 +233,10 @@ Expect the follow-up "how do you detect it?" Answer with the four paths and the 
 ## Worked scenarios
 
 These three scenarios take a layout and walk it through a fault. Work through each one before you look at the answer, because the reasoning is what the interviewer is listening for.
+
+![Table of the spares example.](./img/g-1376.jpg)
+*Figure 20.34.V. Count what one fault can kill before counting spares.*
+
 
 ### Scenario 1: One NVL72 unit serves whole-rack replicas
 

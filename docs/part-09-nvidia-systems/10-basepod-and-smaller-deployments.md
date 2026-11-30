@@ -54,6 +54,10 @@ The chapter walks through the three tiers and what changes at each one. It then 
 
 A team that buys one eight-GPU server has a utilization problem. Utilization is the share of time the hardware is doing useful work instead of waiting. Data scientists run single-GPU scripts and seven GPUs sit idle. When the same team grows to four or sixteen nodes, single-server habits break. Without separate compute and storage networks, golden-image provisioning and a cluster scheduler, multi-node jobs stall on storage contention and configuration drift. Storage contention means many machines fight over the same disks at once, and configuration drift means the machines slowly stop matching one another.
 
+![Two panels comparing a single node with a multi-node cluster.](./img/g-1110.jpg)
+*Figure 9.10.V. Single-server habits break when the cluster grows.*
+
+
 The three tiers need different designs. On a single DGX node, every transfer stays inside the NVSwitch baseboard, and the main job is keeping the GPUs busy with containers and GPU partitioning. NVSwitch is the switch chip on the node's board that links all the GPUs together, so GPUs can exchange data without going out to the network. A BasePOD of two to sixteen nodes adds one cluster manager, Base Command Manager with Slurm or Kubernetes, one layer of leaf switches and shared flash storage. Slurm and Kubernetes are the two schedulers that decide which job runs on which machine. A SuperPOD of 32 or more nodes needs its own power and liquid-cooling infrastructure and a multi-tier leaf-spine fabric managed with UFM and NMX-M. It also needs automated recovery software, because hardware faults happen daily at a thousand GPUs. At that size, something breaks almost every day, so the software has to find the fault and route work around it without a person having to start there.
 
 ```mermaid
@@ -262,6 +266,10 @@ The year-one total is the sum of the pool costs plus the first year of running c
 
 Picture a new pod that passes `nvidia-smi` and a thirty-second smoke test on its first morning. The team is ready to announce it. A smoke test is a quick run that checks the system is basically alive, and it is far from a proof that the system will hold up under real load. Many multi-week training failures trace back to a defect that existed on day one. Examples are a missing blanking panel that lets hot exhaust recirculate, a GPU reseated into the wrong slot after a return, and one rail landing on an oversubscribed uplink. An uplink is a link that carries traffic up to a higher layer, and oversubscribed means more traffic is offered to it than it can carry. Others show up only after two days of heat soak, or because an alert rule has a misspelled metric name.
 
+![Table of defects a smoke test misses.](./img/g-1111.jpg)
+*Figure 9.10.V. Many multi-week failures trace back to day-one defects.*
+
+
 Before you sign off a new pod, run all six acceptance stages in order, as modeled in `evaluate_six_stage_acceptance`, and keep the evidence. The order matters. Each stage assumes the one before it has passed. There is no point checking storage speed on a rack whose cables are crossed. Keeping the evidence means saving the logs and reports, so that a later failure can be traced to a specific change.
 
 ### Stage 1: Physical Acceptance
@@ -417,6 +425,10 @@ The first command uses `pexec` to run one query on every node at the same time, 
 ## How it fails
 
 Each failure below follows the same pattern. The symptom is what the team sees first, the cause is the mechanism underneath, and the fix is the change that removes the cause. Read the symptom as a clue, because it often points to the wrong layer at first.
+
+![Two panels comparing symptom with cause.](./img/g-1112.jpg)
+*Figure 9.10.V. Do not share a GPU this way between untrusted tenants.*
+
 
 ### 1. Using Time-Slicing or MPS for untrusted multi-tenant or classified workloads
 

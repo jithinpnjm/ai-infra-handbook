@@ -52,6 +52,10 @@ The manual gives two ways to install a head node. The usual way is to boot the I
 
 Picture a planning meeting where someone asks for the head node spec and the answer is already on a slide. The manual's minimums look small. The head node needs 2 network interfaces for the common topology and at least 80 GB of disk. The manual recommends 8 GB of RAM. A regular node needs only 1 GB of RAM and one network interface. Real AI nodes are far bigger than that, so treat these numbers as floors, not plans. A floor is the least the software can run on. A plan is what you buy so that the cluster keeps working as it grows.
 
+![Two panels comparing minimum hardware.](./img/g-1038.jpg)
+*Figure 8.2.V. Real AI nodes are far bigger than the manual's minimums.*
+
+
 The more useful part is Appendix B. It gives formulas for how head node load grows with cluster size. A formula here is a rule that turns a node count into a memory or disk figure. The table below lists them.
 
 | What | Formula in the manual |
@@ -158,6 +162,10 @@ For GPU nodes, the manual's quickstart starts with a visibility check. Run `lspc
 
 A new node can look healthy on day one and still fail under load in its first days. Memory errors, a weak power supply and a loose cable often show up only when the machine is working hard for hours. BCM has a burn framework that finds those failures before your users do. Burn-in means stressing new hardware on purpose, so the weak parts fail while the machine is still in the lab and not in a training run.
 
+![Stacked boxes showing a burn-in run.](./img/g-1039.jpg)
+*Figure 8.2.V. Stress new hardware on purpose before users depend on it.*
+
+
 A burn run reboots the node into the node installer. It then runs a burn configuration, which is an XML file stored in CMDaemon. XML is a structured text format that uses tags to describe nested parts. You can also edit that file with a simpler editor, in cmsh `partition` mode under `burnconfigs`. When the run ends, it reports its results, and you read those results with the status and log commands shown below.
 
 The default configuration is destructive: it wipes all attached drives. The node then reverts to its software image on the next provisioning. Never burn a node that holds data, because the wipe cannot be undone. The framework also needs working power management, such as a BMC like IPMI, iLO or Redfish. Part 7 and chapter 8.7 cover that setup. The scripts power-cycle the node, so the burn needs that control to work. A burn that cannot reboot the node will stall, and the stall is easy to mistake for a slow test.
@@ -185,6 +193,10 @@ Watch for one trap. In FULL or AUTO provisioning modes, a re-sync from an image 
 ## 10. Common first mistakes
 
 Each mistake below points back to a choice from this chapter. Read them as a checklist before the install, because most of them are cheap to avoid on day one and expensive to fix later.
+
+![Table of install choices and warnings.](./img/g-1040.jpg)
+*Figure 8.2.V. Most mistakes are cheap to avoid on day one.*
+
 
 1. You pick the topology without asking the network team, even though Types 2 and 3 involve DHCP relays or clashes.
 2. You choose too few digits for node names.

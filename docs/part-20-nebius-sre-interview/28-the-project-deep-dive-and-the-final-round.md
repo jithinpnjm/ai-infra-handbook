@@ -28,6 +28,10 @@ Read this chapter as a framework you fill in, not a script you memorise. Every f
 
 ## The core ideas
 
+![Two panels comparing interview shapes.](./img/g-1359.jpg)
+*Figure 20.28.V. Same skill under both shapes: explain a real system.*
+
+
 ### 1. The round has two shapes and one skill
 
 ![Three interview rooms, a final hour with a team leader, a project deep dive and a hiring-manager conversation, each with a different source and preparation.](./img/p2-2028-round-shapes.svg)

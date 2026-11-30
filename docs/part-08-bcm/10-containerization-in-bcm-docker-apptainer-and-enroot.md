@@ -60,6 +60,10 @@ The manual's own guidance is clear on the risk. Using Docker directly means bein
 
 Suppose a team asks for Docker on a few admin nodes. They want to build images there and try them out. The setup tool does most of the work, but you still need to know what each setting controls, because a setting you skip now can cause trouble later. Start with the package and the tool itself.
 
+![A hub box for the cm-docker package.](./img/g-1062.jpg)
+*Figure 8.10.V. One package carries the whole Docker toolchain.*
+
+
 BCM ships the `cm-docker` package, which holds Docker, containerd, runC and docker-py. Docker is the engine that builds and runs containers. containerd is the lower-level runtime that Docker and Kubernetes both rely on, and runC is the small program that actually creates each container. The setup tool is **`cm-docker-setup`**, and it comes as part of `cm-setup`. At the manual's date, the Docker version was 28.0.4 on x86_64, which is the standard 64-bit Intel and AMD processor type. Run the tool with no options to get a text interface, or pass `-c file.yaml` to replay a saved configuration. A saved file is useful when you set up several clusters the same way.
 
 The tool asks three things. It asks which registries to use, which nodes should run Docker, and whether to install the **NVIDIA container runtime**. That runtime lets a container see the GPUs on the host. It comes from the `cm-nvidia-container-toolkit` package. The manual's example then runs `nvidia-smi` inside an `nvidia/cuda` container. The `nvidia-smi` command prints the GPUs and their state, so if it prints the cards from inside the container, the GPU path works.
@@ -88,6 +92,10 @@ Two decisions come before you run the setup. Put the Spool directory on fast loc
 ## 3. Registries (chapter 3)
 
 Picture a hundred nodes starting the same job at once. Each one asks for the same image at the same moment. A registry is the server that stores container images and hands them out on request. Docker Hub is the default public registry, but it limits how many pulls an account may make in a set window, so that rush can stall the whole start. Some nodes get their image and others wait, and the job does not begin until the last node is ready. The manual offers three remedies.
+
+![Two panels comparing the pull problem with remedies.](./img/g-1063.jpg)
+*Figure 8.10.V. A local mirror serves repeat pulls from your own network.*
+
 
 You can authenticate with a Docker Hub account. A paid Pro, Team or Business account has unlimited pulls. You can also run Docker Registry as a caching proxy mirror. A mirror keeps a copy of what it fetches, so the second node asking for an image gets it from your own network. For air-gapped clusters, which have no route to the internet at all, you can use Skopeo, which chapter 8.14 covers. Skopeo copies images between registries, including across a gap that no network crosses directly.
 
@@ -159,6 +167,10 @@ Notice the last two rows, since both depend on caching or shared storage. A pull
 ## 7. Common first mistakes
 
 These ten mistakes come up again and again when teams first set up containers on BCM. Each one is cheap to avoid and expensive to find later. Read the list before you hand out access or build your first image.
+
+![Table of container mistakes and fixes.](./img/g-1064.jpg)
+*Figure 8.10.V. Cheap to avoid now, expensive to find later.*
+
 
 1. Giving users `docker` access instead of a Slurm or Kubernetes path.
 2. Expecting Docker to be integrated with Slurm in BCM.

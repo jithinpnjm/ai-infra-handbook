@@ -109,6 +109,10 @@ Plan these before anything else **[official]**. Some choices are permanent, and 
 
 An auditor asks where the controller image running in your management cluster came from. If you built it by hand on a laptop, the honest answer is "a laptop", and that answer will not pass review. NVKR exists to give a better answer. The name is NVIDIA Kubernetes Recipes. The repository describes it as a way to build NVKE and AICR artifacts from pinned inputs and trace releases back to their sources **[official]**. An artifact is any file the install consumes, such as an image, a chart or a binary. AICR is NVIDIA's companion project for GPU software recipes, covered in 11.31.
 
+![Two panels comparing NVKR and AICR.](./img/g-1281.jpg)
+*Figure 11.33.V. NVKR answers where an image came from.*
+
+
 A caution about the name. In NVKE documentation NVKR is a build and release system. It is not a catalogue of cluster recipes in the AICR sense. AICR recipes pick GPU software versions for a running cluster. NVKR picks the sources and tools that build the images, charts and binaries that NVKE installs. The blog's phrase "recipes define validated combinations of software versions and GPU generations" fits the catalogs NVKR holds, and I read it as marketing for the catalog idea rather than a runtime object **[inference]**. If you hear "recipe" in a meeting, ask which kind the speaker means.
 
 ### 2.1 Definition, Run and Release
@@ -370,6 +374,10 @@ The bootstrap host needs rootful `nerdctl` with containerd, plus `kind`, `helm`,
 
 The management cluster is a bare kubeadm cluster. Nothing in it knows about tenants yet. The install turns it into an NVKE site. Picture a new office building. The bootstrap gave you the bare structure, and the install adds the wiring, the reception desk and the locks.
 
+![A hub box for the three install inputs.](./img/g-1282.jpg)
+*Figure 11.33.V. Keep secrets in the environment, out of git.*
+
+
 ### 5.1 Inputs
 
 The install reads three things: the site spec, a stack config for what only the management plane needs, and credentials from `NVKECTL_*` environment variables. No file holds a credential **[official]**. Keeping secrets out of files is the rule that keeps them out of your git history. This stack config uses the example structure with generic values. The two image names are the ones the docs tell you to stage on each node.
@@ -533,6 +541,10 @@ Two operations are contracts on the Cluster API `Machine` rather than fields **[
 ## 7. Lifecycle runbooks
 
 A runbook is a written procedure that a person follows under pressure. Each runbook here states what to check first, the command, the expected result and what NVKE does not do. Commands marked as run used the local controller. Anything that needs machines did not run. Read each runbook before you start it, so you know the goal and the warning signs before the first command.
+
+![Stacked boxes showing the first create steps.](./img/g-1283.jpg)
+*Figure 11.33.V. Work in order and stop when something surprises you.*
+
 
 ### 7.1 Create a cluster
 

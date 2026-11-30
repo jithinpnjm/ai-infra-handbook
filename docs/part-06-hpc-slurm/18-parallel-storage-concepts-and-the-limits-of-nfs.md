@@ -58,6 +58,10 @@ Read the table by asking what happens if you lose each class. Losing scratch hur
 
 NFS (Network File System) lets one server export a directory to many clients over RPC, which stands for remote procedure call, a way for a program on one machine to call a function on another. NFS has several versions, and they differ a lot. NFSv3 keeps the server stateless and runs a separate lock manager, `lockd` and `statd`. A stateless server does not remember what each client has open, which makes it simple to restart, but it pushes more work onto the protocol around it. NFSv4.0, 4.1 and 4.2 are stateful. They fold locking into the protocol, batch requests into compound operations, and support Kerberos and delegations. Version 4.1 adds sessions and pNFS for parallel data access. Version 4.2 adds server-side copy and sparse files. To a program, NFS looks like a transparent, POSIX-like view of a single server, or of a clustered NAS head. A NAS head is the front machine of a network-attached storage appliance that serves the files to clients.
 
+![Two panels comparing NFSv3 and NFSv4.](./img/g-948.jpg)
+*Figure 6.18.V. NFS versions differ a lot, so know which one you run.*
+
+
 The consistency model is the part that surprises people. NFS provides *close-to-open* consistency, not strict POSIX coherence. A client caches attributes (`actimeo`, `acregmin/max`) and data. A write becomes visible to another client only after the writer closes the file and the reader opens it. Suppose two nodes append to the same log file, or one node polls a status file that another keeps writing. The reader can see stale data. Parallel I/O libraries, some build systems and `tail -f` across nodes all depend on immediate visibility, so they misbehave. Using `noac` or `lookupcache=none` fixes the correctness problem, but at a large cost, because every access then asks the server again.
 
 Locking works in byte ranges. A byte-range lock covers only part of a file, so two ranks can each hold a lock on their own section. NLM handles it in NFSv3, and NFSv4 builds it in. Every lock goes through the server, which makes it slow, so many HPC codes avoid locks altogether. When a server fails, recovering its locks is a classic cause of hangs. The client waits for a lock that the restarted server no longer remembers, and the job appears frozen.
@@ -150,6 +154,10 @@ The export line above opens the share to a whole `/8` network. That is a very la
 
 Clocks matter more than most people expect. *Supercomputers for Linux SysAdmins* places NTP in its file system chapter on purpose, because distributed file systems and authentication depend on synchronised clocks. NTP, the Network Time Protocol, is the standard way a machine keeps its clock close to a reliable reference. Skewed clocks cause stale-cache decisions, `make` rebuild loops, and Kerberos or munge failures, where the error reads `Invalid credential`. Munge is the authentication service that Slurm uses between its daemons. They also make logs confusing, because events from two machines no longer line up in time. In some parallel file systems, skew causes lease and lock timeouts.
 
+![A hub box for clock skew with four failures.](./img/g-949.jpg)
+*Figure 6.18.V. Skewed clocks cause odd failures that look unrelated.*
+
+
 Use `chronyd`, `ntpd` or systemd-timesyncd. `chronyd` is the modern default on RHEL-family systems and is widely used elsewhere. Point all nodes at two or more internal servers, and have those servers sync to reliable upstream sources, such as GPS or PTP-backed sources in large sites. PTP, the Precision Time Protocol, gives much tighter sync than NTP on a well-built network. Watch the offset with `chronyc tracking` and `chronyc sources -v`, and alert when it crosses a threshold. Milliseconds are fine for most uses. PTP is for tighter needs.
 
 A health check should include clock synchronisation, which is the `time_sync` check in 6.14. Decide which internal servers will serve time for the cluster, and confirm the offset before you mount a parallel file system. A node that mounts first and syncs later can record file timestamps that do not match the rest of the cluster.
@@ -201,6 +209,10 @@ Network distance affects how accurate synchronisation is. So install an NTP serv
 ## 4. Metadata, data and the parallel file system idea
 
 Every file system keeps two kinds of state. Metadata covers names, directories, permissions, sizes, timestamps, and which blocks hold the data. Data is the bytes themselves. Think of metadata as the card catalogue in a library and data as the books on the shelves. NFS serves both from one place, so one busy catalogue slows down every reader. A parallel file system splits them apart, so each one can scale on its own.
+
+![Stacked boxes showing a parallel file system read.](./img/g-950.jpg)
+*Figure 6.18.V. Splitting metadata from data lets each scale on its own.*
+
 
 Picture how the pieces fit together, and where your own client sits:
 

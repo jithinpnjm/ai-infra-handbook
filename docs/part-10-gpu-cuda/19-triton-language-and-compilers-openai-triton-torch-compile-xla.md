@@ -56,6 +56,10 @@ The Proton figures come from *AI Systems Performance Engineering* Chapter 14, wh
 
 ## 1. The PyTorch 2.x Compiler Stack (`torch.compile`)
 
+
+![Stacked boxes showing the torch.compile stages.](./img/g-1179.jpg)
+*Figure 10.19.V. The compiler turns Python frames into optimized backend code.*
+
 ```mermaid
 flowchart LR
     subgraph Front["1. TorchDynamo (PEP 523)"]
@@ -186,6 +190,10 @@ torch.backends.cuda.enable_mem_efficient_sdp(True)
 
 ## 2. Dynamic Shapes, Graph Breaks, Compiler Logging, and Numerical Determinism
 
+![Two panels comparing exact shapes with the fix.](./img/g-1180.jpg)
+*Figure 10.19.V. Variable prompt lengths cause compile stalls unless shapes are handled.*
+
+
 ### 2.1 Dynamic shapes: SymPy, `mark_dynamic`, and the bucket-padding rule
 
 Picture an inference service that works well in testing and then stalls every few seconds in production. The logs show a compile message each time a user sends a prompt of a new length. Large language model workloads rarely see the exact same token count on every request, so the service is compiling far more often than anyone planned. If a compiler specializes strictly on exact tensor dimensions, every new prompt length invalidates the shape guard and triggers a multi-second recompilation stall. Conversely, if an engineer blindly forces every dimension of the model to be dynamic, the compiler loses static hidden-dimension optimizations and cannot capture CUDA Graphs. The hidden dimension is the width of the model's internal vectors, which stays the same from request to request. Serving latency degrades either from recompilation storms or from lost static optimizations, and the fix has to balance both.
@@ -289,6 +297,10 @@ Beyond `TORCH_LOGS`, PyTorch provides dedicated environment variables for artifa
 ---
 
 ## 3. OpenAI Triton: SPMD Programming, PyTorch Op Registration, Autotuning, TMA Descriptors, and Persistent GEMMs
+
+![Two panels comparing raw CUDA with Triton.](./img/g-1181.jpg)
+*Figure 10.19.V. Triton hides the index and memory details that cause off-by-one bugs.*
+
 
 ### 3.1 Triton's SPMD programming model: `vector_add_kernel` and `BLOCK_SIZE` vs `num_warps`
 

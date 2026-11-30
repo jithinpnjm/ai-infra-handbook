@@ -61,6 +61,10 @@ If a core or community module already exists, use it. If not, check Galaxy first
 
 A shell snippet that sets a GPU power limit works the first time. Run it again, and it will set the same limit again, which is harmless here but not in general. Ask it to preview what it would change, and it has no way to do that. A module is a program that receives its arguments as JSON, and prints one JSON result. Python modules use `AnsibleModule` to handle arguments, check mode, errors and results, so you do not have to parse the arguments yourself.
 
+![Stacked boxes showing the four steps of an idempotent module.](./img/g-843.jpg)
+*Figure 4.15.V. A good module changes nothing when nothing needs changing.*
+
+
 Idempotency is still your job, and `AnsibleModule` does not do it for you. The pattern is simple to state. **Read the current state, compute the difference, change only if needed, and report `changed` accurately.** A thermostat works this way. It reads the room temperature, compares it with the setting, and turns the heater on only when the room is too cold.
 
 ### Example: manage a GPU power cap
@@ -223,6 +227,10 @@ If you can express the behaviour in a few tasks with `command` and `changed_when
 
 Plugins live in a collection, under `plugins/<type>/`. You can also keep them next to a playbook or inside a role, in folders such as `filter_plugins/` and `lookup_plugins/`. The collection route is better for anything shared across projects, because it has versions and tests.
 
+![Row of three boxes showing a filter shortening a host list.](./img/g-844.jpg)
+*Figure 4.15.V. A filter is a pure function that turns data into the form you need.*
+
+
 ### Filter plugins
 
 A filter is the simplest plugin to start with, because it is a pure function. A pure function gives the same output for the same input, and touches nothing else. This one turns a list of host names into a compact Slurm hostlist. Slurm, the scheduler, accepts names like `gpu[001-032]` in its configuration, so a list of 32 names can become one short string.
@@ -359,6 +367,10 @@ Keep one EE per toolchain family, such as base, network, cloud or GPU. A network
 ## 5. Ansible Automation Platform and AWX
 
 Picture a production job that needs the SSH key and the Vault password. If every operator keeps those secrets on a laptop, the platform is only as safe as the weakest laptop. A platform holds the secrets in one place, hands them to a job for the length of the run, and records who ran what.
+
+![Two panels comparing AWX and AAP.](./img/g-845.jpg)
+*Figure 4.15.V. The concepts transfer between the open-source and supported versions.*
+
 
 AWX is the open-source upstream project, and you can deploy it on Kubernetes through the AWX operator, a controller that installs and manages AWX for you. AAP is Red Hat's supported product built from it. AAP adds Automation Hub for certified and private collections, Event-Driven Ansible, Insights, analytics and support. The concepts transfer directly between the two, so the rest of this section applies to either one.
 

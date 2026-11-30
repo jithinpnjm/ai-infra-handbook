@@ -26,6 +26,10 @@ The question names several symptoms at once. A good candidate does not chase all
 
 ## The core ideas
 
+![Stacked boxes showing a debug order.](./img/g-1345.jpg)
+*Figure 20.23.V. Start cheap and move outward one layer at a time.*
+
+
 ### 1. Debug in a fixed order, from the object outward
 
 ![A fixed debugging order for a pod, from the STATUS column and events through logs and exec to the node, kubelet, runtime, network and DNS.](./img/p2-2023-outward-order.svg)
@@ -95,6 +99,10 @@ Think of the helper as a practice partner. You paste the output you would have s
 This habit is the one most candidates skip. Before every drill, say the layer you suspect and the one command that would disprove it. A suspicion you can disprove is useful. A suspicion you cannot test is a guess, and the interviewer will hear the difference.
 
 ## How to answer out loud
+
+![Stacked boxes showing a Pending answer.](./img/g-1346.jpg)
+*Figure 20.23.V. The scheduler event tells you why a pod is Pending.*
+
 
 ### "A GPU pod is Pending. Walk me through it."
 

@@ -118,6 +118,10 @@ Python uses LEGB to resolve names in a class body and in the methods nested insi
 
 ## Scope examples
 
+![Two panels comparing global and local names in one module.](./img/g-807.jpg)
+*Figure 3.14.V. Where a name is assigned decides its scope.*
+
+
 ### A module with one function
 
 Let us watch the rules work on a small file. Suppose you save this code in a module file named `scopes101.py`:
@@ -3248,6 +3252,10 @@ Matching the memory economy and timing of `map`, though, requires a comprehensio
 
 Python now favours delayed results. It provides tools that produce values only when they are needed, not all at once. Files read lines on request, and functions such as `map` and `zip` produce items on demand. Python programs can also define their own lazy operations. Two constructs delay result creation for user-defined code:
 
+![Two panels comparing generator functions and expressions.](./img/g-808.jpg)
+*Figure 3.14.V. Generators produce values only when asked, saving memory.*
+
+
 - Generator functions are coded with normal `def` statements, but they use `yield` statements to return results one at a time. They suspend and resume their state between results.
 - Generator expressions are similar to the list comprehensions above. They return an object that produces results on demand instead of building a result list.
 
@@ -3935,6 +3943,10 @@ Narrow roles suit this pattern, such as generating test parameters. A list compr
 ## Generator examples: shuffling and permuting sequences
 
 These examples put iteration and generation to work. Earlier, a testing function scrambled the order of the arguments used to check the intersection and union functions. That testing function could itself be a generator of values. Now that generators are understood, this becomes a practical application.
+
+![Stacked boxes showing a string rotated one step at a time.](./img/g-809.jpg)
+*Figure 3.14.V. Slicing and concatenation can reorder any sequence.*
+
 
 One caution before we start. The examples slice and concatenate objects, so they work only on sequences such as strings and lists. They do not work on arbitrary iterables such as files, `map` objects, or other generators. Some examples are generators themselves, yet they cannot take generators as input. If you need to pass in a generator, wrap it in a `list` call first.
 

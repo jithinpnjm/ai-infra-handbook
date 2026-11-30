@@ -16,6 +16,10 @@ lab_venue: "Laptop / Docker"
 
 The interviewer says "design a system for me" and starts a clock, and from that moment every minute is visible to them. This chapter serves the system design round. Nebius states that the round covers designing "a whole or partial distributed system" to meet load and availability targets, preferably with specific technologies, estimating performance and compute, and discussing storage and processing trade-offs [official, careers/interviews/sre]. It also says any language and any technology is allowed, and that you should think aloud and ask for hints. Thinking aloud is not decoration. It is how the interviewer grades the reasoning behind each choice.
 
+![Two panels comparing the round with the uncertainty around it.](./img/g-1328.jpg)
+*Figure 20.17.V. Prepare for the round even if reports differ.*
+
+
 Reports disagree on whether you will get this round, and that disagreement is useful to know. One candidate reported a one-hour design exercise. Another, for a Senior SRE loop in London, reported no proper system design round [report]. Prepare for the hard version, because a short round is easier to survive than a long one you did not rehearse.
 
 A secondary source lists five prompts: GPU job scheduling, model inference serving, training data storage for thousands of GPUs, detecting a failing GPU before the customer does, and an SRE variant [report]. Prompts 1 to 5 below are those five. Prompts 6 to 12 are my own additions, chosen because they fit the Token Factory SRE posting. Nebius has not published its internal designs. Everything under "Graders look for" is my reasoning about what a strong answer contains. Read each prompt as a practice card, not as a fact about how Nebius builds the system.
@@ -25,6 +29,10 @@ This sheet is a timer and a checklist, not a full design. Think of it as the out
 A realistic question: "You have 40 minutes. Design the system that decides where a customer's training job runs. Start wherever you like." Most candidates start by drawing boxes. The strong start is a question about the job, because the answer decides which boxes you need.
 
 ## The core ideas
+
+![Stacked boxes showing a practice routine.](./img/g-1329.jpg)
+*Figure 20.17.V. Practise the order, not an answer you already know.*
+
 
 ### 0. How to use the twelve prompts
 

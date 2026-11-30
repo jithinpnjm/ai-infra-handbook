@@ -40,6 +40,10 @@ This chapter builds on 4.3 to 4.12, on the networking basics from Part 2, and on
 
 ## 1. Containers
 
+![Row of three boxes showing host preparation to container run.](./img/g-846.jpg)
+*Figure 4.16.V. Prepare the host first, then pull and run.*
+
+
 ### Docker and Podman
 
 A container host needs its runtime installed and running before any container can start. Docker is the engine that runs containers on a Linux host, and it talks to the containers through a local socket. Think of the host as a hotel. The runtime is the building's power and plumbing, and each container is a guest room. Nothing can check in until the building is working.
@@ -179,6 +183,10 @@ For a playbook that manages Kubernetes, the cluster boundary decides the tool. A
 
 ## 2. Cloud
 
+![Row of three boxes showing Ansible configuring new cloud VMs.](./img/g-847.jpg)
+*Figure 4.16.V. Terraform builds the machines and Ansible makes them ready.*
+
+
 ### What Ansible does well in the cloud
 
 Once cloud resources exist, they still need configuring. Imagine a Terraform run has just created eight GPU VMs. Each one still needs drivers, users, monitoring agents and a sanity check before it joins the training pool. This is where Ansible is strongest. It covers four areas.
@@ -276,6 +284,10 @@ Two practical patterns from *Ansible: Up and Running*, Chapters 12 and 17, round
 Give Terraform the lifecycle of cloud resources, and let Ansible configure and operate them.
 
 ## 3. Network devices
+
+![Row of three boxes showing network modules running on the controller.](./img/g-848.jpg)
+*Figure 4.16.V. For switches, Ansible works from outside and translates your intent.*
+
 
 ### How network automation differs
 

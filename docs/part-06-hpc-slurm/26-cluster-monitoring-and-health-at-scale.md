@@ -38,6 +38,10 @@ Pick the layers you need to cover before you pick any tool.
 
 Picture an on-call engineer, the person who gets the alert when something breaks outside office hours. The phone buzzes about one hot rack in the middle of the night. The engineer has to decide which tool can answer the question, and the answer depends on which tool has the right numbers. Monitoring tools have changed a lot over the decades. Some are still in daily use, and others you will only meet in old documentation.
 
+![Row of three boxes showing collectors feeding a store read by consumers.](./img/g-972.jpg)
+*Figure 6.26.V. The store sits in the middle so everyone sees the same data.*
+
+
 The diagram below shows the modern shape. Telemetry collectors on the left send their numbers into a time-series store, which is a database built for values that change over time and carry a timestamp. Dashboards, alerts and usage reports then read from that store. Read the diagram from left to right. The store sits in the middle, so every consumer reads the same numbers.
 
 ![The tool landscape](./img/m6-26-1.svg)
@@ -255,6 +259,10 @@ Notice that each row names both what to measure and where the number comes from.
 
 Suppose a job runs for two hours, its GPUs look busy, and the results still arrive slower than last week. Before you blame the code, you need the right GPU counters on screen. A metric is a single number tracked over time, such as a GPU's temperature or its memory in use. `dcgm-exporter` serves the DCGM fields at `:9400/metrics`, where a field is one named measurement that DCGM can read. A CSV file of counters decides which fields it publishes. The default file is `etc/default-counters.csv` in the NVIDIA/dcgm-exporter repository, and a larger set is in `dcp-metrics-included.csv`.
 
+![Table of two DCGM fields.](./img/g-973.jpg)
+*Figure 6.26.V. A few fields explain most slow-job questions.*
+
+
 Four fields explain most slow-job questions. `DCGM_FI_DEV_GPU_UTIL` says whether a kernel was running. `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE` says whether the tensor cores were busy. `DCGM_FI_DEV_XID_ERRORS` shows the last GPU error. `DCGM_FI_DEV_POWER_USAGE` and the clock fields show throttling. Start with these four when a job looks slow, and only then reach for the rest. The table lists the rest of the default fields by what they answer.
 
 | Question | Fields in the default CSV |
@@ -312,6 +320,10 @@ The demo has limits. Its output comes from canned rows rather than real `sinfo` 
 ## 5. Alerting
 
 It is the middle of the night, and your phone buzzes. An alert has fired, and you have to decide in a few seconds whether to get out of bed. Good alert design is what makes that decision easy. Six principles guide the alert rules. The first is the most important. **Page only on user-visible or capacity-threatening symptoms.** Ticket the degradations, and graph the rest. A paged alert must be actionable at 3 a.m. and come with a runbook, which is a short written procedure that tells the on-call engineer what to check first.
+
+![Table of alert actions.](./img/g-974.jpg)
+*Figure 6.26.V. Page only when someone must act at 3 a.m.*
+
 
 Principle 2 says to use `for:` durations to avoid flapping, which means an alert that switches on and off again every few seconds. A `for:` clause makes the condition hold for a set window before it fires. The same principle says to group related alerts. Inhibit lower-level alerts when a higher-level cause is firing. A rack power loss should not page 32 nodes, because the one rack alert already tells the whole story.
 

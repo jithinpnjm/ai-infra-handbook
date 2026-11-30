@@ -73,6 +73,10 @@ HPC jobs, scheduled with Slurm and MPI, came before both. HPC means high-perform
 
 Your teammate's training job is about to start, and you want to know what happens between the submit button and the saved result. The example is a team that wants to train a language model on 512 GPUs, which is 64 servers of eight. Follow the job from submission to a saved result.
 
+![Stacked boxes showing a training job from submission to the all-reduce step.](./img/g-734.jpg)
+*Figure 0.1.V. A job starts only when all servers are free, then every GPU process must agree each step.*
+
+
 A person submits the job to a scheduler, either Slurm or a Kubernetes batch system. The scheduler waits until 64 servers are free at once, because the job cannot start with fewer. It then places one process on every GPU. Each process is called a rank, a number that names one process in the job, and every rank has a number from 0 to 511.
 
 Each rank loads the same model and reads a different slice of the training data from shared storage. Slow storage shows up here first. Ranks sit idle, GPU utilisation drops, and nothing looks broken. When the GPUs look quiet but no error appears, check the storage path first.

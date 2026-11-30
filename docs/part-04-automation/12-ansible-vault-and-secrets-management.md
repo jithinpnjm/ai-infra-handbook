@@ -62,6 +62,10 @@ Six principles keep this under control. Give each pipeline and role only the sec
 
 Some secrets must live beside the playbooks that use them. Ansible Vault encrypts a whole file or a single value, so the repository can hold the secret safely. This section shows how to lay out the encrypted files, and how the vault password reaches the run without being written down anywhere.
 
+![Stacked boxes showing a vault file going into Git.](./img/g-834.jpg)
+*Figure 4.12.V. Anyone can clone the ciphertext, so guard the password.*
+
+
 Picture a file of database passwords that you want to keep in Git. Ansible Vault encrypts that file, so the stored ciphertext is safe to commit. Ciphertext is the scrambled form of the content, which looks like random characters to anyone without the key. It uses AES-256 in symmetric mode, which means one password both locks and unlocks the content. AES-256 is a widely used cipher with a 256-bit key. "Symmetric" here means the same secret does both jobs, as opposed to a public key that locks a message only the private key can open. That password is turned into the key through PBKDF2/HMAC. PBKDF2 is a deliberately slow way to turn a password into a key, so a guessing attack has to pay that cost on every attempt. Git keeps only the encrypted content, and you supply the password when you run.
 
 This arrangement means the security of the file rests on the password, not on the repository. Anyone who can clone the repository gets the ciphertext. Only someone who also has the password gets the values. Keep that in mind when you decide where the password lives, because the password is now the most valuable thing in the project.
@@ -141,6 +145,10 @@ Ansible Vault has real limits. It is symmetric and static, so everyone with the 
 
 A secret is safe in an encrypted file and unsafe in a log. Logs, diffs and debug output all show task arguments by default. This section shows how to keep the value out of those outputs, so that good encryption is not undone by one verbose run.
 
+![Two panels comparing no_log and diff settings.](./img/g-835.jpg)
+*Figure 4.12.V. Encrypted files stay safe only if logs do not print the value.*
+
+
 A secret can leak through a task's own output, so you have to control what Ansible prints. Two settings do most of that work. The YAML below shows both.
 
 ```yaml
@@ -178,6 +186,10 @@ Treat `no_log: true` and `diff: false` as the default for any task that handles 
 ## 4. External secret managers
 
 A secret manager keeps values in one audited place, with access rules, rotation and an access log. Playbooks ask for the value at run time, so the value never sits in the repository. The right manager depends on what your platform already runs, and the comparison at the end of this section helps you choose.
+
+![Table of HashiCorp Vault features.](./img/g-836.jpg)
+*Figure 4.12.V. A secret manager is a running service that decides who may read what.*
+
 
 ### HashiCorp Vault (or OpenBao)
 

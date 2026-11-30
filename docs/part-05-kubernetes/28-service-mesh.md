@@ -47,6 +47,10 @@ The list below is a self-check, not a test you have to pass in order. Each line 
 
 Picture a router calling a `vllm` model server. Without a mesh, the router and the model server each need their own TLS code, their own retry logic and their own metrics. Every team writes that code again, in its own language, and every team gets some of it slightly wrong in its own way. A service mesh is an infrastructure layer for service-to-service communication that provides all of this for you. It gives you identity and mutual TLS, L7 traffic control, resilience features, telemetry and policy enforcement, all applied uniformly and without app changes.
 
+![Two panels comparing no mesh with a mesh.](./img/g-891.jpg)
+*Figure 5.28.V. A mesh gives every service the same communication features without app changes.*
+
+
 The idea is a lot like a postal service. You do not build your own roads, sort your own letters or check every seal yourself. You write the letter, drop it in the box, and the postal system carries it, seals it and keeps a record. The mesh does the same job for the traffic between your pods. The app writes its request, and the mesh handles the delivery.
 
 The diagram below shows the architecture. Each pod runs your app container next to a sidecar proxy. The proxies talk to each other over mTLS, while a control plane hands them their configuration and certificates. Read it from the top down. The control plane is the office that writes the rules, and the proxies are the staff who follow those rules on every single call.
@@ -133,6 +137,10 @@ The trade-off is isolation. Because every service on a node shares one proxy, a 
 ## 3. Istio essentials
 
 Suppose the `serving` namespace holds a `vllm` model server, and you want only the router to reach it. Nothing in the server's own code can enforce that rule. Istio can enforce it with a few custom resources, and the rest of this section walks through them.
+
+![A hub box for istiod with its three jobs.](./img/g-892.jpg)
+*Figure 5.28.V. One program is the control plane of the mesh.*
+
 
 The control plane is a single program, `istiod`. It sends xDS configuration to the proxies, acts as the certificate authority for mTLS, and injects sidecars. Older Istio releases ran these jobs as separate components called Pilot, Citadel and Galley. Istio merged them into `istiod` in release 1.5. Ingress and egress gateways are Envoy deployments, and they are now commonly configured with the Gateway API `Gateway` and `HTTPRoute` resources. The data plane is either sidecars, which run as `istio-proxy` containers, or ambient mode, which uses a ztunnel DaemonSet and waypoints. A DaemonSet runs one copy of a pod on every node, which is why ztunnel sits on each node rather than inside each app pod.
 
@@ -456,6 +464,10 @@ Before you add more metrics, decide which histograms your dashboards actually ne
 ## 7. Costs, performance and failure modes
 
 Every mesh has a price, and the price shows up in the places you least expect. A sidecar adds a small delay to every hop. Your proxies use memory and CPU in every pod. Control planes can slow down in large clusters. Each one is a failure mode you need to plan for, and each one is easy to miss on a small test cluster and painful in production.
+
+![Table of service mesh costs.](./img/g-893.jpg)
+*Figure 5.28.V. Every mesh has a price, so plan for it.*
+
 
 Latency comes first. A sidecar adds roughly 0.2 to 1 ms per hop, and a request crosses two proxies, plus TLS. A request from one pod to another passes through the client's proxy and then the server's proxy, and the delays add up across both. Ambient L4 traffic through ztunnel typically adds less, and an L7 waypoint adds one more hop. For token-streaming LLM traffic, that per-request overhead is small next to the time the model spends generating. Buffering and idle-timeout behaviour still matter, though, because long-lived streams feel them.
 

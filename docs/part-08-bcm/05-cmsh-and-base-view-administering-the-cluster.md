@@ -123,6 +123,10 @@ Read the prompt before every change, because the asterisks tell you what has not
 
 Your `cmsh` edits stay local until you commit them. That delay is a safety net, and you need to know how to use it. Picture a change you typed, looked at, and decided against. Because nothing reached CMDaemon yet, you can throw it away with no harm done. Each command in the table fits one step of the cycle.
 
+![Stacked boxes showing edit, review and commit.](./img/g-1047.jpg)
+*Figure 8.5.V. Edits stay local until you commit them.*
+
+
 | Command | Meaning |
 |---|---|
 | `use X` | make X the current object |
@@ -189,6 +193,10 @@ The simulator functions `cmsh_sim.expand_nodelist` and `format_nodelist` impleme
 
 Suppose you must set one category on four nodes. Typing each change by hand invites mistakes, so loop instead. A loop applies the same commands to each node in a list, one after another.
 
+![Table of three foreach examples.](./img/g-1048.jpg)
+*Figure 8.5.V. Read each line as which nodes, then what to do to each.*
+
+
 ```text
 foreach -n node001..node004 (set category gpu; get hostname)
 foreach -c default --status UP (get ip)
@@ -244,6 +252,10 @@ The habits work together. The first one catches the change you did not mean to m
 ## 12. Common first mistakes
 
 Most first mistakes in `cmsh` come from habits you have not built yet. The list below names nine common ones, so you can spot them before they cost you. Picture your first week with the tool. Each mistake looks harmless when you make it, and each one is much harder to notice when it is repeated across a large selection.
+
+![Table of cmsh first mistakes.](./img/g-1049.jpg)
+*Figure 8.5.V. These habits are harder to spot across a large selection.*
+
 
 1. Forgetting `commit` and wondering why nothing changed.
 2. Forgetting that `commit` also executes a pending `remove`.

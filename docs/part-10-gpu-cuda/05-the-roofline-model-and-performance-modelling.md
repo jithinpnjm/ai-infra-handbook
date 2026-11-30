@@ -43,6 +43,10 @@ This chapter walks through five steps, in order. It first defines Arithmetic Int
 
 When a GPU kernel runs much slower than the datasheet promises, engineers often blame the compiler or assume they need a newer GPU. In reality, a processor can never compute faster than its arithmetic units execute instructions. It also can never compute faster than its memory system delivers the bytes those instructions require. In the time required to transfer the first byte over a high-performance network, a modern processor core can execute more than a thousand floating-point operations.
 
+![Two panels comparing compute and memory limits.](./img/g-1137.jpg)
+*Figure 10.5.V. A kernel is capped by whichever limit it hits first.*
+
+
 Think of a kitchen that makes one kind of dish. The stove is the compute limit. It can only cook so many pots per minute, no matter how many cooks you hire. The delivery truck is the memory limit. It brings in ingredients from the warehouse at a fixed rate, and the stove cannot cook what has not arrived. Arithmetic Intensity is the recipe itself, meaning how much cooking you get out of each ingredient that comes off the truck.
 
 That gives you two kitchens to picture.
@@ -142,6 +146,10 @@ Using only one out of eight values in each cache line drops effective memory ban
 ## 2. Tensor Core ridge points and why Batch Size = 1 inference hits the memory wall
 
 Picture a team reading a GPU datasheet. The headline number is peak Tensor Core TFLOPS, and it looks enormous. They buy the card for that number, then find that their single-request service runs no faster. The headline number was not the limit. Hardware vendors market GPUs using peak Tensor Core TFLOPS, and those compute figures have grown much faster across generations than HBM memory bandwidth. Because the numerator of the Ridge Point formula has exploded while the denominator has grown modestly, the Ridge Point for Tensor Core workloads is orders of magnitude higher than for scalar FP32 code. Operators who ignore this gap regularly overspend on compute-heavy product models for memory-bound inference services.
+
+![Stacked boxes showing why peak TFLOPS misleads.](./img/g-1138.jpg)
+*Figure 10.5.V. The headline number was not the limit.*
+
 
 ### 2.1 Comparing Ridge Points across H100, H200, and Blackwell B200
 
@@ -243,6 +251,10 @@ Each of these five levers targets a specific source of redundant memory traffic 
 ## 4. Building a complete system performance model: the six bottleneck regimes
 
 Picture a Monday morning. An inference endpoint has missed its latency objective since Friday, and someone has pasted a `nvidia-smi` screenshot into the incident channel. A single GPU kernel's Roofline is only one piece of a production AI service. When an inference endpoint misses its latency objective or a distributed training job slows down, `nvidia-smi` GPU utilization alone cannot tell you why. The GPU could be thermally throttled, starving for host input, waiting on an uncoalesced memory stall, or blocked on a slow peer rank. An end-to-end workload falls into one of six distinct system bottleneck regimes.
+
+![A hub box for a slow endpoint with example causes.](./img/g-1139.jpg)
+*Figure 10.5.V. nvidia-smi utilization alone cannot tell you which one.*
+
 
 The useful habit is to sort the problem before you fix it. Each regime has a different owner and a different fix. A throttled GPU is a cooling or power problem for the facilities team. A starving GPU is a data-loading problem for the platform team. A memory-bound kernel is a kernel problem for the model team. Treating the wrong regime wastes everyone's time, so the diagram below is a sorting tool. It asks one question at a time, and each answer narrows the field.
 

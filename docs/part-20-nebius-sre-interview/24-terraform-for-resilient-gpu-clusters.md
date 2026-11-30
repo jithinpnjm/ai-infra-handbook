@@ -28,6 +28,10 @@ A realistic question in the interviewer's voice: "Design the Terraform for a new
 
 ## The core ideas
 
+![Two panels comparing module inputs and rejected mistakes.](./img/g-1348.jpg)
+*Figure 20.24.V. Design inputs so the safe thing is easy.*
+
+
 ### 1. A cluster module is an API, and its inputs decide what mistakes are possible
 
 ![A cluster module with validated inputs and outputs next to a modules repository and a live repository that pin versions.](./img/p3-2024-module-api-repos.svg)
@@ -448,6 +452,10 @@ The panel asks you to design the code before they ask about the failure. Answer 
 **Question 6. "How do you test a module?"** Walk up the pyramid: format and validate, `terraform test` with a mock provider, policy on the plan JSON, a scheduled apply in a sandbox. Say what each layer catches and what it misses. Plan tests cannot catch quota or capacity failures. Only real apply can, so say that the sandbox apply is the layer that covers the gap.
 
 ## Worked scenarios
+
+![Stacked boxes showing a rename plan.](./img/g-1349.jpg)
+*Figure 20.24.V. Changing a key changes identity in Terraform.*
+
 
 ### Scenario A. A plan says one destroy
 

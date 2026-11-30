@@ -62,6 +62,10 @@ The chapter follows one AI request from start to finish. It begins with the cont
 
 Imagine a platform engineer who has spent years running web services. She is asked to speed up a slow language model endpoint, so she adds CPU nodes to the cluster. The latency chart barely moves, and the network graphs climb steadily. Her instincts were built on web services, and those instincts do not explain what she is seeing. This section shows why the same scaling move that helps a web tier does little for a model.
 
+![Two panels comparing web and AI scaling.](./img/g-1125.jpg)
+*Figure 10.1.V. Web scaling instincts do not carry over to model serving.*
+
+
 A traditional web server is built to wait efficiently on external input and output. Think of a web tier as a busy hotel front desk, where the receptionists spend most of their time on hold, waiting for housekeeping to answer the phone. Hiring more receptionists lets the desk handle more guests at once, because each one spends most of the day waiting anyway. An AI model is more like translating an entire encyclopedia, page by page. The work is relentless arithmetic and page turning. Putting 100 clerks in separate buildings, connected by slow walkie-talkies, does not finish the book faster. It makes the job slower, because every page now needs a conversation across the gap.
 
 ### 1.1 I/O-bound web infrastructure versus compute- and memory-bound AI
@@ -161,6 +165,10 @@ The practical side covers how engineers analyze system bottlenecks, implement op
 ## 2. CPU latency design versus GPU throughput design
 
 A colleague in a planning meeting asks a sensible question. If deep learning needs so much parallel work, why not build a server CPU with 10,000 cores and skip the GPU entirely? The short answer is heat. Processor designers hit a physical limit long before they could fit that many cores on a chip, and the way they responded split the processor world into two families. One family makes a single thread as fast as possible. The other makes thousands of simple threads add up to a lot of work. Knowing which family a chip belongs to explains most of what happens when you run a model on it.
+
+![Two panels comparing CPU and GPU design.](./img/g-1126.jpg)
+*Figure 10.1.V. Heat limits stopped one chip from having 10,000 fast cores.*
+
 
 ### 2.1 The end of Dennard Scaling and the silicon budget split
 
@@ -467,6 +475,10 @@ Modern inference engines such as vLLM, Triton Inference Server, TensorRT-LLM, SG
 ## 5. Performance engineering at scale: Goodput, Mechanical Sympathy, and energy
 
 Picture a finance lead who opens the cluster dashboard and sees 100 percent GPU utilization on every node. She asks a simple question. If the GPUs are full, why does the training job take so long, and why does the invoice keep growing? The answer is that the dashboard and the job are measuring different things. At cluster scale, raw `nvidia-smi` utilization and peak datasheet TFLOPS become vanity metrics. A cluster can report 100 percent GPU utilization on every dashboard while wasting three-quarters of its compute capacity. What governs training time and financial return is **Goodput**, the fraction of theoretical cluster capacity spent making useful mathematical progress.
+
+![Two panels comparing vanity metrics with better ones.](./img/g-1127.jpg)
+*Figure 10.1.V. A dashboard can show 100 percent while the job still wastes GPUs.*
+
 
 ### 5.1 Measuring Goodput versus Speed of Light
 

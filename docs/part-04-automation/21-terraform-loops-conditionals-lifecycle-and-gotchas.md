@@ -211,6 +211,10 @@ Typical targets for dynamic blocks are firewall `allow` rules, labels written as
 
 Picture a team that wants large GPU instances in production and small ones in development, and wants a dashboard only where someone asked for one. HCL has no `if` statement, so every choice happens inside an expression. A ternary picks one of two values. It reads as `condition ? yes : no`. `count` and `for_each` can switch a whole resource on or off. The code below shows the common patterns.
 
+![Table of two conditional patterns.](./img/g-855.jpg)
+*Figure 4.21.V. Every choice in HCL is an expression.*
+
+
 ```hcl
 # Ternary
 instance_type = var.env == "prod" ? "p5.48xlarge" : "g5.xlarge"
@@ -252,6 +256,10 @@ Each boolean toggle multiplies the test cases. Two toggles give four combination
 ## 6. The lifecycle block
 
 Picture a login node that must stay reachable during a maintenance window, and a database that must never be destroyed by accident. Those two needs call for different settings. Some resources must never be destroyed by accident, and others should be replaced without any downtime. The `lifecycle` block lets you say which is which, inside the resource itself. The example below sets each lifecycle argument once.
+
+![Table of lifecycle arguments.](./img/g-856.jpg)
+*Figure 4.21.V. The lifecycle block says which resources must survive and which can be swapped.*
+
 
 ```hcl
 resource "aws_instance" "login" {
@@ -308,6 +316,10 @@ Before you choose a rolling pattern, check whether your platform can drain and r
 ## 8. Gotchas and sharp edges
 
 Picture a Friday afternoon when a plan fails with an error you have never seen before. The error is rarely random, and it is rarely the first time someone has hit it. Most Terraform failures you will see come from a short list of traps. Each item below names the trap, what it looks like and how you get out of it.
+
+![Table of two Terraform traps and fixes.](./img/g-857.jpg)
+*Figure 4.21.V. Most failures come from a short list of known traps.*
+
 
 Read the table as a checklist of symptoms. Find the symptom you see in the first column, then follow the way out in the last column.
 

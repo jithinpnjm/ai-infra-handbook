@@ -26,6 +26,10 @@ A good structure for the whole answer is short. Name the boundary you will draw,
 
 ## The core ideas
 
+![Stacked boxes showing discovery questions.](./img/g-1372.jpg)
+*Figure 20.33.V. Ask what must be true before choosing a product.*
+
+
 ### 1. Turn a vague request into decision requirements
 
 Picture a Monday meeting where an executive says, "We need B200s." The sentence sounds like a plan, but it is an answer to a question nobody has asked yet. Requests often arrive as products: "We need B200s" or "We need a private LLM". Those are answers, not requirements. Requirements describe what must be true. Products describe what you would buy to make it true. Write the requirement first, and you can change the product later without changing the goal.
@@ -236,6 +240,10 @@ The interviewer gives you a whiteboard, a clock and a question with no hints. Yo
 **Question 5: "How do you recover the fleet database?"** The managed service takes daily backups with point-in-time recovery, restore makes a new cluster, so the answer is restore, repoint secrets, reconcile the LiteLLM key mirror, and verify with a test request. Name the RPO as unpublished [gap] and measure it.
 
 ## Worked scenarios
+
+![Stacked boxes showing a design decision.](./img/g-1373.jpg)
+*Figure 20.33.V. Region and data rules can rule out a whole product.*
+
 
 ### Scenario 1: Enterprise agent with compliance-sensitive prompts
 

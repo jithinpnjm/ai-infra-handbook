@@ -34,6 +34,10 @@ You need 6.4, 6.18, 6.19, and the Part 14 basics on parallelism strategies befor
 
 Suppose many ranks each need to write their piece of one large array into the same file. A rank is one process in a parallel program, and each rank holds its own slice of the data. If every rank works on its own, the file system spends its time sorting out scattered writes from many directions. The HPC world avoids that with a layered stack, which *Parallel and High Performance Computing* (chapter 16) describes. Each layer hands its work down to the layer below, and each layer adds one kind of help.
 
+![Stacked boxes showing the layers of parallel I/O.](./img/g-957.jpg)
+*Figure 6.21.V. Each layer adds one kind of help so writes arrive in order.*
+
+
 ![Parallel I/O in HPC: MPI-IO and HDF5](./img/m6-21-1.svg)
 
 *Figure 6.21.1. Parallel I/O in HPC: MPI-IO and HDF5, as a diagram.*
@@ -147,6 +151,10 @@ A useful habit is to write the layout choice in your runbook, next to the restar
 
 Picture a job that dies while it is halfway through writing a checkpoint. The power goes out, or a node reboots, or the job gets killed by the scheduler. Now think about what you would find on disk the next morning. A checkpoint in that state must never be mistaken for a good one. A crash during the commit must also not destroy the previous good checkpoint. If either of those happens, the job restarts from garbage, or it restarts from nothing.
 
+![Two panels comparing the crash danger with atomic rename.](./img/g-958.jpg)
+*Figure 6.21.V. Write the new file aside and rename it so readers never see half.*
+
+
 POSIX gives one atomic primitive across files, which is `rename` within one file system. Atomic means the rename either happens completely or does not happen at all, so a reader never sees half of it. The script `code/part06/ckpt_atomic.py` builds the protocol on top of it. The protocol has five steps, and each step leaves the disk in a state that a reader can handle.
 
 1. Each rank writes its shards into `step-N.tmp/` and calls `fsync` on them. The `fsync` call forces the data out of the cache and onto the disk, so a power cut cannot lose it after the write returns.
@@ -190,6 +198,10 @@ Write each drill as a short script with a clear pass condition. A drill that you
 ## 5. Data loading
 
 Picture a GPU dashboard that shows idle gaps at the start of every step. The profiler points at the loader, so the loader is where you look first.
+
+![Table of read bandwidth needs.](./img/g-959.jpg)
+*Figure 6.21.V. Add up all readers to see if storage can keep GPUs fed.*
+
 
 The read side is covered briefly here, and Part 13 expands on it. Start with the arithmetic. Picture a GPU waiting for its next batch. In the book's example, each GPU needs `200 MB/s` of training data to stay fed. An 8-GPU node therefore needs `1.6 GB/s` (`8 × 200 MB/s`) of aggregate read bandwidth. A 72-GPU Grace Blackwell GB200/GB300 NVL72 rack needs `14–20 GB/s` of sustained throughput across the rack. Aggregate means the sum across all readers at once. If the storage delivers less than that, the GPUs wait, and a waiting GPU still costs money.
 

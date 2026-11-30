@@ -70,6 +70,10 @@ cmd/main.go                    manager, flags, health probes
 
 A policy is a small object that you apply to the cluster, and the API server checks it before saving it. Here is a complete example. Read it as a plain description of what you want. You name the pool, say which nodes belong to it, and say how far the operator may go.
 
+![Table of policy fields.](./img/g-903.jpg)
+*Figure 5.32.V. Each field maps to one rule from the requirements.*
+
+
 ```yaml
 apiVersion: platform.example.com/v1alpha1
 kind: GPUHealthPolicy
@@ -157,6 +161,10 @@ Before you write a policy for a pool, decide which mode it should run in. The sc
 ## The decision core (pure)
 
 The decisions are where remediators go wrong, so this project keeps them in three pure functions. A pure function gives the same answer for the same inputs and touches nothing outside itself. Each one takes data in and returns an answer, with no I/O. `Judge` classifies one node, `Budget` turns the budget into a node count, and `Plan` picks the nodes to act on. Because none of them touches the cluster, you can test them with ordinary table tests. A table test is a list of input and expected-output rows that one test function walks through.
+
+![Table of three pure decision functions.](./img/g-904.jpg)
+*Figure 5.32.V. Pure functions are easy to test because they touch nothing outside.*
+
 
 ```go
 // Judge classifies one node at time now.
@@ -306,6 +314,10 @@ Before you change a pool's budget, check which nodes are already unschedulable. 
 ## The reconciler
 
 When a node's condition flips, the reconciler has to decide what to do without anyone asking it. Nobody is watching the screen at 3 a.m. when the flip happens, so the reconciler must run the same safe steps every time, whether the trigger is a real fault, a restart or a duplicate event. When you read it, follow the same order the code does: observe, decide, act, then report. The reading order for `Reconcile` is below. Each numbered step answers one question. Is the policy still here? Should it be cleaned up? Which nodes are in scope? Which of them should change? What should the operator say about itself?
+
+![Stacked boxes showing observe, decide, act and report.](./img/g-905.jpg)
+*Figure 5.32.V. The reconciler must be safe whether the trigger is real or a duplicate.*
+
 
 1. Get the policy. If it is not found, it was deleted, so return.
 2. Deletion path: if `DeletionTimestamp` is set and our finalizer is present, uncordon every node whose owner annotation equals this policy's name, remove the finalizer, and update. Retry on error.

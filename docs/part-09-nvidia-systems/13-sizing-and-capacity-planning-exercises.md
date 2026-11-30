@@ -59,6 +59,10 @@ The chapter moves through four jobs in order. It starts by checking whether a fl
 
 Imagine a hotel whose reservation system says almost every room is booked, and a department asks for a new wing. Before you sign, you walk the hallway and open the doors. Nearly nine in ten booked rooms are empty, because guests dropped a suitcase and left.
 
+![Two panels comparing allocation with utilization.](./img/g-1119.jpg)
+*Figure 9.13.V. A full reservation list can hide an idle fleet.*
+
+
 The reservation system is not lying. It counts bookings, which is the only thing it was built to count. A GPU dashboard has the same blind spot, because it counts reservations of GPUs and not the work those GPUs do. The rest of this section shows how to read the difference, and why the difference matters for money.
 
 ### 1.1 Why 98 percent allocation can hide 12 percent utilization
@@ -121,6 +125,10 @@ Before you approve any GPU purchase, query `DCGM_FI_PROF_SM_ACTIVE` over thirty 
 ## 2. Forecasting demand, lead times and the 36-month power wall
 
 When traffic grows 15 percent a month and training runs 20 percent a month, a spreadsheet quickly outruns the breakers of the data hall. Orders take three to nine months, so the reorder trigger and the power ceiling have to be planned together.
+
+![Table of forecasting inputs.](./img/g-1120.jpg)
+*Figure 9.13.V. Plan the reorder trigger and the power ceiling together.*
+
 
 Compounding is the source of the trouble. Each month's growth applies to the larger base left by the month before, so a rate that looks small on a slide becomes a steep curve on the floor plan. The 36-month window used in the examples below is the planning horizon, long enough to show the room filling up.
 
@@ -233,6 +241,10 @@ The polling loop is simple. A background thread asks the metadata service whethe
 ## 4. Worked cost and refresh examples
 
 Rough sticker prices give the wrong answer to what it costs to serve a million tokens. A defensible model amortizes staggered purchases across active GPU-years and counts fixed depreciation and staffing when traffic drops below peak. Amortizing means spreading a one-time purchase across the years or days it is used. A sticker price is what one GPU costs on paper. A cost per token needs more: how long you keep the hardware, how many hours it works, and who runs it. The examples in this section add those pieces one at a time.
+
+![Two panels comparing sticker price with real cost inputs.](./img/g-1121.jpg)
+*Figure 9.13.V. Spread purchases over the years and hours they are used.*
+
 
 ### 4.1 Example 1: cost per million tokens on a 408-GPU inference fleet
 

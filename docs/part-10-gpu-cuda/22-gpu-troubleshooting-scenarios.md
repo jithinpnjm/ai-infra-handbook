@@ -56,6 +56,10 @@ The incident figures in this chapter come from scenario material that marks its 
 
 ## 1. Runbook Family 1: Missing GPU Memory, Zombie Contexts, DKMS, and Container Visibility
 
+![A hub box for causes of missing memory.](./img/g-1185.jpg)
+*Figure 10.22.V. Check software causes before blaming dead HBM.*
+
+
 ### 1.1 The four causes of missing or unavailable GPU memory
 
 Picture the scene. A researcher starts a job on a node that worked yesterday. The script dies on its first allocation with `CUDA_ERROR_OUT_OF_MEMORY`, and when you run `nvidia-smi` the card shows no memory at all. The instinct is to suspect dead HBM stacks and open an RMA ticket. When a training script crashes immediately with `CUDA_ERROR_OUT_OF_MEMORY` or `cudaGetDeviceProperties` returns zero total memory on an A100-SXM4-80GB, operators can waste hours suspecting dead HBM stacks. In practice, missing or unavailable GPU memory almost always stems from one of four software or configuration states on the host. HBM is the high-bandwidth memory stacked next to the GPU die, and a real hardware fault there is rare compared with a configuration change. Comparing the failing GPU against a healthy peer GPU on the same node narrows the root cause in seconds. The healthy peer is your control, so any difference between the two is a clue.
@@ -102,6 +106,10 @@ Walk through the three incidents as small stories. The DKMS story starts with a 
 ---
 
 ## 2. Runbook Family 2: Thermal Throttling, Fan Rise Rates, PSU Brownouts, and DVFS Clock Instability
+
+![Stacked boxes showing how one throttled GPU slows the job.](./img/g-1186.jpg)
+*Figure 10.22.V. Separate thermal throttling from power limiting before acting.*
+
 
 ### 2.1 Separating thermal throttling from power limiting
 
@@ -180,6 +188,10 @@ The DVFS row reads as a short story with a clear order. The clock and power trac
 ---
 
 ## 3. Runbook Family 3: PCIe Down-Training, NCCL Stragglers, NVLink Degradation, and ECC Storms
+
+![Stacked boxes showing PCIe down-training.](./img/g-1187.jpg)
+*Figure 10.22.V. The GPU works, but the input path is quietly slow.*
+
 
 ### 3.1 PCIe link down-training and DMA faults
 

@@ -55,6 +55,10 @@ Do not treat extra bandwidth as the fix for congestion. Plan for the contention 
 
 Imagine a packet arriving at a busy switch port. Before it can leave, the switch has to decide what the packet is, what to do with it, whether to delay it, and where to queue it. The toolbox below is the set of steps that does that. You can read the diagram as a pipeline, where each stage hands the packet to the next.
 
+![Table of fields that mark a packet's class.](./img/g-762.jpg)
+*Figure 2.19.V. Marking writes the class into the packet once so later devices just read it.*
+
+
 ![The QoS toolbox](./img/m2-19-1.svg)
 
 *Figure 2.19.1. The QoS toolbox, as a diagram.*
@@ -197,6 +201,10 @@ Thresholds are set in bytes or cells of queue occupancy. They can apply per queu
 
 Here is the same story as a timeline, from a single receiver's point of view. A burst from several senders arrives at one ingress buffer. The queue for priority 3 climbs past the XOFF line, and the receiver sends a pause frame upstream. The upstream switch stops sending priority 3 and keeps sending everything else. The packets that were already on the wire keep arriving, and the headroom above XOFF takes them. The buffer drains, and when it falls below the XON line the receiver sends a resume. The upstream switch then restarts priority 3 from where it stopped. Nothing was dropped, and the cost was a pause that stalled the whole class for a short time.
 
+![Stacked boxes showing a PFC pause and resume.](./img/g-763.jpg)
+*Figure 2.19.V. PFC stops a queue from overflowing by pausing the sender.*
+
+
 ![PFC pause and resume](./img/n19-fig2-pfc.jpg)
 
 *Figure 2.19.6. XOFF triggers a pause frame; XON resumes the priority.*
@@ -245,6 +253,10 @@ The watchdog trades a few lost packets for keeping the rest of the fabric alive.
 *Figure 2.19.8. ECN marking starts well below the PFC XOFF level so senders slow down before any pause.*
 
 Picture a fabric that uses ECN for most congestion, and PFC only when ECN falls behind. That arrangement is what DCQCN sets up. DCQCN (Data Center Quantized Congestion Notification, from Microsoft and Mellanox, SIGCOMM 2015) is the standard congestion control for RoCEv2. It combines two signals, a gentle early one and a hard last one.
+
+![Table showing ECN marking then PFC as the queue grows.](./img/g-764.jpg)
+*Figure 2.19.V. ECN slows senders early so PFC is only a last resort.*
+
 
 Here is the threshold ordering worked through with the numbers from exercise 9. XON is 50 KB, Kmin is 100 KB, Kmax is 500 KB, Pmax is 0.20, and XOFF is 1000 KB. At a queue depth of 30 KB the queue is below Kmin, so no packet is marked, and the queue is at or below XON, so any pause has long since been released. At 300 KB the queue sits halfway between Kmin and Kmax, so the marking probability is half of Pmax, which is 0.10. At 600 KB the queue is above Kmax, so every packet is marked. At 1100 KB the queue has crossed XOFF, so a pause goes upstream. ECN does its work in the middle band, and PFC is reserved for the top of the range.
 

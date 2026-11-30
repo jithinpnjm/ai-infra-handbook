@@ -34,6 +34,10 @@ This chapter assumes you have worked through the rest of Part 8, because the lat
 
 Suppose a colleague asks which BCM version your head nodes run. You can check with `cmsh -c "main; versioninfo"`, or read `/etc/cm-release`. The version string follows a pattern. Once you can read that pattern, you know what kind of update a release is before you install it.
 
+![Two panels comparing version number formats.](./img/g-1071.jpg)
+*Figure 8.13.V. Read the version string to know what kind of update it is.*
+
+
 The major releases are 10.0 and 11.0, which you can also write as 10 and 11. A major release is the big step, where the product line itself changes. Point releases use one of two formats. The calendar format puts the year and month in the number, so `11.25.08` means August 2025. It was used up to `10.25.03` and `11.25.08`. The semantic format starts at `11.30.0`, with `11.31.0` and `11.34.0` following it. In that format, the three places read as major, minor and patch. A number above 0 in the last place is a backward-compatible bug fix, which means it should not break things that already work.
 
 A lowercase letter, as in `10.23.02a`, marks a hotfix, which is a small fix sent out between the regular point releases. Letter suffixes are never used in semantic releases, so a letter at the end is a quick sign of the older format.
@@ -92,6 +96,10 @@ Support works mainly by e-mail. Run `cm-diagnose` on the head node. It gathers l
 ## 4. Backups and database recovery (14.3)
 
 Suppose a disk fails on the head node and you reinstall the box. The question you need to answer in that moment is simple: what can you get back? A backup you have never restored is only a hope. You want to know, before the bad day, that the copy works.
+
+![Table of backup choices.](./img/g-1072.jpg)
+*Figure 8.13.V. A backup you have never restored is only a hope.*
+
 
 BCM has no backup facility for the whole cluster installation, so you decide what to back up. The manual says to test that a restore works. Back up the head node's full filesystem, including all software images, because the images hold the exact software each group of nodes boots with. Back up node disks only if they hold important data, since a compute node's local disk is usually scratch space. The manual suggests two open-source tools. Bacula needs the head node ports 9101 to 9103, which you open from the backup server's address through the `firewall` role's `openports`. rsnapshot uses port 22, which is the standard SSH port. Another option is to clone the head node (chapter 8.12), so the copy can take over if the original fails.
 
@@ -179,6 +187,10 @@ Read this list before your next maintenance window, and treat each item as a que
 ## 10. Change runbooks (my assembly)
 
 A change window can go wrong halfway through. You may have updated some racks, and then the next rack shows a regression, which means the new version behaves worse than the old one. A runbook written before the window tells you what to do at that point. It is a short written list of steps, each with a check, so you are not inventing the procedure under pressure. The flowchart below shows the order of a safe change: back up, test on one node, roll out in waves, then verify. If a regression appears, you take the rollback path.
+
+![Stacked boxes showing a safe change order.](./img/g-1073.jpg)
+*Figure 8.13.V. Write the steps before the window so you do not invent them under pressure.*
+
 
 ```mermaid
 flowchart LR

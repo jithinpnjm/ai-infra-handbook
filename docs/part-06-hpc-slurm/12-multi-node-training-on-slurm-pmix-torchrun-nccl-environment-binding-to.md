@@ -146,6 +146,10 @@ When your job stalls at rendezvous, check the port first, derived from the job I
 
 NCCL is the library that moves tensors between GPUs, and it has many switches. Many NCCL problems come from one variable set to the wrong value. A typical case is a cluster where a container exposes the `docker0` bridge, and NCCL picks it up instead of the fast network. Nothing crashes, but the training runs slowly. The table lists the variables covered here, taken from the NCCL user guide (`env.rst`, checked in the clone).
 
+![Table of two NCCL variables.](./img/g-930.jpg)
+*Figure 6.12.V. One variable set wrong can slow training without any crash.*
+
+
 | Variable | Meaning and notes |
 |---|---|
 | `NCCL_DEBUG` | `VERSION`, `WARN`, `INFO` (and more detail via subsystems); first tool for any hang. `NCCL_DEBUG_SUBSYS` selects subsystems (`INIT,NET,GRAPH,ENV`...); `NCCL_DEBUG_FILE=file.%h.%p` writes per host/process |
@@ -217,6 +221,10 @@ Under Slurm, set binding with `--cpu-bind`, and check it on every node before yo
 
 Each framework expects its launcher to set up variables in a slightly different way. You can think of the launcher as the person who hands out name badges at the door. Some frameworks read the badges from the launcher. Others read them from the scheduler directly, and a few need one badge written by hand. The table compares how the four major distributed training stacks work with Slurm environment variables and launchers.
 
+![A hub box for DDP with its required variables.](./img/g-931.jpg)
+*Figure 6.12.V. Each framework expects its launcher to set up variables its own way.*
+
+
 | Framework | Launcher under `srun` | Distributed Init | Slurm Environment Handling |
 |---|---|---|---|
 | **PyTorch DDP** | `torchrun` or direct `srun python` | Manual (`dist.init_process_group(backend="nccl")`) | Export `MASTER_ADDR`, `MASTER_PORT`, `WORLD_SIZE`, `RANK`, `LOCAL_RANK` |
@@ -253,6 +261,10 @@ Before you port a script to a new framework, check which variables that framewor
 *Figure 6.12.12. Check node reachability first, then all-reduce bandwidth, then point-to-point latency, because each step depends on the one below.*
 
 A job that hangs, runs slowly or loses one rank leaves you a few clues. The trick is to read the clues in order, from the most common cause to the least common. The table pairs each symptom with its likely causes and the first checks to run.
+
+![Table pairing hang symptoms with first checks.](./img/g-932.jpg)
+*Figure 6.12.V. Match the symptom to the layer, then run its checks.*
+
 
 | Symptom | Likely causes | First checks |
 |---|---|---|

@@ -62,6 +62,10 @@ The chapter walks through five things in order. It explains why consumer GeForce
 
 When an organization tries to build a cluster out of consumer gaming cards, the deployment fails before the first training job finishes. Server chassis overheat because consumer fans blow hot air sideways, against the front-to-back airflow the rack expects. Multi-node training crawls because network transfers bounce through host CPU memory. Silent memory bit flips corrupt multi-week checkpoints into `NaN` values.
 
+![A hub box for three failures of consumer GPUs.](./img/g-1143.jpg)
+*Figure 10.7.V. Data center cards are built for rack airflow, direct networking and error protection.*
+
+
 NVIDIA manufactures millions of silicon dies each quarter and uses the same underlying microarchitecture across different markets. The die is the small square of silicon that holds the compute units. During wafer fabrication and packaging, dies are selectively fused, paired with specific memory subsystems, and assigned to one of three product tiers. The architecture is the same design. What changes is the board around it, the memory on the board, the cooler, and the license that comes with it. The diagram below shows which features travel with each tier.
 
 ```mermaid
@@ -133,6 +137,10 @@ Enterprises that install GeForce drivers in commercial data centers to serve API
 ## 2. Generational Silicon Shifts: Volta, Ampere, Hopper, Blackwell, and Beyond
 
 Upgrading a cluster to a newer GPU generation without adapting the software stack often produces disappointing results. Picture a team that moves a 16-bit inference service from A100 to H100 and leaves the model in its old format. The faster memory clocks help a little, and the new Tensor Core features stay completely idle. The team paid for a new generation and got most of the old one's behavior.
+
+![Stacked boxes showing hardware-software co-design.](./img/g-1144.jpg)
+*Figure 10.7.V. Upgrading without adapting the stack wastes the new features.*
+
 
 NVIDIA designs each data center GPU generation around hardware-software co-design. Co-design means the chip architects and the software teams work from the same list of problems. Architects identify the math or memory bottleneck that limits current neural networks, and then they build new silicon units in the next generation to remove it. The timeline below shows which bottleneck each generation addressed.
 
@@ -303,6 +311,10 @@ The table splits the Superchip into its parts. The CPU row describes the host pr
 ## 5. Workload-First Selection Methodology and Gate Criteria
 
 When hardware procurement starts by comparing vendor spec sheets instead of workload constraints, teams buy accelerators that cannot legally or physically run in their facilities. Imagine a purchase committee that picks the card with the best price per TFLOPS, then discovers the rack has no room for it. A high score on acquisition cost cannot rescue a card that lacks enough VRAM to hold the model, or a card that trips the rack circuit breaker.
+
+![Stacked boxes showing gates before scoring.](./img/g-1145.jpg)
+*Figure 10.7.V. Gates come first, because they are yes or no questions.*
+
 
 A disciplined selection process evaluates five mandatory pass or fail gate criteria first. Any candidate that fails a single gate is disqualified immediately. Only the survivors move on to the weighted scorecard (`nvidia-devops`). The order matters. A gate is a yes or no question, so a cheap card that fails it has no chance to win on score.
 

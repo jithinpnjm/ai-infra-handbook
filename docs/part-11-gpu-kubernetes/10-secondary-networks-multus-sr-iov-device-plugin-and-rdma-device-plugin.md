@@ -24,6 +24,10 @@ lab_venue: "GCP / GKE"
 
 Suppose a team starts distributed LLM training on a cluster and the GPUs spend much of each step waiting. The job runs over the default Pod network, and gradient synchronization saturates the management network interface card (NIC). Training throughput collapses to a fraction of what the hardware can deliver, and control-plane health checks start timing out across the node.
 
+![Stacked boxes showing gradient traffic on the management network.](./img/g-1212.jpg)
+*Figure 11.10.V. GPUs wait because data travels over the wrong road.*
+
+
 The on-call engineer sees the GPU dashboards first. Utilization looks low in bursts, and the curves flatten every few seconds. The GPUs are healthy. They are simply waiting for data from other machines, and that data is traveling over the wrong road.
 
 The root cause sits in the network design itself. Standard Kubernetes networking was built for stateless microservices, where every Pod receives a single virtual Ethernet interface and one cluster IP address. A stateless service keeps no data between requests, so any copy of it can answer any call. Packets leaving that primary interface traverse the Linux kernel TCP/IP stack, netfilter or eBPF rules, and often an overlay tunnel over a shared management NIC. An overlay tunnel wraps each packet inside another packet so that Pods on different nodes can reach each other. That design suits web traffic, and training breaks it.
@@ -67,6 +71,10 @@ You should have completed Chapter 11.2 on the Device Plugin framework, Chapter 1
 This chapter follows one packet from the primary Pod interface to the secondary RDMA fabric. It starts with how a primary CNI plugin and its IPAM assign addresses, and it compares Calico BGP routing with Cilium eBPF service lookups. It then contrasts the bounce-buffer copy path with zero-copy GPUDirect RDMA, which depends on the peermem module and PCIe BAR1 Peer-to-Peer DMA. Next, it shows how Multus and Whereabouts build secondary networks, and how the RDMA Shared Device Plugin and the SR-IOV Network Device Plugin differ for single-tenant and multi-tenant clusters. The chapter ends with a PyTorchJob that combines `IPC_LOCK`, RDMA resources, and NCCL environment variables, and with the checks that catch TCP fallbacks, missing IOMMU flags, and PCIe Access Control Services bottlenecks.
 
 ## Concepts: basics to intermediate to advanced
+
+![Two panels comparing primary and secondary networks.](./img/g-1213.jpg)
+*Figure 11.10.V. The base network must work before anything else.*
+
 
 ### 1. Basics: Primary Pod networking and the GPUDirect RDMA data path
 

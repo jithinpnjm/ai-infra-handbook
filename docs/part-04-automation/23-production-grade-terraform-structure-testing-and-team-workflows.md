@@ -45,6 +45,10 @@ A few terms come up often in this chapter. A stack is one root module with one s
 
 A new engineer's first question is usually where a change belongs. The repository layout answers that before anyone opens a file. Reusable building blocks live in one place, the stacks that actually deploy live in another, and each stack keeps its own state. Picture a city's street map. Each folder is a street with a clear address, so anyone can find a building without asking.
 
+![Two panels comparing modules and live directories.](./img/g-861.jpg)
+*Figure 4.23.V. Reusable code lives in one place and deployable stacks in another.*
+
+
 ### Live vs modules
 
 The tree below shows one common layout. Read it as two halves. The top half, `modules/`, holds code that nothing deploys by itself. The `live/` half holds the deployable stacks, which are the things you actually run `apply` on.
@@ -171,6 +175,10 @@ Before a stack manages production, decide what you will do about every unchecked
 
 A change can pass review and still break a cluster on its first apply. Review reads the code, but it cannot predict what a cloud API will do when it receives the request. Tests catch many of those failures earlier. Each level of testing looks for a different kind of mistake, from syntax at the bottom to a working deployment at the top.
 
+![Two panels comparing cheap and expensive test layers.](./img/g-862.jpg)
+*Figure 4.23.V. Run many fast checks and a few slow ones.*
+
+
 Picture a pyramid. The bottom layers are cheap and run often, and the top layers are expensive and run rarely. You want many fast checks at the bottom and a few slow checks at the top.
 
 ![Testing strategy](./img/m4-23-1.svg)
@@ -227,6 +235,10 @@ Before you merge a module, decide which of these levels it needs. A critical mod
 ## 4. Team workflow
 
 Suppose an engineer applies a change to shared production from a laptop. Nobody else reviewed the plan, and nobody can see what changed. The state now says one thing, the code says another, and the next person to run plan gets a confusing diff. Worse, nobody can tell later who made the change or why. The process below is built to stop that from happening.
+
+![Stacked boxes showing a change moving to production behind approval.](./img/g-863.jpg)
+*Figure 4.23.V. Every change goes through review and approval, not a laptop.*
+
 
 ### Change lifecycle
 
