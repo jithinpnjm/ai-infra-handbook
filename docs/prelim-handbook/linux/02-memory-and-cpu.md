@@ -247,7 +247,7 @@ Work through these steps in order, and change one thing at a time. A memory inve
 2. Characterise the system. Look at system-wide usage, kernel versus user memory, cache versus anonymous memory, the biggest processes by RSS and PSS, cgroup limits and usage, NUMA distribution, huge page use, and swap.
 3. Decide growth versus leak. A leak is memory allocated and never freed, which is a bug. Growth is normal use at a higher rate, or a cache warming up. Ask first whether the process is supposed to do that, by checking its configuration, cache sizes and allocator behaviour. Then watch RSS over time with `pidstat -r 60`, node_exporter `process` metrics, or `smem`. Next, find the allocation path with `memleak`, `jemalloc` or `tcmalloc` heap profiling, or a language profiler such as Python `tracemalloc`, `memray` or `objgraph`. PyTorch `torch.cuda.memory_summary` reports GPU memory, not host memory.
 4. Check the static setup: total RAM and DIMM population, with all channels filled, memory speed, NUMA mode, BIOS settings, huge pages, overcommit, limits and the allocator.
-5. Tune last, one change at a time, as section 10 describes.
+5. Tune last, one change at a time, as section 9 describes.
 
 Plan capacity for a training node by adding up its needs. Each data-loader worker may hold a copy of the dataset indexes and decoded batches. Add the pinned staging buffers, the framework overhead, the page cache you want to keep for the dataset, and a margin. Compare that total with `MemAvailable` and the cgroup limits. Then test with the real job and watch `RssAnon` and PSI. A budget on paper is a starting point, not a promise.
 
@@ -347,9 +347,9 @@ THP can reduce TLB misses and page faults. That helps throughput workloads such 
 
 There is no universal THP setting. Throughput workloads may benefit from THP, while latency-sensitive services can see compaction-related tail-latency spikes. Compare `always`, `madvise` and `never` on the real workload, and monitor `thp_*` and compaction counters in `/proc/vmstat`. Avoid changing the policy fleet-wide without a canary.
 
-When you use large pinned host buffers, see section 11 for `memlock`.
+When you use large pinned host buffers, check the `memlock` limit covered in chapter 1.8.
 
-### 10. Tuning parameters
+### 9. Tuning parameters
 
 Defaults are usually sensible. Change a setting only when measurements identify a bottleneck, and test on a canary before a fleet rollout.
 
@@ -363,7 +363,7 @@ Defaults are usually sensible. Change a setting only when measurements identify 
 
 Inspect current values with `sysctl vm.swappiness vm.overcommit_memory vm.max_map_count kernel.numa_balancing`. Persist approved changes in `/etc/sysctl.d/*.conf` and apply with `sysctl --system`. Avoid copying generic GPU-node tuning profiles: optimal swap, THP, NUMA and watermark settings depend on workload, kernel and hardware.
 
-### 11. Memory in cgroups, containers and GPU workloads
+### 10. Memory in cgroups, containers and GPU workloads
 
 #### cgroup v2 memory controller
 
@@ -952,7 +952,7 @@ If `dmesg` shows `sched: RT throttling activated`, a real-time task has used its
 
 Finally, a large `nr_dying_descendants` value in `cgroup.stat` means dying cgroups are piling up after heavy container churn. Their memory has not been reclaimed yet, and this is a known source of slowdowns. The effect depends on the kernel version.
 
-### 12. Common mistakes
+### 11. Common mistakes
 
 These are the mistakes that show up most often in this chapter. Check your work against each one before you tune anything.
 
@@ -966,7 +966,7 @@ These are the mistakes that show up most often in this chapter. Check your work 
 - Forgetting that v2 forbids processes in non-leaf groups that have controllers enabled.
 - Disabling mitigations, or enabling `nohz_full`, without understanding the security or kernel-config consequences.
 
-### 13. Interview angles
+### 12. Interview angles
 
 Use these questions to test your understanding. After each one, you will find the points a good answer should cover.
 
