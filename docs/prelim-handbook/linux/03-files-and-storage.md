@@ -342,7 +342,7 @@ Most filesystem failures look like something other than a filesystem problem. Th
 
 When a disk looks full, check inodes and deleted-but-open files before you delete anything.
 
-### Checkpoint questions (20)
+### Checkpoint questions (14)
 
 <details>
 <summary>1. What is the difference between an absolute path and a relative path, and why do automation scripts prefer absolute paths?</summary>
@@ -351,119 +351,82 @@ An absolute path starts at `/` and reaches the same file wherever the caller is.
 </details>
 
 <details>
-<summary>2. Where in the Filesystem Hierarchy Standard (FHS) do you look for service configs, logs, runtime sockets, device nodes, the kernel image, and loadable kernel modules?</summary>
-
-System configuration lives in `/etc`, and logs live in `/var/log`. Runtime sockets and PID files live in `/run`, and device nodes live in `/dev`. The kernel image, `/boot/vmlinuz-*`, sits in `/boot`. Loadable kernel modules (`.ko`) live in `/lib/modules/<kernel-version>/`.
-</details>
-
-<details>
-<summary>3. What is the difference between `/usr/include`, `/usr/local`, and `/usr/share`?</summary>
+<summary>2. What is the difference between `/usr/include`, `/usr/local`, and `/usr/share`?</summary>
 
 `/usr/include` holds the C compiler's header files (`.h`). `/usr/local` holds software that the system administrator installs locally. It mirrors `/` and `/usr` with `/usr/local/bin` and `/usr/local/lib`, and it also holds versioned toolkits such as `/usr/local/cuda`. `/usr/share` holds architecture-independent shared files, such as `man`, `info`, `dict` and `doc`.
 </details>
 
 <details>
-<summary>4. What does "merged usr" mean on modern Debian, Ubuntu, Rocky, and RHEL systems?</summary>
+<summary>3. What does "merged usr" mean on modern Debian, Ubuntu, Rocky, and RHEL systems?</summary>
 
 On modern distributions, `/bin`, `/sbin`, `/lib` and `/lib64` are symbolic links. They point to `/usr/bin`, `/usr/sbin`, `/usr/lib` and `/usr/lib64`. So `/bin/ls` and `/usr/bin/ls` resolve to the same binary.
 </details>
 
 <details>
-<summary>5. What are `/proc` and `/sys`, do they consume disk space, and why does `/proc/cpuinfo` show size 0 in `ls -l`?</summary>
+<summary>4. What are `/proc` and `/sys`, do they consume disk space, and why does `/proc/cpuinfo` show size 0 in `ls -l`?</summary>
 
 `/proc` and `/sys` are virtual filesystems, which the kernel generates in RAM on demand. `/proc` exposes processes and kernel state, and `/sys` exposes devices, drivers and kernel objects. They use no disk blocks. `/proc/cpuinfo` shows size 0 in `stat` because the kernel generates its text only when you read it.
 </details>
 
 <details>
-<summary>6. What do the seven file-type characters (`-`, `d`, `l`, `c`, `b`, `s`, `p`) at the start of an `ls -l` line mean?</summary>
-
-`-` is a regular file, and `d` is a directory. `l` is a symbolic link, and `c` is a character device, such as `/dev/null` or `/dev/nvidia0`. `b` is a block device, such as `/dev/nvme0n1`. `s` is a local domain socket, and `p` is a named pipe (FIFO).
-</details>
-
-<details>
-<summary>7. How does the `file` command identify a file's type if Linux ignores file extensions?</summary>
+<summary>5. How does the `file` command identify a file's type if Linux ignores file extensions?</summary>
 
 `file` reads the file's actual content. It checks magic numbers, which are characteristic bytes at the start of a file, such as ELF headers or `#!` shebangs. It also checks the text encoding and line endings. It does not trust the filename suffix.
 </details>
 
 <details>
-<summary>8. What is an inode, and what two crucial pieces of information are NOT stored inside the inode itself?</summary>
+<summary>6. What is an inode, and what two crucial pieces of information are NOT stored inside the inode itself?</summary>
 
 An inode, short for index node, is the metadata record for a file. It stores the file type, permissions, owner UID, group GID, byte size, timestamps (`atime`, `mtime`, `ctime`), link count, and pointers to data blocks. It does not store the file's **name**, which lives in a directory table. It also does not store the file's **payload bytes**, which live in data blocks.
 </details>
 
 <details>
-<summary>9. What does a directory actually contain on disk, and how does the kernel resolve `/home/alice/a.txt` or `/home/alice/train.py`?</summary>
+<summary>7. What does a directory actually contain on disk, and how does the kernel resolve `/home/alice/a.txt` or `/home/alice/train.py`?</summary>
 
 A directory is a special file containing a table of `(filename -> inode_number)` mappings. To open `/home/alice/a.txt` or `/home/alice/train.py`, the kernel reads the inode of the root directory `/` and looks up `home`. It then reads the table in `/home` to look up `alice`. Finally, it reads the table in `/home/alice` to find the inode number of `a.txt` or `train.py`.
 </details>
 
 <details>
-<summary>10. Why does an empty directory have a link count of `2`, and why does adding 5 subdirectories raise its link count to `7`?</summary>
+<summary>8. Why does an empty directory have a link count of `2`, and why does adding 5 subdirectories raise its link count to `7`?</summary>
 
 An empty directory has two hard links to its inode. One is its entry in the parent directory, and the other is its own `.` entry, so `1 + 1 = 2`. Each subdirectory contains a `..` entry that points back to the parent's inode. That adds `1` per subdirectory, so five subdirectories give `2 + 5 = 7`.
 </details>
 
 <details>
-<summary>11. Why is renaming a 100 GB checkpoint file within the same filesystem instant, whereas moving it across mount points takes minutes?</summary>
-
-Within one filesystem, `mv` only updates the directory table entry, so the new name points at the same inode. The 100 GB of data blocks never move, which is why the rename is instant. Across filesystems, inode numbers cannot be shared. So `mv` must copy all 100 GB of data blocks to the destination device, and then unlink the source.
-</details>
-
-<details>
-<summary>12. What happens when you `rm` a file that a running process still has open, and how do you find and reclaim that space?</summary>
+<summary>9. What happens when you `rm` a file that a running process still has open, and how do you find and reclaim that space?</summary>
 
 `rm` calls `unlink()`. That removes the directory entry and drops `link_count` to `0`. The kernel does not free the data blocks until `open_fd_count` also reaches `0`. When you need to find these files, use `sudo lsof +L1` or `ls -l /proc/<pid>/fd | grep deleted`. To free the space, restart or signal the process, or truncate `/proc/<pid>/fd/<n>`.
 </details>
 
 <details>
-<summary>13. Compare hard links and symbolic links across four operational properties.</summary>
-
-A hard link is a second directory entry for the same inode. It cannot cross filesystems (`EXDEV`), it cannot point to directories, and it keeps the data alive if the original name is deleted. A symbolic link is a separate small file of type `l` that stores a path. It can cross filesystems and point to directories. It becomes dangling if its target is deleted.
-</details>
-
-<details>
-<summary>14. Why can't you create a hard link (`ln`) on a mounted VFAT (vfat / msdos) USB drive?</summary>
+<summary>10. Why can't you create a hard link (`ln`) on a mounted VFAT (vfat / msdos) USB drive?</summary>
 
 Traditional Unix filesystems such as ext4 and XFS keep directory entries separate from an inode table, so several entries can refer to one inode. VFAT was designed for MS-DOS and Windows. It stores the file's metadata inside the directory entry, with no separate inode table, so `ln` cannot make a hard link there.
 </details>
 
 <details>
-<summary>15. How do you update a `latest` checkpoint symlink atomically so reader processes never see a missing or half-updated link?</summary>
-
-Create a temporary symlink that points to the new target, then rename it over the existing symlink on the same filesystem. Rename is atomic, so you never give your readers a missing link: `ln -sfn checkpoints/step_001000 latest.tmp && mv -T latest.tmp latest`.
-</details>
-
-<details>
-<summary>16. What do `mtime`, `ctime`, and `atime` record, and which one changes when you run `chmod 600 f1`?</summary>
-
-`mtime` records when the file's content bytes were last written. `ctime` records when the inode metadata last changed, such as permissions, ownership, link count, or content size. `atime` records when the file was last read, and `relatime` throttles how often it updates. Running `chmod 600 f1` changes only `ctime`.
-</details>
-
-<details>
-<summary>17. Why can a disk fail with No space left on device (`ENOSPC`) when `df -h` shows 40% free space, and how do you verify it?</summary>
+<summary>11. Why can a disk fail with No space left on device (`ENOSPC`) when `df -h` shows 40% free space, and how do you verify it?</summary>
 
 Every ext4 filesystem has a fixed number of inodes alongside its data blocks. Millions of small dataset files can use up every inode while the data blocks remain half empty. When you verify it, run `df -i`, and check `quota -s` for user or project quotas.
 </details>
 
 <details>
-<summary>18. Why must you quote the pattern in `find /var/log -type f -name '*.log'`, and what is the difference between `-exec gzip {} \;` and `-exec gzip {} +`?</summary>
+<summary>12. Why must you quote the pattern in `find /var/log -type f -name '*.log'`, and what is the difference between `-exec gzip {} \;` and `-exec gzip {} +`?</summary>
 
 Quoting `'*.log'` stops the shell from expanding the wildcard against the current working directory before `find` starts. `-exec ... \;` starts a separate `gzip` process for every file it finds. `-exec ... +` packs many filenames into each `gzip` call, the way `xargs` does.
 </details>
 
 <details>
-<summary>19. Why should you always run `tar -tf` before `tar -xf`, and what is a "tarbomb"?</summary>
+<summary>13. Why should you always run `tar -tf` before `tar -xf`, and what is a "tarbomb"?</summary>
 
 `tar -tf` lists the archive's table of contents, and it verifies readability, without writing anything to disk. The listing reveals dangerous leading `/` or `..` paths, and it shows whether the archive lacks a single top-level directory. The second case is a "tarbomb", which scatters hundreds of files directly into your current working directory. When you extract an untrusted archive, use a fresh directory and `-C`.
 </details>
 
 <details>
-<summary>20. Why does Docker's default `/dev/shm` size (`64 MB`) break multi-worker PyTorch `DataLoader` jobs, and how is it fixed?</summary>
+<summary>14. Why does Docker's default `/dev/shm` size (`64 MB`) break multi-worker PyTorch `DataLoader` jobs, and how is it fixed?</summary>
 
 `/dev/shm` is an in-memory tmpfs used for POSIX shared-memory IPC between PyTorch `DataLoader` worker processes and NCCL. When batch tensors exceed Docker's `64 MB` default, workers crash with Bus error (`SIGBUS`) or `ENOSPC`. Fix it by passing `--shm-size=16g`, or by mounting a memory-backed `emptyDir` at `/dev/shm` in Kubernetes.
 </details>
-
 ## 1.12 Disks, partitions and filesystems
 
 ### 1. The storage stack in one picture
@@ -489,23 +452,19 @@ Before you plan anything, look at what kind of disk you have, because the disk t
 
 #### Disk types
 
-| Type | How it works | Strengths | Weaknesses and notes |
-|---|---|---|---|
-| **Magnetic rotational (HDD)** | Platters spin; a head on a moving arm reads tracks divided into sectors | Cheap per terabyte; fine for large sequential data, archives, backups | Mechanical: seek and rotation take milliseconds, so random I/O is slow (a 7,200 rpm disk does roughly 100 to 200 random IOPS). Sensitive to vibration. **SMR** (shingled) drives add density but degrade sustained and random writes, so they are poor in RAID and write-heavy roles. "Sloth disks" occasionally return I/O after seconds without reporting an error |
-| **SSD (SATA/SAS flash)** | NAND flash cells, no moving parts, behind a controller with a **flash translation layer (FTL)** | Low, consistent latency; random I/O almost as fast as sequential; no seek | Writes need erased blocks, so the controller does garbage collection; **write amplification**, limited **program/erase cycles** (SLC about 50k to 100k, MLC 3k to 10k, TLC about 3k, QLC about 1k), wear leveling and overprovisioning to extend life. Performance can degrade when full or fragmented. Uses **TRIM/discard** to know which blocks are free |
-| **NVMe SSD** | Flash attached directly to **PCIe**, with the NVMe protocol (many hardware queues) | Tens of microseconds latency, hundreds of thousands to millions of IOPS, many GB/s | Needs parallel I/O to reach its numbers (a single-threaded synchronous reader uses a fraction). Bandwidth bounded by the PCIe link (Gen4 x4 about 7 GB/s, Gen5 x4 about 14 GB/s per direction) |
-| **Persistent memory / battery-backed DRAM** | Byte-addressable non-volatile memory (3D XPoint, battery or supercapacitor-backed DRAM) | Close to memory speed | Expensive; niche (controller write caches, specialised stores) |
-| **Virtual / network block devices** | Cloud persistent disks (GCP PD, EBS), SAN LUNs, iSCSI, NVMe-over-Fabrics | Elastic, survives host loss | Latency and throughput depend on provisioned size, type and network; per-VM caps |
+| Type | Practical characteristics | Typical role |
+|---|---|---|
+| **HDD** | Cheap per TB; high seek latency and weak random I/O. SMR models can suffer sustained-write penalties. | Archives, backups, large sequential reads |
+| **SATA/SAS SSD** | Flash with an FTL, garbage collection, wear levelling and TRIM; much lower random-I/O latency than HDD. | General-purpose low-latency storage |
+| **NVMe SSD** | Flash over PCIe with parallel queues; high throughput requires concurrent I/O and is bounded by PCIe width/generation. | Local datasets, caches and checkpoint staging |
+| **Cloud/network block** | Provisioned performance and host/network limits matter; latency is not the same as local NVMe. | Persistent cloud volumes and SAN/iSCSI |
+| **Network/parallel filesystem** | Shared access; network and metadata services become part of the I/O path. | Shared datasets and checkpoints |
 
-You will rarely pick a disk for speed alone, so notice that each faster medium comes with its own catch. Flash must hide erase cycles from you, and NVMe needs parallel I/O before it shows its speed.
-
-**Latency** is the time one request takes to finish. The figures below are orders of magnitude only, so consult vendor documentation and measure. An on-disk cache hit takes below 100 µs. NVMe flash takes 10 to 100 µs, and SATA flash takes 100 µs to 1 ms. A rotational sequential request takes about 1 ms. A rotational random read takes about 8 ms on a 7,200 rpm disk, and more when a queue builds. A worst-case virtual disk under RAID-5 with random I/O can exceed one second.
-
-Watch out for the average. A disk returns a mix of cache hits in microseconds and misses in milliseconds, so an **average latency can be misleading**. The real distribution has two modes. Histograms show the truth.
+Treat latency and throughput as distributions, not a single advertised number. Measure the actual workload; cache hits, queue depth, request size and contention can change application-visible performance dramatically.
 
 #### Sectors and block sizes
 
-Start with the smallest unit, because it decides where writes land. Disks present **logical blocks**, also called sectors. Traditionally a sector is 512 bytes. Today it is often 4 KiB, the "Advanced Format" size. Many drives emulate 512-byte logical sectors on top of 4 KiB physical sectors (**512e**). That emulation causes a **read-modify-write** whenever a write is smaller than, or not aligned to, 4 KiB. This is why alignment matters (section 3). To see what a drive reports, run `lsblk -t` (columns `LOG-SEC`, `PHY-SEC`, `MIN-IO`, `OPT-IO`, `ROTA`), `cat /sys/block/sda/queue/{logical_block_size,physical_block_size,rotational}`, `fdisk -l`, `smartctl -a`, or `nvme id-ns`.
+A device exposes **logical sectors** (commonly 512 B or 4 KiB) and may use a different physical sector size. Misaligned writes on 512e devices can trigger read-modify-write penalties. Inspect geometry with `lsblk -t` or `cat /sys/block/DEVICE/queue/{logical_block_size,physical_block_size}`. Modern partitioning tools align partitions by default; do not hand-tune alignment without a measured reason.
 
 #### How storage is attached
 
@@ -838,23 +797,6 @@ Here is how the kernel opens `dir_1/file_2`. As you follow the steps, notice tha
 **Copy-on-write** filesystems (btrfs, ZFS) never overwrite live blocks. They write new blocks, then update the references atomically. That gives consistency, cheap snapshots and sequential writes, at the cost of fragmentation as they fill.
 
 **Scrubbing and checksums**: btrfs and ZFS checksum data and can **scrub** it, which means reading everything and verifying it. That finds silent corruption early, while redundancy can still repair it. ext4 and XFS checksum metadata (and ext4 the journal), but not file data. For end-to-end integrity on those, you need application checksums or a device layer such as `dm-integrity`.
-
-#### Special-purpose filesystems
-
-Not every filesystem stores data. Some expose kernel objects through the file interface.
-
-| Type | Mounted at | Purpose |
-|---|---|---|
-| `proc` | `/proc` | Processes and kernel information (chapter 1.8, 1.10) |
-| `sysfs` | `/sys` | Device model and kernel attributes |
-| `devtmpfs`, `devpts` | `/dev`, `/dev/pts` | Device nodes; pseudoterminals |
-| `tmpfs` | `/run`, `/dev/shm`, sometimes `/tmp` | RAM-backed (and swap-backed) temporary files; limit with `size=`, otherwise it can consume up to half the RAM and crash a node when over-used |
-| `cgroup2` | `/sys/fs/cgroup` | Control groups (chapter 1.8, 1.18) |
-| `securityfs`, `debugfs`, `tracefs`, `bpf`, `configfs`, `fusectl` | various | Kernel debugging, tracing, BPF objects |
-| `squashfs`, `overlay` | container and snap mounts | Compressed read-only layers; union of layers |
-| `fuse` | user-chosen | User-space filesystems |
-
-`grep nodev /proc/filesystems` lists the types that do not use a block device.
 
 ### 7. Checking and repairing filesystems
 
@@ -1249,19 +1191,6 @@ Once LVM finishes its setup on your system (*How Linux Works* Section 4.4.1), lo
 
 The LVM tools run in user space, but the kernel does the routing. Each read or write aimed at a logical volume, such as `/dev/dm-0`, must reach the matching sector on a real disk, such as `/dev/sdb1`. The kernel driver for this job is the **device mapper**, sometimes shortened to `devmapper`. It is a generic block-translation layer. It sits between the filesystem layer and the disk drivers.
 
-#### How LVM finds its volumes
-
-LVM cannot act until it knows what it owns. So before it does anything, it must scan the block devices for physical volumes. Its user-space tools take roughly these steps:
-
-1. Find all the PVs on the system.
-2. Group the PVs into volume groups by UUID, which each PV records.
-3. Check that every PV a group needs is present.
-4. Find the logical volumes in each group.
-5. Work out how data maps from the PVs to the logical volumes.
-
-Every PV starts with a header. The header names its volume group and the logical volumes inside it. Grouping works because each PV carries a UUID, a unique identifier string. If every required PV is present, LVM passes the layout to the kernel. You can look at the header yourself, although the output is rough:
-
-```bash
 # dd if=/dev/sdb1 count=1000 | strings | less
 ```
 
@@ -1471,17 +1400,9 @@ The datasets, caches and checkpoints from the chapter opener sit on the drives t
 
 #### Architecture
 
-Start with how the names map to hardware, because you will see these names in every command. Each controller shows up as `/dev/nvme0`, a character device, with one controller per drive or per fabric connection. The controller manages one or more **namespaces**, such as `/dev/nvme0n1` and `nvme0n2`. These are block devices, and their partitions are named like `nvme0n1p1`. A namespace is a slice of storage with its own LBA format, either 512 B or 4 KiB blocks. Most drives expose one namespace, but **namespace management** can create several.
+An NVMe controller appears as `/dev/nvme0`; its namespaces appear as block devices such as `/dev/nvme0n1`, with partitions named `nvme0n1p1`. NVMe uses multiple submission/completion queues and Linux blk-mq to support parallel I/O with low lock contention. Actual throughput depends on workload parallelism and the PCIe link: check negotiated speed and width with `lspci -vv` and compare `LnkSta` with `LnkCap`.
 
-The data moves through **queues in host memory**. There is one **admin** queue pair, plus many **I/O submission and completion queue pairs**. The limits are up to 64 thousand queues, each up to 64 thousand entries deep. Linux creates **one queue pair per CPU** through blk-mq. So the CPU that issues an I/O also receives its completion interrupt (MSI-X). Nothing is shared, so there is no lock to wait on. This design is why NVMe scales to millions of IOPS with latency in the tens of microseconds. For comparison, the older SATA queue is 32 deep, and SAS is 256.
-
-Completion usually comes by interrupt. For the lowest latency, you can poll instead, using `io_poll` or `io_uring` with `IORING_SETUP_IOPOLL`.
-
-Bandwidth is limited by the **PCIe link**. A Gen3 x4 link gives about 3.5 GB/s. Gen4 x4 gives about 7 GB/s, and Gen5 x4 gives about 14 GB/s, each per direction. A drive running at x2, or at a lower generation, will be slow. Check the link state with `lspci -vv`, or read `/sys/class/nvme/nvme0/device/current_link_speed` and `max_link_width`.
-
-For the I/O scheduler, `none` is the right choice for fast NVMe, because the drive and the multiqueue block layer do the work. `mq-deadline`, `kyber` and `bfq` can add latency without any gain.
-
-NVMe has several features you will run into. **TRIM** (also called deallocate, through Dataset Management) tells the drive which blocks are free. **Namespaces** and **power states** come next. **APST** (autonomous power-state transitions) moves the drive into low-power states on its own. Aggressive low-power states can add latency, and some drives behave badly with them. The kernel parameter `nvme_core.default_ps_max_latency_us=0` disables the deep states. Other features are **end-to-end protection**, **Zoned Namespaces** (ZNS), **Key Per I/O**, **SR-IOV** virtual functions for cloud and virtualisation, and **namespace sharing** across hosts in fabrics.
+The `none` scheduler is common for NVMe, but do not assume it is universally optimal; benchmark the real workload before changing scheduler or queue settings. Power-state transitions can add latency on some devices, so investigate APST only when telemetry shows a reproducible latency issue. Advanced features such as ZNS, SR-IOV and namespace management are vendor/workload-specific and are not routine first-line SRE topics.
 
 #### `nvme-cli`
 
