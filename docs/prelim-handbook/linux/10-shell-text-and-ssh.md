@@ -346,7 +346,9 @@ These are not abstract numbers. Each one will greet you in a cluster log at some
 
 The `128 + N` rule explains many common incidents. **A Kubernetes container that exits with 137 was killed with SIGKILL, most often by the kernel's out-of-memory killer, which shows up as "OOMKilled".** A Slurm job that ends with exit code `0:9` or reports signal 9 was killed in the same way. The killer might be a cgroup memory limit, or an administrator running `scancel`. Exit 143 is a polite SIGTERM, such as Kubernetes asking a pod to stop. When you see 137 in a pod, check its memory limit before anything else. You can reproduce 137 yourself with `bash -c 'kill -9 $$'; echo $?`.
 
-A related trap is this. **In a pipeline, the exit status comes from the *last* command only.** `false | cat; echo $?` prints `0`, which hides the failure of `false`. In scripts, use `set -o pipefail` (chapter 1.9). Then the pipeline fails if any stage fails.
+A related trap is this. **In a pipeline, the exit status comes from the *last* command only.** `false | cat; echo $?` prints `0`, which hides the failure of `false`. Use `set -o pipefail` so a pipeline reports failure when a stage fails.
+
+For Bash scripts, `set -euo pipefail` is a useful defensive baseline: `-u` catches unintended unset variables, and `pipefail` preserves pipeline failures. Treat `-e` as a guard, not complete error handling: Bash has exceptions in tests, conditionals, `&&`/`||` lists and pipelines. Handle expected failures explicitly and test the script's failure paths.
 
 Check the status of every critical stage, not only the final one.
 
