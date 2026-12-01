@@ -9,6 +9,10 @@ description: "Control-plane and node components, how a request becomes cluster s
 
 > **Purpose:** Build an end-to-end mental model of Kubernetes: API and desired state, scheduling, node execution, networking, storage, security and operations. This is the interview-level overview; use the full chapters for implementation detail.
 
+## Interview quick pass
+
+**Interview quick pass.** Kubernetes is a declarative control system. `kubectl` sends desired objects to the API server, which authenticates, authorizes, admits and persists them in etcd. Controllers reconcile desired and observed state; the scheduler binds unscheduled Pods to nodes; the kubelet asks the container runtime to create and maintain containers. The API server is the control-plane front door, and etcd is the source of truth. If something stalls, identify which hand-off stopped: API, controller, scheduler, kubelet or runtime.
+
 ## 5.3 Kubernetes architecture overview: components and what talks to what
 
 ### 1. The big picture
