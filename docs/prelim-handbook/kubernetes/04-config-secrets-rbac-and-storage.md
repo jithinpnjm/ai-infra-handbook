@@ -12,6 +12,10 @@ description: "ConfigMaps and Secrets, ServiceAccounts, authentication and RBAC, 
 
 ### 1. ConfigMaps
 
+![ConfigMaps and Secrets](/img/linux-prelims/78a-k8s-configmaps-secrets.jpg)
+
+*Figure: Creating, consuming and updating ConfigMaps and Secrets.*
+
 Suppose a training job needs a log level and a hyperparameter file. Those settings are not confidential, so they belong in a ConfigMap rather than a Secret. A ConfigMap holds non-confidential configuration as key-value pairs. Use `data` for UTF-8 text and `binaryData` for bytes. The total size is up to ~1 MiB, which is the etcd and object limit. Think of a ConfigMap as a sticky note on the fridge. Anyone in the house can read it, and nobody expects it to hold a password. You can create one from literals, files or directories:
 
 ```bash
@@ -265,6 +269,10 @@ spec:
 The app reads `MEM_LIMIT` like any other setting. It can then size its heap or worker pool to fit inside the container. The Downward API keeps the application free of Kubernetes calls while still letting it see facts that only the platform knows.
 
 ### 3. Projected volumes and ServiceAccount tokens
+
+![Projected volumes, ServiceAccount tokens and RBAC](/img/linux-prelims/78b-k8s-rbac.jpg)
+
+*Figure: ServiceAccount tokens, Roles, bindings and access checks.*
 
 A pod often needs a token, a CA bundle and its own labels at the same time. A projected volume gathers those in one directory. A projected volume combines several sources in one directory. The sources are `secret`, `configMap`, `downwardAPI`, `serviceAccountToken`, and `clusterTrustBundle`, which holds CA bundles. The example below combines three of them.
 
@@ -653,6 +661,10 @@ Use one of three standard patterns:
 
 ### 1. Volume types at a glance
 
+![Volume types and the PV, PVC, StorageClass model](/img/linux-prelims/79a-k8s-volumes-pv-pvc.jpg)
+
+*Figure: Volume types at a glance and how claims bind to storage.*
+
 Every pod needs a place to put its files, and the volume type decides how long that place lasts. If you are choosing a type for a new workload, decide first how long your data must live. Pick the wrong type and your data disappears when the pod moves. Think of the volume types as different kinds of storage. One is a shelf in the room, which gets cleared when the room is cleared. Another is a locker rented in your name, which stays rented after you leave the building. The table below compares the main types by lifetime and typical use.
 
 | Type | Lifetime | Typical use | Notes |
@@ -741,6 +753,10 @@ StatefulSet claims need their own care. The `persistentVolumeClaimRetentionPolic
 Before you create the first claim in a namespace, decide which claims must use `Retain`. Make that decision with the data owner in the room, not after the first accidental deletion.
 
 ### 3. The CSI architecture
+
+![CSI architecture](/img/linux-prelims/79b-k8s-csi-architecture.jpg)
+
+*Figure: Controller and node plugins, sidecars, provisioning and mount flow.*
 
 The Container Storage Interface, or CSI, is a gRPC specification between an orchestrator and a storage driver. Kubernetes uses sidecar containers around the driver. This means a driver author implements only the CSI services and leaves the Kubernetes wiring to the sidecars. Think of CSI as a standard power socket. Each storage vendor builds its own device, and the cluster offers one standard socket. The sidecars are the adapters that connect that socket to Kubernetes objects.
 

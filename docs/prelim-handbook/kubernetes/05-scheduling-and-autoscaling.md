@@ -12,6 +12,10 @@ description: "How the scheduler places pods, affinity, taints, priority and pree
 
 ### 1. The scheduler's job and model
 
+![The scheduler job and model](/img/linux-prelims/80a-k8s-scheduler-model.jpg)
+
+*Figure: Queue, filter, score, bind and the scheduling framework.*
+
 The scheduler has one job. It finds a node for every pod that has no `spec.nodeName` yet, then writes that choice back as a binding. It reasons over the API server's view of the cluster. That view includes each Node's `allocatable` resources, the requests of pods already placed, labels, taints, volumes and policies. Think of the scheduler as a matchmaker with a clipboard. It looks at each pod that needs a home, checks which nodes have room and fit, picks one, and writes the match down.
 
 It does not see actual utilisation, unless a plugin adds that view. If you assume it does, the placements will surprise you. A useful way to remember this is that the scheduler works from paperwork, not from the floor. Requests and labels are the paperwork. Real GPU usage is on the floor, and the scheduler does not walk the floor unless a plugin sends it there. Its sight of network proximity stops at what labels say. Its sight of GPU health stops at what device plugins, labels and taints expose.
@@ -71,6 +75,10 @@ Init containers and sidecars change the request math. The effective pod request 
 Fragmentation is the subtle one. Take a cluster with 64 GPUs free, spread as 4 per node. No single node can run an 8-GPU pod, even though 64 GPUs are free in total. Several fixes help. You can use a bin-packing profile (`MostAllocated`) for GPU nodes and keep node pools homogeneous in size. You can schedule large jobs first with priority, and reserve whole nodes for multi-GPU jobs using taints or labels. Descheduling by preemption or consolidation can defragment the cluster, and gang or queue systems can admit big jobs once capacity exists. Think of the 64 free GPUs as single chairs scattered across many rooms. You can seat a party of four in one room, but not a party of eight, even though the total number of empty chairs is enough. Fragmentation is that problem, and each fix gathers the empty chairs into fewer rooms. Size GPU pools so that your largest job fits on one node.
 
 ### 3. Placement constraints
+
+![Placement constraints](/img/linux-prelims/80b-k8s-placement-constraints.jpg)
+
+*Figure: Node selectors, affinity, taints and tolerations, topology spread.*
 
 A team wants its inference pods on H100 nodes in two zones only, and it does not want them on a special edge-GPU machine type. A single label check cannot express that, so the team needs the richer rules below. Placement rules tell the scheduler which nodes your pods may use. Start with the simplest tool. The comments in the YAML below tell you what each rule does. `nodeSelector` is a set of equality checks, and the pod must match all of them. Node affinity is more expressive, and it comes in a hard form and a soft form.
 
@@ -194,6 +202,10 @@ spec:
 With `whenUnsatisfiable: DoNotSchedule`, a Pod that would break the rule stays pending. Both mechanisms apply only to Pods that are being scheduled now. They do not move Pods that are already running. If your app runs several instances, use one of these placement features. Otherwise the scheduler may place your workload in a way that gives you no real failure tolerance.
 
 ### 4. Priority, preemption and disruption
+
+![Priority, preemption and disruption](/img/linux-prelims/80c-k8s-priority-preemption-pdb.jpg)
+
+*Figure: PriorityClass, preemption, PodDisruptionBudget and drain.*
 
 #### PriorityClass
 
@@ -497,6 +509,10 @@ Strictly exclude all batch and distributed GPU training Pods. Use `descheduler.a
 ## 5.23 Autoscaling: HPA, VPA, KEDA and the cluster autoscaler
 
 ### 1. Layers of autoscaling
+
+![Layers of autoscaling](/img/linux-prelims/81a-k8s-autoscaling-layers.jpg)
+
+*Figure: HPA, VPA, node autoscaling and KEDA, and how they interact.*
 
 A scaling decision passes through several layers before it helps anyone. Think of it as a relay race. The first runner notices that the crowd is growing. The second runner finds a place for the extra people. The third runner brings more seats into the room. If any runner is slow, the whole race slows down. Read the diagram from top to bottom to follow that path.
 

@@ -12,6 +12,10 @@ description: "Services and kube-proxy, CoreDNS and the ndots problem, Ingress an
 
 ### 1. Service objects
 
+![Service objects: ClusterIP, NodePort, LoadBalancer, headless](/img/linux-prelims/73b-k8s-service-objects.jpg)
+
+*Figure: Service types, selectors and EndpointSlices.*
+
 Suppose a vLLM deployment serves requests from several pods, and those pods come and go all day. Clients cannot keep track of which pod IP is alive at any moment. A client that hard-codes one pod IP fails the first time that pod is replaced. A Service solves this. It is a stable virtual IP (ClusterIP) and DNS name that load-balances to a set of pods selected by labels. A Service is purely a *control-plane and kernel* construct. No process listens on the ClusterIP. The packet rewrite happens in each node's kernel, or in the CNI datapath.
 
 That last point is the part people find hardest to believe, so it is worth a closer look. If you run `ss -tulpn` on a node, you will find no line for the ClusterIP, because no socket is bound to it. The address exists only as a set of rules that the kernel applies to packets. Think of a mail sorting office that changes the address on every letter before it leaves. The carrier never needs to know that the recipient moved. The office does the work, and the address on the envelope is only a label that the office recognizes.
@@ -189,6 +193,10 @@ A Service with no ready endpoints fails its connections. In iptables mode, the `
 Think of an empty Service as a shop with its shutters down. A client that walks up gets a clear answer straight away, which is far better than a request that hangs until it times out. That is why the failure appears as a refused connection instead of a silent wait.
 
 ### 3. kube-proxy
+
+![kube-proxy modes and service routing](/img/linux-prelims/73a-k8s-kube-proxy-modes.jpg)
+
+*Figure: How kube-proxy programs iptables, IPVS or nftables to reach a ClusterIP.*
 
 A pod calls a ClusterIP and waits, and the connection times out even though the Service looks correct on paper. Nothing listens on that address, so the answer has to come from the node itself. A ClusterIP has no process behind it, so the real work happens in the rules on each node. `kube-proxy` is the component that writes those rules. It runs on every node, as a DaemonSet or as a static pod. It watches Services, EndpointSlices and Node topology labels, and it programs the node's datapath so that ClusterIP:port traffic reaches a backend. In modern modes, it does not carry the traffic itself. The older userspace mode did, but modern modes only program rules. Think of `kube-proxy` as a clerk who keeps the routing table current, while the kernel is the one that moves each packet.
 
@@ -574,6 +582,15 @@ When `trafficDistribution: PreferClose` is enabled on a Service, or `service.kub
 
 ### 1. Records Kubernetes creates
 
+![Kubernetes DNS records, CoreDNS and resolver behaviour](/img/linux-prelims/74a-k8s-dns-records.jpg)
+
+*Figure: Detailed view: records, CoreDNS plugins, ndots and troubleshooting.*
+
+![Kubernetes DNS names and records](/img/linux-prelims/74a-k8s-dns-names-records.jpg)
+
+*Figure: Service FQDN anatomy, record types, ClusterIP vs headless vs StatefulSet DNS.*
+
+
 Your application rarely works with raw IP addresses. It asks for a name such as `alpaca-prod`, and something has to turn that name into an address. DNS names follow `<name>.<namespace>.svc.<cluster-domain>`, and the cluster domain defaults to `cluster.local`. The DNS server is **CoreDNS**, the default since 1.13. It runs as a Deployment named `coredns` in `kube-system`, behind a Service named `kube-dns` whose ClusterIP is usually `10.96.0.10`. The name `kube-dns` is a legacy name that was kept on purpose.
 
 CoreDNS watches the Kubernetes API for Services, `EndpointSlices`, Namespaces and, optionally, Pods. It answers authoritatively for the cluster domain, so it is the single source of truth for those names. Think of CoreDNS as a receptionist who keeps a copy of the company directory and updates it whenever someone joins or moves desks. Callers ask the receptionist, not the people themselves, and the receptionist's copy is what they get back.
@@ -634,6 +651,10 @@ The answer gives the Service's cluster IP, 10.115.245.13. The full DNS name is `
 Inside your own namespace, the service name `alpaca-prod` is enough. To reach a Service in another namespace, add the namespace, as in `alpaca-prod.default`. You can also use the fully qualified name, `alpaca-prod.default.svc.cluster.local.` Try all three in the DNS Query section of kuard. Use the short name inside your own namespace, and the namespace-qualified name when you cross into another one. A useful habit is to write the namespace into every cross-namespace reference. A name like `alpaca-prod.default` reads clearly in a config file, and a reviewer can see where it points without working out the search path.
 
 ### 2. Resolver behaviour inside pods
+
+![Pod resolver, search domains and ndots](/img/linux-prelims/74b-k8s-pod-resolver-ndots.jpg)
+
+*Figure: How resolv.conf and ndots:5 expand lookups.*
 
 A pod that looks up `api.example.com` can send 8 or more queries before it gets an answer. The reason sits in the pod's `/etc/resolv.conf`. The kubelet writes that file according to `dnsPolicy`, and the table shows what each value produces.
 
@@ -737,6 +758,11 @@ The first line, `.:53`, says this block answers every zone on port 53. The brace
 | `acl`, `dnssec`, `nsid`, `trace`, `forward` variants | Access control, DNSSEC, tracing |
 
 ### 4. Scaling and hardening
+
+![CoreDNS scaling and hardening](/img/linux-prelims/74c-k8s-coredns-scaling.jpg)
+
+*Figure: NodeLocal DNSCache, CoreDNS autoscaling, ndots tuning and diagnosis.*
+
 
 The first DNS outage many teams see happens when a big job starts. Thousands of pods begin together, each one looking up names, and CoreDNS, which was sized for normal traffic, falls behind. The fix is to plan that load before the job starts.
 
@@ -1016,6 +1042,10 @@ You start from a `netshoot` or `dnsutils` debug container in the affected namesp
 
 ### 1. Layers of load balancing
 
+![Layers of load balancing in Kubernetes](/img/linux-prelims/75a-k8s-lb-layers.jpg)
+
+*Figure: How a request travels from cloud LB through ingress, Service and kube-proxy to a pod.*
+
 A request passes through several layers before it reaches your model. Each layer makes a different kind of decision, so knowing which layer acted tells you where to look. The diagram shows that path.
 
 Notice that the 5% canary branch leaves the gateway for a separate Service, model-v2. Think of the edge as a building's security desk. The outer door only checks that someone is entering. The reception desk reads the name on the visitor's badge and sends them to the right office.
@@ -1199,6 +1229,10 @@ Read the Notes column before you pick one. It flags risky snippet annotations an
 You can run the controller as an autoscaled Deployment, or as a DaemonSet that uses `hostNetwork` or a NodePort with an external load balancer. Give it dedicated nodes when traffic is heavy. Put simply, a Deployment scales by adding replicas, while a DaemonSet places one copy on each chosen node. The DaemonSet fits edge nodes, because each node then has its own proxy ready to take traffic. Set resource requests, a PDB, anti-affinity, `terminationGracePeriodSeconds` and a lifecycle so the controller drains gracefully. Finally, expose metrics for Prometheus and write access logs as structured JSON to stdout.
 
 ### 3. Gateway API
+
+![Gateway API versus Ingress](/img/linux-prelims/75b-k8s-gateway-api.jpg)
+
+*Figure: GatewayClass, Gateway and HTTPRoute with role separation.*
 
 The Gateway API is the successor to Ingress. Think of it as the Ingress idea split into roles, so that each team edits only its own part. It is role-oriented, expressive, portable and extensible. It covers L4 and L7 traffic, and it also covers gateways for service meshes, which the project calls GAMMA. Its HTTP features reached GA in v1. The table lists each resource and the person who usually owns it. Put simply, the GatewayClass is the template, the Gateway is the building, and the routes are the signs that point visitors to rooms inside it.
 
@@ -1538,6 +1572,10 @@ Follow the `cert-manager` resource chain from top to bottom with `kubectl descri
 
 ### 1. The Kubernetes network model
 
+![The Kubernetes network model](/img/linux-prelims/76a-k8s-network-model.jpg)
+
+*Figure: Pod IPs, flat pod network, node-to-pod and CNI responsibilities.*
+
 Imagine a cluster where pods run on many nodes. Any pod still needs to reach any other pod directly, with no translation step in between. The model sets four requirements to make that work. It calls this the "IP-per-pod" model.
 
 1. Every pod gets a unique IP in a cluster-wide address space. Containers in a pod share that IP.
@@ -1671,6 +1709,10 @@ You will meet several failures again and again. A missing or invalid config prod
 When a pod fails to start, check the config files and the IPAM state first.
 
 ### 4. Implementation families (overview)
+
+![CNI implementation families](/img/linux-prelims/76b-k8s-cni-families.jpg)
+
+*Figure: Overlay, routed, eBPF and cloud-native CNIs, and how to choose.*
 
 Suppose you are building a bare-metal GPU cluster on a leaf-spine fabric that your team controls. Nobody on the team has run a CNI before, and the network team wants to know which option to choose. The table below is the starting point for that conversation.
 
@@ -1958,6 +2000,10 @@ Intra-node traffic stays inside the local bridge and veth table, and it never to
 ## 5.15 NetworkPolicy and the kernel: netfilter, conntrack and eBPF
 
 ### 1. The NetworkPolicy API
+
+![NetworkPolicy API](/img/linux-prelims/77a-k8s-networkpolicy.jpg)
+
+*Figure: Selectors, ingress and egress rules, default deny and DNS egress.*
 
 Suppose you want only the gateway to reach your model server. Without a policy, every pod in the cluster can reach it. A `NetworkPolicy` closes that gap, but its rules are easy to misread. So start with the key ideas.
 

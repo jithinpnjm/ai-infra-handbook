@@ -239,6 +239,10 @@ A useful rule is to begin with the simplest tool that works. A `nodeSelector` co
 
 ### 3. Workload controllers: choosing
 
+![Choosing a workload controller](/img/linux-prelims/71b-k8s-workload-controllers.jpg)
+
+*Figure: Deployment, StatefulSet, DaemonSet, Job and CronJob compared.*
+
 #### Why a bare Pod is not enough
 
 A Pod that is scheduled to a node stays on that node. If the node fails, nothing reschedules the Pod. To run several copies, you would have to create and name each one by hand. Controllers automate that work. *Kubernetes: Up and Running* introduces ReplicaSets in its chapter on replicated pods, which create multiple identical Pods and re-create them after a node failure. The table below compares the controllers this chapter covers.
@@ -763,6 +767,10 @@ The difference between scheduling and admission is easy to miss. The scheduler w
 
 ### 4. Sandbox creation and networking
 
+![Pod sandbox creation and networking](/img/linux-prelims/72b-k8s-sandbox-networking.jpg)
+
+*Figure: Sandbox, CNI and IP assignment during pod start.*
+
 The sandbox gives the pod its network, so `RunPodSandbox` builds it before any app container starts. The containerd CRI plugin does this in three steps.
 
 Think of the sandbox as the front door and the hallway of an apartment. Before anyone moves furniture into the rooms, the building needs a door with an address and a path to the street. The pause container holds that space open. The app containers are the rooms, and they join the hallway that already exists. That is why a container can restart without losing its IP address, a point the checkpoint questions return to.
@@ -1049,6 +1057,10 @@ Even after every container passes its `readinessProbe` (`ContainersReady=True`),
 
 ### 1. What the kubelet does
 
+![What the kubelet does](/img/linux-prelims/72c-k8s-kubelet-sync-loop.jpg)
+
+*Figure: Kubelet sync loop, CRI and status reporting.*
+
 The diagram shows the kubelet as a hub. Pods reach the node from three sources, shown at the top. Most come from the API server, which the kubelet watches for pods whose `spec.nodeName` is this node. The pod manager merges the sources and hands each pod to a worker. That worker drives everything else on the node: volumes, resource managers, the container runtime through CRI, and probes.
 
 A useful way to hold the diagram in mind is a hotel front desk. Guests arrive from several entrances, which are the three pod sources. The desk checks each arrival, assigns a room and passes the job to a housekeeper for that room. Each housekeeper then calls on the laundry, the maintenance team and the phone system as needed. Every box in the diagram is a specialist that the pod workers call on. Nothing on the node reaches a pod except through this hub, which is why the kubelet is the first place to look when a pod on the node behaves strangely.
@@ -1125,6 +1137,10 @@ The way to picture a CPU limit is as a budget that refreshes every period. Each 
 The effect shows up as latency that comes and goes. The application looks fine on average, but requests that arrive late in a period wait longer. Keep this in mind when you set a low CPU limit on a multithreaded service, and test its latency under load before you ship it.
 
 ### 4. Resource managers: CPU, memory, topology, devices
+
+![Kubelet resource managers, probes and eviction](/img/linux-prelims/72d-k8s-resource-managers.jpg)
+
+*Figure: CPU, memory, topology and device managers, plus probes and eviction.*
 
 #### CPU Manager
 
@@ -1225,6 +1241,10 @@ Containers:
 When you see this reason, compare the memory limit with what the workload really uses at its peak. Change the limit, or the workload, before you assume the node is at fault.
 
 ### 8. Node status, leases and failure behaviour
+
+![Node status, leases and failure behaviour](/img/linux-prelims/72e-k8s-node-status-leases.jpg)
+
+*Figure: Heartbeats, NotReady, taints and eviction timing.*
 
 Picture a node that stops answering. The control plane has to decide whether the node is gone, and how long to wait before it moves the node's pods. Leases and status updates answer that question.
 
