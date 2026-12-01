@@ -37,7 +37,6 @@ When a pod resolves names slowly, look at its resolver settings first. A pod is 
 search my-ns.svc.cluster.local svc.cluster.local cluster.local dc1.example.com
 nameserver 10.96.0.10
 options ndots:5
-```
 
 ### 10. Diagnosing DNS problems
 
@@ -51,11 +50,9 @@ Work through the routine in order.
 ![DHCP, NAT types and NAT/PAT on Linux](/img/linux-prelims/65a-dhcp-nat.jpg)
 *Figure: DHCP DORA and leases, why NAT exists, NAT types, and NAT on Linux.*
 Picture a new GPU node with no address, no gateway and no DNS server. It cannot call anyone, because it does not even know who is on the line. Something has to hand it those settings, or it cannot talk to anyone. That job belongs to the Dynamic Host Configuration Protocol (RFC 2131 for IPv4). DHCP gives a host what it needs to join a network: an IP address and mask, a default gateway, DNS servers, a search domain, NTP servers, a lease time, and vendor options such as the PXE boot file, the MTU or classless static routes.
-```
 
 The `dhcp-match` line picks out UEFI x86-64 clients, and only those clients receive `ipxe.efi`. The Kea fragment below does the same job with a JSON structure.
 
-```json
 
 ### 2. Private addressing and why NAT exists
 
@@ -92,7 +89,6 @@ The `-w` timing output shows where the time goes. A long `time_namelookup` point
 
 A summary can hide the detail you need, so sometimes you must see the bytes. It is like asking a colleague for a recording of the call instead of their recollection. `curl --trace-ascii` writes a full log of the conversation to a file:
 
-```bash
 
 ### 2. Security goals and cryptographic building blocks
 
