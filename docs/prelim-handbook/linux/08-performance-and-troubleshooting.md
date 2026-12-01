@@ -61,7 +61,6 @@ A node is slow, and a dozen tool names are competing for your attention. Two que
 
 A job failed at 02:40 last night. By the time you log in, every counter looks healthy again. `sar` is the counter-based monitor from the `sysstat` package, and it was built for that exact moment, because it keeps history.
 Two parts make it work. The collector, `sadc`, runs from cron or a systemd timer and archives system-wide statistics. The reporter, `sar` with `sadf`, reads those statistics back. The archive covers CPU, memory, paging, swap, I/O and block devices. It also covers network interfaces and protocols such as TCP, UDP, ICMP and IP errors. Interrupts, softirqs, context switches, load, run queue, power, temperature and fan sensors, and filesystems are included too. Add `-S XALL` for more breakdowns.
-```
 
 Collect at 1 to 5 minute intervals when you want history. Use live mode, `sar 1`, when you need to see per-second behaviour. As section 6 of 1.23 explains, five-minute averages hide bursts.
 
