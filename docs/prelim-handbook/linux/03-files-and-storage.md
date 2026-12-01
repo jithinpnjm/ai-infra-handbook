@@ -8,6 +8,15 @@ description: "Paths, inodes and links, disks, partitions, filesystems, mounting,
 
 # Files, filesystems and storage
 
+## Interview quick pass
+
+**Storage path (30–45 sec).** A pathname resolves through dentries to an inode; the inode carries metadata and references data blocks. The VFS provides a common interface over filesystems, which sit above block devices, partitions, device-mapper/LVM or RAID, and physical storage. Mounts attach a filesystem into the namespace. Keep filesystem capacity, inode exhaustion, block-device latency and application-level I/O queues as separate failure domains.
+
+**First checks:** `df -hT` for capacity/filesystem type, `df -i` for inode exhaustion, `du -xhd1` for directory usage, `findmnt`/ `lsblk -f` for mount topology, `iostat -xz 1` for device latency/queueing, and `lsof +L1` for deleted-but-open files.
+
+**Production caution:** before repair, formatting, RAID changes or `fsck`, identify the exact device and confirm it is unmounted or in the correct maintenance state. Never infer that a disk is safe to modify from its Linux device name alone.
+
+
 ## 1.3 Files and the directory hierarchy: paths, links, inodes
 
 ### 1. Paths: how you name a file
