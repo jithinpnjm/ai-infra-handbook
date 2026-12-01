@@ -8,6 +8,15 @@ description: "Shell basics, redirection and pipes, grep, sed, awk, find and xarg
 
 # The command line, text tools and SSH
 
+## Interview quick pass
+
+**Shell execution (30 sec).** The shell parses a command, performs expansions and redirections, then executes a builtin or searches `PATH` for a program. Quoting controls whether word splitting and globbing occur. Exit status is the contract for automation; pipelines need `pipefail` when an earlier command's failure must propagate.
+
+**Text and remote operations:** use small composable tools, but preserve field boundaries and handle filenames safely (NUL delimiters with `find -print0` and `xargs -0`). SSH authenticates the server and user, then encrypts the session; verify host keys rather than disabling checking. Use `ProxyJump` instead of exposing your agent to a bastion, and `tmux` for reconnectable interactive sessions.
+
+**Safe defaults:** quote variables, use absolute paths in automation, enable `set -o pipefail` where appropriate, dry-run destructive `rsync --delete`, and never disable SSH host-key verification to suppress an error.
+
+
 ## 1.2 The command line: shells, commands, pipes and redirection
 
 ### 1. Terminal, shell, command: three different things
