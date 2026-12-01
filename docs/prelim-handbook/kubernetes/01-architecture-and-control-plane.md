@@ -12,6 +12,10 @@ description: "Control-plane and node components, how a request becomes cluster s
 
 ### 1. The big picture
 
+![Kubernetes architecture and control plane components](/img/linux-prelims/70a-k8s-architecture-control-plane.jpg)
+
+*Figure: The big picture and the control plane components.*
+
 Suppose a colleague says, "kubectl is timing out, so the cluster is down." That sentence hides several possible failures. The API server might be overloaded, etcd might be slow, or the network path might be broken. Only a map of the whole cluster lets you split that sentence into separate questions. Start with the diagram below. It shows every major part of a cluster and every link between them. Use it as your map while you read the rest of this chapter.
 
 Two rules explain most of the architecture. Keep them in mind as you read the component sections, because almost every failure you meet will break one of them.
@@ -70,6 +74,10 @@ The cloud-controller-manager separates out the cloud-provider logic. Its node co
 On bare metal or GPU clouds, this component may be absent. Tools such as MetalLB, kube-vip or a provider-specific controller may replace it. If you run on bare metal, check whether this component exists before you plan load balancing, because a `Service type=LoadBalancer` will otherwise stay pending forever.
 
 ### 3. Node components
+
+![Kubernetes node components, ports and trust](/img/linux-prelims/70b-k8s-node-ports.jpg)
+
+*Figure: kubelet, kube-proxy, the container runtime, and ports and trust between components.*
 
 Suppose a node flips to `NotReady` in the middle of the night. The node is the place where pods actually run, so the components on it are the first suspects. Every worker node runs a small set of components next to the containers. Each one has a clear job, and together they keep the node working as part of the cluster.
 
@@ -154,6 +162,10 @@ Suppose a firewall team asks which ports to open between the control plane and t
 Everything inside the control plane talks over TLS. TLS is the encryption that also proves each side's identity with a certificate. Certificates come from kubeadm or your installer, which section 5.21 covers. The API server is also a client of two other components: it connects to kubelets for logs and exec, and it connects to etcd. Start with the etcd and kubelet rows, since their notes ask for the tightest access. etcd holds every secret in the cluster, and the kubelet can run commands inside every container on its node, so a reachable port on either one is a serious exposure.
 
 ### 5. The declarative object model
+
+![Declarative model, kubectl apply flow, HA and add-ons](/img/linux-prelims/70c-k8s-declarative-apply-ha.jpg)
+
+*Figure: The declarative object model, from kubectl apply to a running container, HA and add-ons.*
 
 Every API object follows the same outline. It carries `apiVersion` and `kind`, plus `metadata` with a name, namespace, uid, labels, annotations, ownerReferences, finalizers, resourceVersion and generation. The `spec` holds the desired state, which users and controllers write. The `status` holds the observed state, which controllers and the kubelet write. Several properties make this model work.
 
@@ -429,6 +441,10 @@ While all 3 kube-apiserver instances run active-active behind a load balancer, r
 
 ### 1. The API surface
 
+![API server surface and request pipeline](/img/linux-prelims/70d-k8s-apiserver-pipeline.jpg)
+
+*Figure: API groups and versions, and the request pipeline from authentication to etcd.*
+
 Before you can follow a request, you need a map of where requests can go. Every object in the cluster has an address in the API, and the address follows a pattern. Once you can read the pattern, a URL in a log stops being noise and becomes a sentence you can translate.
 
 #### Groups, versions, kinds, resources
@@ -504,6 +520,10 @@ The third step is to recognise three patterns of API extension from Chapter 17. 
 Before you write a webhook, decide which of these three patterns your extension needs.
 
 ### 3. resourceVersion, generation and concurrency
+
+![resourceVersion, writes, etcd internals and control-plane saturation](/img/linux-prelims/70e-k8s-resourceversion-etcd.jpg)
+
+*Figure: Optimistic concurrency, create/update/patch/apply, etcd internals and diagnosing saturation.*
 
 Two clients can read the same object, change it, and write it back. Without a check, the second write can silently erase the first. Picture two engineers editing one shared document. The second one saves last, and the first engineer's edits vanish with no warning. The `resourceVersion` field is the check that prevents this, and it works like a version stamp on that document.
 
@@ -778,6 +798,10 @@ Restoring an etcd snapshot with `etcdutl snapshot restore` rewinds the cluster's
 
 ### 1. The controller pattern
 
+![Controller pattern, informers, work queues and built-in controllers](/img/linux-prelims/70f-k8s-controllers-reconcile.jpg)
+
+*Figure: The reconcile loop, informers and work queues, and a tour of built-in controllers.*
+
 You delete a pod that belongs to a Deployment, and a replacement appears within moments. Nobody typed a command to create it. That behavior comes from the controller pattern, and it is the idea behind everything else in this chapter. Once you see it, a lot of surprising cluster behavior stops being surprising.
 
 > A controller watches the state of the cluster and makes or requests changes where needed. Each controller tries to move the current cluster state closer to the desired state.
@@ -872,6 +896,10 @@ For GPU training, you often change these values. Elastic jobs may use shorter to
 A deleted pod on an unreachable node stays stuck in `Terminating` until the kubelet returns, the node object is deleted, or someone force deletes the pod. StatefulSets do not replace pods that are stuck terminating, because that would risk split-brain, unless the node is confirmed gone. Newer releases handle non-graceful shutdowns with the `node.kubernetes.io/out-of-service` taint. Section 7 explains why this is the right safety choice.
 
 ### 4. Owners, selectors, finalizers, conditions
+
+![Owners, selectors, finalizers and conditions](/img/linux-prelims/70g-k8s-controllers-owners-finalizers.jpg)
+
+*Figure: How controllers use owner references, finalizers and conditions, and how they fail.*
 
 #### Reconciliation loops and the loose link to Pods
 

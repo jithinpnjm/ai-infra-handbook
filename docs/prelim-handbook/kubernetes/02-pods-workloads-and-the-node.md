@@ -12,6 +12,10 @@ description: "Pod spec, resources and QoS, Deployments, StatefulSets, DaemonSets
 
 ### 1. The pod
 
+![Pod anatomy: shared namespaces and pod spec](/img/linux-prelims/71a-k8s-pod-anatomy.jpg)
+
+*Figure: What a pod is and how a pod spec is built.*
+
 Imagine you are on call and a node disappears at two in the morning. The pods that ran on it disappear with it. Nothing carries them to a healthy machine on their own. A controller can create replacements, but the original pod does not come back. Keep that picture in mind as you read this section, because almost every decision about pods is really a decision about what happens after something like this.
 
 A pod is the smallest unit that Kubernetes schedules. It holds one or more containers that share a network namespace, so they get one IP address and one set of ports. Pods can optionally share IPC and PID namespaces as well. They also hold a set of volumes and a cgroup parent. The containers in a pod are scheduled together onto one node, and they talk to each other over `localhost` and through shared volumes.
@@ -694,6 +698,10 @@ env:
 ## 5.8 The life of a pod end to end, including what the kernel does
 
 ### 1. Timeline overview
+
+![Pod creation timeline end to end](/img/linux-prelims/72a-k8s-pod-creation-timeline.jpg)
+
+*Figure: From kubectl apply to a running container.*
 
 When a pod stalls, the first question is which hand-off failed. The diagram below shows each hand-off in order, from the moment the Pod is created to the moment it is removed.
 
