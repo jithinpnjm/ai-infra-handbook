@@ -345,7 +345,7 @@ Identity failures usually show up as "permission denied" or as a job that cannot
 #### 7. A `sudo` command behaves differently: environment and redirection surprises
 **Symptom:** `sudo ./train.sh` cannot find a variable or program that works for you. Or `sudo echo x > /root/f` reports permission denied. **Cause:** `sudo` resets the environment and `PATH`. Also, the `>` redirection is performed by *your* shell before `sudo` starts. **Fix:** use `sudo env VAR=value command`, or `sudo -E` where the policy allows it, and use full paths. For writing a root file, use `echo x | sudo tee /root/f` or `sudo sh -c 'echo x > /root/f'`.
 
-### Checkpoint questions (20)
+### Checkpoint questions (15)
 
 <details>
 <summary>1. What does the Linux kernel know about user and group names, and where do the human-readable names live?</summary>
@@ -357,12 +357,6 @@ The kernel knows only numeric UID and GID integers, and `UID 0` is root. Names, 
 <summary>2. Name the seven colon-separated fields of `/etc/passwd` and explain `x`, `*`, and an empty second field.</summary>
 
 The seven fields are the login name, the password marker, the numeric UID, the primary GID, the GECOS comment, the home directory and the login shell. An `x` means the password hash is stored in `/etc/shadow`. An `*` disables password login. An empty field means no password is required, which is a severe security hole.
-</details>
-
-<details>
-<summary>3. Why should you edit `/etc/passwd` with `vipw` and `/etc/shadow` with `vipw -s` instead of a plain text editor?</summary>
-
-`vipw` and `vipw -s` lock the file, so `useradd` or `passwd` cannot edit it at the same time. They also make a backup copy and run basic consistency checks before they replace the live file.
 </details>
 
 <details>
@@ -435,30 +429,6 @@ Your unprivileged shell opens the `>` redirection before `sudo` starts `echo`, s
 <summary>15. Why is putting `.` (the current directory) in `PATH` a serious security hazard on a shared cluster?</summary>
 
 If `.` is in `PATH` and you `cd` into a shared or untrusted directory, such as `/tmp` or a dataset folder, an attacker can place a malicious executable named `ls` or `sl` there. When you type that command, it runs with your privileges.
-</details>
-
-<details>
-<summary>16. In *Supercomputers for Linux Sysadmins* Chapter 11, why is `/usr/sbin/master-sync` designed as a pull script on each compute node rather than a push script on the master?</summary>
-
-When each compute node pulls `/etc/passwd`, `/etc/shadow` and `/etc/group` from the master at boot, a node that was powered off during an account update, or replaced with spare hardware, syncs its user database before it joins the cluster.
-</details>
-
-<details>
-<summary>17. How does the master-node trigger loop in *Supercomputers for Linux Sysadmins* Chapter 11 avoid overloading the network and hanging on dead nodes?</summary>
-
-The loop runs manually, and only after a batch of user changes is complete. It sets a 3-second SSH timeout with `-o connecttimeout=3`, and it spaces node connections by 0.1 seconds. A background subshell, `(sleep 600 && kill -ALRM "$$") &`, works with `trap 'exit' ALRM` to stop the script if it runs past 600 seconds.
-</details>
-
-<details>
-<summary>18. Why do NIS commands start with `yp`, what are the three NIS+ server daemons, and why is NIS+ limited to small clusters?</summary>
-
-Sun created NIS in 1985 under the name *Yellow Pages*, which is why the commands start with `yp`. A trademark lawsuit forced the rename. The three NIS+ server daemons are `ypserv`, the main lookup server; `yppasswdd`, the password change server; and `ypxfrd`, the map transfer daemon for slave servers. A single NIS+ server struggles above 30 to 40 clients under concurrent RPC load.
-</details>
-
-<details>
-<summary>19. Why does a standalone LDAP server fail when a 500-node Slurm job starts, and how do production clusters prevent it?</summary>
-
-At job launch, all 500 nodes query the LDAP server at once for the user's UID and groups. That burst overflows the request queue, so the server drops requests and job launch fails. Production clusters avoid this by caching lookups on each node with SSSD, or by running a hierarchy of replica LDAP servers.
 </details>
 
 <details>
@@ -840,13 +810,7 @@ Before you change a security setting to make something work, check whether you a
 - "How would you secure the NVIDIA driver with Secure Boot at fleet scale?"
 - "What admission controls would you add to a GPU Kubernetes platform?"
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What does the Linux kernel know about user accounts, and what do `x`, `*`, `!`, and an empty password field mean in `/etc/passwd` and `/etc/shadow`?</summary>
-
-The kernel only knows numeric UIDs and GIDs. In its view, `UID 0` is root, and that power has been split into capabilities. User and group names live in user space, in `/etc/passwd`, `/etc/group`, and NSS, SSSD or LDAP. In `/etc/passwd`, an `x` means the password hash is stored in `/etc/shadow`. In `/etc/shadow`, a `*` or `!` disables password login, while SSH keys and sudo still work. An empty field means no password is required, which is a critical vulnerability.
-</details>
+### Checkpoint questions (15)
 
 <details>
 <summary>2. Distinguish a process's real UID (`ruid`), effective UID (`euid`), saved set-user-ID (`suid`), and filesystem UID (`fsuid`).</summary>
@@ -870,12 +834,6 @@ The four types are `auth` (verify identity), `account` (check account validity a
 <summary>5. What does `pam_slurm_adopt` do on an HPC/AI compute node, and why must you always keep an open root console session when editing `/etc/pam.d/*` or `/etc/ssh/sshd_config`?</summary>
 
 `pam_slurm_adopt` denies SSH login to a compute node unless the user has an active Slurm job running there. It also places the user's SSH session into the running job's `cgroup`. The job's CPU, memory and GPU limits then apply to that session, and the session is cleaned up when the job ends. Keep an open root session whenever you edit those files. A syntax error in PAM or `sshd_config` could otherwise lock you out of the server.
-</details>
-
-<details>
-<summary>6. Why is granting `sudo vim` or `sudo less` equivalent to granting `sudo ALL`, and what is the safe alternative?</summary>
-
-Interactive editors and pagers, such as `vim`, `less`, `more` and `view`, have built-in shell escapes like `:!bash`. Those let the user start an unrestricted root shell. Use `sudoedit` (`sudo -e`) instead. It runs the editor as the unprivileged user, on a temporary copy. Alternatively, enforce `NOEXEC` in `/etc/sudoers`.
 </details>
 
 <details>
@@ -933,18 +891,6 @@ Instead of distributing and revoking static public keys across thousands of node
 </details>
 
 <details>
-<summary>16. How do you watch sensitive files and kernel module loads with `auditd`, and why must `execve` audit rules be scoped carefully on GPU nodes?</summary>
-
-Add watch rules in `/etc/audit/rules.d/*.rules`, such as `-w /etc/passwd -p wa -k identity`, `-w /etc/sudoers -p wa -k scope`, and `-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules`. Then query with `ausearch -k identity` or `aureport`. Unfiltered `-S execve` rules on a busy compilation or training node generate massive log volume. That volume can saturate disk I/O and fill `/var/log/audit`.
-</details>
-
-<details>
-<summary>17. Explain the four values of `kernel.yama.ptrace_scope` (`0`, `1`, `2`, `3`) and why setting `ptrace_scope >= 2` breaks MPI and debugging on HPC/AI nodes.</summary>
-
-`0` allows any process to `ptrace` any other process running under the same UID. `1`, the default, restricts unprivileged `ptrace` to direct descendants, meaning a parent tracing its own child. `2` restricts `ptrace` to processes with `CAP_SYS_PTRACE`. `3` disables `ptrace` system-wide, even for root. Setting `ptrace_scope` to 2 or higher breaks `gdb -p PID`, `py-spy`, and OpenMPI or UCX Cross-Memory Attach (`process_vm_readv` and `process_vm_writev`) between sibling MPI ranks on the same node.
-</details>
-
-<details>
 <summary>18. Why must enterprise CIS rules on core dumps, host firewalls, `rp_filter`, and `/tmp` `noexec` be tailored on GPU clusters?</summary>
 
 Debugging NCCL and CUDA segfaults needs core dumps. Enable them to a root-only, quota-capped `/var/crash` location, or use `systemd-coredump`. Host IP firewalls add CPU overhead. They can drop RoCEv2 (`UDP 4791`). They also do not filter native InfiniBand RDMA, which bypasses the kernel network stack and must be isolated with IB `PKeys`. Strict `rp_filter=1` drops asymmetric traffic on multi-NIC GPU fabrics, so use loose mode, `rp_filter=2`. Finally, `noexec` on `/tmp` or `/dev/shm` breaks Triton, CUDA and PyTorch JIT kernel compilation, unless you redirect `TMPDIR`.
@@ -956,8 +902,3 @@ Debugging NCCL and CUDA segfaults needs core dumps. Enable them to a root-only, 
 Under UEFI Secure Boot, the kernel runs in integrity lockdown mode. It rejects any kernel module not signed by a key in the system's trusted keyrings, such as `db` or the Machine Owner Key `MOK`. At fleet scale, the image build or DKMS pipeline signs `nvidia*.ko` with `sign-file sha256 priv.key pub.der nvidia.ko`. It uses an organization key enrolled in each node's UEFI `db` or `MOK`, through `mokutil --import`.
 </details>
 
-<details>
-<summary>20. Trace the Kubernetes API admission control chain and contrast Pod Security Admission (`privileged`, `baseline`, `restricted`) with OPA Gatekeeper / Kyverno.</summary>
-
-After authentication and RBAC authorization, every API request passes through **Mutating Admission**, which can modify the object with a JSONPatch. Then comes **Schema Validation**, followed by **Validating Admission**. A single rejection there denies the request before it reaches `etcd`. **Pod Security Admission (PSA)** is the built-in controller. It enforces the `privileged`, `baseline` and `restricted` standards through namespace labels, in `enforce`, `audit` or `warn` mode. **OPA Gatekeeper**, with `ConstraintTemplate` written in Rego, and **Kyverno** enforce custom organization policies, as does CEL `ValidatingAdmissionPolicy`.
-</details>
