@@ -16,15 +16,7 @@ description: "How a Linux machine boots, and how processes, signals, limits and 
 
 *Figure: the seven boot stages, what each hands over, the boot artifacts, a typical timeline, and symptoms mapped to stages.*
 
-Something has gone wrong at boot, and you have a console open. Before you type anything, it helps to know how many stages the machine has to pass through, and what each one hands to the next. Here is that journey, drawn once from above.
-
-There are seven stages in the simple form, and each stage is one hand-off. Stage 1 is the firmware, which loads and runs a boot loader. Stage 2 is the boot loader, which finds the kernel image on disk, loads it into memory with its parameters, and starts it. Stage 3 is the kernel, which initialises devices and drivers. Stage 4 is the root filesystem, which the kernel mounts, using the initramfs when it is needed. Stage 5 is the point where the kernel starts `init` as PID 1. Stage 6 is `init` starting the rest of the system. Stage 7 is the moment a login service becomes available.
-
-Knowing which stage failed is the most useful boot-debugging skill you can build, and the way to get there is to start from the symptom. A node stuck before the GRUB menu points at firmware or the boot loader. A GRUB menu that appears but never loads the kernel points at the boot loader or the kernel image. A kernel that boots but cannot find root points at the initramfs or the kernel parameters. A system that reaches systemd and then hangs on a mount points at `fstab`, storage or the network. A boot where the GPU is missing points at the driver, Secure Boot or firmware.
-
-Distributions often hide the early stages behind graphical splash screens, which is what `quiet splash` gives you, so you see little until the system is up. You can still read all of it afterwards: use `journalctl -k` for the kernel messages of this boot, and `journalctl -k -b -1` for the previous boot, which needs a persistent journal. You can also use `dmesg`. On systems without systemd, look in `/var/log/kern.log` or `/var/log/dmesg`.
-
-When a node fails to boot, first decide which stage it reached, because that choice tells you where to look next.
+NaN
 
 ### 2. Firmware: BIOS, UEFI and the hardware settings that matter
 
