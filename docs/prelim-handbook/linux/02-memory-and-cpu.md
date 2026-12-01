@@ -8,6 +8,15 @@ description: "Virtual memory, swap, the OOM killer, NUMA, the CPU scheduler and 
 
 # Memory, CPU scheduling and cgroups
 
+## Interview quick pass
+
+**Memory (30–45 sec).** Every process sees a virtual address space; the MMU and page tables translate virtual pages to physical frames, with the TLB caching translations. Linux uses demand paging and reclaims page cache before treating memory as exhausted. Diagnose pressure with `/proc/meminfo`, `vmstat`, PSI (`/proc/pressure/memory`) and cgroup counters—not `free` alone. In containers, distinguish host memory from the cgroup limit and inspect `memory.current`, `memory.max`, `memory.events` and `memory.pressure`. NUMA placement and huge pages matter for latency-sensitive GPU/DPDK workloads.
+
+**CPU (30–45 sec).** The scheduler chooses runnable tasks from per-CPU run queues; CPU saturation is different from load caused by tasks blocked on I/O. Start with `uptime`, `mpstat -P ALL 1`, `vmstat 1`, `pidstat -u -w 1` and per-cgroup `cpu.stat`. Check throttling (`nr_throttled`, `throttled_usec`) before increasing CPU requests or changing scheduler settings.
+
+**Triage rule:** determine whether the bottleneck is capacity, contention, reclaim/thrashing, NUMA locality or a container limit before tuning.
+
+
 ## 1.17 Memory management: virtual memory, NUMA, huge pages, OOM
 
 ### 1. Memory at a glance
