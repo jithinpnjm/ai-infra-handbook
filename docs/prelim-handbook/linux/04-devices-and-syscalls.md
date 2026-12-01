@@ -119,6 +119,10 @@ Some attributes are writable, but a write can change live hardware/kernel behavi
 
 ### 5. procfs and `sysctl`
 
+![procfs, sysctl, hardware inventory and driver binding](/img/linux-prelims/47a-procfs-inventory-drivers.jpg)
+
+*Figure: procfs counters, sysctl and hardware inventory.*
+
 **procfs** (/proc) exposes process and system state. Numeric directories such as /proc/<PID> describe processes; top-level files expose kernel-wide counters and configuration.
 
 | Path | Useful signal |
@@ -423,6 +427,10 @@ Two kinds of program skip parts of this sequence. A statically linked program sk
 Before you blame your code for a startup failure, find out which of these seven steps failed. The failing step tells you which tool to reach for next.
 
 ### 2. The ELF file format
+
+![ELF format, sections, segments and dynamic linking](/img/linux-prelims/23-elf-syscalls-strace.jpg)
+
+*Figure: ELF structure, program headers, libraries and system calls.*
 
 **ELF (Executable and Linkable Format)** is the Linux binary format for executables, shared libraries, object files and core dumps. When a binary fails to start, inspect its architecture, interpreter and library dependencies before debugging application code.
 
