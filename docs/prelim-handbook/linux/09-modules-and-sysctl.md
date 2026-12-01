@@ -28,13 +28,11 @@ Suppose a CUDA job fails at startup because the NVIDIA driver is missing from th
 ### 2. Working with modules
 
 When a node misbehaves, the module list is usually the first place to look, because it tells you what is actually loaded. The commands below show what is loaded, what a module expects, and what the kernel says about it.
-```
 
 #### Configuring modules persistently
 
 Two kinds of file keep a module loaded at boot and set its options. The first lists what to load. The second sets how it loads.
 
-```ini
 #### Configuring modules persistently
 
 ### 3. Out-of-tree modules: DKMS
