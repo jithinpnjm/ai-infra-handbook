@@ -9,6 +9,10 @@ description: "Pod spec, resources and QoS, Deployments, StatefulSets, DaemonSets
 
 > **Purpose:** Build an end-to-end mental model of Kubernetes: API and desired state, scheduling, node execution, networking, storage, security and operations. This is the interview-level overview; use the full chapters for implementation detail.
 
+## Interview quick pass
+
+**Interview quick pass.** A Pod is the smallest scheduling unit; its containers share a network namespace and can share volumes. Deployments manage stateless replicas through ReplicaSets; StatefulSets provide stable identity and storage; DaemonSets run node agents; Jobs run finite work. After scheduling, the kubelet coordinates sandbox creation, CNI networking, image pulls, mounts and container startup through CRI. Diagnose by lifecycle stage using `kubectl describe`, events, current/previous logs, kubelet logs and `crictl`.
+
 ## 5.7 Pods and workloads: Deployments, StatefulSets, DaemonSets and Jobs
 
 ### 1. The pod
