@@ -9,6 +9,10 @@ description: "Node lifecycle and draining, upgrades and etcd backup, certificate
 
 > **Purpose:** Build an end-to-end mental model of Kubernetes: API and desired state, scheduling, node execution, networking, storage, security and operations. This is the interview-level overview; use the full chapters for implementation detail.
 
+## Interview quick pass
+
+**Interview quick pass.** Day-2 Kubernetes work is controlled change: observe health, drain safely, upgrade in supported version order, back up etcd and test restore. Secure the API with authentication, RBAC, admission policy, certificates, Pod Security and network controls. For incidents, move from API objects and events to node services, container runtime, kernel/network and storage; collect evidence before remediation. Know how to inspect a failing Pod with `kubectl`, then use `crictl`, `journalctl`, `dmesg`, `ip` and `tcpdump` when the fault is below Kubernetes.
+
 ## 5.19 Cluster deployment models and day-2 operations
 
 ### 3. Node lifecycle
