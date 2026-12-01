@@ -481,44 +481,19 @@ Shared clusters add one more principle to the list. Assume that a workload may b
 
 ### 2. Users, groups and the superuser
 
-Suppose a service account can read a file it should never touch. Suppose, too, that a job seems to have root-like power on a shared node. Both problems start in the same place, in how the kernel thinks about users.
+At the kernel level, identity is numeric: processes carry UIDs and GIDs, while names are resolved in user space through NSS (`/etc/nsswitch.conf`, local files, SSSD/LDAP, and other providers). UID 0 has special privilege, now constrained by Linux capabilities (section 4). For account-file formats, `getent`, stable cluster UIDs, service accounts and safe account management, see section 1.6 above.
 
-At the kernel level, users are only numbers. The kernel knows UIDs and GIDs, and user names exist only in user space. The only UID with special meaning to the kernel is **0**. Since Linux 2.2, even that special meaning has been split into capabilities, which section 4 covers.
-
-#### The account databases
-
-Each account lives in a few small files, and each file has one job. The table shows what each file holds and who is allowed to read it, so you know where to look when an account misbehaves.
-
-| File | Content |
-|---|---|
-| `/etc/passwd` | `name:x:UID:GID:comment(GECOS):home:shell`, world-readable. The `x` means the hash is in shadow; `*` or `!` in the shadow field means no password login; an empty field means *no password required* (never allowed) |
-| `/etc/shadow` | `name:hash:lastchange:min:max:warn:inactive:expire:`, readable only by root; hash format `$6$` (SHA-512), `$y$` (yescrypt) etc. |
-| `/etc/group`, `/etc/gshadow` | Group names, GIDs, members; group passwords are essentially unused (use `sudo`) |
-| `/etc/shells` | Valid login shells (checked by `chsh` and some PAM modules) |
-| `/etc/login.defs` | Defaults for account creation (UID ranges, password aging) used by `useradd` |
-| `/etc/subuid`, `/etc/subgid` | Subordinate ID ranges for user namespaces (rootless containers, chapter 1.19) |
-
-Pseudo-users are accounts for services, such as `daemon`, `nobody`, `www-data`, `slurm` and `munge`. They carry no login shell, either `/usr/sbin/nologin` or `/bin/false`. That lets a service run unprivileged without anyone ever logging in as it.
-
-The numbering has meaning too. UID 0 is root. UIDs 1 to 99 or 999 are system accounts, and 1000 and above are humans. Clusters assign stable numeric UIDs through LDAP or SSSD, so file ownership matches on every node (chapter 6.24).
-
-The block below shows the commands for inspecting and managing accounts.
+For security triage, check the resolved identity and group membership rather than relying on a local-file lookup:
 
 ```bash
-id; id alice; getent passwd alice; getent group docker      # getent follows nsswitch (files, sss, ldap...)
-sudo useradd -m -s /bin/bash -u 2001 -G video,render alice    # humans using GPUs often need video/render groups
-sudo usermod -aG docker alice        # warning: docker group ≈ root on the host
-sudo passwd -l alice                 # lock password login;   passwd -S alice : status
-sudo chage -l alice ; sudo chage -M 90 -m 1 -W 14 alice       # password aging
-sudo vipw ; sudo vipw -s             # safe editors with locking; never edit /etc/passwd with a plain editor
-last ; lastb ; lastlog ; who ; w     # login history, failed logins (btmp), current sessions
+id USER
+getent passwd USER
+groups USER
+getent group GROUP
+awk -F: '$3 == 0 {print}' /etc/passwd   # unexpected UID-0 accounts
 ```
 
-Notice the warning on the `usermod` line, because it matters. Adding a user to the `docker` group gives that user root-equivalent power on the host. Treat that one step as a privileged decision.
-
-Never share accounts. Give each person a personal account, and give each service its own unprivileged account. Automate that creation with a tool such as the Ansible `user` module or your identity provider, and remove or lock accounts when people leave.
-
-Two quick checks catch the common mistakes. Look for a second UID 0 account with `awk -F: '$3==0' /etc/passwd`. Look for empty passwords with `sudo awk -F: '$2==""' /etc/shadow`.
+A container's numeric UID/GID must also map to the intended host identity; matching names alone do not guarantee matching ownership. Treat membership in privileged groups such as `docker` as host-root access.
 
 ### 3. Authentication: PAM, sudo, passwords
 
