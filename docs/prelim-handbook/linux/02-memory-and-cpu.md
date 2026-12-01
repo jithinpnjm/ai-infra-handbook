@@ -204,10 +204,6 @@ Each part points to a different consumer. If `shmem` or `tmpfs` is huge, an in-m
 
 *Figure: observing memory and the main tuning knobs.*
 
-![Observing and tuning memory](/img/linux-prelims/11c-observe-tune-memory.jpg)
-
-*Figure: observing memory and the main tuning knobs.*
-
 When a node feels slow, memory is one of the first places to look. The tools in this section answer three different questions, and it helps to keep them apart. How much memory is there? Is anything waiting for it? And which process or cache is using it? Work from the summary down to the suspect, and do not start with a guess about a leak.
 
 #### The summary view: `free` and `/proc/meminfo`
