@@ -190,36 +190,16 @@ SUBSYSTEM=block
 
 #### Rules
 
-Rules files end in `.rules`, and udev reads them from three places. The first is `/usr/lib/udev/rules.d/` (older systems use `/lib/udev/rules.d/`), which holds the vendor defaults. The second is `/etc/udev/rules.d/`, which holds administrator rules and overrides. A file there with the same name as a vendor file masks that vendor file. The third is `/run/udev/rules.d/`.
+udev rules in /usr/lib/udev/rules.d/, /run/udev/rules.d/ and /etc/udev/rules.d/ are merged and processed in lexical filename order. A same-named file in /etc masks the vendor file. Matching does not stop at the first rule: later matching rules can change properties.
 
-udev merges all the files and processes them in lexical order of file name. That is why the files carry numeric prefixes, such as `60-persistent-storage.rules`, `70-uaccess.rules` and `99-local.rules`. A lower number runs first, so a higher number gets the last word.
+A rule combines **match conditions** with **assignments**:
 
-Within that order, udev matches each event against every rule from start to finish. Unlike a firewall, it does not stop at the first match, except where a rule uses `GOTO` or the `:=` operator. Every matching rule can add to the state of the event.
+- Match: ACTION, KERNEL, SUBSYSTEM, DRIVER, ATTR{...}, ATTRS{...}, ENV{...}.
+- Assign: SYMLINK+=, OWNER=, GROUP=, MODE=, ENV{...}=, RUN+=.
+- == and != test; = sets; += appends; := sets and prevents later changes.
 
-A rule is one line of comma-separated **matches** and **assignments**. The matches ask a question about the device, and the assignments decide what happens to it. Matches use `==` for equal and `!=` for not equal. Assignments use `=` to set a value, which replaces earlier values. They use `+=` to add a value, and `:=` to set a value and forbid later changes. The right-hand side may use shell-style patterns: `*`, `?`, `[ ]` and `|` for alternatives.
+Prefer matching stable hardware attributes (often parent attributes via ATTRS) rather than transient kernel names. Keep rules narrow and idempotent; avoid slow or long-running commands in udev rules.
 
-Common **match keys**:
-
-| Key | Matches |
-|---|---|
-| `ACTION` | `add`, `remove`, `change` ... |
-| `KERNEL` | The kernel's device name (`sd*`, `nvme[0-9]n[0-9]`, `loop*`) |
-| `SUBSYSTEM`, `SUBSYSTEMS` | The device's subsystem; `SUBSYSTEMS` also checks parents |
-| `DRIVER`, `DRIVERS` | The driver bound to it (or a parent) |
-| `ATTR{name}`, `ATTRS{name}` | A sysfs attribute of the device (or of any parent, for `ATTRS`) |
-| `ENV{key}` | A property of the event (including those imported by other rules) |
-| `TAG`, `TEST{...}` | A tag; whether a file exists |
-| `PROGRAM`, `RESULT` | Run a program and match its output |
-
-Each key tests one property of the event or the device. `ATTR` reads a sysfs value on the device itself. `ATTRS` also checks the parent devices, which is why it is the key you usually want when you match on hardware.
-
-Assignments do the work. `NAME` applies only to network devices, because the kernel names device nodes itself. `SYMLINK+=` adds extra names. `OWNER`, `GROUP` and `MODE` set permissions. `TAG+=` adds a tag. `ENV{key}=` sets a property. `ATTR{name}=` writes a sysfs attribute. `RUN+=` runs a program after processing. `IMPORT{program}=` runs a program and imports its `KEY=value` output as properties. `GOTO` and `LABEL` jump within the file, and `OPTIONS+=` sets options.
-
-Right-hand strings can use substitutions. `%k` gives the kernel name, `%n` the device number, `%p` the device path, and `%M` and `%m` the major and minor numbers. `$attr{file}` or `%s{file}` reads a sysfs attribute. `$env{key}` or `%E{key}` reads a property. `$major`, `$minor`, `$result`, `$parent`, `$devnode` and `$name` are also available. Write `%%` or `$$` for a literal `%` or `$`.
-
-**Reading a vendor rule.** The default persistent-name rules identify a disk and create `by-id` links. Here is a simplified version:
-
-```text
 # 60-persistent-storage.rules (simplified)
 # 1. Ask ata_id for the serial number of whole ATA disks, import the answer as properties:
 KERNEL=="sd*[!0-9]|sr*", ENV{ID_SERIAL}!="?*", SUBSYSTEMS=="scsi", ATTRS{vendor}=="ATA", IMPORT{program}="ata_id --export $devnode"
@@ -237,29 +217,19 @@ You may wonder how to tell a conditional from a directive. Conditionals use two 
 
 #### `udevadm` and device monitoring (*How Linux Works* Sections 3.5.3–3.5.4)
 
-`udevadm` is the tool for inspecting and debugging udev. It answers a different question on each of its subcommands, and the table below lines them up.
+Use udevadm to inspect, test and observe events:
 
-| Command | Use |
+| Command | Purpose |
 |---|---|
-| `udevadm info --query=all --name=/dev/sda` (or `-p /sys/block/sda`) | Everything udev knows: `P:` sysfs path, `N:` node name, `S:` symlinks, `E:` properties. Add `-a` (`--attribute-walk`) to list the device's sysfs attributes and its parents' (the values you can match with `ATTRS{}`). |
-| `udevadm monitor` | Watch events live (insert/remove devices). Shows `KERNEL` (from the kernel) and `UDEV` (after processing) lines; use `--kernel`, `--udev`, `--property`, `--subsystem-match=scsi`. |
-| `udevadm test /sys/block/sda` | Simulate processing a device and print which rules ran and what they did. (`udevadm test-builtin` for built-in helpers.) |
-| `udevadm trigger [--action=add\|change] [--subsystem-match=... --attr-match=...]` | Replay events for existing devices (apply new rules). |
-| `udevadm control --reload` / `--log-level=debug` | Reload rules; raise logging. |
-| `udevadm settle` | Wait until all queued events have been processed (use in scripts after triggering). |
+| udevadm info --query=all --name=/dev/nvme0n1 | Device properties, symlinks and sysfs path |
+| udevadm info -a -n /dev/sdX | Walk device and parent attributes for rule matching |
+| udevadm monitor --kernel --udev --property | Compare kernel events with processed udev events |
+| udevadm test /sys/block/sdX | Simulate rule evaluation |
+| udevadm control --reload | Reload rules |
+| udevadm trigger --subsystem-match=block | Reprocess existing devices; use narrowly |
+| udevadm settle | Wait for queued events to finish |
 
-The commands below run on a disposable VM. Each line marked `` has not been run on hardware yet.
-
-```bash
-udevadm info --query=property --name=/dev/nvme0n1 | grep -E 'ID_MODEL|ID_SERIAL|ID_PATH'
-udevadm info -a -n /dev/ttyUSB0 | grep -E 'ATTRS\{(idVendor|idProduct|serial)\}'
-sudo udevadm monitor --udev --subsystem-match=block     # then plug/attach a disk in another window
-udevadm monitor --kernel --subsystem-match=scsi         # filter for kernel SCSI uevents only
-```
-
-When you run `udevadm monitor` and insert a USB flash drive (*How Linux Works* Section 3.5.3), you see two waves of lines. They tell the story of the device in the order it happens.
-
-The first wave is `KERNEL[658299.569485] add /devices/pci0000:00/... (usb)`, then `(scsi)` and `(block)`. These appear as the kernel's drivers discover the device. The second wave is `UDEV  [658300.625456] add /devices/pci0000:00/... (block)`. It appears after `systemd-udevd` finishes the matching rules and creates the `/dev/disk/by-*` symlinks. You can filter the events with `--kernel`, `--udev`, `--property`, or `--subsystem-match=scsi`.
+A device event typically flows from hardware enumeration to a kernel uevent, then through systemd-udevd rule processing, symlink/permission updates and subscribers. Use udevadm monitor to identify which stage is missing.
 
 #### Persistent device names under `/dev/disk`
 
@@ -278,59 +248,35 @@ Each directory answers a different question, so pick the one that matches the qu
 
 ### 8. Hardware inventory: PCI, USB, CPU, memory, firmware
 
-Someone hands you a node and asks a simple question: what is in this machine? You have ten minutes and no documentation. The tools in this section answer that question, and they answer it in a form you can compare across hundreds of nodes. The table lists them, and each row answers a different question. Start from the question you have.
+Use the tool that matches the hardware layer; capture the output for fleet comparisons.
 
-| Tool | Shows |
+| Tool | What to inspect |
 |---|---|
-| `lspci` / `lspci -nn` / `lspci -tv` / `lspci -vvv -s 3b:00.0` | PCI devices; vendor:device IDs (`[10de:2330]` is NVIDIA); the **tree** with bridges and switches; the verbose view with **capabilities and link status** (`LnkCap`, `LnkSta`, `Speed 16GT/s, Width x16`), **AER** (advanced error reporting) counters, `Kernel driver in use`, `Kernel modules` |
-| `lsusb`, `lsusb -t` | USB devices and the USB tree |
-| `lscpu`, `lscpu -e` | CPU model, sockets, cores, threads, **NUMA nodes and which CPUs are in each**, caches, flags, virtualisation support |
-| `numactl -H` / `lstopo` (from `hwloc`) | NUMA distances and the **full topology** (cores, caches, memory, PCI devices, GPUs, NICs); `lstopo --of ascii/png` |
-| `free -h`, `dmidecode -t memory` | Memory sizes; DIMM slots, speeds, serial numbers |
-| `lsblk`, `lsscsi`, `nvme list`, `smartctl` | Storage |
-| `ip -br link`, `ethtool -i eth0`, `ethtool eth0`, `ibstat`, `ibv_devinfo`, `rdma link` | NICs, driver and firmware versions, link speed; InfiniBand/RoCE |
-| `dmidecode`, `lshw -short`, `/sys/class/dmi/id/*` | Firmware (SMBIOS/DMI) tables: manufacturer, product, serials, BIOS version, slots; a complete hardware listing |
-| `ipmitool`, `redfishtool`/BMC web interface | Out-of-band hardware data (BMC chapters in Part 6/8) |
-| `nvidia-smi`, `nvidia-smi -L`, `nvidia-smi topo -m`, `nvidia-smi -q` | GPUs, UUIDs, driver and CUDA versions, **topology matrix**, ECC, clocks, power, throttle reasons |
-| `dmesg`, `journalctl -k`, `journalctl -k -b -1` | The **kernel ring buffer**: driver messages from boot and from hot events (the first place to look when hardware misbehaves); `-b -1` is the previous boot |
+| lspci -nnk, lspci -tv, lspci -vv -s BDF | PCI IDs, topology, driver binding, negotiated PCIe link and AER |
+| lsusb -t | USB topology |
+| lscpu -e, numactl -H, lstopo | CPU, NUMA and PCI locality |
+| dmidecode, free -h | Firmware/platform identity, DIMMs and memory |
+| lsblk, nvme list, smartctl | Storage inventory and health |
+| ethtool -i IF, ethtool IF, rdma link, ibv_devinfo | NIC driver, firmware, link and RDMA state |
+| nvidia-smi -L, nvidia-smi -q, nvidia-smi topo -m | GPU identity, health, ECC, clocks and topology |
+| dmesg, journalctl -k | Kernel driver and hardware errors |
 
-The commands below pull the most common facts from a node. Each one is a quick check you can run on its own.
-
-```bash
-lspci -nn | grep -iE 'nvidia|mellanox|infiniband|ethernet|non-volatile'
-lspci -tv | head -60                                     # the PCIe tree
-sudo lspci -vvv -s 3b:00.0 | grep -E 'LnkCap|LnkSta|Kernel driver|NUMA|AER'
-lscpu | grep -E 'Model name|Socket|NUMA|Thread|Core'
-sudo dmidecode -s system-product-name; sudo dmidecode -s bios-version
-sudo dmesg --level=err,warn | tail -40
-nvidia-smi topo -m
-```
-
-**Reading `nvidia-smi topo -m`.** The matrix shows how each pair of GPUs and NICs is connected. `NV#` means that many NVLink lanes, and it is the fastest path. `PIX` means at most one PCIe bridge. `PXB` means several PCIe bridges with no host bridge. `PHB` means a path through a PCIe host bridge, which is a route via the CPU. `NODE` means across the interconnect within a NUMA node. `SYS` means across the inter-socket link, the slowest path. `X` marks the device itself.
-
-The matrix also lists each device's **CPU affinity** and **NUMA affinity**. Communication libraries use this information to choose paths, and you use it to place processes. Chapters 1.17 and 1.28, along with the NCCL chapters, cover this in depth.
-
-Before you place a process, check the matrix, so the job uses the fastest path between its GPUs and NICs.
+For GPU/NIC performance, compare PCIe LnkSta with LnkCap, check NUMA locality, and inspect nvidia-smi topo -m. NV# indicates NVLink connectivity; PIX/PXB/PHB describe PCIe paths; NODE/SYS indicate wider NUMA/socket paths. A slower-than-expected path can affect NCCL, RDMA and data movement.
 
 ### 9. Drivers, binding and rescans
 
-Every device in a machine needs code that understands it. That code is the driver, and the kernel has to decide which driver owns which device, often within milliseconds of boot.
-
-A **driver** claims a device by matching the device's ID tables. Those tables might hold a PCI vendor and device pair, a USB class, or a device-tree compatible string. The kernel's **modalias** mechanism lets udev load the right module automatically. When a device appears, its uevent carries a `MODALIAS` value, and udev runs `modprobe` for it. Look at each piece on a real system:
+A driver claims a device by matching identifiers (for PCI, vendor/device IDs). The kernel exposes the current binding under /sys/bus/<bus>/devices/<device>/driver; modinfo, lsmod and dmesg help diagnose missing modules, firmware or binding failures.
 
 ```bash
-cat /sys/bus/pci/devices/0000:3b:00.0/modalias           # pci:v000010DEd00002330sv...
-readlink /sys/bus/pci/devices/0000:3b:00.0/driver        # the bound driver, e.g. .../drivers/nvidia
-lsmod | grep -E '^nvidia|^mlx5|^ib_'                     # loaded modules (chapter 1.22)
-modinfo mlx5_core | head                                 # what a module is, its parameters and aliases
-ls /sys/bus/pci/drivers/nvidia                           # devices bound to that driver
+lspci -nnk -s 3b:00.0                       # device and driver in use
+readlink /sys/bus/pci/devices/0000:3b:00.0/driver
+cat /sys/bus/pci/devices/0000:3b:00.0/modalias
+modinfo nvidia | head
+journalctl -k -b | grep -iE 'firmware|nvidia|pci|aer'
 ```
 
-You can bind and unbind drivers through sysfs. This is how **VFIO passthrough** and driver swaps work, and the virtualisation chapters cover them. The exact values must be checked for your kernel.
+Sysfs supports bind/unbind, reset, remove, rescan and SR-IOV controls. These are disruptive operations, not routine diagnostics. Unbinding or resetting a GPU/NIC/storage controller can terminate workloads, remove the management network or crash the host. Drain the node, verify device ownership and out-of-band access, and follow the platform runbook before any such change. Device passthrough and SR-IOV details belong in the virtualisation chapters.
 
-Never do this to a device your system is using. The sequence below is illustrative only:
-
-```bash
 # detach a PCI device from its driver and hand it to vfio-pci (illustrative; run only on a device you can spare)
 echo 0000:3b:00.0 | sudo tee /sys/bus/pci/devices/0000:3b:00.0/driver/unbind
 echo vfio-pci     | sudo tee /sys/bus/pci/devices/0000:3b:00.0/driver_override
