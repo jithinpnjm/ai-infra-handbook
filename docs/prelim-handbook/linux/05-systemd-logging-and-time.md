@@ -861,15 +861,7 @@ The zone comes from `/etc/localtime`, which is a link to, or a copy of, a binary
 
 For a single shell or command, set the `TZ` variable instead, as in `TZ=Asia/Kolkata date` or `export TZ=UTC`. Cron and systemd timers read their schedules in the zone they run in, and timers accept an explicit zone in `OnCalendar`. Daylight-saving changes can make cron jobs run twice, or not at all, in some regions. That is one more reason to run servers in UTC.
 
-The kernel stores a single count, and user-space programs convert it into a readable time. They apply the local zone and handle daylight saving, along with any other odd local rules. The zone comes from `/etc/localtime`, which is a binary file, so do not try to read it.
-
-Zone files live in `/usr/share/zoneinfo`, which holds many zones and aliases. Copy one of those files to `/etc/localtime`, link to one, or use your distribution's tool. The `tzselect` command can help you find the right name. To try a zone in one shell, set the `TZ` variable. To use it for a single command, put `TZ` in front of that command.
-
-```bash
-$ export TZ=US/Central
-$ date
-$ TZ=US/Central date
-```
+The kernel maintains time independently of time zones; user-space converts it for display using `/etc/localtime`, normally linked to an IANA zone file under `/usr/share/zoneinfo/`. Set the host zone with `timedatectl set-timezone UTC`, list zones with `timedatectl list-timezones`, or override one command with `TZ=Asia/Kolkata date`. Cron and calendar timers use a time zone, so daylight-saving transitions can skip or repeat local-time jobs; UTC avoids that ambiguity for servers.
 
 These commands show and set the clock, the zone and the RTC.
 
