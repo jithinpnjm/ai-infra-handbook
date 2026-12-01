@@ -723,8 +723,6 @@ Missing files and wrong permissions (`EACCES`) are the most common reasons progr
 
 A hung process shows which call it is stuck in, such as a `read` on a socket, a `futex` wait or a `connect`. That is half the diagnosis. `strace -p` on a hung training process quickly tells you whether it waits on the network or on a lock. `strace` slows the target considerably, so use it on production processes with care. It needs permission to trace the target, which means being the owner or root, subject to `ptrace_scope`.
 
-`ltrace` does the same job for **shared-library calls** rather than kernel calls. There are many more of those, so you should filter the output, or you will drown in it. It does not work on statically linked programs. Chapter 1.11 goes deeper into both tools.
-
 When a program fails silently, trace it before you guess.
 
 ### 4. Signals
@@ -867,82 +865,21 @@ Two details catch people out. A background job that tries to read the terminal g
 
 Pick the remedy before you start the job, not after the connection drops.
 
-#### Job control: useful, but easy to get lost in
-
-Job control lets you suspend a program with Ctrl-Z and resume it later with `fg` or `bg`. It works by sending TSTP and CONT signals for you, which is handy. It is not required, though, and it can confuse beginners. Many people press Ctrl-Z when they meant Ctrl-C, forget what they were running, and end up with several suspended processes. Run `jobs` to see whether you have suspended anything in the current terminal.
-
-If you want to run several programs, give each one its own terminal window, or send non-interactive work to the background. Learn `screen` and `tmux` as well, as chapter 1.5 describes.
-
-#### Background processes and stray output
-
-A normal command holds your prompt until it finishes. Adding `&` runs the command in the background and returns the prompt at once. For example, `gunzip file.gz &` decompresses a large file while you keep working. The shell prints the PID of the new background process. A long job can keep running after you log out, which suits number crunching, and the shell usually reports when it finishes.
-
-The trouble is that a background program may still expect the terminal. If it reads standard input, it can freeze or stop, and `fg` brings it back. If it writes to standard output or standard error, its text can appear in the middle of your work. The best fix is to redirect its output to a file, as chapter 1.2 shows.
-
-When stray output clutters the screen, press Ctrl-L to redraw it. Many full-screen programs support Ctrl-L, and so does bash. Ctrl-R usually redraws the current line in a program that reads input, but at the bash prompt it starts a reverse search, and Esc exits that mode. Pressing the wrong key at the wrong time can make things worse, so check the screen before you type again.
-
 ### 6. Priority: `nice`, `ionice`, CPU affinity
 
 ![Job control, nice and ionice priority, taskset CPU affinity and ulimit limits with commands and troubleshooting](/img/linux-prelims/10-job-control-priority.jpg)
 
 *Figure: job control, nice and ionice, taskset affinity and ulimit/prlimit limits.*
 
-Picture a shared login node on a Friday afternoon. One user starts a compile with many parallel jobs, and every other shell on the machine turns sluggish. Nobody has done anything wrong, and the scheduler is working exactly as designed. The lever you have for this situation is priority, and it is gentler than it sounds.
-
-When more tasks are runnable than there are cores, the scheduler decides who runs. Every task has a **priority**, but you cannot set it directly. You influence it through the **nice value**, a number from **-20 to +19** (default 0). A higher nice value makes the process nicer to others, so its priority drops. A normal user may only increase niceness. Only root can lower it below 0.
+On a busy shared node, **nice** lets background work yield to more important tasks. Values range from `-20` (highest priority) to `+19` (lowest); unprivileged users can normally only increase the value.
 
 ```bash
-nice -n 15 ./long_job.sh           # start with low priority (nice 15)
-renice -n 10 -p 3322               # make an existing process nicer
-sudo renice -n -5 -p 3322          # more priority (root only; almost always a bad idea)
-renice -n 19 -u alice              # all of one user's processes
-ps -o pid,ni,pri,stat,comm -p 3322 # see NI (nice) and PRI (kernel priority)
+nice -n 15 ./long_job.sh          # start lower-priority work
+renice -n 10 -p 3322              # lower an existing process's priority
+ps -o pid,ni,pri,stat,comm -p 3322
 ```
 
-`top` shows two numbers. `PR` is the kernel's current priority, where lower means more important in the display's scale. `NI` is your hint. The kernel combines nice with recent CPU use.
-
-Nice values matter little on a lightly loaded machine, and a lot when a login node is shared. A user who runs a compile at nice 19 barely disturbs interactive users. Recent kernels apply nice per autogroup or cgroup, so the effect between sessions can be subtler than between processes in one session (chapter 1.18).
-
-**I/O priority** is separate. Processes also queue for the disk, and `ionice` sets their class. **Idle** (`-c 3`) runs only when no one else needs the disk. **Best-effort** (`-c 2`) is the default. It has levels 0 to 7, and a lower number is more important. **Real-time** (`-c 1`) is served first and needs root. The setting takes effect only with I/O schedulers that honour priorities, such as BFQ. On NVMe, the `none` or `mq-deadline` schedulers may ignore it.
-
-```bash
-ionice -c 3 -p 89                       # idle I/O class for an existing process
-ionice -c 3 nice -n 19 rsync -a src/ dst/   # polite background copy
-ionice -p 89                            # show the current class
-```
-
-**CPU affinity** restricts which cores a task may run on. That is central for NUMA-aware GPU feeding (chapters 1.17 and 1.28).
-
-```bash
-taskset -cp 1234                  # show the CPU list of a process
-taskset -c 0-7 ./prog             # start restricted to cores 0..7
-taskset -cp 8-15 1234             # change a running process
-numactl --cpunodebind=1 --membind=1 python train.py   # bind CPU and memory to NUMA node 1
-```
-
-Real-time scheduling policies, such as `chrt -f 50 cmd` (FIFO and round-robin), exist for latency-critical work. A runaway real-time task can starve the whole machine, though. So they are rare, and dangerous outside tuned systems.
-
-On a shared node, lower the nice value of batch work before you reach for anything stronger.
-
-#### Seeing priorities in `top`
-
-A `top` sample shows priority at work. The `PR` and `NI` columns sit next to the process names. This sample is from a desktop with several browser processes running.
-
-```text
-$ top
-Tasks: 244 total, 2 running, 242 sleeping, 0 stopped, 0 zombie
-Cpu(s): 31.7%us, 2.8%sy, 0.0%ni, 65.4%id, 0.2%wa, 0.0%hi, 0.0%si, 0.0%st
-Mem: 6137216k total, 5583560k used, 553656k free, 72008k buffers
-Swap: 4135932k total, 694192k used, 3441740k free, 767640k cached
-PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+ COMMAND
-28883 bri 20 0 1280m 763m 32m S 58 12.7 213:00.65 chromium-browse
-1175 root 20 0 210m 43m 28m R 44 0.7 14292:35 Xorg
-4022 bri 20 0 413m 201m 28m S 29 3.4 3640:13 chromium-browse
-```
-
-`PR` is the kernel's current priority for the process. A higher number makes the kernel less likely to schedule that process when others need CPU time. The kernel can also change `PR` while the program runs, based on how much CPU the process has used. `NI` is the nice value, which is the setting you control. The kernel adds it to the current priority to pick the next time slot. Here every row shows `NI` as `0`, the default.
-
-To make a background job yield, raise its nice value with `renice`. Use a positive number, and keep negative values for rare cases. A negative value can starve system processes of CPU time. Today many systems have a single user, so nice matters less than it did when many people shared one machine.
+**I/O priority** (`ionice`) is scheduler-dependent and is not a universal control on modern NVMe systems. **CPU affinity** (`taskset`) and NUMA binding (`numactl`) matter for specialised latency/GPU workloads, but are advanced tuning topics; understand what they do rather than memorising their options. Avoid real-time scheduling (`chrt`) unless you have a measured requirement and understand the starvation risk.
 
 ### 7. Limits: `ulimit` and `prlimit`
 
