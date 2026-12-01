@@ -9,6 +9,10 @@ description: "Inspecting interfaces and counters, netfilter and conntrack, polic
 
 > **Purpose:** Understand the packet path, the main network layers and how to isolate common connectivity and performance failures. Deep protocol and kernel tuning details remain in the full chapters.
 
+## Interview quick pass
+
+**Interview quick pass.** Linux networking is a kernel packet path: NIC/driver, queues, interface, routing, netfilter/conntrack, socket and application. Use `ip` to inspect links, addresses and routes; `ss` for sockets; `ethtool` and counters for NIC health; `nft`/iptables and conntrack for filtering/NAT; and `tcpdump` to prove where packets arrive or disappear. Namespaces, veth pairs and bridges form the basis of container networking. Do not tune rings, queues, offloads or TCP sysctls until measurements identify the bottleneck.
+
 ## 2.22 Linux networking I: inspecting state with ip, ss, counters and the observability toolkit
 
 ### 1. The kernel's view: network interfaces
