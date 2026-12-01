@@ -134,8 +134,8 @@ Two situations catch people out here. In the first, a node was tuned by hand las
 
 ```bash
 sysctl -a | wc -l ; sysctl vm.swappiness ; cat /proc/sys/vm/swappiness
-sudo sysctl -w vm.swappiness=1                     # immediate, not persistent
-echo 'vm.swappiness = 1' | sudo tee /etc/sysctl.d/90-gpu.conf ; sudo sysctl --system   # reload all files; shows which file set what
+sudo sysctl -w KEY=VALUE                         # temporary example: use only a measured, validated setting
+echo 'KEY = VALUE' | sudo tee /etc/sysctl.d/90-site.conf ; sudo sysctl --system   # reload files; inspect the reported source/value
 sysctl -a -r '^net\.ipv4\.tcp_.*mem'                 # regex filter
 systemd-analyze cat-config sysctl.d                  # merged view with sources (newer systemd)
 ls /proc/sys ; sysctl -n kernel.osrelease
@@ -143,7 +143,7 @@ ls /proc/sys ; sysctl -n kernel.osrelease
 # boot-time parameters are separate: cat /proc/cmdline  (GRUB: chapter 1.14)
 ```
 
-Order matters, and this is where a tuned file can fail without telling you. Some parameters exist only after a module is loaded, and the `net.netfilter.*` and `net.bridge.*` keys need `br_netfilter`. A sysctl file applied before that module loads fails silently. Fix it by loading the module earlier through `modules-load.d`, or by applying the settings with a service that runs after the module.
+Order matters, and this is where a tuned file can fail without telling you. Some parameters exist only after a module is loaded, and the `net.netfilter.*` and `net.bridge.*` keys need `br_netfilter`. A sysctl file applied before that module loads may not take effect; inspect `systemd-sysctl` logs for the missing key. Fix it by loading the module earlier through `modules-load.d`, or by applying the settings with a service that runs after the module.
 
 Many sysctls are **namespaced**. Network keys are per net namespace, and `kernel.shm*` and `fs.mqueue.*` are per IPC namespace. Containers can set only the "safe" namespaced keys, and Kubernetes uses `securityContext.sysctls` with `--allowed-unsafe-sysctls` for the rest. Node-level values are the defaults that containers inherit.
 
