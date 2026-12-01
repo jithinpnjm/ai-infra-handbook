@@ -8,6 +8,15 @@ description: "systemd units, targets, timers and journald; logging, log rotation
 
 # systemd, logging, time and cron
 
+## Interview quick pass
+
+**systemd (30–45 sec).** PID 1 manages units and their dependencies. A unit's `Wants/Requires` describe dependency relationships; `After/Before` describe ordering, not requirement. Targets group units into system states. Use drop-ins for local overrides rather than editing vendor unit files, then `systemctl daemon-reload` and verify the effective unit.
+
+**Logs and time (30 sec).** The journal records structured events; query by boot, unit, priority and time. Reliable incident timelines require correct time synchronisation (chrony or systemd-timesyncd), UTC-aware timestamps and consistent clocks across nodes.
+
+**First checks:** `systemctl --failed`, `systemctl status UNIT`, `systemctl cat UNIT`, `systemctl show UNIT`, `journalctl -b -u UNIT`, `journalctl -p warning..alert -b`, `timedatectl`, `chronyc tracking`.
+
+
 ## 1.15 systemd: units, targets, timers, journald
 
 ### 1. What systemd is
