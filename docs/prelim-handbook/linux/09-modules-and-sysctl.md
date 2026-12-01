@@ -212,26 +212,14 @@ You may meet these questions when you interview for a role that runs GPU fleets.
 
 Practise each answer out loud, and check that it names the command or file you would actually use.
 
-### Checkpoint questions (20)
+### Checkpoint questions (16)
 
 Try to answer each question before you open its answer.
-
-<details>
-<summary>1. What is a loadable kernel module (`.ko`), where do modules live on disk, and what is `vermagic`?</summary>
-
-A loadable kernel module is object code that the kernel links into itself while it runs, in ring 0. Each kernel release has its own module tree under `/lib/modules/$(uname -r)/`. Every `.ko` file carries a **`vermagic`** string, which holds the kernel version, the SMP and preemption flags, and the compiler ABI. The kernel checks that string when it loads the module. A mismatch fails with `Invalid module format`. You can read the string with `modinfo -F vermagic`.
-</details>
 
 <details>
 <summary>2. What is the difference between `insmod` and `modprobe`, and what does `depmod -a` do?</summary>
 
 `insmod /path/to/foo.ko` is a low-level tool. It loads one file by path. It does not resolve dependencies, and it does not read `/etc/modprobe.d/`. `modprobe foo` is the fuller tool. It looks up `foo` in `/lib/modules/$(uname -r)/modules.dep`, which `sudo depmod -a` generates. It loads every prerequisite module first, and it applies the options and blacklists in `/etc/modprobe.d/*.conf`.
-</details>
-
-<details>
-<summary>3. How do modules get loaded automatically when hardware is detected or at boot?</summary>
-
-When the kernel finds a PCI or USB device, it sends a `uevent` that contains a `MODALIAS` string. `systemd-udevd` runs `modprobe` on that alias, matched against `modules.alias`. Modules listed in `/etc/modules-load.d/*.conf` load early at boot, through `systemd-modules-load.service`. Root-storage and boot-network drivers are packed inside the `initramfs`.
 </details>
 
 <details>
@@ -271,12 +259,6 @@ Picture a fleet of 1,000+ nodes that all compile the driver at once. That causes
 </details>
 
 <details>
-<summary>10. What is the difference between NVIDIA's open GPU kernel modules and proprietary kernel modules?</summary>
-
-The open kernel modules move most hardware management into signed firmware that runs on the GPU's on-die **GSP** (*GPU System Processor*). They also avoid tainting the Linux kernel with a proprietary license flag. The open flavour, `nvidia-open`, is dual MIT/GPL licensed. It is the recommended or required path for modern datacenter architectures, which include Turing, Ampere, Hopper, Blackwell and Grace. The user-space CUDA and NVML libraries stay proprietary, and they are identical in both flavours.
-</details>
-
-<details>
 <summary>11. What causes `Failed to initialize NVML: Driver/library version mismatch`, and how do you fix it?</summary>
 
 A package upgrade, such as `apt upgrade`, replaced the user-space NVML and driver libraries on disk with a newer version. Those libraries are `libnvidia-ml.so.1` and `nvidia-smi`. The older `nvidia.ko` kernel module stays loaded in RAM. Drain the node. Then either unload and reload the `nvidia*` kernel modules, or reboot.
@@ -286,12 +268,6 @@ A package upgrade, such as `apt upgrade`, replaced the user-space NVML and drive
 <summary>12. How do CUDA runtime versions inside containers (`CUDA 12.x`, `CUDA 13.x`) relate to the host's NVIDIA driver branch (`R525`, `R580`), and what are `CUBIN` and `PTX`?</summary>
 
 Only the kernel driver, `nvidia.ko`, and the matching user-space driver library, `libcuda.so.1`, come from the host. The CUDA runtime, `libcudart.so`, lives inside the container. The host driver must meet the minimum branch for that CUDA major release. That is `R525+` for CUDA `12.x` and `R580+` for CUDA `13.x`, unless the `cuda-compat` forward-compatibility libraries are installed. For GPU device code, `nvcc` bundles native **`CUBIN`** binaries, which are `SASS`, with virtual **`PTX`** assembly in a fatbinary. Future GPU architectures can then JIT-compile the `PTX`.
-</details>
-
-<details>
-<summary>13. How do `nvidia-smi -lgc`, `nvidia-smi -ac`, `PYTORCH_ALLOC_CONF`, and `TF_FORCE_GPU_ALLOW_GROWTH=true` tune GPU behavior?</summary>
-
-`nvidia-smi -lgc` locks the GPU core clocks. `nvidia-smi -ac <mem>,<gfx>` locks the memory and graphics clocks. Both remove the thermal and boost frequency jitter that makes benchmark runs differ. `PYTORCH_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128` reduces fragmentation in the PyTorch caching allocator. `TF_FORCE_GPU_ALLOW_GROWTH=true` stops TensorFlow from pre-allocating 100% of VRAM at startup.
 </details>
 
 <details>
@@ -335,3 +311,4 @@ GPU nodes often have several NICs on overlapping or asymmetric routing fabrics. 
 
 Picture a node that fails `nvidia-smi` right after maintenance. First, run `lspci | grep -i nvidia`. If the device is missing, check the PCIe risers, power, BIOS, or `Xid 79` in the BMC logs or dmesg. If the device is present, run `lsmod | grep nvidia`. When the module is not loaded, run `sudo modprobe nvidia` and read the error. `Module not found` means no module is built for `uname -r`. `Invalid module format` means a `vermagic` mismatch. `Required key not available` means an unsigned module under Secure Boot. A `nouveau` conflict means you should blacklist it and rebuild the initramfs. If the module is loaded, read the `nvidia-smi` message. `Driver/library version mismatch` means you should reload the modules or reboot. On NVSwitch nodes, also check `systemctl is-active nvidia-fabricmanager`.
 </details>
+
