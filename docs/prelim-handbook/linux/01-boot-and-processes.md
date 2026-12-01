@@ -43,11 +43,7 @@ The first stage of boot happens before Linux exists. Long before any kernel code
 
 You press the power button, and the first thing the CPU runs is the firmware. The firmware performs the **Power-On Self-Test (POST)**, which tests and initialises memory and enumerates the devices. It also gives option ROMs, such as RAID and network cards, a chance to run. After that, it looks for boot code on the devices in the configured **boot order**.
 
-With a BIOS and an **MBR**-partitioned disk (*How Linux Works* Section 5.8.1), the firmware reads the **Master Boot Record**. That is the first 512-byte sector of the disk. It holds **446 bytes of boot code**, which is `441` bytes of executable code before the 4-byte disk signature. After that come a **64-byte partition table** of four 16-byte entries, and the 2-byte magic signature `0x55AA`.
-
-That is far too little space for almost any boot loader, so BIOS boot loaders work in stages. The tiny MBR code loads more code, called `core.img`, from the unused gap between the MBR and the first partition. The traditional 1 MiB offset leaves room for it. This second piece understands filesystems, and it loads the rest.
-
-On a BIOS system with a **GPT** disk, that gap holds the GPT entry array instead. GPT supports `128` partitions and disks larger than `18` exabytes. GRUB therefore needs a small **BIOS boot partition**, with type GUID `21686148-6449-6E6F-744E-656564454649`, to store its core. The firmware reads the disk through BIOS calls with simple **LBA** addressing. That is slow, but a boot loader needs it only briefly.
+With legacy **BIOS** boot, firmware starts code in the disk's **MBR**. The MBR is too small to hold a full boot loader, so GRUB continues in stages and loads its remaining modules from disk. On a BIOS/GPT system, GRUB needs a small **BIOS boot partition** to store its core image. You do not need to memorise MBR byte offsets or partition type GUIDs for a Linux SRE prelim interview.
 
 #### UEFI boot
 
@@ -55,8 +51,8 @@ On a BIOS system with a **GPT** disk, that gap holds the GPT entry array instead
 
 The old way put executable boot code in raw sectors, outside any filesystem. UEFI replaces that with ordinary files. Every boot loader gets its own folder under `EFI`, such as `EFI/ubuntu`, `EFI/grub` or `EFI/microsoft`, and its file ends in `.efi`. You may find `grubx64.efi`, the UEFI version of GRUB, and `shimx64.efi` in those folders. An old BIOS-style loader cannot simply be copied into this partition, because it was written for the BIOS interface. You must install the UEFI build of GRUB, not the BIOS build.
 
-- UEFI never looks at raw sectors. It reads the GPT partition table, and then it reads a VFAT (FAT32) filesystem called the **EFI System Partition (ESP)**. The ESP has partition type `EF00` and GUID `C12A7328-F81F-11D2-BA4B-00A0C93EC93B`, and it is normally mounted at **`/boot/efi`**. Boot loaders are ordinary `.efi` files inside `EFI/<vendor>/` on the ESP, such as `EFI/ubuntu/shimx64.efi`, `grubx64.efi` and `EFI/redhat/`. The file `EFI/BOOT/BOOTX64.EFI` is the standard fallback path for removable media.
-- Boot entries live in **NVRAM** variables, and you manage them with **`efibootmgr`**. Each entry has a number such as `Boot0003`, a label, and the path of an `.efi` file. `BootOrder` lists the sequence. A loader must be **registered** with the firmware, and the installer (`grub-install`) does that for you. This is why a disk copied to another machine can stay unbootable until its entries are recreated, and the fallback path `EFI/BOOT/BOOTX64.EFI` can help in that case.
+- UEFI reads the GPT partition table and loads an `.efi` bootloader file from a FAT-formatted **EFI System Partition (ESP)**, usually mounted at `/boot/efi`. Common paths include `EFI/ubuntu/shimx64.efi` and `EFI/redhat/`.
+- Boot entries and their order are stored in firmware **NVRAM** and inspected with `efibootmgr -v`. A disk cloned to another machine may need its firmware boot entry recreated; the fallback path is `EFI/BOOT/BOOTX64.EFI`.
 - The firmware also has a built-in shell and a boot menu. You usually reach the menu with F11 or F12, or with Esc, F2 or Del, at power-up. BMC consoles give you remote access to it.
 - The firmware can network-boot with **PXE/HTTP boot** through its UEFI network drivers.
 - **Secure Boot**, which the next section covers.
@@ -84,11 +80,7 @@ Picture the moment when the firmware hands over. The kernel file is sitting on a
 
 The boot loader's job sounds simple: it loads the kernel with its parameters. The work is subtle, because the loader has to do it with only the tools it brought along. The boot loader must do four things. It must find and load the kernel image and the initramfs. It must pass **kernel parameters**. It must let you choose among kernels or edit the parameters. And it can optionally boot other operating systems.
 
-Several boot loaders are in common use (*How Linux Works* Section 5.3.2). **GRUB 2** is the near-universal Linux default, and it supports both BIOS and UEFI. **systemd-boot**, formerly `gummiboot`, is a simple UEFI boot manager that some distributions use. **SYSLINUX**, **EXTLINUX**, **ISOLINUX** and **PXELINUX** are modular boot loaders for FAT, ext, ISO optical media and PXE network boot. **LILO**, the Linux Loader, is historical. **coreboot**, formerly `LinuxBIOS`, is a high-performance open-source replacement for the PC BIOS, and it can include a Linux kernel payload directly.
-
-Three more names deserve a line each. **Linux Kernel EFISTUB** is a kernel build option that lets UEFI firmware load the kernel straight from the ESP, with no separate boot loader. **efilinux** is a reference UEFI boot loader that served as a model for other UEFI loaders. **iPXE** is a scriptable network boot loader, covered in section 10.
-
-This chapter concentrates on GRUB 2. The older "GRUB Legacy", which uses `menu.lst`, is obsolete.
+**GRUB 2** is the common Linux boot loader and supports both BIOS and UEFI. **systemd-boot** is a simpler UEFI alternative. **iPXE** is relevant for network/PXE boot; other loaders such as LILO are historical or niche. This chapter focuses on GRUB 2.
 
 #### GRUB 2 in use
 
@@ -99,43 +91,13 @@ You reach the menu by holding **Shift** at power-up on BIOS systems, or by tappi
 - **`c`** opens the GRUB **command line**.
 - The advanced options submenu lists older kernels and recovery mode.
 
-For example, after you press `e`, an entry looks like this:
-
-```text
-menuentry 'Ubuntu' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-simple-8b92610e-...' {
-    recordfail
-    load_video
-    insmod gzio
-    insmod part_gpt
-    insmod ext2
-    set root='hd0,gpt2'
-    search --no-floppy --fs-uuid --set=root 8b92610e-1db7-4ba3-ac2f-30ee24b39ed0
-    linux   /boot/vmlinuz-5.15.0-91-generic root=UUID=8b92610e-... ro quiet splash $vt_handoff
-    initrd  /boot/initrd.img-5.15.0-91-generic
-}
-```
-
-**GRUB has its own world.** Everything in that entry is GRUB's internal language, and it is not the Linux you know. `insmod` loads *GRUB* modules, which are unrelated to Linux kernel modules. `ls` lists *GRUB's* devices and files. Seeing the configuration for the first time can feel like a double take, and that reaction is normal. GRUB borrows words from many sources, so its commands look familiar while meaning something else. It has its own "kernel", and it has its own `insmod` command. Many of its commands look like Unix shell commands. A GRUB module for LVM is needed to boot a system whose kernel sits on a logical volume, so you may see that module on your system too.
+A GRUB entry typically identifies the filesystem containing the kernel, loads the kernel with its parameters, then loads the initramfs. Remember that GRUB's `insmod` loads **GRUB modules**, not Linux kernel modules.
 
 The most confusing part is that **"root" has two meanings**, and both of them appear in the same entry. In `set root=` and `search ... --set=root`, it is the **GRUB root**, the filesystem where GRUB looks for the kernel and initrd files. In `linux ... root=UUID=...`, it is a **kernel parameter** that names the Linux root filesystem.
 
 GRUB device names look like `(hd0)`, `(hd0,gpt2)` and `(hd0,msdos1)`. Each name gives the disk number, the partition table type and the partition number, in that order. The numbering can change, so entries use `search` by UUID instead. `linux` loads the kernel image and takes the parameters. `initrd` loads the initial RAM filesystem, and `boot` starts it.
 
-The **GRUB command line** is invaluable, and it is what saves you when the menu itself has failed. You open it with `c` at the menu. It helps you explore devices, partitions and files (*How Linux Works* Section 5.4.2). It also lets you boot by hand when `grub.cfg` is damaged. Here is a short session:
-
-```text
-grub> ls                              # devices and partitions: (hd0) (hd0,gpt1) (hd0,gpt2)
-grub> ls -l                           # with filesystem type and UUID
-grub> echo $root; set                 # GRUB variables; $prefix = where GRUB finds its config and modules
-grub> ls (hd0,gpt2)/                  # file listing of a partition (note the trailing slash)
-grub> ls ($root)/boot
-grub> set root=(hd0,gpt2)
-grub> linux /boot/vmlinuz-5.15.0-91-generic root=/dev/sda2 ro single
-grub> initrd /boot/initrd.img-5.15.0-91-generic
-grub> boot
-```
-
-`Esc` returns you to the menu. If you land at the minimal `grub rescue>` prompt, GRUB could not find its modules or config. Then set `prefix` and `root` by hand, and run `insmod normal` and `normal`.
+At the GRUB command line (`c`), use `ls` to identify disks and partitions. If you land at `grub rescue>`, GRUB cannot find its modules or configuration; recovery usually requires setting the correct `root` and `prefix`, then loading `normal`. For most prelim interviews, know the purpose of this recovery path rather than memorising a manual boot transcript.
 
 #### GRUB configuration: do not edit `grub.cfg`
 
@@ -146,11 +108,7 @@ GRUB reads `grub.cfg`, which lives in `/boot/grub/` or `/boot/grub2/`. On EFI sy
 3. Regenerate the file. On Debian and Ubuntu, run `sudo update-grub`, which is a wrapper for `grub-mkconfig -o /boot/grub/grub.cfg`. On the RHEL family with BIOS, run `sudo grub2-mkconfig -o /boot/grub2/grub.cfg`. The UEFI path is `/boot/grub2/grub.cfg` on current releases, and `/boot/efi/EFI/redhat/grub.cfg` on older ones. Verify that per release. On the RHEL family you can also set kernel arguments for each kernel with `grubby`, for example `sudo grubby --update-kernel=ALL --args="intel_iommu=on iommu=pt"`.
 4. Verify the result. Run `grep -n 'iommu' /boot/grub/grub.cfg`, reboot, and then run `cat /proc/cmdline`.
 
-`grub-mkconfig` is a shell script, and that one fact explains most of its behaviour. It runs every executable in **`/etc/grub.d/`** in numeric order: `00_header`, `10_linux`, `20_linux_xen`, `30_os-prober`, `40_custom` and `41_custom`. It then concatenates their output into one file.
-
-The result is a file of GRUB commands, such as `menuentry`, `submenu` for older kernels, conditionals, and `load_env`/`save_env` for remembered defaults. GRUB never runs these scripts at boot. They run in user space, to generate the file. Running `grub-mkconfig` without `-o` just prints the result, which is a safe way to see what would be generated.
-
-The commands `grub-set-default`, `grub-reboot` and `grub-editenv list` manage the environment block. `grub-reboot` boots a given entry once. Back up `/boot/grub` and the ESP before you experiment.
+The important operational rule: edit `/etc/default/grub` or the supported custom-entry file, then regenerate the configuration with the distribution's tool. Do not edit generated `grub.cfg` directly. Verify the resulting kernel arguments with `cat /proc/cmdline` after reboot. Use `grub-reboot` only when you need a one-time boot into another entry.
 
 ### 4. The kernel starts
 
@@ -173,11 +131,7 @@ dmesg | grep -iE 'Command line|iommu|nvidia|firmware|secure|ACPI|NUMA|hugepage|n
 journalctl -k | grep -E 'Run /init|Freeing unused|mounted filesystem|systemd\[1\]'    # key milestones
 ```
 
-Sample milestones from `journalctl -k` (*How Linux Works* Section 5.1) include `microcode: microcode updated early to revision 0xd6` and `Linux version 4.15.0-112-generic ...`. You will also see `Command line: BOOT_IMAGE=/boot/vmlinuz-4.15.0-43-generic root=UUID=17f12d53-c3d7-4ab3-943e-a0a72366c9fa ro quiet splash vt.handoff=1`.
-
-Next come the CPU and memory detection lines (`NUMA`, `e820`), the PCI enumeration, and `sd 0:0:0:0: [sda] Attached SCSI disk`. Then `Freeing unused kernel memory: 2408K` and `Write protecting the kernel read-only data: 20480k` appear. Two more `Freeing unused kernel memory` lines follow, with `2008K` and `1892K`. Those lines show the kernel cleaning up initialisation memory and write-protecting its own read-only data pages.
-
-`Run /init as init process` marks the start of the initramfs. After that come `EXT4-fs (sda1): mounted filesystem with ordered data mode` and `systemd[1]: ... Detected architecture x86-64`. When you see systemd's first message, user space has started.
+In the kernel log, look for the kernel version and command line, hardware/driver detection, storage discovery, and the transition to `/init`. The message `Run /init as init process` indicates initramfs startup; later filesystem-mount messages and `systemd[1]` show the hand-off into user space. You do not need to memorise individual boot-log lines or memory-cleanup messages.
 
 #### Reading the boot log
 
@@ -388,12 +342,6 @@ Step 1 is the firmware (`BIOS` or `UEFI`), which runs `POST`, initializes the ha
 </details>
 
 <details>
-<summary>2. What is inside the 512-byte Master Boot Record (MBR), why must BIOS boot loaders be multi-stage, and what is a BIOS boot partition?</summary>
-
-The 512-byte MBR holds `446` bytes of boot code, which is `440` or `441` bytes before the 4-byte disk signature. It also holds `64` bytes for four 16-byte primary partition entries, and the 2-byte `0x55AA` magic signature. Those `446` bytes cannot hold a filesystem-aware loader, so BIOS boot loaders work in stages. Stage 1, `boot.img`, loads `core.img` from the sector gap after the MBR. On a GPT disk booted in legacy BIOS mode, the GPT occupies that gap. GRUB therefore stores `core.img` in a dedicated 1–2 MiB `BIOS boot` partition, with GUID `21686148-6449-6E6F-744E-656564454649`.
-</details>
-
-<details>
 <summary>3. How does UEFI boot differ from legacy BIOS boot, where is the ESP mounted, and how do you inspect or change UEFI boot order from Linux?</summary>
 
 UEFI firmware reads GPT partition tables and FAT32 filesystems natively, and it runs `.efi` binaries. Those binaries sit on the **EFI System Partition (ESP)**, which is mounted at `/boot/efi`. For example, they include `EFI/ubuntu/shimx64.efi`, `grubx64.efi`, or the fallback `EFI/BOOT/BOOTX64.EFI`. Boot entries live in the motherboard NVRAM. You inspect them with `efibootmgr -v`, reorder them with `sudo efibootmgr -o ...`, and set a one-time next boot with `sudo efibootmgr -n 0003`.
@@ -412,18 +360,6 @@ Under Secure Boot, the firmware verifies the Microsoft-signed `shimx64.efi`. Shi
 </details>
 
 <details>
-<summary>6. Name six BIOS/UEFI firmware settings that must be verified on a production GPU server.</summary>
-
-Six settings deserve a check on a production GPU server. Virtualization (`VT-x`/`AMD-V`) and IOMMU (`VT-d`/`AMD-Vi`) come first. Above-4G Decoding and Large or Resizable BAR (`ReBAR`) give the GPUs large memory apertures. `SR-IOV` serves NIC and GPU virtual functions. NUMA or Sub-NUMA Clustering (`NPS`) mode sets how the OS sees the memory. A High-Performance power profile comes next, with `C-states`, `P-states` and PCIe `ASPM` disabled. Last, you check serial console redirection (`115200 8N1`) and the PXE or UEFI boot order.
-</details>
-
-<details>
-<summary>7. What are the two different meanings of `root` inside a GRUB 2 `menuentry`?</summary>
-
-In `set root='hd0,gpt2'`, or in `search --fs-uuid --set=root ...`, `root` is GRUB's own working filesystem. GRUB looks there for `/boot/vmlinuz-*` and `/boot/initrd.img-*`. In `linux /boot/vmlinuz-... root=UUID=...`, `root=` is a Linux kernel command-line parameter. It tells the kernel and the initramfs which filesystem to mount as the Linux `/` directory.
-</details>
-
-<details>
 <summary>8. Why must you never edit `/boot/grub/grub.cfg` directly, and what is the safe workflow on Ubuntu/Debian versus RHEL/Rocky?</summary>
 
 Never edit `grub.cfg` directly, because a kernel package install or update overwrites it. Edit `/etc/default/grub`, for example `GRUB_CMDLINE_LINUX` or `GRUB_TIMEOUT`, and the files in `/etc/grub.d/`. Then regenerate `grub.cfg`. On Ubuntu and Debian, run `sudo update-grub`, which calls `grub-mkconfig -o /boot/grub/grub.cfg`. On RHEL or Rocky, run `sudo grub2-mkconfig -o /boot/grub2/grub.cfg`, or set kernel arguments with `sudo grubby --update-kernel=ALL --args="..."`.
@@ -436,63 +372,15 @@ At the `grub rescue>` prompt, run `ls` to find the partition that holds `/boot/g
 </details>
 
 <details>
-<summary>10. Why does the kernel command line include `ro`, and how does `console=tty0 console=ttyS0,115200n8` decide which console is `/dev/console`?</summary>
-
-`ro` mounts the root filesystem read-only at first. That lets `fsck` check it safely before `systemd` remounts it read-write. When you give several `console=` options, the kernel prints boot messages to all of them. The last one listed, `ttyS0,115200n8` here, becomes `/dev/console`. That is the primary console, which receives the output of `/sbin/init` and the emergency shells.
-</details>
-
-<details>
 <summary>11. What is the `initramfs`, how do you inspect and rebuild it on Ubuntu vs RHEL, and when is a rebuild mandatory?</summary>
 
 The `initramfs` is a compressed `cpio` archive. The kernel unpacks it into a temporary RAM rootfs at boot. `/init` then loads the storage, RAID, LVM, LUKS and network drivers, mounts the real root filesystem, and calls `switch_root`. Inspect it with `lsinitramfs` on Ubuntu, or with `lsinitrd` on RHEL. Rebuild it with `sudo update-initramfs -u` or `sudo dracut -f`. A rebuild is mandatory after you change `mdadm.conf`, `crypttab`, the LVM root layout, driver blacklists such as `nouveau`, or any boot-critical storage or network module.
 </details>
 
 <details>
-<summary>12. What is the difference between a host-only `initramfs` and a generic `initramfs`, and which one is required for cluster golden images?</summary>
-
-A host-only `initramfs` is the `dracut` default. It bundles only the kernel modules that the machine which built it needs. For example, if you boot it on a node with a different NVMe or RAID controller, it fails with `Unable to mount root fs`. A generic `initramfs`, built with `dracut --no-hostonly` or with `MODULES=most` in `initramfs-tools`, includes all the standard storage and network drivers. Cluster golden images require the generic kind.
-</details>
-
-<details>
-<summary>13. Summarize SysV `init` runlevels (`0`–`6`), `/etc/inittab`, and `/etc/rc<N>.d/` `S`/`K` symlinks, and why `systemd` replaced them.</summary>
-
-SysV runlevels run from `0` to `6`. Runlevel `0` halts, `1` is single-user, `2` and `3` are multi-user, `5` is graphical, and `6` reboots. `/etc/inittab` holds the default, such as `id:3:initdefault:`. Sequential shell scripts in `/etc/init.d/` do the work. Each one is linked inside `/etc/rc<N>.d/` as `S<NN>name` to start, or as `K<NN>name` to kill. `systemd` replaced SysV `init` to provide dependency-driven parallel startup, `cgroup` process tracking, and unified `.service`, `.target` and `.mount` units.
-</details>
-
-<details>
 <summary>14. Why does a node hang for 90 seconds (`1min 30s`) at boot and drop into emergency mode after a disk change, and how do you fix and prevent it?</summary>
 
 An entry in `/etc/fstab` points to a `UUID` or device that does not exist. `systemd` waits for the default 90-second device timeout, which shows up as `A start job is running for dev-disk-by-uuid-...`. Then it fails the local filesystem target and enters emergency mode. To fix it, remount `/` read-write with `mount -o remount,rw /`, and then fix or comment out the bad `/etc/fstab` line. To prevent it, add `nofail,x-systemd.device-timeout=5s` to optional data mounts.
-</details>
-
-<details>
-<summary>15. How do you reset a lost root password from the GRUB menu on Ubuntu and RHEL, and how do you secure a server against unauthorized console resets?</summary>
-
-On Ubuntu, append `init=/bin/bash` or `systemd.unit=rescue.target` at the GRUB menu. Then run `mount -o remount,rw /`, followed by `passwd root`. On RHEL, append `rd.break` to stop in the `initramfs` before `switch_root`. Run `mount -o remount,rw /sysroot && chroot /sysroot`, then `passwd root`. Create `touch /.autorelabel` so that SELinux relabels `/etc/shadow`, and then type `exit` twice. To guard against unauthorized resets, secure the BMC and physical console access. Set a GRUB password and a UEFI setup password, and use LUKS disk encryption.
-</details>
-
-<details>
-<summary>16. Trace the PXE network boot sequence across DHCP, TFTP/HTTP, and NFS-root.</summary>
-
-The NIC's PXE firmware broadcasts `DHCPDISCOVER` with its client architecture tag. The DHCP server replies with an IP address, the `next-server` (the TFTP server IP), and a `filename`, such as `pxelinux.0`, `grubnetx64.efi` or `ipxe.efi`. The firmware downloads the boot loader over TFTP on UDP port `69`, and runs it. The boot loader then fetches its config, `vmlinuz`, and `initrd.img` over TFTP or HTTP, and boots the kernel with `ip=dhcp root=/dev/nfs nfsroot=...`. Last, the `initramfs` configures the NIC through DHCP, mounts the NFS root read-only, overlays `tmpfs` on the writable paths, and calls `switch_root`.
-</details>
-
-<details>
-<summary>17. How does an ISC `dhcpd` server distinguish legacy BIOS PXE clients from UEFI PXE clients (RFC 4578)?</summary>
-
-The PXE client sends option 60, `vendor-class-identifier`, and it starts with `PXEClient:Arch:XXXXX`. The code `00000` means legacy x86 BIOS, and for those clients the server returns `filename "pxelinux.0"`. The codes `00007` and `00009` mean x86_64 UEFI, and for those the server returns `filename "grubnetx64.efi"` or `"ipxe.efi"`.
-</details>
-
-<details>
-<summary>18. What are three ways to collect the MAC addresses of 100 new cluster nodes without opening the server cases?</summary>
-
-You can collect the MAC addresses in three ways. First, query each node's BMC over IPMI or Redfish, with `ipmitool lan print`. Second, query the top-of-rack switch's bridge forwarding table by port, using `snmpwalk` on `dot1dTpFdbEntry.1` for the MACs and `dot1dTpFdbEntry.2` for the port numbers. Third, power on the nodes one at a time, `5 to 10 seconds` apart, while you tail the `DHCPDISCOVER` lines in the DHCP server log.
-</details>
-
-<details>
-<summary>19. Why must cluster node boots be staggered by at least `1 to 2 seconds`, and how should a shared NFS-root image handle writable directories and logs?</summary>
-
-Simultaneous power-on causes an electrical inrush surge that can trip rack PDUs and breakers. Simultaneous PXE boots also flood the UDP-based DHCP and TFTP servers. Those services lack flow control, so packets are lost, and you see `PXE-E53` or TFTP timeouts. On a shared read-only NFS-root image, mount size-limited `tmpfs` filesystems on `/tmp`, `/var/run`, `/var/lock`, `/var/cache` and `/var/tmp`. Forward logs to a central syslog or journal server, and assign hostnames dynamically from DHCP.
 </details>
 
 <details>
@@ -517,7 +405,7 @@ Run five checks before you reboot a GPU node after a kernel upgrade. First, conf
 
 Picture the machine underneath your training job. Several things are happening at once: the GPU driver is servicing an interrupt, the network stack is draining a socket, the filesystem is writing a checkpoint, and your Python code is running on two cores. One program has to keep order over all of it, and that program is the kernel.
 
-The kernel is the program that is always running. It manages the hardware and shares it among processes. Linux uses a **monolithic kernel**, which means scheduling, memory management, filesystems, network protocols and device drivers all run together in one privileged program. Other designs exist. Microkernels keep very little inside the kernel, and unikernels compile the application and the kernel together. Linux's kernel is still extensible, through loadable modules (chapter 1.22).
+The kernel manages hardware and shares CPU, memory, devices and filesystems among processes. Linux uses a **monolithic kernel**: core services and drivers run in kernel space, with loadable modules providing extensibility (chapter 1.22).
 
 Around the kernel sit **system libraries**. The C library, `libc`, is one of them, and it wraps system calls in a friendlier interface. Applications sit above the libraries. Programs normally reach the kernel through libraries, but they can also invoke system calls directly, as some language runtimes, such as Go's, do.
 
@@ -531,9 +419,7 @@ Processes run in user mode, so you rarely see the kernel at work. You see only i
 
 Every system call causes a mode switch. Calls that block, such as waiting for disk or network, also cause a context switch. That lets another thread use the CPU while the first one waits.
 
-Each switch costs a little time, so the kernel offers ways to avoid them on the hot paths you care about. Some "system calls", such as reading the clock, are served entirely in user space through a kernel-supplied page called the **vDSO**. Memory-mapped files let a program read file data without one call per access. **Kernel bypass** technologies let user space talk to a device directly.
-
-DPDK does this for networking, RDMA verbs for InfiniBand, and GPUDirect. That matters on GPU clusters (chapters on RDMA and NCCL). The Meltdown mitigation, kernel page-table isolation (KPTI), made mode switches more expensive on affected CPUs. How much that costs depends on how often a workload makes system calls.
+A mode switch is not necessarily a context switch: a system call can enter the kernel and return to the same thread. A **context switch** saves one thread's state and schedules another. Both have overhead, so excessive context switching or syscall rates can affect latency. Specialised paths such as DPDK, RDMA and GPUDirect reduce data-path overhead, but their details belong in the networking/GPU chapters.
 
 #### System calls
 
@@ -556,23 +442,11 @@ If you trace a program, you will see system calls one after another. A system ca
 
 `ioctl` deserves a note. Instead of adding one new system call for every operation on every device, a driver exposes one file descriptor and a set of numbered `ioctl` commands. That is why `strace` on a CUDA program shows mostly `ioctl` calls on `/dev/nvidiactl` and `/dev/nvidia0` (chapter 1.11).
 
-#### Interrupts, the clock and idle
+#### Interrupts and preemption
 
-A **hardware interrupt** is a signal from a device, such as "disk request complete", "packet arrived" or "key pressed". It makes the CPU stop what it is doing, enter the kernel and run an **interrupt service routine**. Interrupts are asynchronous, so you cannot predict when one arrives. By the time a disk finishes, the process that asked for the data may no longer be running on that CPU.
+Devices raise **hardware interrupts** to notify the kernel that work needs attention (for example, a packet arrived or an I/O request completed). The kernel handles the urgent part quickly and defers longer work where appropriate. This is why interrupt handling, driver health and CPU affinity can matter on high-throughput NIC/GPU nodes.
 
-Driver work is split so that interrupts stay disabled for as short a time as possible. The **top half** acknowledges the device quickly. The **bottom half**, made of softirqs, tasklets and work queues, does the real processing later, and it can be scheduled like threads.
-
-Software also causes events of its own. A **trap** is a deliberate entry to the kernel, such as a system call. An **exception** is something like a divide by zero. A **fault** is a page fault, covered in section 8. A few interrupts cannot be masked. These are the non-maskable interrupts, such as a hardware watchdog that reboots a hung machine.
-
-The time between an interrupt arriving and its handler running is the **interrupt latency**. It is a key concept for real-time systems, and for pinning GPU and NIC interrupts to the right cores (chapter 1.28).
-
-The kernel also keeps a **clock tick**. This is a periodic timer interrupt, commonly 250 times per second on Linux, set by `CONFIG_HZ`. Each tick updates the time, expires timers, accounts CPU usage and lets the scheduler preempt a running thread. Ticks wake idle CPUs and disturb applications slightly. That disturbance is called "OS jitter". Modern kernels are therefore **tickless** when idle (`NO_HZ`). They can also omit the tick for a CPU that runs a single task (`nohz_full`), a setting used when tuning latency-sensitive nodes. When there is nothing to run, a CPU executes an **idle thread**. It halts the core until the next interrupt arrives, which saves power.
-
-#### Preemption
-
-When you see high latency on a GPU node, interrupt latency is one place to look. **Preemption** is the ability to take the CPU away from something. User threads can always be preempted by the scheduler. Whether the kernel itself can be interrupted depends on a build option. With no preemption you get the best throughput and the worst latency. **Voluntary preemption**, the common server default, has the kernel check for preemption at certain points. Full preemption gives low latency for real-time use, through the `PREEMPT_RT` patch set. You can check the setting yourself with `uname -v` or in the kernel config.
-
-Before you tune for latency, find out which preemption model the kernel was built with.
+**Preemption** lets the scheduler take the CPU from a running task so another runnable task can run. Kernel preemption settings and real-time options affect latency, but detailed tuning (such as `PREEMPT_RT`, `NO_HZ_FULL` and interrupt-thread placement) is specialist performance work rather than a Linux prelim requirement. For interviews, understand interrupts, scheduling and why excessive interrupt load can increase latency.
 
 ### 2. What a process is
 
@@ -1272,12 +1146,6 @@ A process has a virtual address space, one or more threads (each with its own st
 </details>
 
 <details>
-<summary>2. What is the difference between a mode switch and a context switch, and how do `vDSO` and `KPTI` affect them?</summary>
-
-A mode switch moves the CPU between unprivileged user mode (ring 3) and privileged kernel mode (ring 0) within the same thread. A non-blocking system call is one example. A context switch saves one thread's registers and loads another thread's. The `vDSO` maps timekeeping code into user space, so calls such as `gettimeofday` and `clock_gettime` avoid mode switches. `KPTI` is the Meltdown mitigation, added in Linux `4.14` and softened by `PCID`. It adds page-table and TLB overhead to mode and context switches.
-</details>
-
-<details>
 <summary>3. Why does `fork()` use copy-on-write (CoW), and how do `fork()`, `execve()`, and `wait4()` work together?</summary>
 
 Copy-on-write lets the child share the parent's physical pages, which are marked read-only after `fork()`. A `4 KiB` page is copied only when one of the processes writes to it. If the child calls `execve()` straight away to load a new binary, few pages need copying. When the child exits through `exit_group()`, the kernel sends `SIGCHLD` to the parent. The parent then reaps the exit status with `wait4()`.
@@ -1299,12 +1167,6 @@ A process in `D` sits inside a kernel wait that has not returned, such as a hung
 <summary>6. What does Linux's load average (`uptime`) actually count, and how can load be `60` on a 16-core server while CPUs are `90%` idle?</summary>
 
 On Linux, the 1-, 5- and 15-minute load averages count runnable tasks (`R`) and also tasks in uninterruptible sleep (`D`). If 60 processes are blocked in `D` on a stalled NFS or Lustre filesystem, the load climbs to `60`. The CPUs can still sit `90%` idle. In that case `vmstat` shows high `b` and `wa`.
-</details>
-
-<details>
-<summary>7. How do you view individual threads of a process with `ps` and `top`?</summary>
-
-In `ps`, run `ps -eLf`, `ps m`, or `ps m -o pid,tid,command` (*How Linux Works* Listings 8-1 and 8-2). Each thread appears under its parent `PID`, with its `TID` or `LWP`. In interactive `top`, press `H` to toggle thread view, and `1` to toggle per-CPU core rows.
 </details>
 
 <details>
@@ -1338,21 +1200,9 @@ When the SSH session closes, the login shell receives `SIGHUP` and forwards it t
 </details>
 
 <details>
-<summary>13. How do `nice`/`renice` (`-20` to `+19`) and `ionice` (`-c 1`, `-c 2`, `-c 3`) control CPU and disk priority?</summary>
-
-For example, you can use `nice` and `renice` to set a task's CPU niceness, from `-20` (highest priority, root only) to `+19` (lowest priority, most polite to others). `ionice` sets the block I/O class under schedulers such as BFQ. `-c 1` is real-time and needs root. `-c 2` is best-effort, with levels `0` to `7` and a default of `4`. `-c 3` is idle, so disk I/O runs only when no other process requests disk access.
-</details>
-
-<details>
 <summary>14. Why must `memlock` (`ulimit -l`) and `nofile` (`ulimit -n`) be raised on GPU compute nodes, and how do `limits.conf` and `systemd` differ?</summary>
 
 InfiniBand or RoCE RDMA and CUDA pinned host memory must lock large buffers in RAM, so they need `memlock unlimited`. Distributed training opens thousands of sockets and dataset shards, so it needs `nofile 65536` or more. PAM applies `/etc/security/limits.conf` only to login sessions. `systemd` services ignore that file, and they need `LimitMEMLOCK=infinity` and `LimitNOFILE=65536` in the unit file.
-</details>
-
-<details>
-<summary>15. In `time` output, what do `real`, `user`, and `sys` measure, and what is the difference between a minor and a major page fault?</summary>
-
-`real` is wall-clock elapsed time. `user` is CPU time spent in user-space code. `sys` is CPU time the kernel spends on the process's behalf. A **minor page fault** maps a page that is already in RAM, or a freshly zeroed page, with no disk I/O. A **major page fault** blocks while the page is read from disk or swap.
 </details>
 
 <details>
@@ -1379,8 +1229,3 @@ When you run `vmstat 2`, the first line is the average since boot. Line 2 onward
 Kubernetes sends `SIGTERM` only to `PID 1` in the container. When `/bin/sh` is `PID 1`, it does not forward `SIGTERM` to the `python` child. After `terminationGracePeriodSeconds` (`30 s`), Kubernetes sends `SIGKILL`, which gives exit `137`. End the script with `exec python train.py` so that `python` becomes `PID 1`. Running under `tini` or `--init` also reaps any orphaned data-loader workers.
 </details>
 
-<details>
-<summary>20. How do you configure a Slurm batch script to save a checkpoint automatically 3 minutes before the job's walltime expires?</summary>
-
-Add `#SBATCH --signal=B:USR1@180`, so that Slurm sends `SIGUSR1` to the batch shell 180 seconds before the time limit. Register `trap 'kill -USR1 "$pid"; wait "$pid"' USR1`. Run `python train.py &`, then `wait "$pid"`. The shell then catches `SIGUSR1` at once and forwards it to the training process.
-</details>
