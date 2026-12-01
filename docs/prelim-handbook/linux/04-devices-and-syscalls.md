@@ -146,20 +146,6 @@ sudo sysctl --system                      # apply configured files
 
 Runtime writes are lost at reboot. Persist only a justified change in /etc/sysctl.d/NN-name.conf; systemd-sysctl applies it during boot. Some parameters depend on modules being loaded first. Change one value at a time, record the previous value, and validate the effect. Do not treat example tuning values as universal GPU-node defaults.
 
-# /etc/sysctl.d/90-gpu-node.conf
-vm.swappiness = 1
-vm.max_map_count = 1048576
-kernel.numa_balancing = 0
-net.core.rmem_max = 268435456
-net.core.wmem_max = 268435456
-```
-
-Parameters fall into groups. `kernel.*` covers pid_max, panic behaviour, `kernel.yama.ptrace_scope` and `kernel.core_pattern`. `vm.*` covers swappiness, dirty ratios, overcommit, `nr_hugepages` and `max_map_count`. `net.*` covers buffers, congestion control, forwarding and conntrack. `fs.*` covers `file-max` and `inotify.max_user_watches`. `dev.*` is the last group.
-
-Change **one thing at a time**, and have a measurable reason for each change. Remember that some values only take effect on new connections or processes. A few settings depend on a module being loaded. For example, `net.bridge.*` needs `br_netfilter`. Without that module, a boot-time sysctl can fail silently. Tuned values for GPU and HPC nodes appear in chapters 1.22 and 1.28.
-
-Before you change a parameter, write down why you are changing it and what the value was before.
-
 ### 6. udev: from hardware events to device files
 
 ![Device files, sysfs, procfs and udev: event flow, rules, udevadm, lspci, lsusb and driver binding](/img/linux-prelims/22-device-files-udev.jpg)
@@ -280,16 +266,6 @@ journalctl -k -b | grep -iE 'firmware|nvidia|pci|aer'
 ```
 
 Sysfs supports bind/unbind, reset, remove, rescan and SR-IOV controls. These are disruptive operations, not routine diagnostics. Unbinding or resetting a GPU/NIC/storage controller can terminate workloads, remove the management network or crash the host. Drain the node, verify device ownership and out-of-band access, and follow the platform runbook before any such change. Device passthrough and SR-IOV details belong in the virtualisation chapters.
-
-# detach a PCI device from its driver and hand it to vfio-pci (illustrative; run only on a device you can spare)
-echo 0000:3b:00.0 | sudo tee /sys/bus/pci/devices/0000:3b:00.0/driver/unbind
-echo vfio-pci     | sudo tee /sys/bus/pci/devices/0000:3b:00.0/driver_override
-echo 0000:3b:00.0 | sudo tee /sys/bus/pci/drivers_probe
-```
-
-Other operations belong to the same family. `echo 1 > .../remove` followed by `echo 1 > /sys/bus/pci/rescan` re-enumerates the bus after a surprise removal. `echo 1 > .../reset` performs a function-level reset. `echo N > .../sriov_numvfs` creates N virtual functions, as the SR-IOV chapters describe. **Hot-removing or resetting a device with processes using it hangs or crashes those processes.**
-
-Drain the node before you run any of these operations.
 
 ### How it fails
 
