@@ -8,6 +8,15 @@ description: "The USE method, the 60-second checklist, drill-down, and the main 
 
 # Performance method and tools
 
+## Interview quick pass
+
+**Method (30–45 sec).** Start with a measurable symptom and a baseline; define the affected workload and time window; apply USE (utilisation, saturation, errors) to each resource; then drill down from host to process, syscall and code path. Correlate metrics, logs and traces, change one variable at a time, and verify the result. Do not tune from a single snapshot.
+
+**Tool selection:** counters for continuous health (`sar`, `vmstat`, `iostat`); per-process accounting (`pidstat`, `atop`); sampling profiles (`perf record/report`); event tracing (`ftrace`, BPF/bpftrace); and application-level latency histograms/traces. Use the least intrusive tool that can answer the question.
+
+**Interview trap:** high load average does not prove CPU saturation; it also includes uninterruptible tasks. Separate CPU run-queue pressure from I/O wait and blocked tasks.
+
+
 ## 1.23 Performance methodology: USE, workload characterisation, drill-down
 
 ### 1. What "systems performance" covers
