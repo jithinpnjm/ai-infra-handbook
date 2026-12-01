@@ -29,7 +29,6 @@ Suppose a CUDA job fails at startup because the NVIDIA driver is missing from th
 
 When a node misbehaves, the module list is usually the first place to look, because it tells you what is actually loaded. The commands below show what is loaded, what a module expects, and what the kernel says about it.
 
-#### Configuring modules persistently
 
 Two kinds of file keep a module loaded at boot and set its options. The first lists what to load. The second sets how it loads.
 
@@ -43,7 +42,6 @@ This is the mechanism behind the failure that opens the chapter. A kernel update
 ### 6. sysctl and kernel parameters
 
 Two situations catch people out here. In the first, a node was tuned by hand last month, it behaved perfectly, and after a reboot the tuning is gone. In the second, a setting was written into a file at boot and did nothing at all, because the kernel key it targets only exists once a certain module is loaded. Both are cheap to prevent once you know the mechanism.
-#### Mechanics
 
 ### 9. Common mistakes
 
