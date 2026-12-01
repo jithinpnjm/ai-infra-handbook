@@ -9,6 +9,10 @@ description: "Frames, MAC addresses, switching, ARP, subnetting, IPv6 basics, th
 
 > **Purpose:** Understand the packet path, the main network layers and how to isolate common connectivity and performance failures. Deep protocol and kernel tuning details remain in the full chapters.
 
+## Interview quick pass
+
+**Interview quick pass.** Ethernet delivers frames on a local link using MAC addresses; IP provides addressing and routing across networks. A host compares the destination with its routes, chooses the longest-prefix match, selects a source address and sends to either the destination MAC or the gateway MAC. ARP resolves IPv4 neighbours and NDP does the equivalent for IPv6. Start with `ip -br addr`, `ip route`, `ip route get <destination>`, `ip neigh` and `tcpdump`.
+
 ## 2.3 Ethernet and L2: frames, MAC addresses, switching, ARP and NDP
 
 ### 1. Ethernet in one page
