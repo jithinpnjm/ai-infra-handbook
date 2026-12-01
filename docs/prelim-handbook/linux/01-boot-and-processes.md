@@ -16,7 +16,20 @@ description: "How a Linux machine boots, and how processes, signals, limits and 
 
 *Figure: the seven boot stages, what each hands over, the boot artifacts, a typical timeline, and symptoms mapped to stages.*
 
-NaN
+**Interview answer (30–45 seconds).** Linux boot is a chain of hand-offs: firmware (BIOS/UEFI) selects a boot entry; GRUB loads the kernel and initramfs with the kernel command line; the kernel initialises CPU, memory and drivers, then uses the initramfs to discover and mount the real root filesystem; it starts PID 1 (normally systemd), which brings up targets and services until the host is usable. The key diagnostic skill is identifying the *last successful hand-off*, then inspecting only the next stage.
+
+Use this poster as the **single end-to-end boot overview**. The following firmware, GRUB, kernel, initramfs and PID 1 posters are stage-specific deep dives; they should add detail, not repeat the complete sequence.
+
+| Last visible milestone | First place to investigate |
+|---|---|
+| No firmware/boot menu | Power, POST, device detection, boot order, BMC console |
+| Firmware menu appears; GRUB does not | EFI System Partition, NVRAM entry, GRUB installation/config |
+| GRUB appears; kernel does not start | Kernel/initramfs files, GRUB entry and kernel command line |
+| Kernel starts but cannot mount `/` | initramfs drivers, root UUID, storage path, LVM/RAID |
+| PID 1 starts; boot stalls | systemd failed units, mounts, dependencies, network/storage |
+| Host boots but GPU/NIC is missing | Driver/module load, firmware, Secure Boot, PCI binding |
+
+For evidence, start with `journalctl -b -k` (current-boot kernel messages), `journalctl -b -1 -k` (previous boot, if persistent journaling is enabled) and `dmesg`. Remove `quiet`/`splash` from the kernel command line when you need early console output. On non-systemd systems, check the distribution's kernel log files.
 
 ### 2. Firmware: BIOS, UEFI and the hardware settings that matter
 
