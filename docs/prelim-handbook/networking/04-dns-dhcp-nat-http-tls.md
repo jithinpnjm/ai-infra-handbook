@@ -9,6 +9,10 @@ description: "How DNS resolution works and fails, DHCP, NAT and PAT, HTTP basics
 
 > **Purpose:** Understand the packet path, the main network layers and how to isolate common connectivity and performance failures. Deep protocol and kernel tuning details remain in the full chapters.
 
+## Interview quick pass
+
+**Interview quick pass.** DNS maps names to records and addresses; DHCP supplies host configuration; NAT rewrites addresses or ports; HTTP defines request/response semantics; TLS protects the connection and verifies server identity. For a slow or failing API call, break timing into DNS, TCP connect, TLS handshake, time to first byte and total time with `curl -w`. Use `dig`/`getent`, `ip route`, `nc`, `openssl s_client` and `curl -v` to isolate the failing layer.
+
 ## 2.8 DNS in depth: resolution, records, resolvers and caching
 
 ### 1. The structure of DNS
