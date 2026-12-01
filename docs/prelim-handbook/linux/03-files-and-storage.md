@@ -32,10 +32,6 @@ Before you put a script into cron or Slurm, switch every path in it to an absolu
 
 ### 2. The standard layout: where things live
 
-![Cheat sheet of the standard Linux directory layout, how to read ls -l, file type characters and paths](./img/pre-linux-fs-layout.jpg)
-
-*Figure: the standard layout, ls -l fields, file types and paths.*
-
 You log into an unfamiliar GPU node and someone asks where the Slurm configuration lives. You could search the whole disk and hope. You could also learn the layout once and know the answer on every machine you ever touch. That is what the standard behind this section gives you.
 
 The Filesystem Hierarchy Standard, or FHS, describes where each directory of a Linux system belongs. The Linux Foundation maintains it at `https://refspecs.linuxfoundation.org/fhs.shtml`. You now know how to examine files, change directories and read manual pages, so you are ready to explore the system. The FHS tells you where to look before you search.

@@ -32,10 +32,6 @@ So when a service seems stuck, first ask which goal, or unit, it is waiting for.
 
 ### 2. Units
 
-![Cheat sheet of a systemd unit file, where units live, daily systemctl commands, journalctl, ordering versus dependency, targets and timers](./img/pre-linux-systemd.jpg)
-
-*Figure: systemd unit file, commands, logs, dependencies, targets and timers.*
-
 Suppose you want systemd to do something: run a daemon, mount a disk, watch a file. Everything systemd manages is a **unit**. Each unit is described by a **unit file**, written in an INI-like syntax derived from the XDG desktop-entry format. Sections are marked in `[Brackets]`, settings are `Key=value` lines, and `#` or `;` starts a comment. Once you know the unit types in the table below, most of the rest of this chapter becomes easier to follow. You will meet these names in almost every unit file you write.
 
 | Unit type | Suffix | Purpose |
@@ -674,10 +670,6 @@ Either create `/var/log/journal`, so that `Storage=auto` keeps the journal on di
 ![System logging, searching logs and log rotation](/img/linux-prelims/52a-logging.jpg)
 
 *Figure: syslog/rsyslog, /var/log, searching logs and logrotate.*
-
-![Cheat sheet of where logs live, log rotation, time synchronisation, cron fields and cron versus systemd timers](./img/pre-linux-logs-cron.jpg)
-
-*Figure: logs, rotation, time sync, cron and timers.*
 
 It is three in the morning and a node has started misbehaving. The first thing you want to know is what it logged. Most programs report what they are doing to a system logger, and on Linux that has traditionally been the syslog service. A program calls `syslog()`, or it writes to `/dev/log`, which is a Unix datagram socket. The syslog daemon then sorts each message and sends it to files, the console, logged-in users, a database or another machine.
 

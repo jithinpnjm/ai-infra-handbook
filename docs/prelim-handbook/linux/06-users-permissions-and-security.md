@@ -462,10 +462,6 @@ At job launch, all 500 nodes query the LDAP server at once for the user's UID an
 
 ### 1. The security model in one picture
 
-![Cheat sheet of Linux security layers: permissions, capabilities, seccomp, SELinux or AppArmor, SSH hardening and PAM](./img/pre-linux-security.jpg)
-
-*Figure: Linux security layers, capabilities, SELinux and AppArmor, SSH hardening and PAM.*
-
 Suppose an engineer logs in and starts a training job. Before a single byte of model data is read, the kernel has already asked several questions about that request. Who is asking? What may this process do? Which files may it touch, and which system calls may it make?
 
 Security on Linux is layered, and each layer answers one of those questions. A request from a user or a service passes through them in order. Read the diagram from top to bottom, starting with who is asking and ending with what happened. The third layer is where two access-control models meet: DAC, the permissions an owner sets, and MAC, a policy the owner cannot override. Section 6 takes them apart.
@@ -516,6 +512,10 @@ Never share accounts. Give each person a personal account, and give each service
 Two quick checks catch the common mistakes. Look for a second UID 0 account with `awk -F: '$3==0' /etc/passwd`. Look for empty passwords with `sudo awk -F: '$2==""' /etc/shadow`.
 
 ### 3. Authentication: PAM, sudo, passwords
+
+![Security model, PAM and SELinux vs AppArmor](/img/linux-prelims/55b-security-pam-mac.jpg)
+
+*Figure: The security layers, PAM authentication, and mandatory access control.*
 
 Before a user reaches a shell, the node has to answer a simple question. Who is this, and how do they prove it? The answer is assembled from several pieces, and PAM is the part most engineers meet first.
 
@@ -590,6 +590,10 @@ Decide who gets sudo through group membership. The group is `wheel` on RHEL and 
 `NOPASSWD` is common for automation accounts, but it must be limited to specific commands and protected by good SSH key security. `Defaults stay_setuid` keeps the real UID as root for programs that dislike a non-root ruid. Understand the side effects before you use it.
 
 ### 4. Capabilities: splitting root into pieces
+
+![Linux capabilities and seccomp](/img/linux-prelims/55a-capabilities-seccomp.jpg)
+
+*Figure: Capabilities split root into pieces, and seccomp filters system calls.*
 
 Suppose a server must bind a port below 1024, but it should never be able to load a kernel module. Traditional Unix offers only two kinds of process: root, which is all-powerful, and everyone else.
 
@@ -737,6 +741,10 @@ Use whatever your distribution ships and supports. That means SELinux on the RHE
 In an AI cluster, keep MAC **on**. Handle GPU, InfiniBand, NFS, Lustre and scratch paths with labels or profiles. Fleets that disable MAC "for performance" are usually disabling it for convenience, since the overhead is small. Keep MAC on, and fix the labels or profiles instead.
 
 ### 7. SSH hardening
+
+![SSH hardening and security failure modes](/img/linux-prelims/55c-ssh-hardening-failures.jpg)
+
+*Figure: SSH hardening settings and how security failures show up.*
 
 SSH is the front door to every node, and it is also the path an attacker uses to move sideways once inside. Harden it with care.
 

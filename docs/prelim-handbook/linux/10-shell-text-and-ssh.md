@@ -70,6 +70,10 @@ If you run the wrong version of a tool, look at `PATH` order or an alias first. 
 
 ### 3. A survival kit of commands
 
+![Shell basics: terminal, command anatomy, survival kit and help](/img/linux-prelims/58a-shell-basics.jpg)
+
+*Figure: Terminal, shell and command, how a command line is built, and how to get help.*
+
 You do not need a hundred commands to survive your first week on a cluster. You need about a dozen, learned well enough that you no longer stop to think about them. Learn these first. Each one in the table comes with its reason, because a command memorised without a reason is a command you will misuse later. The detailed filesystem ideas, such as paths, inodes and links, are in chapter 1.3. The text-processing tools are in chapter 1.4.
 
 | Command | What it does | The options you will really use |
@@ -163,6 +167,10 @@ Manual pages are **reference material, not tutorials**. They list options system
 The GNU project publishes many manuals in **info** format. Run `info coreutils`, navigate it with its own keys, or pipe it through `less`. Info pages often hold more detail than the man page. Some packages also install README files and examples under `/usr/share/doc`, with no man or info page at all. For a fast option check, `command --help` or `command -h` prints a short usage summary. Inside `man`, press `/word` to search forward, `n` to jump to the next match, and `q` to quit. On a cluster, **the manual of the exact version installed on the machine is authoritative**. Trust `man slurm.conf` on your login node over any blog post.
 
 ### 5. Expansion and quoting: the rules that explain "weird" behaviour
+
+![Shell expansion, quoting and exit status](/img/linux-prelims/58b-expansion-exit-status.jpg)
+
+*Figure: How the shell expands and quotes a command, and how exit status chains commands.*
 
 Here is a line that looks harmless and does something strange: `cp $src /backup`. It works on your laptop and fails on the cluster, because the file name has a space in it. Before it runs a command, the shell expands several kinds of text, and this section is about those expansions. These are the ones you will use every day.
 
@@ -334,6 +342,10 @@ A related trap is this. **In a pipeline, the exit status comes from the *last* c
 Check the status of every critical stage, not only the final one.
 
 ### 8. Environment variables, `PATH` and startup files
+
+![Environment, PATH, history and understanding errors](/img/linux-prelims/58c-env-history-errors.jpg)
+
+*Figure: Environment variables, PATH and startup files, shell shortcuts, and reading error messages.*
 
 Here is a mystery you will meet in your first month: a command works when you type it, then fails inside the job. The program is the same, the arguments are the same, and the environment is not. A shell keeps named values called **variables**. The ones marked with `export` go into the **environment**, which is a block of `NAME=value` strings. Every child process inherits it, because the kernel copies it on `execve` (chapter 1.1). That is how `PATH`, `HOME`, `LANG` and application settings travel from the shell into programs.
 

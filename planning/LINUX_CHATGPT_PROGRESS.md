@@ -25,3 +25,6 @@ TODO (resume tomorrow after 15:00, same chats or fresh):
 - ch10: shell basics (sec 1-5, 7-10 of 10-shell-text-and-ssh.md: terminal/shell, command anatomy, survival kit, help, expansion+quoting, exit status, env/PATH, history, errors)
 - Last: remove old Gemini images (docs/prelim-handbook/linux/img/pre-linux-*) in ch05-10 where a new figure covers the topic.
 Prompts were sent as short follow-ups: "Next image, same format and style. Topic: ... Sections N of docs/prelim-handbook/linux/NN-....md in the ai-infra-handbook repo." Helper: planning/image_tools/ (SEND/GRAB JS in browser; fin.sh decode+insert).
+
+## 2026-12-01: LINUX COMPLETE
+Limit reset; ch06, ch07, ch08, ch10 shell basics all done. Old Gemini images removed from ch03, ch05, ch06, ch07. Build passes. Next: next topic (Networking prelim).

@@ -35,10 +35,6 @@ Before you debug a container, decide which of those four pieces is the likely ca
 
 *Figure: namespace types, unshare/nsenter, /proc/PID/ns and how runtimes compose namespaces.*
 
-![Cheat sheet of a container as namespaces plus cgroups plus OverlayFS, namespace types, OverlayFS layers and commands](./img/pre-linux-containers.jpg)
-
-*Figure: containers as namespaces, cgroups and OverlayFS.*
-
 Two services on one host can both insist on port 80, and neither one notices the other. The network namespace is what makes that possible. A **namespace** wraps a global system resource, so that the processes inside it see their own isolated copy. Changes made inside are visible only to members of that namespace, never to anyone outside it. Every process always belongs to exactly one namespace of each type, starting with the host's initial namespaces, often called the "init" namespaces.
 
 | Namespace | Clone flag | Isolates | Notes |
@@ -88,6 +84,10 @@ Learn to read the `/proc/PID/ns` links before you need them during an incident.
 
 ### 3. PID namespaces
 
+![PID, user, UTS, IPC, cgroup and time namespaces](/img/linux-prelims/56b-pid-user-uts-ns.jpg)
+
+*Figure: PID and user namespaces, UID mapping, and the smaller namespaces.*
+
 Run `ps` inside a container and the list starts at PID 1. That surprise is a PID namespace at work. A PID namespace gives its members a private PID numbering, and the first process in it is always PID 1. Inside, the process sees only itself and its descendants in `/proc`, and only once `/proc` is mounted from inside that namespace. The same process can have a different PID in each namespace. PID 1 in a container may be PID 45982 on the host. PID namespaces also nest: a parent namespace sees all descendants, each with its own number, while a child sees nothing above it.
 
 PID 1 is the init of its namespace, and it follows three special rules. The first rule is that PID 1 has no default signal actions. A signal sent from inside the namespace reaches PID 1 only if PID 1 installed a handler for it. `SIGKILL` and `SIGSTOP` from inside are ignored. From the parent namespace they still work, which is how `docker stop`, `kubectl delete pod` and the kubelet's `SIGTERM` followed by `SIGKILL` reach the process.
@@ -115,6 +115,10 @@ root 20189 0.2 0.0 2408 2104 pts/0 Ss+ 08:36 0:00 /bin/bash
 This is the PID namespace at work. It gives the container's processes their own numbering, starting at 1, and hides every process outside it. The host still sees each process under its real PID. When you debug a container, look at it from the host as well as from inside.
 
 ### 4. Mount namespaces, root changes and OverlayFS
+
+![Mount namespaces, OverlayFS and network namespaces](/img/linux-prelims/56a-mount-overlay-netns.jpg)
+
+*Figure: Mount namespaces and OverlayFS build the filesystem; network namespaces and veth pairs build the network.*
 
 #### Mount namespaces and propagation
 
@@ -246,6 +250,10 @@ A PyTorch job crashes with a bus error, and its logs say nothing about memory. Y
 When a PyTorch job crashes on shared memory, check the size of `/dev/shm` before you change the code.
 
 ### 8. Putting it together: what a runtime does
+
+![Container runtime flow, observing and failure modes](/img/linux-prelims/56c-runtime-observe-failures.jpg)
+
+*Figure: What a runtime does, how to observe containers from the host, and how they fail.*
 
 When you run `docker run` or the kubelet starts a pod, a chain of programs does the work. Knowing that chain tells you which step failed. The sequence below is simplified, but it shows which program makes each kernel call.
 

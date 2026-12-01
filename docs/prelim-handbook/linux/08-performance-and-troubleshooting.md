@@ -158,6 +158,10 @@ A resource with low utilisation, no saturation and no errors is valuable evidenc
 
 ### 5. The Linux 60-second checklist
 
+![Performance methodology: USE method and the 60-second checklist](/img/linux-prelims/57a-perf-methodology.jpg)
+
+*Figure: Systems performance methodology from problem statement to drill-down.*
+
 A host is slow, and someone wants an answer now. Run these commands in the first minute of any investigation on a Linux host. The list is deliberately short, because this is a first look and not the whole investigation. Each one is covered in later chapters, where you will learn to read its output properly. Here, read each output once before you move on.
 
 | # | Command | What to check |
@@ -515,6 +519,10 @@ man sar                          # statistic definitions incl. SNMP names, e.g. 
 Collect at 1 to 5 minute intervals when you want history. Use live mode, `sar 1`, when you need to see per-second behaviour. As section 6 of 1.23 explains, five-minute averages hide bursts.
 
 ### 6. perf
+
+![Performance tools: sar, perf, BPF and choosing a tool](/img/linux-prelims/57b-perf-tools.jpg)
+
+*Figure: Which performance tool sees what, and how to choose one.*
 
 Suppose the job is slow and you suspect the CPU side. `perf` is the first lens to reach for. It is the official Linux profiler. It is a multi-tool that lives in the kernel source tree, under `tools/perf`, and it front-ends the kernel's `perf_events` subsystem. It began with PMC counting and sampling. It later grew to trace tracepoints, kprobes, uprobes and USDT. It also gained subcommands for the scheduler, locks, memory and cache-line analysis. `perf` is especially good at **CPU profiling**, which samples stack traces. It also handles **PMC analysis** of the microarchitecture, and **scheduler tracing**. Use it to answer four kinds of question. Which code paths use the CPU? Are the CPUs stalled on memory? Why do threads leave the CPU? What does the disk I/O pattern look like?
 
