@@ -308,7 +308,7 @@ Use this list when something breaks. Find the symptom you are seeing, read the c
 
 When a symptom matches one of these, start with the cause it names, not with the fix that feels fastest. Guessing at the wrong layer costs more time than reading the list.
 
-### Checkpoint questions (20)
+### Checkpoint questions (12)
 
 Imagine you are on call, and someone asks you each of these questions in turn. For example, you might be asked why `fstab` mounted the wrong disk. Answer in your own words, using the facts you have learned.
 
@@ -319,119 +319,70 @@ A device file is an inode in `/dev` that sends file operations (`open`, `read`, 
 </details>
 
 <details>
-<summary>2. Why do network interfaces (`eth0`, `enp3s0`, `ib0`) have no device nodes in `/dev`?</summary>
-
-Network interfaces carry many connections and protocol stacks at the same time. That does not fit a sequential single-file `read` and `write` stream. So the kernel exposes them through the socket API (`socket`, `bind`, `sendto`) and through `netlink` instead.
-</details>
-
-<details>
-<summary>3. Why must you never put `/dev/sda1` or `/dev/sdb1` directly into `/etc/fstab`, and what four stable alternatives exist?</summary>
+<summary>2. Why must you never put `/dev/sda1` or `/dev/sdb1` directly into `/etc/fstab`, and what four stable alternatives exist?</summary>
 
 Consider a server where one drive fails and the others are renumbered. The kernel assigns `sda`, `sdb` and `sdc` in enumeration order. That order can change across reboots, or when a drive fails or is hot-plugged. Then `/dev/sdb1` points at a different disk. Use one of four stable identifiers instead. You can use `UUID=...` from `/dev/disk/by-uuid/`, `LABEL=...` from `/dev/disk/by-label/`, a `/dev/disk/by-id/...` path built from bus, model, serial or WWN, or an LVM or device-mapper path such as `/dev/mapper/vg-lv`.
 </details>
 
 <details>
-<summary>4. How does `mknod` work, why should `/home` and `/tmp` be mounted with `nodev`, and why did `devtmpfs` + `udev` replace static `/dev` trees?</summary>
-
-`sudo mknod /tmp/mynull c 1 3` creates a character device node with major `1` and minor `3`. Mounting user-writable filesystems with `nodev` stops the kernel from honouring device nodes created there. Without it, a user could make a node for `/dev/sda` if permissions were misconfigured. Modern kernels mount `devtmpfs` on `/dev` at boot, and it creates default nodes as hardware is discovered. `systemd-udevd` then applies the naming and permission rules in user space.
-</details>
-
-<details>
-<summary>5. What is the difference between `/dev/sda` and `/sys/devices/.../block/sda`?</summary>
+<summary>3. What is the difference between `/dev/sda` and `/sys/devices/.../block/sda`?</summary>
 
 `/dev/sda` is the block device node that programs open to read and write disk sectors. The `/sys/devices/.../block/sda` directory, which `/sys/block/sda` links to, is different. It is the `sysfs` directory that exposes the kernel's device model and management attributes. Those attributes include `dev`, `size`, `ro`, `queue/scheduler`, `queue/rotational` and `uevent`, plus the partition subdirectories `sda1` and `sda2`.
 </details>
 
 <details>
-<summary>6. How do `/sys/devices`, `/sys/bus`, `/sys/class`, and `/sys/block` relate to each other?</summary>
+<summary>4. How do `/sys/devices`, `/sys/bus`, `/sys/class`, and `/sys/block` relate to each other?</summary>
 
 `/sys/devices` is the true physical hierarchy. It follows how buses, bridges and ports are wired together. `/sys/bus` groups devices by bus type, such as `pci`, `scsi`, `usb` and `nvme`. `/sys/class` groups them by function, such as `net`, `block`, `infiniband` and `hwmon`. `/sys/block` lists block devices. The last three are symbolic-link views that point back into `/sys/devices`.
 </details>
 
 <details>
-<summary>7. Which `sysfs` files tell you a PCI device's NUMA node, local CPU cores, and PCIe link training speed and width?</summary>
+<summary>5. Which `sysfs` files tell you a PCI device's NUMA node, local CPU cores, and PCIe link training speed and width?</summary>
 
 Under `/sys/bus/pci/devices/<BDF>/`, the file `numa_node` gives the NUMA node index. The file `local_cpulist` lists the local CPU cores. The files `current_link_speed` and `current_link_width` show the negotiated speed and lane width. Compare them with `max_link_speed` and `max_link_width` to see the rated values.
 </details>
 
 <details>
-<summary>8. How does `sysctl` map to `/proc/sys/`, and how do you make a kernel parameter change survive a reboot?</summary>
+<summary>6. How does `sysctl` map to `/proc/sys/`, and how do you make a kernel parameter change survive a reboot?</summary>
 
 `sysctl` turns dots into slashes under `/proc/sys/`. So `net.ipv4.ip_forward` is `/proc/sys/net/ipv4/ip_forward`. Running `sudo sysctl -w key=val` changes only the live value in memory. To survive a reboot, write `key = val` into a file such as `/etc/sysctl.d/90-custom.conf`, and apply it with `sudo sysctl --system`.
 </details>
 
 <details>
-<summary>9. Trace the full event path from plugging in a USB disk to `/dev/disk/by-id/...` appearing.</summary>
+<summary>7. Trace the full event path from plugging in a USB disk to `/dev/disk/by-id/...` appearing.</summary>
 
 The USB and SCSI drivers enumerate the device first. The kernel then creates the `/dev/sdX` node in `devtmpfs`, with default `root` ownership, and emits a `uevent` with `ACTION=add`, `DEVPATH`, `SUBSYSTEM=block`, `MAJOR` and `MINOR`. `systemd-udevd` evaluates all the `.rules` files in lexical order. It runs helpers such as `ata_id` or `scsi_id` through `IMPORT{program}`, and sets `OWNER`, `GROUP` and `MODE`. It creates the `/dev/disk/by-id/` and `by-uuid/` symlinks, then broadcasts the processed `UDEV` event to subscribers.
 </details>
 
 <details>
-<summary>10. How does `udev` order rule files across `/usr/lib/udev/rules.d/` and `/etc/udev/rules.d/`, and does it stop at the first matching rule?</summary>
+<summary>8. How does `udev` order rule files across `/usr/lib/udev/rules.d/` and `/etc/udev/rules.d/`, and does it stop at the first matching rule?</summary>
 
 `udev` merges rule files from `/usr/lib/udev/rules.d/`, `/run/udev/rules.d/` and `/etc/udev/rules.d/`. It sorts them lexically by file name, so `60-...` runs before `90-...`. A file in `/etc/udev/rules.d/` with the same name masks the vendor file in `/usr/lib/udev/rules.d/`. Unlike a firewall, `udev` evaluates **every** matching rule from start to finish, unless `GOTO` or `:=` is used.
 </details>
 
 <details>
-<summary>11. In a `udev` rule, distinguish `==` and `!=` from `=`, `+=`, and `:=`.</summary>
-
-The operators `==` and `!=` are conditional tests. All of them must match for the rule to apply. The operators `=`, `+=` and `:=` are assignments that perform actions. `=` sets a value and overwrites previous values. `+=` appends to a multi-value list, such as `SYMLINK+=`. `:=` sets a value and locks it, so no later rule can change it.
-</details>
-
-<details>
-<summary>12. How do you inspect a device's matchable attributes, test a new `udev` rule, and apply it without rebooting?</summary>
+<summary>9. How do you inspect a device's matchable attributes, test a new `udev` rule, and apply it without rebooting?</summary>
 
 Run `udevadm info -a -n /dev/sdX` to walk the device's `ATTRS{...}` and those of its parent devices. Simulate the rules with `sudo udevadm test /sys/block/sdX`. To apply changes live, run `sudo udevadm control --reload`, then `sudo udevadm trigger --subsystem-match=block --action=change`.
 </details>
 
 <details>
-<summary>13. When should you use `/dev/disk/by-id/`, `/dev/disk/by-path/`, and `/dev/disk/by-uuid/`?</summary>
+<summary>10. When should you use `/dev/disk/by-id/`, `/dev/disk/by-path/`, and `/dev/disk/by-uuid/`?</summary>
 
 Use `by-id`, which is built from the model and serial or WWN, to identify one physical drive wherever it sits. Use `by-path`, which is built from the PCI slot and port, to identify a drive bay or slot across drive swaps. Use `by-uuid`, the filesystem UUID, in `/etc/fstab`. The right filesystem then mounts regardless of controller or slot changes.
 </details>
 
 <details>
-<summary>14. What are the three layers of the Linux SCSI subsystem, and how do USB drives and SATA drives end up as `/dev/sd*`?</summary>
-
-The top layer holds the class drivers: `sd` for disks, `sr` for optical drives, `st` for tape and `sg` for generic access. The middle layer is the SCSI core. The bottom layer holds the host-adapter drivers. USB mass storage uses a translator driver, `usb-storage`, which wraps SCSI commands inside USB packets. SATA uses `libata` to translate between SCSI commands and native ATA commands. Both reach the top-level `sd` driver, which presents them as `/dev/sd*`.
-</details>
-
-<details>
-<summary>15. What does `[2:0:0:3]` mean in `lsscsi`, and why does `lsscsi -g` show `/dev/sg*` alongside `/dev/sd*` and `/dev/sr*`?</summary>
-
-`[2:0:0:3]` means host adapter `2`, bus channel `0`, target ID `0`, and logical unit number (`LUN`) `3`. The LUN could be the fourth slot of a multi-card USB reader. `/dev/sg*` is the SCSI generic character device. It lets user-space programs, such as `smartctl`, `wodim` and the `sg3_utils` tools, send raw SCSI commands straight to the hardware, without going through the block driver.
-</details>
-
-<details>
-<summary>16. Why are `iflag=direct` and `oflag=direct` important when using `dd` to test storage, and what precautions prevent `dd` disasters?</summary>
-
-The `direct` flags bypass the kernel page cache. That way `dd` measures real device I/O rather than RAM copy speed. `dd` overwrites raw block devices without asking, so always verify the target name with `lsblk`. Make sure you never write to a mounted filesystem, and double-check whether `if=` or `of=` is the input.
-</details>
-
-<details>
-<summary>17. Explain the `nvidia-smi topo -m` labels `NV#`, `PIX`, `PXB`, `PHB`, `NODE`, and `SYS`.</summary>
+<summary>11. Explain the `nvidia-smi topo -m` labels `NV#`, `PIX`, `PXB`, `PHB`, `NODE`, and `SYS`.</summary>
 
 `NV#` means the devices connect through `#` NVLink lanes, which is the highest bandwidth. `PIX` crosses at most one PCIe switch. `PXB` crosses several PCIe switches without crossing a host bridge. `PHB` crosses a PCIe host bridge within one NUMA node. `NODE` crosses NUMA nodes within a socket. `SYS` crosses the inter-socket SMP link, which is the slowest.
 </details>
 
 <details>
-<summary>18. What `/dev` nodes does the NVIDIA GPU driver use, and why is `nvidia-persistenced` needed on headless servers?</summary>
-
-The driver uses `/dev/nvidia0` through `/dev/nvidiaN-1`, one node per GPU. It also uses `/dev/nvidiactl`, `/dev/nvidia-uvm`, `/dev/nvidia-uvm-tools`, `/dev/nvidia-modeset`, and `/dev/nvidia-caps/*` for MIG and NVSwitch. On a headless server, `nvidia-persistenced` keeps the GPU driver initialized when no process has `/dev/nvidia*` open. That avoids multi-second initialization delays and keeps the device nodes present.
-</details>
-
-<details>
-<summary>19. How does a container get access to GPUs and InfiniBand RDMA devices on a Linux host?</summary>
+<summary>12. How does a container get access to GPUs and InfiniBand RDMA devices on a Linux host?</summary>
 
 The container runtime does this, through `nvidia-container-toolkit` with CDI, or through the Kubernetes device plugin. It bind-mounts the required `/dev/nvidia*` and `/dev/infiniband/*` character nodes into the container's `/dev`, such as `uverbs*` and `rdma_cm`. It grants major and minor access in the container's device cgroup, which uses an eBPF program under cgroup v2. It also mounts the matching host `libcuda.so` user-space libraries.
 </details>
-
-<details>
-<summary>20. How do you unbind a PCI device from its host driver and bind it to `vfio-pci` via `sysfs`?</summary>
-
-First make sure you have stopped every process that uses the device. Then write its PCI BDF, `0000:3b:00.0`, to `/sys/bus/pci/devices/0000:3b:00.0/driver/unbind`. Write `vfio-pci` to `/sys/bus/pci/devices/0000:3b:00.0/driver_override`. Last, write `0000:3b:00.0` to `/sys/bus/pci/drivers_probe`.
-</details>
-
 ## 1.11 How a program runs: system calls, libraries, ELF, strace and ldd
 
 ### 1. From keystroke to `main()`
@@ -473,99 +424,37 @@ Before you blame your code for a startup failure, find out which of these seven 
 
 ### 2. The ELF file format
 
-![ELF, process address space, shared libraries, system calls and strace](/img/linux-prelims/23-elf-syscalls-strace.jpg)
+**ELF (Executable and Linkable Format)** is the Linux binary format for executables, shared libraries, object files and core dumps. When a binary fails to start, inspect its architecture, interpreter and library dependencies before debugging application code.
 
-*Figure: ELF format, process address space, shared libraries, system calls and reading strace output.*
+ELF has two useful views:
 
-The first time a binary from a colleague's laptop dies on a Grace node, the message is short: "Exec format error". Nothing in the program's own logic explains it, because the problem sits in the file's headers. Behind those headers sits the file format itself, and the format has a name. It is ELF, which stands for Executable and Linkable Format, and it covers executables, shared libraries, object files and core dumps on Linux and most Unix systems.
-
-Every program you run, and every shared library it loads, is stored in that same format. Windows uses a different format called PE, and macOS uses Mach-O. One file format for so many jobs is a gift to anyone debugging. When a binary misbehaves, its ELF headers are the first place to look, because they answer the questions you would otherwise guess at.
-
-One ELF file can be read in two ways. The first view belongs to the **linker**, and tools such as `objdump` use it. In this view, the file is a set of **sections**. `.text` holds the machine code, and `.rodata` holds constants. `.data` holds initialised variables. `.bss` holds uninitialised variables, and it takes no space in the file. `.symtab` and `.strtab` hold the full symbol table, while `.dynsym` and `.dynstr` hold the dynamic symbols. `.dynamic` holds the dynamic-linking information. `.plt` and `.got` are the lazy-binding tables. `.eh_frame` holds unwinding information, and `.debug_*` holds debug info when it is present.
-
-The second view belongs to the **kernel loader**, which sees the file as a set of **segments**, also called program headers. The `LOAD` segments are the ones mapped into memory. `INTERP` gives the interpreter path. `DYNAMIC` holds the linking data, and `TLS` holds thread-local storage. `GNU_STACK` says whether the stack is executable, and it should not be. `GNU_RELRO` marks memory that becomes read-only after relocation.
-
-#### Reading an ELF file
+- **Sections** serve linkers/debuggers: `.text` (code), `.rodata` (constants), `.data`/`.bss` (globals), symbol tables and debug information.
+- **Program segments** serve the kernel loader: `LOAD` segments are mapped into memory; `INTERP` names the dynamic linker; `GNU_STACK` and `GNU_RELRO` describe security-related memory properties.
 
 ```bash
-file /bin/ls                       # "ELF 64-bit LSB pie executable, x86-64, dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2 ... stripped"
-readelf -h /bin/ls                 # ELF header: type (DYN for PIE/shared lib, EXEC, REL), machine, entry point
-readelf -l /bin/ls                 # program headers (segments), INTERP, flags
-readelf -S /bin/ls | head -40      # section headers
-readelf -d /bin/ls                 # dynamic section: NEEDED libraries, RPATH/RUNPATH, SONAME, BIND_NOW
-readelf --dyn-syms /bin/ls | head  # symbols it imports and exports
-nm -D /lib/x86_64-linux-gnu/libc.so.6 | grep -w malloc   # exported dynamic symbols ('T' = defined code, 'U' = undefined/needed)
-objdump -d /bin/true | head -40    # disassembly
-objdump -T /usr/lib/x86_64-linux-gnu/libz.so.1 | head   # dynamic symbols with versions
-ldd /bin/ls                        # resolved libraries (the loader's view; see section 5 caveat)
-strings -n 8 /bin/ls | head        # printable strings in the binary (version strings, paths, error messages)
+file ./app                         # architecture, PIE, interpreter, static/dynamic
+readelf -h ./app                   # ELF type and machine architecture
+readelf -l ./app                   # LOAD and INTERP program headers
+readelf -d ./app                   # NEEDED libraries, RPATH/RUNPATH
+readelf -V ./app                   # symbol version requirements
+readelf -S ./app | grep -E 'debug|symtab'
 ```
 
-These commands pull out the facts that matter for a binary. Check the **architecture** first. Compare `x86-64` with `aarch64`, because a wrong-architecture binary on Grace/ARM nodes fails with "Exec format error". Next, check whether the binary is linked dynamically or statically. Then look at the **interpreter** path, because a binary built against musl or an unusual loader will not start on glibc.
-
-Then look at the **NEEDED** libraries and their **version requirements**, which `readelf -V` shows (section 5). Check the **RPATH** and **RUNPATH** entries too. Finally, see whether the binary is **stripped**, which means it has no symbols and is harder to profile (chapter 1.24). Also check whether it is **PIE**.
-
-#### Symbols, stripping and debug info
-
-A **symbol** is a name, for a function or a variable, together with an address. Static symbols in `.symtab` are only for debugging and link-time work, and `strip` can remove them. **Dynamic symbols** in `.dynsym` are what the dynamic linker needs, so they stay in the binary.
-
-**Debug info** maps addresses back to source lines and variables. It is written in the DWARF format when you compile with `-g`. Often it ships separately, in `-dbg` or `-debuginfo` packages, or through `debuginfod`. Profilers and debuggers need symbols to show function names. Without them, you see hexadecimal addresses or `[unknown]` (section 8).
-
-When you build software for production, compile with `-g` and keep the debug info, even if you ship stripped binaries. That keeps a profile readable later, when something goes wrong in the field. A stripped binary and a lost debug package turn a five-minute question into a long afternoon.
+A binary built for the wrong architecture fails with `Exec format error`. A missing `PT_INTERP` loader can produce `No such file or directory` even when the binary exists (for example, glibc binary on a minimal musl image). Keep debug symbols or separate debuginfo packages for production profiling; stripping a binary without retaining symbols makes post-incident analysis harder.
 
 ### 3. The process address space
 
-Every process sees its own flat virtual address space. A process can report a huge virtual size while using very little RAM, and that gap confuses people until they know the layout. The loader and the allocator organise that space, and you need to know its layout when a process uses too much memory. On x86-64 Linux, the regions run from low addresses to high, as the table shows.
+A process has its own **virtual address space**. Typical regions include code, data/BSS, heap, memory-mapped files and shared libraries, thread stacks, vDSO/vvar and kernel space. The heap may grow through `brk`; mappings are created with `mmap`. Each thread has its own stack.
 
-| Region | What lives there | Notes |
-|---|---|---|
-| Text | Program code (read+execute) | Shared between processes running the same binary |
-| Data / BSS | Initialised and zero-filled globals | |
-| **Heap** | Memory from `malloc` for small requests; grows up using the **`brk`** system call | One contiguous region that moves its end |
-| **mmap area** | Shared libraries, memory-mapped files, large `malloc`s, thread stacks, anonymous mappings | Created with **`mmap`**; the allocator uses it for big requests (default threshold around 128 KiB, dynamic) because freeing a mapping really returns memory to the kernel |
-| vDSO / vvar | Kernel-supplied pages for fast calls (`gettimeofday`, `clock_gettime`) | Mapped into every process |
-| **Stack** | Function call frames, local variables | Grows down; each thread has its own; size limited by `ulimit -s` (8 MiB default) |
-| Kernel | Not accessible from user mode | |
+Inspect the live layout with:
 
-Notice which regions grow and in which direction. The heap moves its end up through `brk`. The stack grows down, and each thread gets its own. The mmap area holds the big allocations, and freeing a mapping returns that memory to the kernel at once.
-
-You can see this layout for any running process, with no special tool. `cat /proc/PID/maps` lists each address range with its permissions, such as `r-xp`, and also its offset, device, inode and path. `pmap -x PID` adds the resident size. `[heap]`, `[stack]`, `[vdso]` and every library appear in the output.
-
-The process tools show two different sizes. Virtual size (VSZ or VIRT) is the sum of all the mappings. Resident size (RSS) is the part that is actually in RAM. The two differ because the kernel allocates memory lazily. Reserving address space costs nothing, and a physical page is assigned only on first touch. This behaviour is **demand paging**, covered in chapter 1.8 section 8 and in chapter 1.17.
-
-A small experiment makes this concrete. The program below reserves 1 GiB of virtual memory, then touches it one page at a time:
-
-```c
-#include <stdio.h>
-#include <sys/mman.h>
-
-int main(void) {
-    size_t size = 1UL << 30;                         /* 1 GiB */
-    void *p = mmap(NULL, size, PROT_READ | PROT_WRITE,
-                   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);   /* anonymous: RAM-backed, no file */
-    if (p == MAP_FAILED) { perror("mmap"); return 1; }
-    puts("reserved 1 GiB of address space; RSS is still tiny. Press Enter to touch it...");
-    getchar();
-    for (size_t i = 0; i < size; i += 4096)          /* one byte per 4 KiB page */
-        ((char *)p)[i] = 'A';                        /* each first touch is a minor page fault */
-    puts("touched every page; RSS is now about 1 GiB. Press Enter to exit...");
-    getchar();
-    munmap(p, size);
-    return 0;
-}
+```bash
+cat /proc/PID/maps                 # mappings, permissions, backing file
+pmap -x PID                        # mapping sizes and resident memory
+grep -E 'Vm(Size|RSS|Data|Stk)' /proc/PID/status
 ```
 
-Compile it with `cc -O0 -o mapdemo mapdemo.c` and run it. In a second terminal, watch `top` or `ps -o pid,vsz,rss -p PID`. `VIRT` jumps by 1 GiB straight away, but `RES` stays near zero until you touch the pages. Then `strace ./mapdemo` shows the `mmap` call, and `/usr/bin/time -v` reports roughly 262,144 minor page faults. That gap between the promise and the delivery is the whole idea of demand paging. It is also why a memory leak is judged by RSS and by cgroup memory accounting, not by virtual size.
-
-`malloc` is a library function, not a system call. Think of the C allocator as a wholesaler. It gets large chunks from the kernel with `brk` or `mmap`, either glibc `malloc` or `jemalloc` and `tcmalloc` when they are preloaded. It then splits those chunks into smaller pieces. Small objects live in the heap, and large ones get their own `mmap`.
-
-Freed memory is often not returned to the operating system right away. Fragmentation and arenas keep it inside the process. So RSS can stay high long after the objects are freed.
-
-Python behaves the same way. Its allocator requests large **arenas** from the OS. One surviving small object in an arena keeps the whole arena from being given back. That is why the memory of a long-running data loader does not drop after you `del` a large list or call `gc.collect()`.
-
-You have several ways to reduce this. You can recycle processes by restarting workers periodically, using `maxtasksperchild`. You can preload `jemalloc` or `tcmalloc` with `LD_PRELOAD`. You can tune `MALLOC_ARENA_MAX` and `MALLOC_TRIM_THRESHOLD_`, or call `malloc_trim`. Memory accounting and the OOM killer are covered in chapter 1.17.
-
-Before you call a process a leak, watch its RSS over time. Virtual size on its own tells you very little.
+**VIRT/VSZ** is mapped virtual address space; **RSS** is resident physical memory. A large mapping does not imply the same amount of RAM is resident: demand paging allocates physical pages when touched. `malloc()` is a library allocator, not a syscall; it obtains arenas from the kernel using `brk` or `mmap`, and freed memory may remain in allocator arenas. This explains why a Python worker's RSS may stay high after objects are deleted or garbage collection runs. Diagnose with RSS and cgroup memory, not VIRT alone; worker recycling or allocator changes are workload-specific mitigations.
 
 ### 4. System calls
 
@@ -617,57 +506,42 @@ When a program fails silently, read the last few failing calls in `strace` befor
 
 ### 5. Shared libraries in depth
 
-You install a library, and the file sits right there on disk, yet the program still says it cannot open it. That is the kind of puzzle this section prepares you for. A shared library is code that many programs use without each one carrying its own copy. That saving comes with its own management costs and a tangled linking procedure.
+A dynamically linked executable records required libraries in its `DT_NEEDED` entries. The dynamic linker (`ld.so`) resolves them using the executable's RPATH/RUNPATH, `LD_LIBRARY_PATH`, the loader cache and default library directories. The detailed search order and configuration are covered in the earlier shared-library section (chapter 1.7); here, focus on production diagnosis.
 
-Chapter 1.7 covered how libraries are built and how `ld.so` searches for them. This section is about keeping them under control, and you can do that if you know four things. The source for this material is *How Linux Works* Section 15.1.3. First, you need to list the shared libraries an executable needs, with `ldd` or `readelf -d`. Second, you need to know how the executable looks for them: `DT_RPATH`, `LD_LIBRARY_PATH`, `DT_RUNPATH`, `/etc/ld.so.cache`, `/lib` and `/usr/lib`. Third, you need to link against a library at compile time, using `-L`, `-l` and `-Wl,-rpath`. Fourth, you need to know the common pitfalls. This section covers what makes a library file name work, how a program says which version it needs, and what goes wrong.
-
-#### Names: soname, real name, linker name
-
-A shared library has three names, and symbolic links tie them together.
+A library commonly has three names:
 
 ```text
-libfoo.so          linker name        used at BUILD time (-lfoo); usually a symlink, shipped in the -dev package
-libfoo.so.1        soname             recorded in programs that link against it (DT_NEEDED); the compatibility contract
-libfoo.so.1.2.3    real name          the actual file
+libfoo.so          linker name: used at build time with -lfoo
+libfoo.so.1        soname: ABI compatibility name recorded in DT_NEEDED
+libfoo.so.1.2.3    real name: actual library file
 ```
 
-The number in the soname is the ABI version. ABI stands for application binary interface, and the number changes when the library breaks compatibility. Programs record the **soname**. So a bug-fix release `1.2.4` can replace `1.2.3` without relinking anything. A rewrite becomes `libfoo.so.2` and installs alongside, so old programs keep using `.1`. The `ldconfig` tool creates the soname symlinks and the cache. That is why one machine can hold `libcudnn.so.8` and `libcudnn.so.9` side by side, and `libcudart.so.11.0` and `libcudart.so.12` too.
+A missing soname, incompatible ABI, wrong architecture or unintended `LD_LIBRARY_PATH` entry can prevent startup or load the wrong library. Use `readelf -d`, `readelf -V`, `ldconfig -p` and `LD_DEBUG=libs` to investigate. `ldd` is convenient for trusted binaries, but do not run it on untrusted executables; inspect dependencies with `readelf -d` or `objdump -p` instead.
 
 ### 6. Watching a program: `strace` and `ltrace` in practice
 
-When a program fails or hangs, and its logs say nothing useful, `strace` is usually the first tool to reach for. You can see the process in `ps`, but you get no error, no stack and no clue why it stopped moving. Chapter 1.8 introduced `strace` in section 3. It prints the system calls the program makes, one line per call, so the kernel boundary where it stopped becomes visible. Start with a broad trace, then narrow it down to the calls that matter. The commands below follow that routine.
+When an application hangs, fails silently or cannot find a file, `strace` shows the system-call boundary. Start with a short, filtered trace:
 
 ```bash
-strace -f -o /tmp/t.out -tt -T ./prog args        # follow forks/threads, timestamps, time spent in each call
-strace -f -e trace=file ./prog                    # only calls that take file names (open, stat, execve ...)
-strace -f -e trace=network ./prog                 # socket, connect, send, recv ...
-strace -f -e trace=process ./prog                 # fork, clone, execve, wait, exit
-strace -f -e trace=openat,connect,execve ./prog   # a custom set
-strace -e 'trace=!futex,clock_nanosleep' -f -p PID   # everything except noisy calls
-strace -c -f -p PID                               # summary table; stop with Ctrl-C
-strace -s 200 ./prog                              # show up to 200 chars of string arguments (default 32)
-strace -yy -e trace=network -p PID                # decode file descriptors to paths / socket addresses
-strace -k -e trace=openat ./prog                  # add a user-space stack trace (if strace built with libunwind)
-sudo strace -f -p $(pgrep -n python) -e trace=ioctl,futex   # a running training process
+strace -f -ttT -o /tmp/trace.log ./app args   # follow children, timestamp and syscall duration
+strace -f -e trace=file ./app                # file/path operations
+strace -f -e trace=network ./app             # socket/connect/send/receive
+strace -f -e trace=process ./app             # fork/clone/exec/wait
+strace -c -p PID                             # syscall count/time summary; Ctrl-C to stop
+strace -yy -e trace=network -p PID            # decode FDs and socket endpoints
+grep -E 'ENOENT|EACCES|ECONN|ETIMEDOUT' /tmp/trace.log
 ```
 
-Each line in that block answers a different question. Filters keep the output small, and the summary and timing flags show where the time goes. Once you have a trace, read it with one question in mind. The examples below cover the questions that come up most often.
+Interpret common patterns:
 
-- **The program cannot find its config.** Search the trace for failures with `grep -n 'ENOENT\|EACCES' /tmp/t.out | tail`. The last failed `openat` before the error message is almost always the culprit.
+- `ENOENT`: missing config, executable, library or path component.
+- `EACCES`: permissions, security policy or `noexec` mount.
+- `futex(...WAIT...)`: waiting on a lock/condition; correlate with thread stacks.
+- `epoll_wait`/`poll`: waiting for an event; inspect the socket or FD.
+- `ioctl` on `/dev/nvidia*`: GPU driver interaction; correlate with kernel logs and NVIDIA Xid events.
+- Long syscall duration (`-T`): blocked I/O, network, lock or driver path; the syscall name alone is not root cause.
 
-- **Which library did it load, and from where?** Run `grep openat /tmp/t.out | grep '\.so'`. The output lists each shared library the program opened, with its path.
-
-- **Where is it hung?** Attach with `strace -p PID` and read the last line. A `futex(..., FUTEX_WAIT...)` means a thread is waiting on a lock. An `epoll_wait(...)` or `poll` means it is waiting for events. A `read(5, ` with no return means it is blocked reading a pipe or socket. An `ioctl(…/dev/nvidia…)` means it is inside the GPU driver. Use `-f` to see every thread, and run `ls -l /proc/PID/fd/N` to learn what descriptor 5 is.
-
-- **Why is it slow?** `strace -c` shows the time spent in each call type. A huge count of `read` calls with a small size argument means unbuffered I/O. Many failed `stat` or `openat` calls mean the program is searching paths. Add `-T` to see which individual call blocked.
-
-- **Short-lived processes and fork storms.** Use `strace -f -e trace=execve` to catch them. For a system-wide view, use `execsnoop` from BCC or bpftrace.
-
-`strace` works through the `ptrace` interface. The kernel stops the target at **every** system call, on entry and on exit, and wakes `strace` each time. That happens even for calls you filtered out of the output. A program that makes millions of calls per second can slow down by one to two orders of magnitude. One measurement found that a `dd` copy of 1 KiB blocks ran about 70 times slower under `strace`. The tracing also changes the timing you are trying to measure. So use `strace` for short periods on production processes, and prefer `-e trace=` filters together with `-c`.
-
-For work where the rate matters, use low-overhead tracers that buffer events in the kernel. They include `perf trace`, `perf stat -e 'syscalls:*'`, Ftrace, and BPF tools such as `syscount`, `opensnoop`, `execsnoop` and `bpftrace` one-liners (chapter 1.24). Other systems have their own equivalents: `truss` on Solaris and AIX, `ktrace` on BSD, and `dtruss` on macOS.
-
-**`ltrace`** traces the calls a program makes into dynamic libraries, such as `malloc`, `printf` or `SSL_read`. For example, `ltrace -f -e 'malloc+free' ./prog` follows `malloc` and `free`, and `ltrace -c ./prog` prints a summary. Library calls far outnumber system calls, so filter aggressively. `ltrace` does not work on statically linked programs, and it can be fragile with modern PIE binaries.
+`strace` uses ptrace and can heavily perturb syscall-intensive workloads. Keep production traces short and filtered; for high-rate or lower-overhead observation, use perf/eBPF tools such as `syscount`, `opensnoop` and `execsnoop`. `ltrace` observes dynamic-library calls, but is less reliable with static binaries and some modern PIE applications.
 
 ### How it fails
 
@@ -703,7 +577,7 @@ Most of these failures show up with a clear message. The message rarely says whi
 
 Pick the failure that matches your symptom, and run its first check before you change anything.
 
-### Checkpoint questions (20)
+### Checkpoint questions (12)
 
 <details>
 <summary>1. List in order what happens between `execve("./train")` and the first line of `main()`.</summary>
@@ -730,97 +604,49 @@ Sections are the view that the linker and debuggers use. Examples are `.text`, `
 </details>
 
 <details>
-<summary>5. How does lazy binding work via the PLT and GOT, and what does `LD_BIND_NOW=1` (or `-z now`) change?</summary>
-
-With lazy binding, a call to a shared-library function jumps to a stub in the Procedure Linkage Table (`PLT`). The stub reads the target address from the Global Offset Table (`GOT`). On the first call, the `GOT` entry points back into `ld.so`, which resolves the symbol and patches the `GOT`. If you set `LD_BIND_NOW=1`, or link with `-Wl,-z,now` for full `RELRO`, the behaviour changes. The linker then resolves every symbol at startup, before `main()` runs, and it marks the `GOT` read-only.
-</details>
-
-<details>
-<summary>6. What are the regions of a Linux process's virtual address space, and how does `malloc()` use `brk()` versus `mmap()`?</summary>
-
-From low to high addresses, the regions are: text (`r-x`), data and BSS (`rw-`), the heap, which grows upward through `brk()`, the `mmap` region, `vDSO` and `vvar`, and the main stack. The stack grows downward and is limited by `ulimit -s` `8 MiB`. Kernel space comes last. `malloc()` serves small allocations from heap arenas that come from `brk()`. For large allocations, it uses anonymous `mmap()`, with a default threshold of about `128 KiB`. That lets `munmap()` return large blocks straight to the kernel.
-</details>
-
-<details>
-<summary>7. Why does `mapdemo.c` show `VIRT = 1 GiB` and `RSS ≈ 0` after `mmap()`, and why does touching every `4 KiB` page cause `262,144` minor page faults?</summary>
-
-`mmap()` reserves virtual address space in the page tables, but it allocates no physical RAM frames. That is **demand paging**. So `VIRT` shows 1 GiB while `RSS` stays near zero. The loop writes one byte every `4,096` bytes across the 1 GiB. If you divide 1,073,741,824 by 4,096, you get 262,144 pages. Each first touch triggers a **minor page fault**, and the kernel then allocates and maps a zeroed physical RAM page.
-</details>
-
-<details>
-<summary>8. Why does a Python data-loader worker's `RSS` often remain high even after `del` and `gc.collect()`, and how do you mitigate it?</summary>
+<summary>5. Why does a Python data-loader worker's `RSS` often remain high even after `del` and `gc.collect()`, and how do you mitigate it?</summary>
 
 Python's object allocator and glibc `malloc` both manage memory in large arenas. If even one small object is still alive inside an arena, the allocator cannot return that arena's pages to the OS. You can reduce this in three ways. Recycle the worker processes periodically, using `maxtasksperchild` or `persistent_workers` tuning. Preload `libjemalloc.so.2` or `libtcmalloc.so.4`. Or tune `MALLOC_ARENA_MAX` or `MALLOC_TRIM_THRESHOLD_`.
 </details>
 
 <details>
-<summary>9. How does a system call transition from a C library wrapper to the kernel and back, and why are `clock_gettime` and `gettimeofday` invisible in `strace`?</summary>
+<summary>6. How does a system call transition from a C library wrapper to the kernel and back, and why are `clock_gettime` and `gettimeofday` invisible in `strace`?</summary>
 
 The C wrapper places the syscall number and the arguments in CPU registers, then executes `syscall` on `x86-64` or `svc` on `ARM64`. That traps into ring 0. On failure, the kernel returns `-errno`. The wrapper then sets the thread-local `errno` and returns `-1`. The hot timekeeping calls, `clock_gettime`, `gettimeofday` and `getcpu`, run in user space through the **`vDSO`** page that the kernel maps. They never switch modes, so `ptrace` and `strace` never see them.
 </details>
 
 <details>
-<summary>10. Distinguish a shared library's linker name, soname, and real name (`libfoo.so`, `libfoo.so.1`, `libfoo.so.1.2.3`).</summary>
+<summary>7. Distinguish a shared library's linker name, soname, and real name (`libfoo.so`, `libfoo.so.1`, `libfoo.so.1.2.3`).</summary>
 
 `libfoo.so` is the **linker name**. It is a symlink, shipped in the `-dev` or `-devel` package, that `ld` uses when you compile with `-lfoo`. `libfoo.so.1` is the **soname**. It encodes the major ABI version, it is recorded inside the `DT_NEEDED` entries of executables, and `ldconfig` manages it. `libfoo.so.1.2.3` is the **real name**, the actual shared object file on disk.
 </details>
 
 <details>
-<summary>11. What causes `version 'GLIBC_2.34' not found` and `version 'GLIBCXX_3.4.30' not found`, and how do you prevent each?</summary>
+<summary>8. What causes `version 'GLIBC_2.34' not found` and `version 'GLIBCXX_3.4.30' not found`, and how do you prevent each?</summary>
 
 `GLIBC_2.34 not found` means the binary was compiled on a distribution with glibc 2.34 or newer, and it is now running on an older OS. For example, build on the oldest OS you support, such as inside `manylinux` containers, to prevent it. `GLIBCXX_3.4.30 not found` usually happens when a conda environment, or a vendor directory in `LD_LIBRARY_PATH`, supplies an older `libstdc++.so.6`. That older copy shadows the newer `libstdc++.so.6` on the host.
 </details>
 
 <details>
-<summary>12. How do `RPATH` and `RUNPATH` differ with respect to `LD_LIBRARY_PATH`, and how do `$ORIGIN` and `patchelf` work?</summary>
-
-`DT_RPATH` is searched **before** `LD_LIBRARY_PATH`, while `DT_RUNPATH` is searched **after** it. Both come before `/etc/ld.so.cache` and the `/lib` and `/usr/lib` directories. `$ORIGIN` expands to the directory that holds the executable or the `.so` file itself. You write it as `-Wl,-rpath,'$ORIGIN/../lib'`, and it lets bundles such as Python wheels move around. `patchelf --set-rpath` edits the path inside a compiled ELF file that already exists.
-</details>
-
-<details>
-<summary>13. What do `LD_PRELOAD` and `LD_DEBUG=libs` do, and why should you never run `ldd` on an untrusted binary?</summary>
+<summary>9. What do `LD_PRELOAD` and `LD_DEBUG=libs` do, and why should you never run `ldd` on an untrusted binary?</summary>
 
 `LD_PRELOAD=/path/lib.so` loads that library before all the others, so its symbols override the standard ones. People use it for `jemalloc` or `tcmalloc`, or for profiling. Setuid binaries ignore it. `LD_DEBUG=libs ./prog` prints every directory and file that `ld.so` searches. Some `ldd` implementations run the binary through the dynamic loader. So if you run `ldd` on an untrusted ELF file, it can execute arbitrary code. Use `readelf -d prog | grep NEEDED` or `objdump -p prog` instead.
 </details>
 
 <details>
-<summary>14. Why can `strace` slow a syscall-heavy process down by `10x` to `70x`, and what are the low-overhead alternatives?</summary>
+<summary>10. Why can `strace` slow a syscall-heavy process down by `10x` to `70x`, and what are the low-overhead alternatives?</summary>
 
 `strace` uses `ptrace`. That stops the target process and switches context to `strace` twice per system call, once on entry and once on exit. You still pay this cost even when `-e` filters the calls out. For low-overhead production tracing, use buffering in the kernel and aggregation with eBPF. The tools are `perf trace`, `perf stat -e 'syscalls:*'`, `syscount`, `opensnoop`, `execsnoop` and `bpftrace`.
 </details>
 
 <details>
-<summary>15. What do `strace` flags `-f`, `-ff`, `-c`, `-T`, `-tt`, `-s 200`, and `-yy` do?</summary>
+<summary>11. What do `strace` flags `-f`, `-ff`, `-c`, `-T`, `-tt`, `-s 200`, and `-yy` do?</summary>
 
 `-f` traces child processes and threads. `-ff -o prefix` writes one file for each PID or TID. `-c` prints a summary table of total time, calls and errors for each syscall. `-T` prints the time spent inside each syscall. `-tt` prints microsecond wall-clock timestamps. `-s 200` raises the printed string length from 32 to 200 bytes. `-yy` decodes file descriptors into paths and socket IP:port endpoints.
 </details>
 
 <details>
-<summary>16. Contrast mutexes, spin locks, and hybrid `futex` locks, and explain false sharing (`SP` Chapter 5).</summary>
-
-A spin lock burns CPU cycles, polling in user space until it gets the lock. A sleeping mutex blocks the waiting thread, so the thread leaves the CPU. A Linux `pthread_mutex` is a hybrid **futex**, which stands for *fast userspace mutex*. It first tries an atomic compare-and-swap in user space. It spins briefly if the owner is running, and it calls the `futex()` syscall to sleep only under contention. **False sharing** happens when threads on different cores change independent variables that sit in the same `64`-byte CPU cache line. Each change forces cache-coherency invalidation traffic.
-</details>
-
-<details>
-<summary>17. How do you read a CPU flame graph (`perf record -F 99 -g`), and how does off-CPU analysis (`offcputime`) complement it?</summary>
-
-In a CPU flame graph, you read each box as a stack frame. The y-axis shows call depth, with ancestors below and children above. The x-axis width is proportional to the fraction of on-CPU samples. The boxes are sorted alphabetically, not by time. Wide plateaus at the top edge show where the CPU spends its cycles directly. Off-CPU analysis fills the gap. It traces scheduler context switches to measure where threads spend time blocked on I/O, on locks (`futex`), or in sleeps.
-</details>
-
-<details>
-<summary>18. List the nine thread states in Gregg's thread-state analysis model and how you apply the USE method to a thread pool and file descriptors.</summary>
-
-The nine thread states are: User on-CPU, Kernel on-CPU, Runnable (waiting on run queue), Anonymous Paging/Swapping, Disk I/O, Network I/O, Sleeping, Lock wait, and Idle. For a **thread pool**, Utilization is busy threads divided by pool size, Saturation is the request queue length, and Errors are rejected tasks. For **file descriptors**, Utilization is open FDs divided by the `nofile` limit. Saturation is the number of threads waiting for an FD. Errors show up as `EMFILE`, "Too many open files".
-</details>
-
-<details>
-<summary>19. What causes `[unknown]` frames and truncated call stacks in `perf` profiles, and how do you fix both?</summary>
-
-`[unknown]` frames appear in two cases. The first is stripped symbol tables. Fix it by installing the `-dbgsym` or `-debuginfo` packages, or by compiling with `-g`. The second is code that is JIT-compiled at run time. Fix it with `/tmp/perf-<PID>.map`, with `perf-map-agent`, or with Python 3.12 `-X perf`. If you see truncated stacks, they come from compilers that omit the frame-pointer register with `-fomit-frame-pointer`. Compile with `-fno-omit-frame-pointer` to fix them. In Java, use `-XX:+PreserveFramePointer`. Or use `perf record --call-graph dwarf`.
-</details>
-
-<details>
-<summary>20. Distinguish `libcuda.so.1` from `libcudart.so.12`, and explain what `CUDA error: no kernel image is available for execution on the device` means.</summary>
+<summary>12. Distinguish `libcuda.so.1` from `libcudart.so.12`, and explain what `CUDA error: no kernel image is available for execution on the device` means.</summary>
 
 `libcuda.so.1` is the user-space half of the **NVIDIA driver**. It is installed on the host, and the container runtime injects it into containers along with `/dev/nvidia*`. `libcudart.so.12`, with `libcublas`, `libcudnn` and `libnccl`, is the **CUDA runtime and toolkit**. It ships inside the container image or the Python wheel. The error `no kernel image is available for execution on the device` means the binary's fatbin has no compiled `cubin` or `PTX` code for your GPU's compute capability, such as `sm_80` or `sm_90`. For example, you rebuild with the right `TORCH_CUDA_ARCH_LIST` or `-gencode` flags.
 </details>
