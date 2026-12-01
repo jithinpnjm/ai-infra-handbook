@@ -59,15 +59,9 @@ Virtual memory gives you several benefits at once, and each one is worth naming.
 
 #### Translation: page tables, MMU and TLB
 
-The CPU cannot use a virtual address directly. Its MMU translates each virtual address into a physical address, and it relies on page tables that the kernel keeps in RAM. The tables form a multi-level tree, with four or five levels on x86-64: PGD, P4D, PUD, PMD and PTE. A 64-bit virtual address is split into an index for each level, plus a page offset.
+The CPU's **MMU** translates virtual addresses using page tables maintained by the kernel. A page-table walk can require multiple memory accesses, so CPUs cache recent translations in a **TLB**. A TLB hit is fast; a miss requires a page-table walk. A **page fault** is different: it occurs when the requested virtual page is not currently mapped with the required permissions, and the kernel must resolve it or reject the access.
 
-Walking that tree costs time. The walk reads one entry per level from RAM, so a naive translation would add four or five extra memory accesses to every access. The TLB exists to avoid most of that cost. It is a small, very fast cache of recent translations inside the CPU, and its full name is translation lookaside buffer.
-
-A TLB hit costs almost nothing. A TLB miss triggers a hardware page-table walk, which takes tens to hundreds of cycles. If the table entries themselves miss the CPU caches, the walk can take a hundred nanoseconds. The TLB holds only a limited number of entries, for example 64 for 4 KiB data pages. Its reach is the entry count times the page size, so with 4 KiB pages the reach stays small. A program with a multi-gigabyte working set therefore misses constantly, and every miss sends it back to the tables in RAM.
-
-Huge pages, at 2 MiB and 1 GiB, multiply the reach and also shorten the walk. That is why they matter for AI workloads with tens or hundreds of gigabytes of host memory. Section 8 returns to this.
-
-The diagram traces one translation from the virtual address to the answer. Notice that a TLB hit skips the walk entirely, and a missing entry leads to a page fault.
+Huge pages increase TLB reach and reduce page-table overhead for suitable large-memory workloads; section 8 covers the trade-offs.
 
 #### Demand paging, page faults, memory states
 
@@ -82,7 +76,7 @@ Two sizes help you read process memory, and people mix them up constantly. Virtu
 
 PSS, or proportional set size, fixes that problem. It divides shared pages among their users, so the sum comes out right. You can read it from `/proc/PID/smaps_rollup`, `smem`, or `pmap -X`. USS, or unique set size, counts only private memory.
 
-The working set size, or WSS, is the memory a process actively uses. Performance collapses when the WSS exceeds available RAM. It improves greatly when the working set fits in the CPU caches. No standard WSS metric appears in common tools, which report RSS instead. Estimates are still possible. The `wss` tool uses idle-page tracking. The "memory shrinking" negative experiment reduces available memory step by step until swapping starts, but run it only in a test environment.
+The **working set** is the memory a process actively uses. If it exceeds available RAM, reclaim and swapping can cause severe performance degradation. Common tools report RSS/PSS rather than a single definitive working-set value.
 
 #### Overcommit
 
@@ -114,19 +108,13 @@ Large-scale services often prefer to be OOM-killed and rescheduled rather than l
 
 Useful commands are `swapon --show`, `free -h`, `cat /proc/swaps`, `swapoff -a` and `vm.swappiness`. Before you add swap to a GPU node, decide which failure you would rather have: a slow job or a killed one.
 
-### 3. Memory hardware that affects performance
+### 3. Memory hardware and NUMA
 
-Before you tune anything, know how far each kind of memory sits from the CPU. A value in a cache arrives almost immediately. The same value fetched from DRAM takes a noticeable journey through the memory controller and the interconnect. The size of that gap explains much of the behaviour you will see later in this chapter.
+CPU caches (L1/L2/L3) are much faster and smaller than DRAM. DRAM bandwidth and memory locality can become bottlenecks even when CPU utilisation is high. **ECC** detects and corrects many memory errors; monitor corrected-error trends with EDAC/`rasdaemon`.
 
-DRAM is dense, volatile memory. DDR4 and DDR5 channels set its bandwidth. DDR5-4800 delivers 38.4 GB/s per channel. Servers have 8 to 12 channels per socket, which adds up to hundreds of GB/s.
+GPUs have separate high-bandwidth memory (**HBM**). Host DRAM, GPU HBM and device memory are distinct resources; do not confuse host RAM usage with GPU VRAM usage.
 
-Latency to DRAM is on the order of 80 to 100 ns. That figure includes the CAS latency, which is tens of ns, plus the memory controller and the interconnect.
-
-CPU caches hide much of that latency. There is an L1 cache per core, an L2 cache, and a shared L3, and each one holds both instructions and data. L1 takes about 1 ns, L2 a few ns, and L3 ten-plus ns. The hardware moves data in cache lines of 64 bytes.
-
-ECC memory detects and corrects single-bit errors. Correctable errors are logged by EDAC, and they are a leading indicator of failure. Uncorrectable errors crash processes or the whole machine.
-
-GPUs have their own memory, HBM, which is much faster and sits next to the GPU. Grace CPU LPDDR5X memory and NVLink-C2C on GH200 and GB200 give a coherent CPU-GPU address space. Linux still treats CPU DRAM and GPU HBM as separate pools, and it exposes the Grace memory as NUMA nodes.
+#### UMA versus NUMA
 
 #### UMA versus NUMA
 
@@ -142,31 +130,21 @@ The NUMA trap is common on AI hosts, and it is easy to miss. A data-loading proc
 
 ### 4. How Linux frees memory
 
-A node raises an alarm because `free` shows very little memory. The alarm is often false, and this section explains why. Linux keeps RAM busy on purpose, and it gives memory back when something else needs it. Once you can see the machinery, an empty-looking free column stops being frightening.
+Low `MemFree` is not automatically a problem: Linux uses spare RAM for page cache and reclaimable kernel caches. Under pressure, the kernel first reclaims clean file cache and reclaimable slab, then may swap anonymous pages. **kswapd** performs background reclaim; if an allocation cannot wait, the allocating task may perform **direct reclaim**, causing latency spikes.
 
-Memory comes from the kernel's page allocator. It keeps free lists for each NUMA node and each memory zone, which are DMA, DMA32 and Normal. The buddy allocator organises those lists. Free blocks come in power-of-two sizes, where order 0 is one page and order 9 is 2 MiB. Neighbouring free blocks, called buddies, merge back together. Think of adjacent parking spaces opening up until a bus can park.
+The key signals are sustained memory PSI, swap-in/out, direct-scan/reclaim counters and OOM events. Useful checks:
 
-The kernel's own small objects, such as inodes, dentries and task structs, come from the slab or SLUB allocator. It keeps per-type caches of pre-allocated objects, which `slabtop` shows. User-space `malloc` gets pages from the kernel and subdivides them, which section 9 covers.
+```bash
+free -h
+grep -E 'MemAvailable|Cached|SReclaimable|SUnreclaim|AnonPages|Swap' /proc/meminfo
+vmstat 1
+grep -E 'pgscan|pgsteal|allocstall|oom_kill' /proc/vmstat
+cat /proc/pressure/memory
+```
 
-When free memory falls, Linux responds in stages. The diagram shows the order, roughly, as pressure rises.
+`vm.swappiness` influences the balance between reclaiming file cache and swapping anonymous memory. Avoid copying generic watermark or reclaim sysctl tuning into production: changes to `vm.min_free_kbytes`, watermark scaling and compaction can make memory pressure worse. Measure direct reclaim and PSI first, then test one change on a canary.
 
-The steps run roughly in order as pressure rises, and the last step is the OOM killer. The next paragraphs explain each of the knobs that shape those steps.
-
-Watermarks are the `min`, `low` and `high` marks for each zone. They derive from `vm.min_free_kbytes`, and the `low` and `high` marks scale up from `min`. The setting `vm.watermark_scale_factor` controls the gap, and its default of 10 means 0.1% of memory. `vm.watermark_boost_factor` lets kswapd reclaim extra after fragmentation events. kswapd is the per-node background page-out daemon, and it scans the active and inactive LRU lists. Hysteresis keeps it from flapping.
-
-Direct reclaim happens when an allocation cannot wait. The application thread does the reclaim work itself, which is why you notice it as unexplained latency spikes and high `sys` time. Raising `vm.min_free_kbytes` moderately, and `watermark_scale_factor` too, makes kswapd start earlier. On large-memory machines, that can remove direct-reclaim stalls. Test it on a canary first, because very large values waste RAM and can cause other trouble.
-
-`vm.swappiness` decides how reclaim splits between dropping page cache and swapping anonymous pages. Its range is 0 to 100, with a default of 60, and up to 200 on cgroup v2 and newer kernels. Setting it very low keeps application memory resident, at the expense of cache. On GPU nodes, the common settings are 0 to 10, and the documentation often says 1. Even at 0, the kernel still swaps when it must.
-
-`vm.vfs_cache_pressure`, with a default of 100, controls how eagerly dentry and inode caches are reclaimed. Lower values keep them longer. At 0, the kernel never reclaims them, and that can lead to OOM.
-
-Dirty pages are modified file data waiting for write-back. Their limits come from `vm.dirty_ratio` and `dirty_background_ratio`, or from their `_bytes` forms, which chapter 1.12 covers. A flood of dirty data can cause stalls of its own.
-
-Dropping caches with `echo 3 > /proc/sys/vm/drop_caches` is a test tool, not a tuning knob. The kernel refills the cache right away, so you gain nothing lasting.
-
-Compaction defragments physical memory, so that large contiguous blocks for huge pages and high-order allocations can be found. It costs CPU and can stall, which section 8 covers. Look at `cat /proc/buddyinfo`, `/proc/pagetypeinfo` and `/proc/vmstat`. The counters to watch in `/proc/vmstat` are `compact_*`, `thp_*`, `pgscan_*`, `pgsteal_*`, `allocstall_*` and `oom_kill`.
-
-When a node reports low free memory, check the page cache and reclaim counters before you assume a leak. Most of the time, the memory is doing exactly what it was designed to do.
+Dropping caches with `echo 3 > /proc/sys/vm/drop_caches` is a diagnostic/test operation, not a fix. The cache will refill, and production workloads may become slower.
 
 ### 5. The OOM killer
 
@@ -194,9 +172,7 @@ The kernel OOM killer reacts late, after the system has already thrashed. Usersp
 
 Kubelet eviction, set with `evictionHard` and `memory.available<...`, removes pods before the kernel OOM killer picks victims at random. Set node reservations with `systemReserved` and `kubeReserved`, so the system keeps room to work.
 
-An OOM report tells you a story if you know where to look. Start with the `invoked oom-killer` line, which shows who requested memory, along with the `gfp_mask` and `order`. Next comes the memory summary, `Mem-Info`, with `active_anon`, `inactive_file`, `slab_reclaimable`, `free` and `shmem`. Then read the per-zone free counts, the task table with pid, uid, `total_vm`, `rss`, `oom_score_adj` and name, and the `Killed process` line.
-
-Each part points to a different consumer. If `shmem` or `tmpfs` is huge, an in-memory filesystem is the consumer, such as `/dev/shm`, `/tmp` on tmpfs, or an `emptyDir` with the Memory medium. If `slab_unreclaimable` is huge, suspect a kernel or driver leak. If the `anon_rss` of one process dominates, the application is the consumer. Before you raise a memory limit, find which of these three grew.
+When reading an OOM report, identify the constraint (global, cgroup or NUMA), the killed process, its RSS/anonymous memory, and whether `shmem`/tmpfs or unreclaimable slab is unusually large. This helps distinguish an application growth problem from a kernel/driver or memory-backed-volume issue.
 
 ### 6. Observing memory
 
@@ -263,7 +239,7 @@ Run `sudo slabtop -o -s c | head -15` to list the kernel caches sorted by size. 
 
 To see page faults and allocations as they happen, use `perf`: `perf stat -e page-faults,minor-faults,major-faults -p PID`, `perf record -e page-faults -g -p PID`, or `perf trace -F all`.
 
-BCC and bpftrace tools, covered in chapter 1.24, answer narrower questions. `drsnoop` shows direct reclaim latency per process. `memleak -p PID` finds allocations that were never freed, with their stacks, but it has high overhead. `oomkill` traces OOM kills. `cachestat`, `slabratetop`, `numamove` (NUMA page migrations) and `wss` (working-set estimation) round out the set. A cheap trick is a CPU profile shown as a flame graph. Search it for `malloc`, `page_fault`, `clear_page`, `compact` and `isolate`.
+For deeper production investigations, BCC/bpftrace tools can trace direct reclaim, OOM kills and allocation growth. Use them after the basic counters identify a specific question; they are not first-line prelim commands.
 
 #### The method for memory problems
 
@@ -301,7 +277,7 @@ numastat                           # per-node numa_hit / numa_miss / numa_foreig
 numastat -m                        # per-node meminfo-style breakdown
 ```
 
-The `numa_hit` counter means an allocation landed on the node it was meant for. `numa_miss` means it landed here although another node was intended, because that node was full. `numa_foreign` means it was intended here but landed elsewhere. `other_node` means a process allocated a page while running on a different node than the page's. If `numa_miss` or `other_node` rises while a workload runs, pages are being placed remotely and traffic crosses sockets.
+Use `numastat -p PID` to see where a process's memory resides. Rising remote/other-node allocation counters can indicate poor locality, but interpret them with the workload's binding policy and available memory.
 
 #### Policies and binding
 
@@ -338,9 +314,7 @@ Bind by topology rather than by habit, and check `numactl -H` on every new platf
 
 *Figure: huge pages, THP modes, memory.max/high, pinned memory and host RAM vs GPU VRAM.*
 
-A database team once asked for huge pages on every node, and the reason was simple. Their working set was large and their TLB was thrashing. Here is the problem a huge page solves. A 256 GiB dataset mapped with 4 KiB pages needs 67 million page-table entries. The TLB can cache only a few dozen of them, so the program misses constantly and pays for a page walk on most accesses.
-
-Huge pages, at 2 MiB and 1 GiB on x86-64, address that problem. They shrink the page table, shorten the walk, and raise TLB reach by 512x or more. The gain is typically 3% to 10%, and it can be larger on memory-heavy workloads. You also see fewer page faults during initial population.
+Huge pages (commonly 2 MiB or 1 GiB on x86-64) increase TLB reach and can reduce page-table overhead. They may help large, memory-intensive workloads, but the gain is workload-dependent and should be benchmarked.
 
 #### Explicit huge pages (hugetlb)
 
@@ -373,45 +347,23 @@ The `enabled` setting has three values. `enabled=always` uses huge pages whereve
 
 THP can reduce TLB misses and page faults. That helps throughput workloads such as training, which keep big contiguous tensors in host memory. The price is latency spikes when the kernel compacts memory or `khugepaged` collapses pages. THP can also bloat memory for sparse allocations, because a few touched bytes can pin 2 MiB.
 
-The common guidance is this. Training and throughput nodes take `always`, or `madvise` with frameworks that opt in. **Latency-critical inference servers, databases and Redis take `madvise` or `never`, with `defrag=defer` or `madvise` to avoid synchronous compaction stalls.** Test on your workload, and watch `thp_fault_alloc`, `thp_collapse_alloc` and `compact_stall` in `/proc/vmstat`, along with application tail latency. Set the policy at boot, through a kernel parameter or a `tuned` or systemd-tmpfiles unit, rather than editing `/sys` by hand.
+There is no universal THP setting. Throughput workloads may benefit from THP, while latency-sensitive services can see compaction-related tail-latency spikes. Compare `always`, `madvise` and `never` on the real workload, and monitor `thp_*` and compaction counters in `/proc/vmstat`. Avoid changing the policy fleet-wide without a canary.
 
 When you use large pinned host buffers, see section 11 for `memlock`.
 
 ### 10. Tuning parameters
 
-Defaults are usually sensible, so change a setting only when you have evidence. A default is the vendor's best guess for a typical machine, and a GPU node is not a typical machine, but that is a reason to measure, not a reason to guess. The table lists representative `vm.*` and `kernel.*` settings. The kernel documentation for them lives in `Documentation/admin-guide/sysctl/vm.rst`.
+Defaults are usually sensible. Change a setting only when measurements identify a bottleneck, and test on a canary before a fleet rollout.
 
-| Parameter | Default | Meaning and GPU-node practice |
-|---|---|---|
-| `vm.swappiness` | 60 | Bias to swap anonymous pages over dropping cache. 0 to 10 on GPU/HPC nodes |
-| `vm.overcommit_memory` / `vm.overcommit_ratio` | 0 / 50 | Overcommit policy; 2 gives strict accounting (usually not for GPU nodes) |
-| `vm.min_free_kbytes` | dynamic | Minimum free pool and base of watermarks. Raise moderately on large-RAM nodes to avoid direct-reclaim stalls (for example hundreds of MB to a few GB; test) |
-| `vm.watermark_scale_factor` | 10 | Gap between watermarks (0.1% of RAM per unit); raise to wake kswapd earlier |
-| `vm.zone_reclaim_mode` | 0 | Leave 0 |
-| `vm.vfs_cache_pressure` | 100 | Dentry/inode reclaim aggressiveness |
-| `vm.dirty_ratio`, `vm.dirty_background_ratio` (or `_bytes`) | 20 / 10 | Write-back thresholds; use bytes forms on huge-RAM nodes (chapter 1.12) |
-| `vm.max_map_count` | 65530 | Max memory mappings per process; **raise (e.g. 262144 to 1048576)** for frameworks and Elasticsearch/JVM/PyTorch loaders with many mmaps (error: "Cannot allocate memory" in `mmap`) |
-| `vm.nr_hugepages` | 0 | Explicit huge pages pool |
-| `vm.panic_on_oom` | 0 | 1 reboots on OOM (some HPC sites prefer fast failure) |
-| `vm.oom_kill_allocating_task` | 0 | Kill the allocating process instead of scanning for the worst |
-| `kernel.numa_balancing` | 1 | Disable when binding explicitly |
-| `kernel.pid_max` / `kernel.threads-max` | 32768+ / varies | Raise for dense containers and many threads |
-| `vm.compact_unevictable_allowed`, `vm.compaction_proactiveness` | | Compaction behaviour (THP stalls) |
+| Parameter | Why it matters |
+|---|---|
+| `vm.swappiness` | Reclaim balance between file cache and anonymous memory |
+| `vm.overcommit_memory` | Controls virtual-memory overcommit policy |
+| `vm.max_map_count` | Maximum memory mappings per process; relevant to mmap-heavy applications |
+| `vm.nr_hugepages` | Explicit huge-page pool size |
+| `kernel.numa_balancing` | Automatic NUMA page placement; consider interaction with explicit binding |
 
-The file below is an illustrative starting point for a GPU node. It is a worked example, not a standard. Validate it on a canary node before you roll it out.
-
-```ini
-# /etc/sysctl.d/90-gpu-node-memory.conf   (illustrative; validate on a canary node)
-vm.swappiness = 1
-vm.max_map_count = 1048576
-vm.min_free_kbytes = 4194304        # 4 GiB on a 1+ TiB machine; far too much on small ones
-vm.watermark_scale_factor = 100
-vm.dirty_background_bytes = 1073741824
-vm.dirty_bytes = 4294967296
-kernel.numa_balancing = 0
-```
-
-Kernel command line settings, covered in chapter 1.14, include `transparent_hugepage=madvise`, `default_hugepagesz=1G hugepagesz=1G hugepages=N`, `numa_balancing=disable` and `crashkernel=`. For limits, chapter 1.8 and section 11 cover `LimitMEMLOCK=infinity`. The `ulimit -v`, `-m` and `-d` options exist, but they are crude. Use cgroups instead.
+Inspect current values with `sysctl vm.swappiness vm.overcommit_memory vm.max_map_count kernel.numa_balancing`. Persist approved changes in `/etc/sysctl.d/*.conf` and apply with `sysctl --system`. Avoid copying generic GPU-node tuning profiles: optimal swap, THP, NUMA and watermark settings depend on workload, kernel and hardware.
 
 ### 11. Memory in cgroups, containers and GPU workloads
 
@@ -475,7 +427,7 @@ Use this list as a map from symptom to likely cause. Each entry names the check 
 
 Start with the first symptom that matches, and confirm it with the counters before you change a setting. A symptom is a clue, not a diagnosis.
 
-### Checkpoint questions (20)
+### Checkpoint questions (15)
 
 <details>
 <summary>1. What does virtual memory provide, and how do the MMU, multi-level page tables, and TLB translate a virtual address?</summary>
@@ -496,27 +448,9 @@ With demand paging, `malloc()` or `mmap()` reserves virtual address ranges witho
 </details>
 
 <details>
-<summary>4. What are the three modes of `vm.overcommit_memory` (`0`, `1`, `2`), and why is mode `2` rarely used on GPU nodes?</summary>
-
-Mode `0` is the default. It uses a heuristic that allows reasonable overcommit and rejects single allocations larger than the available virtual capacity. Mode `1` always allows virtual allocations, so `malloc()` never returns `NULL`. Mode `2` enforces strict commit accounting, limited to `swap + vm.overcommit_ratio% of RAM`. You can check it in `/proc/meminfo` through `CommitLimit` and `Committed_AS`. GPU nodes avoid mode `2`, because CUDA runtimes, JVMs and `fork()` of large processes reserve huge virtual address spaces that they never fully touch.
-</details>
-
-<details>
 <summary>5. In `free -h` and `/proc/meminfo`, what is the difference between `MemFree` and `MemAvailable`?</summary>
 
 `MemFree` is RAM that nothing uses at all. Linux keeps it small, because spare RAM goes to the page cache. `MemAvailable` estimates how much memory new applications can get **without swapping**. It adds `MemFree` to reclaimable page cache (`Cached`) and reclaimable slab (`SReclaimable`). It then subtracts the watermarks and the non-reclaimable `Shmem` and `Mlocked` pages.
-</details>
-
-<details>
-<summary>6. Trace what Linux does as free memory drops past the `high`, `low`, and `min` watermarks.</summary>
-
-Above `high`, reclaim does not run. When free memory drops below the **`low`** watermark, `kswapd`, the per-node background daemon, wakes up. It reclaims clean page-cache pages, swaps out cold anonymous pages if swap exists (weighted by `vm.swappiness`), and shrinks reclaimable slab caches such as `dentries` and `inodes`. It keeps going until free memory reaches `high`. If allocations outpace `kswapd` and hit the **`min`** watermark, the allocating thread must do **direct reclaim** itself (`pgscand/s`, `allocstall`), which stalls the application. If reclaim fails completely, the **OOM killer** runs.
-</details>
-
-<details>
-<summary>7. How do `vm.swappiness`, `vm.min_free_kbytes`, and `vm.watermark_scale_factor` control page reclaim?</summary>
-
-`vm.swappiness` ranges from `0` to `200`, with a default of `60`. On GPU nodes, set it to `0` to `10`, or to `1`. It sets the preference for swapping anonymous memory over reclaiming file page cache. `vm.min_free_kbytes` sets the `min` free-memory watermark. `vm.watermark_scale_factor` sets the spacing between `min`, `low` and `high`. Its default of `10` means `0.1%` of RAM, and TiB-scale servers often raise it to `50` to `100`. The wider spacing lets `kswapd` start background reclaim earlier, before threads reach direct reclaim.
 </details>
 
 <details>
@@ -553,18 +487,6 @@ Under Linux's default local policy, a physical page is allocated on the NUMA nod
 <summary>13. Compare explicit huge pages (`hugetlbfs`) and Transparent Huge Pages (`THP`), and state the recommended THP policy for training vs. inference.</summary>
 
 Explicit huge pages, at `2 MiB` or `1 GiB`, are configured with `vm.nr_hugepages` or boot parameters. They sit in a dedicated pool that cannot be swapped, and applications must opt in with `MAP_HUGETLB` or `hugetlbfs`. THP backs anonymous memory with `2 MiB` pages automatically, and its mode is `[always]`, `madvise` or `never`. Throughput-oriented training nodes benefit from `always` or `madvise`, because they get higher TLB reach. Latency-critical inference servers and databases use `madvise`, or `never`, with `defrag=defer`. That avoids synchronous compaction stalls, which show up as `compact_stall`.
-</details>
-
-<details>
-<summary>14. Why does a process's `RSS` often remain high after `free()` or Python `del`, and how do `jemalloc` and `tcmalloc` help?</summary>
-
-User-space allocators, such as glibc's ptmalloc and CPython's `pymalloc` with its `256 KiB` arenas, keep freed blocks in internal bins or arenas, ready for future allocations. An arena cannot go back to the OS while a single small object at its top stays live. Preloading `libjemalloc.so.2` or `libtcmalloc.so.4`, or setting `MALLOC_ARENA_MAX=2`, reduces arena fragmentation in multithreaded programs. It also returns unused pages more predictably.
-</details>
-
-<details>
-<summary>15. Why do `fork()`ed Python `DataLoader` workers duplicate a shared Python `list` dataset in RAM, and how do you keep the dataset shared?</summary>
-
-`fork()` shares the parent's pages copy-on-write, but reading a Python object still writes to it. Each time a worker reads an element of a `list` or `dict`, CPython increments the object's reference count (`ob_refcnt`). That count lives in the object header. The write triggers a copy-on-write fault for the whole `4 KiB` page. To keep the dataset shared, store it in contiguous `NumPy` arrays, `Apache Arrow` tables, `mmap` files, or with `torch.Tensor.share_memory_()`. Workers then read raw bytes without touching Python object headers.
 </details>
 
 <details>
@@ -617,9 +539,7 @@ Read it slowly: two hardware threads share core 0, and each socket has its own l
 
 Several ideas decide how much useful work a CPU does per second. As you read them, keep one question in mind: how much of each cycle does your code actually use? Clock rate is the first number people look at, and it is easy to over-read. It counts cycles per second, but what matters is what those cycles do. A faster clock can simply mean more stall cycles spent waiting for memory. The clock also moves with load, temperature and power policy, through turbo and throttling.
 
-A modern core can finish several instructions in one cycle. Pipelining, superscalar width, out-of-order execution and branch prediction make that possible. Think of a factory line, where the goal is to keep every station busy at once. A mispredicted branch throws away the pipeline work it caused, the way a wrong batch sends work back to the start.
-
-**IPC**, or instructions per cycle, sums up that efficiency in one number. When IPC is low, below about 0.2 to 0.5, the CPU is mostly stalled, usually on memory. Then faster memory, better locality or fewer memory accesses help. When IPC is high, above about 1 to 2, the CPU is busy executing. The gain then comes from running fewer instructions, through a better algorithm, vectorisation or compiler options. The `perf stat` command reports IPC.
+**IPC** (instructions per cycle), available from `perf stat`, is a rough indicator of useful CPU work. Low IPC can indicate memory stalls, cache misses or poor locality; interpret it alongside cache-miss and workload data rather than using a universal threshold.
 
 Utilisation counts every cycle that is not idle. That includes the cycles spent waiting on memory. So a CPU at 100% busy is not necessarily 100% efficient. Keep the two ideas apart in your head, because most CPU tuning mistakes come from mixing them up.
 
@@ -630,8 +550,6 @@ User time and kernel time tell you what kind of work the CPU does. Compute-heavy
 Saturation is the state where runnable threads wait for a CPU. Unlike disks, CPUs degrade gracefully near 100%. The scheduler can prioritise and preempt, but latency still rises as the queue grows.
 
 Threads and processes trade off differently. Threads share memory, so communication is cheap and the overhead is small. The cost is that one bug can crash all of them. Processes isolate each other, but they cost more to talk to and each one uses more memory. Python's GIL limits CPU parallelism inside threads, which is why data loaders use processes. Native libraries, such as PyTorch ops, BLAS and NCCL, are multithreaded.
-
-Priority inversion happens when a low-priority thread holds a lock that a high-priority thread needs. Picture a junior engineer holding the only key to a room that the lead needs, while someone unrelated keeps asking the junior questions. A medium-priority thread then keeps running, and the high-priority thread waits. The fix is priority inheritance, using `PTHREAD_PRIO_INHERIT` mutexes or `PI` futexes.
 
 Microarchitecture bugs, such as the Spectre and Meltdown family, can cost CPU performance. Setting `mitigations=off` trades security for speed. That is a security decision, not a tuning knob, so make it deliberately.
 
@@ -649,7 +567,7 @@ The scheduler is the kernel subsystem that assigns runnable threads, called task
 
 The second job is **preemption**. When a higher-priority task becomes runnable, for example after an I/O completion wakes it, the scheduler may interrupt the running task. The new task then runs at once, which lowers its latency. The third job is **load balancing**. It moves tasks between CPUs, so that no CPU sits idle while another one has a queue.
 
-Modern kernels keep a **run queue** for each CPU. A run queue is simply the list of runnable tasks waiting for that CPU. CFS keeps its queue as a red-black tree ordered by virtual runtime, so the next task to run is always at the left edge. Per-CPU queues do two useful things at once. They avoid a global lock, and they keep a task on the CPU where its data is cached. That second effect is called **cache warmth**, and it is a soft form of CPU affinity. On a NUMA machine, the queues also keep a task near the node where its memory lives.
+Modern kernels maintain per-CPU run queues. This reduces contention and helps keep tasks near warm CPU caches and local NUMA memory. The scheduler balances load across CPUs, but migration can lose cache locality and increase remote-memory access.
 
 The cost is that the balancer must sometimes move tasks. The kernel skips a move when the expected cost is higher than the benefit, so a cache-hot task is not moved lightly. The kernel uses **scheduling domains** that mirror the hardware topology: SMT siblings, cores that share an L3, and sockets or NUMA nodes. Migrations are cheap within a core, more expensive within a socket, and strongly resisted across NUMA nodes.
 
@@ -696,13 +614,7 @@ Since Linux 2.6.38, **autogroup** groups tasks by session. Its purpose is to sto
 
 Consider a latency-sensitive service that sleeps between requests. How the scheduler handles its wake-ups decides how quickly it answers the next one.
 
-The Completely Fair Scheduler, or CFS, was the default fair scheduler from Linux 2.6.23 until roughly 6.6. CFS tracks each task's **virtual runtime**, or `vruntime`. That is the time a task actually ran, scaled inversely by its weight. Tasks sit in a red-black tree ordered by `vruntime`. The scheduler always picks the leftmost task, which is the one that has had the least CPU relative to its weight. A nice -5 task's `vruntime` grows more slowly, so it stays near the left and runs more.
-
-CFS has no fixed time slice. The target latency decides the slices. That is the period in which every runnable task should run once. The period scales with the number of tasks, and a minimum granularity applies. CFS also has one known weakness. A task that has slept for a long time has a very low `vruntime`. When it wakes, it can run for a long time and hurt other latency-sensitive tasks. Wake-up preemption heuristics try to compensate.
-
-**EEVDF**, or Earliest Eligible Virtual Deadline First, merged in Linux 6.6. It is now the fair-class scheduler of newer distributions. EEVDF replaces most of those heuristics with an explicit model. A task is eligible if it has not received more than its fair share. Among the eligible tasks, the scheduler picks the one with the earliest virtual deadline. That deadline comes from the requested slice length and the weight. Tasks with short slices get earlier deadlines, so they see lower latency. The result is better wake-up latency for interactive tasks, without per-heuristic tuning.
-
-For you, the interfaces stay the same. Nice, the cgroup `cpu.weight` and `cpu.max` all work as before. Some `sched_*` debug tunables under `/sys/kernel/debug/sched/` differ, such as `base_slice_ns`. Latency for mixed workloads is better. Check the kernel with `uname -r`, and read `/sys/kernel/debug/sched/features` to see which scheduler you run.
+The fair scheduler shares CPU time according to task weight (influenced by `nice`). Older kernels used CFS's virtual-runtime model; newer kernels are moving to **EEVDF**, which improves fairness and latency for tasks with different requested slices. For a prelim interview, know the purpose and the user-visible controls (`nice`, cgroup CPU weight/quota), not the red-black tree or scheduling equations.
 
 #### Load balancing and migration cost
 
@@ -848,22 +760,18 @@ Older container tooling expects v1. That includes old Docker, Kubernetes before 
 
 *Figure: cgroup v2 files, delegation, cpu.weight, cpu.max, cpu.stat throttling.*
 
-Before you trust a container runtime with your cgroups, build one yourself. The files are plain text, and once you have created a group by hand you will know which file to read when a pod behaves strangely. The steps below need root, so work in a throwaway VM.
+You rarely create cgroups manually in production; systemd, containerd, Kubernetes and Slurm manage them. Still, know the cgroup v2 interface: directories represent groups, controller files enforce limits, `cgroup.procs` lists/moves processes, `cgroup.controllers` shows available controllers, and `cgroup.subtree_control` enables controllers for child groups.
 
 ```bash
-cd /sys/fs/cgroup
-cat cgroup.controllers                 # controllers available here: cpuset cpu io memory hugetlb pids rdma misc
-cat cgroup.subtree_control             # controllers enabled for children
-sudo mkdir demo && ls demo             # creating a directory creates a cgroup; the kernel populates the files
-echo "+cpu +memory +pids" | sudo tee cgroup.subtree_control    # enable controllers for the children of the root
-cat demo/cgroup.controllers
-echo $$ | sudo tee demo/cgroup.procs   # move this shell into the group (one PID per write)
-cat /proc/self/cgroup                  # 0::/demo
+stat -fc %T /sys/fs/cgroup       # cgroup2fs means unified v2
+cat /sys/fs/cgroup/cgroup.controllers
+cat /sys/fs/cgroup/<path>/cgroup.procs
+cat /sys/fs/cgroup/<path>/cpu.max
+cat /sys/fs/cgroup/<path>/memory.max
+cat /sys/fs/cgroup/<path>/cpu.stat
 ```
 
-Read the commands as small changes to the tree. The `mkdir` creates a group, and the kernel fills it with files. Writing to `cgroup.subtree_control` enables controllers for the children. Writing a PID to `cgroup.procs` moves that process into the group. Nothing here needs a daemon, which is the point: the filesystem itself is the interface.
 
-Every cgroup has the same core files. The table lists the ones you will use most.
 
 | File | Meaning |
 |---|---|
@@ -881,13 +789,9 @@ Remove a cgroup with `rmdir`, not `rm -r`, and only after it has no processes an
 
 #### The no-internal-processes rule and delegation
 
-Suppose a rootless container runtime needs to create groups inside its own corner of the tree. The kernel lets you hand over that corner without handing over the whole tree.
+In cgroup v2, a non-root cgroup that enables controllers for its children generally cannot also hold processes; workloads belong in leaf cgroups. If enabling `cgroup.subtree_control` fails with `EBUSY`, check whether the parent still contains processes.
 
-In v2, a cgroup that enables controllers in `cgroup.subtree_control` cannot also hold processes, except the root. Put processes in leaves instead. Think of a branch in the tree: it can pass resources down to the branches below it, or it can hold a workload, but not both. So `/slice/service-a/` holds processes, and `/slice/` only organises them. That is why a container runtime or systemd creates a leaf scope or service for each workload. If `echo +cpu > cgroup.subtree_control` fails with "Device or resource busy", the group still holds processes. Move them into a child first.
-
-**Delegation** lets an unprivileged user or a container manager run a subtree. You `chown` the directory and the files `cgroup.procs`, `cgroup.subtree_control` and `cgroup.threads` to that owner. With systemd, you set `Delegate=yes` on the unit. The delegatee can create descendants and set limits within the budget the parent grants, but it cannot exceed that budget. Rootless containers and Kubernetes pods rely on this. A runtime must not touch cgroups outside its delegated subtree.
-
-Never run a second manager of the same cgroup tree. A custom script that writes under `/sys/fs/cgroup/system.slice` while systemd owns that tree causes conflicts. That single-writer rule is why Kubernetes uses one cgroup driver, either `systemd` or `cgroupfs`. The kubelet and the container runtime must use the same one, as section 9 explains.
+**Delegation** allows a manager to control a subtree within the limits imposed by its parent. Do not let multiple managers write the same cgroup tree. On systemd-based Kubernetes nodes, configure kubelet and containerd to use the same cgroup driver (normally `systemd`).
 
 Before you write to any cgroup file, check who owns that part of the tree.
 
@@ -1074,7 +978,7 @@ Use these questions to test your understanding. After each one, you will find th
 - "The load average is high but the CPUs are idle." The answer points to uninterruptible sleep and I/O.
 - "CFS versus EEVDF in one paragraph."
 
-### Checkpoint questions (20)
+### Checkpoint questions (17)
 
 <details>
 <summary>1. What is the difference between a processor socket, a physical core, an SMT hardware thread, and a logical CPU?</summary>
@@ -1092,12 +996,6 @@ Picture a CPU that reads 100% busy. OS CPU utilization counts every non-idle cyc
 <summary>3. Name the five Linux scheduling classes in strict priority order and explain the danger of `SCHED_FIFO` / `SCHED_RR`.</summary>
 
 From highest to lowest, the classes are (1) **Stop**, which handles kernel migration and stop tasks, (2) **Deadline** (`SCHED_DEADLINE`), (3) **Real-time** (`SCHED_FIFO` and `SCHED_RR`, with priorities `1` to `99`), (4) **Fair** (`CFS` and `EEVDF`, covering `SCHED_NORMAL`/`SCHED_OTHER`, `SCHED_BATCH` and `SCHED_IDLE`), and (5) **Idle**. Real-time tasks strictly preempt the Fair class. So a spinning `SCHED_FIFO` thread starves every normal process on that CPU, including `sshd` and your shell. The RT bandwidth safety valve limits this, using `kernel.sched_rt_runtime_us = 950000` out of `1000000 µs`.
-</details>
-
-<details>
-<summary>4. How do `nice` values (`-20` to `+19`) map to scheduler weights, and what does `autogroup` do?</summary>
-
-Each `nice` step changes a task's scheduler weight by about `25%`. Nice `0` has weight `1024`, nice `-20` has `88761`, and nice `+19` has `15`. A `nice -5` task, with weight `3121`, gets roughly `3x` the CPU share of a nice `0` task, but only when the two compete on the same CPU. With `kernel.sched_autogroup_enabled`, tasks are grouped by session or TTY. So a parallel build such as `make -j` in one terminal does not starve interactive shells in another.
 </details>
 
 <details>
@@ -1137,21 +1035,9 @@ NIC and NVMe interrupts run on the core their IRQ is routed to. They also trigge
 </details>
 
 <details>
-<summary>11. How do CPU frequency governors (`performance` vs `powersave`) and deep C-states affect GPU cluster workloads?</summary>
-
-Frequency governors, set with `cpupower frequency-set -g performance`, control the P-state clock scaling. Deep idle **C-states** power down the core's logic when it is idle. They add wake-up latency of tens of microseconds when a thread, or an RDMA or GPU completion, wakes the core. GPU nodes therefore run the `performance` governor and cap deep C-states, with `processor.max_cstate=1` or `intel_idle.max_cstate=1`, to remove wake-up jitter. Verify the actual clocks, and any thermal or power throttling, with `sudo turbostat`.
-</details>
-
-<details>
 <summary>12. What is the structural difference between `cgroups v1` and `cgroups v2`, and how do you check which version a host is running?</summary>
 
 `cgroups v1` mounts a separate hierarchy for each resource controller, such as `/sys/fs/cgroup/cpu`, `/memory` and `/blkio`. A process can sit in a different path for each controller. `cgroups v2` mounts a single unified hierarchy at `/sys/fs/cgroup`, and every process belongs to exactly one cgroup. To check your host, run `stat -fc %T /sys/fs/cgroup/`, which prints `cgroup2fs` on v2. On v2, `/proc/self/cgroup` shows a single `0::/path` line.
-</details>
-
-<details>
-<summary>13. State the `cgroup v2` \"no internal processes\" rule and how controllers are enabled down the tree.</summary>
-
-In `cgroup v2`, a non-root cgroup that enables controllers for its children, by writing `+cpu +memory` to its `cgroup.subtree_control`, cannot hold processes itself. Processes must live only in **leaf** cgroups, and interior nodes only distribute resource budgets. If the group still lists PIDs in `cgroup.procs`, enabling `subtree_control` fails with `EBUSY` (`Device or resource busy`).
 </details>
 
 <details>
