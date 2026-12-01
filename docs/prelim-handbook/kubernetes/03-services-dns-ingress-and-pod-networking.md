@@ -9,6 +9,10 @@ description: "Services and kube-proxy, CoreDNS and the ndots problem, Ingress an
 
 > **Purpose:** Build an end-to-end mental model of Kubernetes: API and desired state, scheduling, node execution, networking, storage, security and operations. This is the interview-level overview; use the full chapters for implementation detail.
 
+## Interview quick pass
+
+**Interview quick pass.** A Service gives a stable virtual IP and DNS name for a changing set of Pod endpoints. EndpointSlices hold the backend addresses; kube-proxy or an eBPF datapath programs forwarding. CoreDNS provides service discovery. Ingress or Gateway API exposes HTTP(S) routes through a controller and load balancer. CNI connects Pod network namespaces using veth/overlay/routing and may enforce NetworkPolicy. For failures, check selector → EndpointSlices → DNS → route/datapath → policy → application.
+
 ## 5.10 Services, endpoints and kube-proxy: the life of a Service
 
 ### 1. Service objects
