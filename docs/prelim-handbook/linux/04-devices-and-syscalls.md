@@ -81,134 +81,67 @@ The same idea applies to network interfaces. Modern systems use predictable name
 
 ### 2. The common device files
 
-A log line scrolls past with `nvme0n1p1` in it, and you need to know what it is before the next line arrives. Device names follow conventions, and learning them turns a wall of text into something you can read at a glance.
+Know the patterns that appear in incident logs; use lsblk, ls -l /dev and udevadm info for the actual device.
 
-The table below is the lookup you will come back to. Once you see the pattern, you will rarely need it.
-
-| Device file(s) | Meaning |
+| Device path | Meaning / operational relevance |
 |---|---|
-| `/dev/sd*` (`sda`, `sda1`) | SCSI/SATA/SAS/USB disks (`sd` = "SCSI disk" because the kernel talks SCSI to most storage). Letters per disk, numbers per partition. List with `lsscsi`, `lsblk`. |
-| `/dev/nvme*` (`nvme0n1`, `nvme0n1p1`) | NVMe SSDs: controller `nvme0`, namespace `n1`, partition `p1`. List with `nvme list` (package `nvme-cli`) or `lsblk`. |
-| `/dev/vd*`, `/dev/xvd*` | Virtio and Xen virtual disks in VMs. (On GCP and AWS you may see `nvme*` for persistent disks too.) |
-| `/dev/dm-*`, `/dev/mapper/*` | Device-mapper block devices: LVM volumes, dm-crypt (LUKS), multipath, software RAID layers (chapter 1.13). |
-| `/dev/md*` | Linux software RAID (`md`) arrays. |
-| `/dev/loop*` | Loop devices: a file used as a block device (`losetup`; container image layers, snaps). |
-| `/dev/sr*` | CD and DVD optical drives (`/dev/sr0`, `/dev/sr1`, read-only access; to write discs, user-space tools like `wodim` use the generic SCSI device `/dev/sg*`, section 7); older PATA optical drives may show up as `/dev/hd*`. |
-| `/dev/hd*` | Old PATA (Parallel ATA) hard disks (`/dev/hda` primary master, `/dev/hdb` primary slave, `/dev/hdc` secondary master, `/dev/hdd` secondary slave on older kernels/hardware); if a modern SATA disk shows up as `hd*`, its controller is running in a slow legacy compatibility mode. |
-| `/dev/tty*`, `/dev/pts/*`, `/dev/tty` | Terminals: `ttyN` (`tty1`, `tty2`, ...) virtual consoles, `pts/N` (`pts/0`, `pts/3`) pseudoterminals (every SSH or GUI terminal-emulator session), and `/dev/tty` (the controlling terminal of the current process). |
-| `/dev/ttyS*`, `/dev/ttyUSB*`, `/dev/ttyACM*` | Serial ports and USB serial adapters: Windows `COM1` is `/dev/ttyS0` and `COM2` is `/dev/ttyS1`, while plug-in USB serial and modem/microcontroller adapters appear as `/dev/ttyUSB0`, `/dev/ttyACM0`, `/dev/ttyUSB1`, `/dev/ttyACM1` (BMC serial-over-LAN consoles, switch consoles, microcontrollers). Access usually requires the `dialout` group; talk with `screen /dev/ttyUSB0 115200`. |
-| `/dev/null`, `/dev/zero` | Discard sink; endless zero bytes. |
-| `/dev/random`, `/dev/urandom` | Kernel random number generator (on current kernels both are cryptographically secure and non-blocking once seeded; `getrandom()` is the preferred API). |
-| `/dev/full` | Always reports "no space left" (testing). |
-| `/dev/mem`, `/dev/kmem`, `/dev/port` | Raw memory and I/O ports; heavily restricted or absent for security. |
-| `/dev/fuse` | The interface for user-space filesystems (SSHFS, rclone mount, containers' overlay helpers). |
-| `/dev/kvm`, `/dev/vhost-*`, `/dev/vfio/*` | Hardware virtualisation and device-passthrough interfaces (virtualisation chapters). |
-| `/dev/nvidia0 ... N`, `/dev/nvidiactl`, `/dev/nvidia-uvm`, `/dev/nvidia-uvm-tools`, `/dev/nvidia-modeset`, `/dev/nvidia-caps/*` | The NVIDIA driver's nodes: one per GPU, a control node, unified-memory nodes, mode-setting, and MIG/capability nodes. Created by the driver module and by `nvidia-modprobe`. |
-| `/dev/infiniband/uverbs*`, `rdma_cm`, `umad*`, `issm*` | RDMA user-space verbs, connection manager and management datagram nodes used by InfiniBand/RoCE stacks and MPI/NCCL. |
-| `/dev/gdrdrv` | GPUDirect RDMA helper device (when the module is loaded). |
-| `/dev/shm`, `/dev/pts`, `/dev/mqueue` | Not devices: tmpfs/devpts/mqueue filesystems mounted under `/dev` (shared memory, pseudoterminals, POSIX message queues). Containers mount their own. |
-| `/dev/disk/by-*`, `/dev/block/MAJ:MIN`, `/dev/char/MAJ:MIN` | udev-maintained symbolic links (section 6). |
-| `/dev/stdin`, `/dev/stdout`, `/dev/stderr`, `/dev/fd/N` | Symbolic links into `/proc/self/fd`; how `<(command)` process substitution appears as a file name. |
+| /dev/sd*, /dev/nvme*, /dev/vd* | SCSI/SATA/USB, NVMe namespaces, and virtio disks |
+| /dev/dm-*, /dev/mapper/*, /dev/md* | Device-mapper (LVM, dm-crypt, multipath) and software RAID |
+| /dev/loop* | File-backed block devices; images and snaps |
+| /dev/tty*, /dev/pts/* | Virtual consoles, serial ports and pseudoterminals |
+| /dev/null, /dev/zero, /dev/urandom, /dev/full | Discard, zero stream, kernel random source and deliberate ENOSPC testing |
+| /dev/fuse, /dev/kvm, /dev/vfio/* | User-space filesystems, virtualisation and device passthrough |
+| /dev/nvidia*, /dev/infiniband/* | GPU and RDMA interfaces; runtimes/device plugins must expose the required nodes and permissions |
+
+Network interfaces are not device nodes; they use the socket API and netlink. Paths such as /dev/shm, /dev/pts and /dev/mqueue are mount points, not hardware devices.
 
 ### 4. sysfs: the kernel's device model as a tree
 
-Open `/sys/class/net/eth0/speed` on a healthy server and you get a number. That number is the link speed, and no program had to ask the NIC for it. The kernel simply keeps the value in a file. This is sysfs, the second of our three windows into a Linux machine.
+**sysfs** (/sys) exposes the kernel's device model: devices, buses, classes, drivers and selected attributes. It is a virtual filesystem, not persistent storage. The same device can be viewed through /sys/devices (hardware hierarchy), /sys/bus, /sys/class and /sys/block (convenient links).
 
-`/dev` lets programs use a device, but it says little about the device itself. **sysfs**, mounted at `/sys`, works differently. It is a virtual filesystem that exists only in memory, and the kernel uses it to expose its device model. Every device, bus, driver and class appears as a directory. Each **attribute** appears as a small file, usually holding one value. Programs are the main readers of sysfs, but you will read it by hand all the time.
-
-Start reading at the top of the tree. Most of what you need lives under `/sys/devices`.
-
-**`/sys/devices`** is the true tree, and it follows how hardware is attached. The SATA disk `/dev/sda` might live at `/sys/devices/pci0000:00/0000:00:17.0/ata3/host0/target0:0:0/0:0:0:0/block/sda`, or at `.../0000:00:1f.2/host0/target0:0:0/0:0:0:0/block/sda`.
-
-That path is long on purpose. It tells you which PCI controller and which ATA or SCSI port the device sits on. Read it the way you read a postal address, from the wide part to the narrow part. The device is the room at the end of a chain of buses and ports.
-
-Listing that directory with `ls` shows files and subdirectories such as `alignment_offset`, `bdi`, `capability`, `dev`, `device`, `discard_alignment`, `events`, `events_async`, `events_poll_msecs`, `ext_range`, `holders`, `inflight`, `power`, `queue`, `range`, `removable`, `ro`, `sda1`, `sda2`, `sda5`, `size`, `slaves`, `stat`, `subsystem`, `trace`, and `uevent`. Most of these files are meant for programs rather than people. For example, `cat dev` prints `8:0`, and `cat size` prints the disk's total 512-byte sector count.
-
-Each partition, such as `sda1` or `sda2`, has its own subdirectory. That subdirectory holds its own `dev`, `partition`, `size`, `start`, `stat` and `uevent` files. The `/dev` file *uses* the device. The sysfs path *describes and manages* it.
-
-**`/sys/bus`, `/sys/class` and `/sys/block`** are convenient views of the same tree. They are symbolic links into `/sys/devices`, organised by bus, by function and by block-ness. Run `ls -l /sys/block` to reveal the real paths behind the shortcuts.
-
-The attribute files inside a device directory each answer one small question. The `dev` file gives the `MAJOR:MINOR` pair. `uevent` lists the event properties. `subsystem` links to the bus or class, and `driver` links to the bound driver. You will also find `power/`, `size`, and `queue/` for block devices, plus bus-specific files.
-
-The table groups the useful attributes by area. Every path in it is relative to `/sys`.
-
-| Path | What it tells you or lets you set |
+| Path | Why it matters |
 |---|---|
-| `block/sda/size`, `block/sda/queue/{rotational,scheduler,nr_requests,read_ahead_kb,max_sectors_kb}` | Size in 512-byte sectors; whether it is spinning; the I/O scheduler (writable: `echo none > .../scheduler`); queue tuning |
-| `block/nvme0n1/device/{model,serial,firmware_rev,numa_node}` | NVMe identity and NUMA locality |
-| `class/net/eth0/{address,mtu,speed,duplex,operstate,carrier,statistics/*}`, `class/net/eth0/device -> ../../../0000:3b:00.0` | Link state and counters; which PCI device the NIC is |
-| `class/infiniband/mlx5_0/ports/1/{state,phys_state,rate,lid,sm_lid}` | InfiniBand port state ("4: ACTIVE"), link rate, LID |
-| `bus/pci/devices/0000:3b:00.0/{vendor,device,class,subsystem_vendor,numa_node,local_cpulist,current_link_speed,current_link_width,max_link_speed,max_link_width,driver,iommu_group,enable,reset,remove,rescan}` | PCI identity, locality, **PCIe link training result**, bound driver, IOMMU group, hot-remove and reset |
-| `bus/pci/devices/.../{sriov_totalvfs,sriov_numvfs,driver_override}` | SR-IOV virtual functions (writable); force a driver for passthrough |
-| `bus/pci/rescan`, `bus/pci/devices/.../remove` | Re-enumerate the PCI bus after a hot-plug or reset; remove a device |
-| `class/hwmon/hwmon*/{name,temp*_input,fan*_input,power*_input}`, `class/thermal/thermal_zone*/temp` | Sensor values (millidegrees for temperatures) |
-| `devices/system/cpu/cpu*/{online,topology/*,cpufreq/*,cache/index*/}` | CPU hotplug, topology, frequency scaling governor, caches |
-| `devices/system/node/node*/{cpulist,meminfo,distance,hugepages/*}` | **NUMA** topology: which CPUs and memory belong to each node, distances, hugepage pools |
-| `kernel/mm/transparent_hugepage/{enabled,defrag}`, `kernel/mm/hugepages/*` | THP and hugepage controls (chapter 1.17) |
-| `module/nvidia/parameters/*`, `module/*/version` | Module parameters and versions |
-| `fs/cgroup/*` | cgroup v2 tree (chapter 1.18) |
-| `firmware/dmi/*`, `class/dmi/id/{product_name,sys_vendor,bios_version,board_serial}` | Hardware identity (what `dmidecode` prints) |
-
-The commands below read and write a few of these values. Each comment says what the value means.
+| /sys/bus/pci/devices/<BDF>/ | PCI IDs, bound driver, NUMA node, IOMMU group and PCIe link speed/width |
+| /sys/class/net/<IF>/ | Link state, MTU, speed, carrier and interface counters |
+| /sys/block/<DEV>/queue/ | Block queue and scheduler attributes |
+| /sys/devices/system/node/node*/ | NUMA CPU/memory topology |
+| /sys/class/infiniband/<HCA>/ports/ | RDMA port state and link rate |
+| /sys/module/<MODULE>/parameters/ | Loaded module parameters |
 
 ```bash
-cat /sys/block/sda/dev                                  # 8:0, the major:minor of /dev/sda
-readlink -f /sys/block/sda                              # the real hardware path
-cat /sys/bus/pci/devices/0000:3b:00.0/numa_node         # which NUMA node a PCI device (GPU/NIC) is on
-cat /sys/class/net/eth0/speed /sys/class/net/eth0/operstate
-cat /sys/bus/pci/devices/0000:3b:00.0/current_link_speed /sys/bus/pci/devices/0000:3b:00.0/max_link_width
-echo none | sudo tee /sys/block/nvme0n1/queue/scheduler  # change I/O scheduler (not persistent)
+readlink -f /sys/block/nvme0n1
+cat /sys/bus/pci/devices/0000:3b:00.0/{numa_node,local_cpulist,current_link_speed,current_link_width}
+cat /sys/class/net/eth0/{operstate,speed,mtu}
+cat /sys/block/nvme0n1/queue/scheduler
 ```
 
-**Changes made by writing to sysfs are not persistent.** They last until reboot, or until the device is reset. To make them persist, use udev rules (`ATTR{...}=...`), `systemd-tmpfiles` (`w /sys/...`), kernel command-line options, or module parameters in `/etc/modprobe.d/`.
-
-Decide how each sysfs change will persist before you make it, because a plain write is lost at the next reboot.
+Some attributes are writable, but a write can change live hardware/kernel behaviour. Changes are usually not persistent and can disrupt production. Understand the attribute, record the old value, and use the owning configuration mechanism (udev, module options, kernel command line or a service) when persistence is required. Do not copy generic tuning values between hardware models.
 
 ### 5. procfs and `sysctl`
 
-![procfs, sysctl, hardware inventory and driver binding](/img/linux-prelims/47a-procfs-inventory-drivers.jpg)
+**procfs** (/proc) exposes process and system state. Numeric directories such as /proc/<PID> describe processes; top-level files expose kernel-wide counters and configuration.
 
-*Figure: procfs and sysctl, PCI/USB/CPU inventory tools, driver bind/unbind and rescans.*
-
-Where do you look for a machine's pulse? The load average, the memory counters, the interrupts each CPU is serving. All of that lives in `/proc`, the third window, and much of it changes every second.
-
-`/proc` is the older virtual filesystem of the two. It began with process information and later grew to hold everything else. The numeric directories hold per-process information, which chapter 1.8 covers. The rest of `/proc` holds system-wide state, as the table shows.
-
-| Path | Contents |
+| Path | Useful signal |
 |---|---|
-| `/proc/cpuinfo` | Per-CPU model, flags, frequency (`lscpu` formats it) |
-| `/proc/meminfo`, `/proc/vmstat`, `/proc/buddyinfo`, `/proc/slabinfo`, `/proc/pagetypeinfo` | Memory statistics (chapter 1.17) |
-| `/proc/loadavg`, `/proc/uptime`, `/proc/stat`, `/proc/pressure/*` | Load, uptime, CPU time counters, PSI |
-| `/proc/interrupts`, `/proc/softirqs`, `/proc/irq/N/smp_affinity{,_list}` | Interrupt counts per CPU; **interrupt-to-core affinity** (set a mask to pin a NIC or GPU interrupt) |
-| `/proc/devices`, `/proc/misc`, `/proc/partitions`, `/proc/diskstats` | Registered major numbers, partitions, disk counters |
-| `/proc/modules` (= `lsmod`), `/proc/kallsyms`, `/proc/driver/nvidia/*` | Modules; symbols; NVIDIA driver version and per-GPU information (`/proc/driver/nvidia/version`, `gpus/*/information`) |
-| `/proc/mounts`, `/proc/self/mountinfo` | Mounted filesystems |
-| `/proc/net/*` | Network tables (`dev`, `tcp`, `route`, `arp`, `snmp`) |
-| `/proc/cmdline`, `/proc/version`, `/proc/config.gz` | Kernel command line; version; build configuration (if enabled) |
-| `/proc/sys/` | **Tunable kernel parameters**, one file per value |
+| /proc/cpuinfo, /proc/meminfo, /proc/vmstat | CPU and memory details (often easier via lscpu and free) |
+| /proc/loadavg, /proc/stat, /proc/pressure/* | Load, CPU accounting and PSI |
+| /proc/interrupts, /proc/softirqs | Interrupt distribution and softirq activity |
+| /proc/diskstats, /proc/partitions | Block-device counters and partition inventory |
+| /proc/modules, /proc/devices | Loaded modules and registered device major numbers |
+| /proc/mounts, /proc/self/mountinfo | Mount state |
+| /proc/cmdline, /proc/version | Boot arguments and running kernel |
+| /proc/sys/ | Live kernel tunables |
 
-#### `/proc/sys` and `sysctl`
-
-Everything under `/proc/sys` is a live kernel setting. There is no configuration file here, only the values the kernel is using right now. You read one with `cat`, and you change it by writing to it:
+sysctl is the supported interface to many /proc/sys parameters:
 
 ```bash
-cat /proc/sys/net/ipv4/ip_forward
-echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward      # immediate, lost at reboot
+sysctl net.ipv4.ip_forward vm.swappiness fs.file-max
+sudo sysctl -w net.ipv4.ip_forward=1       # runtime change only
+sudo sysctl --system                      # apply configured files
 ```
 
-The **`sysctl`** command shows the same tree with dots in place of slashes. The path is relative to `/proc/sys`:
+Runtime writes are lost at reboot. Persist only a justified change in /etc/sysctl.d/NN-name.conf; systemd-sysctl applies it during boot. Some parameters depend on modules being loaded first. Change one value at a time, record the previous value, and validate the effect. Do not treat example tuning values as universal GPU-node defaults.
 
-```bash
-sysctl net.ipv4.ip_forward                  # read
-sudo sysctl -w net.ipv4.ip_forward=1        # write (runtime only)
-sysctl -a | grep -i hugepages               # search all parameters
-sysctl vm.swappiness vm.dirty_ratio kernel.pid_max fs.file-max net.core.rmem_max
-sudo sysctl --system                        # apply all configuration files now
-```
-
-**Persistence.** A write to the live tree is lost at the next reboot, so put settings in `/etc/sysctl.conf`, or preferably in files named `/etc/sysctl.d/NN-name.conf`. The `systemd-sysctl` service applies them at boot. Later files override earlier ones. Vendor defaults live in `/usr/lib/sysctl.d/`:
-
-```text
 # /etc/sysctl.d/90-gpu-node.conf
 vm.swappiness = 1
 vm.max_map_count = 1048576
