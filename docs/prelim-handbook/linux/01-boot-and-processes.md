@@ -277,17 +277,18 @@ The kernel has one job left, and it is the smallest and most important one. It s
 
 Today `/sbin/init` is almost always a link to **systemd**, which chapter 1.15 covers in full. systemd replaced the older **SysV init**. You can check which one you have: run `ps -p 1 -o comm=`, which prints `systemd` or `init`, and `readlink -f /sbin/init`.
 
-#### systemd, in one screen
+#### systemd as PID 1
 
-systemd treats everything as a **unit**. Units include services, sockets, mounts, devices, timers, paths, slices, scopes and **targets**. A **target** groups units and replaces a runlevel, but several targets can be active at once, which is one real difference from SysV. Run `systemctl get-default` to see the default. On servers it is typically `multi-user.target`, which is like runlevel 3, or `graphical.target`, which is like runlevel 5.
+On most current distributions, `/sbin/init` resolves to systemd. At this point in the boot chain, the important fact is that the kernel has successfully started PID 1; systemd now takes responsibility for bringing the host to its configured state. Unit types, dependency ordering, targets, drop-ins, resource control and `systemctl` operations are covered in **chapter 1.15**—use that chapter rather than revising those details twice.
 
-Dependencies such as `Requires=`, `Wants=`, `After=`, `Before=` and `Conflicts=` let systemd start units **in parallel**. Each service runs in its own **cgroup**, so every one of its processes is tracked and can be killed reliably.
+```bash
+ps -p 1 -o pid,comm,args
+readlink -f /sbin/init
+systemctl get-default
+systemctl is-system-running
+```
 
-The commands you will use most are `systemctl status|start|stop|restart|enable|disable NAME`, `systemctl list-units`, `systemctl isolate rescue.target`, `systemctl get-default / set-default`, `journalctl -u NAME`, `systemd-analyze` and `systemd-cgls`. Unit files live in three places. `/etc/systemd/system` is yours, and it overrides the others. `/usr/lib/systemd/system` holds the package files, and `/run/systemd/system` holds runtime units. Chapter 1.15 is the full course.
-
-You can set per-user resource limits on `user-.slice`, using `CPUQuota=`, `MemoryMax=`, `TasksMax=` and `IOReadBandwidthMax=`. Leave `KillUserProcesses=no` in `logind.conf`. The setting `KillUserProcesses=yes` would kill `tmux` sessions at logout.
-
-Before you change a unit file, check which location it lives in, because a copy in `/etc` overrides the package version.
+For boot troubleshooting, the useful boundary is simple: if PID 1 is running, investigate systemd units and their dependencies rather than returning to GRUB or kernel initialisation.
 
 ### 7. Diagnosing and repairing boot problems
 
