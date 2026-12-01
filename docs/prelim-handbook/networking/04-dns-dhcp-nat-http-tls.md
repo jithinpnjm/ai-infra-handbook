@@ -37,7 +37,6 @@ Each record type answers a different question, so know which one you need before
 ![DNS in Kubernetes, diagnosis and the 5-second delay case](/img/linux-prelims/64c-dns-k8s-diagnose.jpg)
 *Figure: CoreDNS and ndots, DNS diagnosis, and the random 5-second delay case study.*
 When a pod resolves names slowly, look at its resolver settings first. A pod is just a process in its own small network world, and its resolver settings are different from the node's. Inside a pod, the kubelet generates `/etc/resolv.conf`:
-```text
 search my-ns.svc.cluster.local svc.cluster.local cluster.local dc1.example.com
 nameserver 10.96.0.10
 options ndots:5
@@ -85,7 +84,6 @@ Counters tell you what the gateway actually did, which is often different from w
 ![HTTP in practice and TLS concepts](/img/linux-prelims/65b-http-tls-concepts.jpg)
 *Figure: HTTP methods, status codes and headers, TLS security goals and crypto building blocks.*
 When your API call fails, the answer is often in the HTTP exchange itself. HTTP is the language that web clients and servers speak, and it is close to a polite letter exchange. HTTP is a request and response protocol that works at the application layer. The client sends a request with a method, a target, headers and an optional body. The server returns a response with a status, headers and an optional body. HTTP is stateless by design, so state has to travel in cookies, tokens or application sessions.
-```
 
 The `-w` timing output shows where the time goes. A long `time_namelookup` points to DNS. A long gap between `time_connect` and `time_appconnect` is the TLS handshake. A long gap before `time_starttransfer` is server processing, and for inference that means model latency. Start with this breakdown, because it shows which stage holds the delay for your request. It turns "the API feels slow" into a specific claim you can investigate.
 
