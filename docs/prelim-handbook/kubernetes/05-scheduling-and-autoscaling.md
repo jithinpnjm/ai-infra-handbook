@@ -9,6 +9,10 @@ description: "How the scheduler places pods, affinity, taints, priority and pree
 
 > **Purpose:** Build an end-to-end mental model of Kubernetes: API and desired state, scheduling, node execution, networking, storage, security and operations. This is the interview-level overview; use the full chapters for implementation detail.
 
+## Interview quick pass
+
+**Interview quick pass.** The scheduler filters nodes by resource fit, taints/tolerations, affinity, topology and volume constraints, then scores the remaining nodes. Requests drive scheduling; limits constrain runtime consumption. HPA changes replica count from metrics, VPA recommends or adjusts Pod resources, and Cluster Autoscaler changes node capacity when Pods cannot fit. For Pending Pods, read Events before changing YAML. For autoscaling, verify metrics, requests, limits, cooldowns and whether the cluster can actually add capacity.
+
 ## 5.18 Scheduling in depth: kube-scheduler, affinity, taints, priority and preemption
 
 ### 1. The scheduler's job and model
