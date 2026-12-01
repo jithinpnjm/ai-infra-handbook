@@ -8,6 +8,15 @@ description: "Device files, sysfs, procfs, udev, and how a program runs: ELF, sy
 
 # Devices, /proc and system calls
 
+## Interview quick pass
+
+**Device model (30 sec).** Linux exposes devices through driver interfaces: `/dev` provides device nodes, `sysfs` exposes the kernel device hierarchy and attributes, `procfs` exposes process/kernel state, and udev reacts to device events to create stable names and permissions. Prefer persistent identifiers (UUID, WWN, by-id) over enumeration names such as `/dev/sdX`.
+
+**Program-to-kernel path (30 sec).** A process normally calls a library API; the library issues a system call, which crosses into kernel mode and invokes the relevant subsystem/driver. Use `strace` to see system calls and errors, `ltrace` for dynamic-library calls, and `readelf`/ `ldd` to inspect ELF dependencies (do not run `ldd` on untrusted binaries).
+
+**Useful commands:** `lsblk -o NAME,TYPE,SIZE,FSTYPE,UUID,MODEL`, `udevadm monitor --kernel --udev`, `udevadm info --query=all --name=/dev/...`, `lspci -nnk`, `lsmod`, `strace -f -ttT -p PID`.
+
+
 ## 1.10 Devices, udev, sysfs and procfs
 
 ### 1. Device files: hardware as files
