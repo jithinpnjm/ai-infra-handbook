@@ -9,6 +9,10 @@ description: "A structured troubleshooting method, decision trees and real case 
 
 > **Purpose:** Understand the packet path, the main network layers and how to isolate common connectivity and performance failures. Deep protocol and kernel tuning details remain in the full chapters.
 
+## Interview quick pass
+
+**Interview quick pass.** Troubleshoot from a precise symptom and a defined source/destination/port/protocol. Compare a working and failing path, test one layer at a time, and use packet captures and counters to prove where behaviour changes. For reachability: DNS → route/source address → neighbour resolution → firewall/conntrack → TCP handshake → application. For performance: measure latency, loss, retransmits, MTU, queue drops and throughput. Record timestamps, commands and evidence before changing configuration.
+
 ## 2.30 Network troubleshooting: method, models and case studies
 
 ### 1. The purpose and the components
