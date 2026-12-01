@@ -8,6 +8,15 @@ description: "Users, groups, permissions, ACLs, sudo, PAM, capabilities, seccomp
 
 # Users, permissions and Linux security
 
+## Interview quick pass
+
+**Identity and access (30–45 sec).** Linux permission checks use numeric UID/GID credentials, mode bits and ACLs; root is powerful but capabilities split many privileged operations into narrower rights. A process may have real, effective and supplementary identities that differ from the login user. Diagnose the actual process credentials and every directory component in a path before changing permissions.
+
+**Security layers:** authentication (PAM/SSH), discretionary access control (owner/group/mode/ACL), privilege delegation (`sudo`), mandatory access control (SELinux/AppArmor), capability bounding and syscall filtering (seccomp). These layers complement rather than replace one another.
+
+**Useful checks:** `id`, `namei -l /path`, `getfacl /path`, `ps -o user,uid,gid,cmd -p PID`, `sudo -l`, `getcap -r /path`, `getenforce`, `ausearch -m AVC -ts recent`, `aa-status`.
+
+
 ## 1.6 Users, groups, permissions, ACLs, sudo and user environments
 
 ### 1. Users and groups: names for numbers
