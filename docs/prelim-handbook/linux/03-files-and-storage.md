@@ -1021,7 +1021,7 @@ Storage failures repeat. If you see one of these symptoms on your node, start at
 
 When a storage symptom appears, match it to one of these causes before you change anything.
 
-### Checkpoint questions (20)
+### Checkpoint questions (14)
 
 <details>
 <summary>1. Trace a `read()` call from an application to the storage device and back, naming every cache along the path.</summary>
@@ -1030,119 +1030,82 @@ The request passes through these layers, in order. The C library's `stdio` buffe
 </details>
 
 <details>
-<summary>2. What is the difference between logical I/O and physical I/O? Give two reasons physical I/O is smaller (deflated) and two reasons it is larger (inflated).</summary>
-
-Logical I/O is what the application requests through system calls. Physical I/O is what actually reaches the block device. Page-cache hits make physical I/O smaller, or **deflated**. So do write cancellation and coalescing, and compression. Filesystem metadata and journaling writes make it larger, or **inflated**. Record and block-size rounding, which forces read-modify-write, does too. RAID parity and mirroring add to it as well.
-</details>
-
-<details>
-<summary>3. Why do rotational HDDs perform poorly on random I/O while SSDs and NVMe drives excel, and what are write amplification and TRIM?</summary>
+<summary>2. Why do rotational HDDs perform poorly on random I/O while SSDs and NVMe drives excel, and what are write amplification and TRIM?</summary>
 
 A rotational HDD must move a head and wait for the platter to turn. A random read takes about 8 ms, which gives 100 to 200 IOPS. NAND flash has no moving parts, and NVMe answers in 10 to 100 µs. Flash can only overwrite a page after erasing a much larger erase block. So the Flash Translation Layer (FTL) copies valid pages during garbage collection. That copying is **write amplification**. `TRIM`, issued through `fstrim`, tells the FTL which blocks are unmapped, so it can skip copying dead data.
 </details>
 
 <details>
-<summary>4. Compare MBR (`msdos`) and GPT partition tables across disk size limit, partition count, resilience, and boot support.</summary>
+<summary>3. Compare MBR (`msdos`) and GPT partition tables across disk size limit, partition count, resilience, and boot support.</summary>
 
 MBR lives in the first 512-byte sector. It handles disks up to `2 TiB`, because it uses 32-bit sector numbers. It allows `4` primary partitions, or `3` primary plus `1` extended. It has no checksums and no backup table, and it boots through legacy BIOS. GPT supports disks in the multi-zettabyte range, with `128` partitions by default. It gives every partition a unique `PARTUUID` and a name. It keeps a CRC-protected header at the start of the disk and a backup table at the end. It boots through UEFI, or through BIOS with a `BIOS boot` partition.
 </details>
 
 <details>
-<summary>5. How do `fdisk` and `parted` differ in when they write changes to disk, and how do you force the kernel to re-read a modified partition table?</summary>
+<summary>4. How do `fdisk` and `parted` differ in when they write changes to disk, and how do you force the kernel to re-read a modified partition table?</summary>
 
 `fdisk` edits an in-memory copy of the table and writes nothing until you enter `w`. Entering `q` aborts safely. `parted` applies every command to disk immediately. To make the kernel re-read the table, run `sudo partprobe /dev/sdX`, `sudo blockdev --rereadpt /dev/sdX`, or `partx`.
 </details>
 
 <details>
-<summary>6. Why must partitions be aligned on `1 MiB` boundaries (`sector 2048`) on SSDs and `512e` disks, and how do you check `/sys/block/sdf/sdf2/start`?</summary>
-
-Modern SSDs and `512e` drives use `4 KiB` physical pages, which is `8` times `512` bytes. Some use `8 KiB` pages instead. If a partition starts at a sector not divisible by `8`, a single 4 KiB read or write spans two physical pages. `1953126` in *How Linux Works* Ch. 4 is one example, since `1953126 / 8 = 244140.75`. Aligning at `1 MiB` (`sector 2048`) divides evenly into all power-of-two page and stripe sizes. To verify, read the `start` file in `/sys/block`, which reports the offset in 512-byte units. You can also run `parted /dev/sdX align-check optimal 1`.
-</details>
-
-<details>
-<summary>7. Compare `ext4` and `XFS` on inode allocation, online/offline resizing, and large-file parallel I/O.</summary>
+<summary>5. Compare `ext4` and `XFS` on inode allocation, online/offline resizing, and large-file parallel I/O.</summary>
 
 `ext4` allocates a fixed number of inodes at `mkfs` time, set with `-i` or `-N`. It can grow online and shrink offline, and it is a strong general-purpose filesystem. `XFS` allocates inodes on demand. It uses several **allocation groups** for highly parallel I/O on huge files and directories. It can grow online with `xfs_growfs`, but it **cannot** be shrunk.
 </details>
 
 <details>
-<summary>8. What does `mkfs -t ext4` actually execute, and why does `Used + Available` in `df` not equal `Size`?</summary>
+<summary>6. What does `mkfs -t ext4` actually execute, and why does `Used + Available` in `df` not equal `Size`?</summary>
 
 `mkfs -t ext4` is a front end that calls `mkfs.ext4`, which is a link to `mke2fs`. By default, `ext4` reserves `5%` of blocks for `root`, so system daemons can still log when a user fills the disk. You can change that with `tune2fs -m 1`, or with `-m 0` on data disks. `df` hides those reserved blocks from non-root `Available`. That is why `Used + Available` is smaller than `Size`.
 </details>
 
 <details>
-<summary>9. Explain the six fields of `/etc/fstab`, the options `noatime`, `nofail`, and `_netdev`, and the safe validation routine before rebooting.</summary>
+<summary>7. Explain the six fields of `/etc/fstab`, the options `noatime`, `nofail`, and `_netdev`, and the safe validation routine before rebooting.</summary>
 
 The six fields are: (1) source, such as `UUID=...`, `LABEL=...`, or `server:/path`; (2) mount point; (3) filesystem type; (4) mount options; (5) the `dump` flag, which is `0`; and (6) the `fsck` pass order, where `1` is root, `2` is other local ext4 disks, and `0` skips the check. `noatime` stops reads from writing access times. `nofail` stops systemd from dropping into emergency mode if an optional disk is missing. `_netdev` makes the mount wait for networking. Test your edits with `sudo findmnt --verify --verbose`, `sudo mount -a`, and `sudo systemctl daemon-reload`.
 </details>
 
 <details>
-<summary>10. List the five distinct causes of `No space left on device` (`ENOSPC`) and the command that proves each.</summary>
+<summary>8. List the five distinct causes of `No space left on device` (`ENOSPC`) and the command that proves each.</summary>
 
 Five causes produce `No space left on device` (`ENOSPC`), and each has a command that proves it. (1) Data blocks are full: run `df -h`. (2) Inodes are 100% used: run `df -i`. (3) The filesystem was remounted read-only after an I/O error: run `mount | grep ' ro,'` and `dmesg`. (4) A user, group or project quota is exceeded: run `repquota -a` or `xfs_quota`. (5) Deleted files are still held open: run `sudo lsof +L1`. The fifth cause can also mean you wrote into an unmounted directory on the small root filesystem. Check that with `findmnt -T /path`.
 </details>
 
 <details>
-<summary>11. How do inodes, directories, and link counts work inside a traditional Unix filesystem (*How Linux Works* Section 4.5)?</summary>
-
-An inode stores the file's metadata: type, permissions, UID and GID, size, timestamps, link count, and block or extent pointers. It does **not** store the filename. A directory is a file that maps `(filename -> inode_number)` pairs, and the walk starts from the root, `inode 2` on `ext4`. The link count tracks how many directory entries point at the inode. The data blocks and the inode are freed only when the link count is zero **and** no process holds the file open.
-</details>
-
-<details>
-<summary>12. What does filesystem journaling (`data=ordered`) protect, what does it NOT protect, and how does Copy-on-Write (`btrfs`, `ZFS`) differ?</summary>
+<summary>9. What does filesystem journaling (`data=ordered`) protect, what does it NOT protect, and how does Copy-on-Write (`btrfs`, `ZFS`) differ?</summary>
 
 Journaling writes metadata transactions to a circular journal before it changes the in-place structures. After a crash, recovery takes seconds instead of hours of `fsck`. It does **not** protect dirty application data sitting in the page cache that was never `fsync()`ed. Copy-on-Write filesystems, such as `btrfs` and `ZFS`, never overwrite live blocks. They write new blocks and then swing the parent pointers atomically. That gives cheap snapshots and data checksums. The cost is fragmentation when the filesystem is nearly full.
 </details>
 
 <details>
-<summary>13. What are the rules for running `fsck` (`e2fsck` / `xfs_repair`), what do the five `e2fsck` passes check, and why is the `-n` flag in `mke2fs -n` critical?</summary>
-
-Never run a repairing `fsck` on a read-write mounted filesystem. The five `e2fsck` passes check, in order: (1) inodes, blocks and sizes; (2) directory structure; (3) directory connectivity; (4) link reference counts, putting orphaned inodes in `lost+found`; and (5) block and inode summary bitmaps. `sudo mke2fs -n /dev/sdb1` simulates the creation and prints the backup superblock numbers, such as `-b 32768`. Without `-n`, `mke2fs` overwrites the filesystem and destroys your data.
-</details>
-
-<details>
-<summary>14. Summarize the 6-step workflow for enabling Linux disk quotas (*Supercomputers for Linux Sysadmins* Chapter 12) and how NFS quotas work.</summary>
+<summary>10. Summarize the 6-step workflow for enabling Linux disk quotas (*Supercomputers for Linux Sysadmins* Chapter 12) and how NFS quotas work.</summary>
 
 Follow six steps. (1) Add `usrquota` or `grpquota` to `/etc/fstab`. (2) Remount read-only with `mount -o remount,ro /dev/sda6`. (3) Build the accounting database with `quotacheck -vugc /dev/sda6`. (4) Unmount and mount again with the new options. (5) Enable enforcement with `quotaon -va`. (6) Set soft and hard block and inode limits, plus grace periods, with `edquota` or `setquota` (`-u`, `-t`, `-T`, `-p`). Inspect the result with `repquota -a`. On an NFS server, run `rpc.rquotad` so clients can query quotas.
 </details>
 
 <details>
-<summary>15. How does write-back caching work in the Linux page cache, and why should large-RAM GPU servers use `vm.dirty_bytes` instead of `vm.dirty_ratio`?</summary>
-
-A normal `write()` copies bytes into dirty pages in the page cache and returns at once. Flusher threads write those pages out later. That happens when the data is older than `vm.dirty_expire_centisecs` (about `30 s`), when `vm.dirty_background_ratio` is crossed, or when `fsync()` is called. Writers block once `vm.dirty_ratio` is reached. On a `1`–`2 TB` RAM GPU server, `10%` of RAM is `100`–`200 GB` of dirty data. Flushing that much causes multi-second I/O stalls. Setting `vm.dirty_background_bytes` and `vm.dirty_bytes` to a few hundred MiB or a few GiB keeps those stalls short.
-</details>
-
-<details>
-<summary>16. What is the safe 4-step pattern for atomically replacing a critical configuration or checkpoint metadata file on disk?</summary>
-
-Write the new contents to a temporary file in the **same directory**, which means the same filesystem and inode table. Call `fsync()` on that file so its data reaches stable media. Call `rename()` (or `mv`) to swap the directory entry over the target name atomically. Finally, call `fsync()` on the parent directory.
-</details>
-
-<details>
-<summary>17. What does `O_DIRECT` do, what three alignment rules does it enforce, and how does GPUDirect Storage (`GDS`) go one step further?</summary>
+<summary>11. What does `O_DIRECT` do, what three alignment rules does it enforce, and how does GPUDirect Storage (`GDS`) go one step further?</summary>
 
 `O_DIRECT` bypasses the kernel page cache. Data moves directly between the storage device and the application's user-space buffer. The buffer address, the file offset and the transfer length must each be multiples of the device's logical block size, which is `512` or `4,096` bytes. Otherwise the call returns `EINVAL`. GPUDirect Storage (`GDS`, through `cuFile`) also removes the host-memory bounce buffer. It moves data by DMA directly between NVMe, or an RDMA NIC, and GPU `HBM` over PCIe.
 </details>
 
 <details>
-<summary>18. Why is `iostat` `%util = 100%` misleading on NVMe SSDs and RAID arrays, and which columns reveal the truth?</summary>
+<summary>12. Why is `iostat` `%util = 100%` misleading on NVMe SSDs and RAID arrays, and which columns reveal the truth?</summary>
 
 `%util` shows only the share of time that at least *one* request was in flight. An NVMe SSD handles dozens of requests in parallel across its hardware queues. So a single thread that issues one synchronous `4 KiB` read at a time can drive `%util` to `100%`. In that case `aqu-sz` is `1.0`, and the drive sits below `5%` of its rated IOPS and bandwidth. Read `%util` together with `aqu-sz` (queue depth), `await` (total latency), `r/s` and `w/s`, and `rkB/s` and `wkB/s`.
 </details>
 
 <details>
-<summary>19. Why is a random-read benchmark on a `10 GB` file meaningless on a server with `128 GB` of RAM, and how do you run an honest `fio` test?</summary>
+<summary>13. Why is a random-read benchmark on a `10 GB` file meaningless on a server with `128 GB` of RAM, and how do you run an honest `fio` test?</summary>
 
 A `10 GB` file fits entirely inside `128 GB` of RAM. After warm-up, the benchmark measures DRAM copy speed, not storage. To measure the device honestly, do one of three things. Pass `--direct=1` to use `O_DIRECT`. Make the working set much larger than RAM. Or drop caches before a cold-cache test with `sync; echo 3 > /proc/sys/vm/drop_caches`.
 </details>
 
 <details>
-<summary>20. Why does a 64-node training job's checkpoint time jump from `45 seconds` to `8 minutes` on a shared parallel filesystem while local `iostat` is idle, and how do you fix it?</summary>
+<summary>14. Why does a 64-node training job's checkpoint time jump from `45 seconds` to `8 minutes` on a shared parallel filesystem while local `iostat` is idle, and how do you fix it?</summary>
 
 All 64 nodes issue `open`, `create`, `write`, `fsync` and `close` calls at the same time against the shared filesystem. That creates a **metadata storm**, which saturates the shared Metadata Server (`MDS`). The MDS load scales with node and file count, not with byte bandwidth. Fix it in one of three ways. Write checkpoints to fast node-local NVMe scratch (`/scratch`) first, then stage them asynchronously to shared or object storage. Use sharded or distributed checkpoint formats with fewer files. Or stagger the checkpoint intervals.
 </details>
-
 ## 1.13 LVM, RAID and NVMe
 
 ### 1. Logical Volume Manager (LVM)
@@ -1531,7 +1494,7 @@ Most storage incidents follow a pattern you can learn. Each item below names the
 
 Pick the item that matches your symptom, and check its first step before you change anything else.
 
-### Checkpoint questions (20)
+### Checkpoint questions (14)
 
 <details>
 <summary>1. Define PV, VG, PE, and LV, and explain how LVM's user-space tools and the kernel's device mapper (`devmapper`) divide the work.</summary>
@@ -1540,115 +1503,79 @@ A Physical Volume (`PV`) is a disk or partition with an LVM metadata header. A V
 </details>
 
 <details>
-<summary>2. Why does LVM create `/dev/VG/LV` and `/dev/mapper/VG-LV` symlinks instead of having you mount `/dev/dm-0`, and why are internal dashes doubled?</summary>
-
-The kernel numbers `/dev/dm-0`, `/dev/dm-1` and so on in activation order, so the numbers can change across reboots. `udev` creates stable symlinks from the VG and LV names. In `/dev/mapper/VG-LV`, any hyphen inside the VG or LV name is doubled, as in `ubuntu--vg-root`. That way, the single hyphen can only mean the boundary between the VG and the LV.
-</details>
-
-<details>
-<summary>3. What is the difference between `lvextend -L +20G` and `lvextend -r -L +20G`, and why is shrinking an LV dangerous?</summary>
+<summary>2. What is the difference between `lvextend -L +20G` and `lvextend -r -L +20G`, and why is shrinking an LV dangerous?</summary>
 
 `lvextend -L +20G` grows only the block device, so the filesystem keeps its old size and `df` does not change. Adding `-r` (`--resizefs`) also calls `fsadm`, which runs `resize2fs` or `xfs_growfs` to grow the filesystem online. Shrinking is dangerous because if you reduce the LV before the filesystem, you slice off live filesystem blocks. XFS cannot be shrunk at all.
 </details>
 
 <details>
-<summary>4. How do you replace a failing disk in a Volume Group online without downtime, and why must `lvremove` use `VG/LV` with a slash?</summary>
+<summary>3. How do you replace a failing disk in a Volume Group online without downtime, and why must `lvremove` use `VG/LV` with a slash?</summary>
 
 Add the new disk to the VG with `sudo vgextend myvg /dev/sdc1`. Move every allocated extent off the old disk, online, with `sudo pvmove /dev/sdb1`. Take the old PV out of the VG with `sudo vgreduce myvg /dev/sdb1`, then wipe its PV label with `sudo pvremove /dev/sdb1`. In `lvremove myvg/mylv2`, the slash marks the LV. If you type a space, as in `lvremove myvg mylv2`, LVM deletes *every* LV in `myvg`.
 </details>
 
 <details>
-<summary>5. How do classic copy-on-write LVM snapshots and LVM thin pools (`--thinpool`) work, and what happens if either reaches 100% full?</summary>
+<summary>4. How do classic copy-on-write LVM snapshots and LVM thin pools (`--thinpool`) work, and what happens if either reaches 100% full?</summary>
 
 A classic copy-on-write snapshot copies the original blocks into a fixed-size snapshot area each time the origin LV is written. If that area reaches 100%, the snapshot is permanently invalidated and dropped. A thin pool hands out blocks on demand to over-provisioned thin volumes, and its snapshots are cheap. If the pool's `Data%` or `Meta%` reaches 100% without auto-extension, writes hang or the volumes become corrupt.
 </details>
 
 <details>
-<summary>6. Read the `dmsetup table` line `myvg-mylv1: 0 20971520 linear 8:33 2048` and name five other device-mapper target types.</summary>
-
-The line maps logical sectors `0` through `20,971,519` of `/dev/mapper/myvg-mylv1` in a straight line onto the block device `8:33`, starting at sector `2048`. Those sectors add up to `10 GiB` in 512-byte units. Other device-mapper targets include `striped`, `raid`, `thin`/`thin-pool`, `crypt` (`dm-crypt`/LUKS), `multipath`, `cache`/`writecache`, `verity` and `error`.
-</details>
-
-<details>
-<summary>7. How do `dm-crypt` / LUKS and `dm-multipath` (`multipathd`) fit into the storage stack, and what is the golden rule for multipath + LVM?</summary>
+<summary>5. How do `dm-crypt` / LUKS and `dm-multipath` (`multipathd`) fit into the storage stack, and what is the golden rule for multipath + LVM?</summary>
 
 `cryptsetup open` creates an encrypted `/dev/mapper/<name>` device through `dm-crypt`. `multipathd` takes several physical paths, such as `sdb` and `sdc`, that share one storage `WWID`, and combines them into a single `/dev/mapper/mpathX` device. The golden rule is to create filesystems and LVM PVs on `/dev/mapper/mpathX`, and never on the component paths `sdb` or `sdc`. Filter the component paths out in `lvm.conf`.
 </details>
 
 <details>
-<summary>8. Compare RAID 0, RAID 1, RAID 5, RAID 6, and RAID 10 across capacity, fault tolerance, and small-write I/O penalty.</summary>
+<summary>6. Compare RAID 0, RAID 1, RAID 5, RAID 6, and RAID 10 across capacity, fault tolerance, and small-write I/O penalty.</summary>
 
 RAID 0 gives you `N` drives of capacity, `0` drives of fault tolerance, and `1` I/O per write. RAID 1 gives one drive of capacity, `N-1` drives of tolerance, and `2` I/Os per write for a two-way mirror. RAID 5 gives `N-1` capacity, tolerates `1` drive, and needs `4` I/Os per small write: read the old data, read the old parity, write the new data, write the new parity. RAID 6 gives `N-2` capacity, tolerates `2` drives, and needs `6` I/Os per small write. RAID 10 gives `N/2` capacity, tolerates one drive per mirror pair, and needs `2` I/Os per write.
 </details>
 
 <details>
-<summary>9. What is the RAID "write hole", why are RAID 5 rebuilds risky on large disks, and why is RAID not a backup?</summary>
+<summary>7. What is the RAID "write hole", why are RAID 5 rebuilds risky on large disks, and why is RAID not a backup?</summary>
 
 The write hole happens when power is lost between the data write and the parity write, which leaves the stripe inconsistent. You can mitigate it with `--bitmap=internal`, a journal device, or a copy-on-write RAID. On multi-terabyte drives, a degraded RAID 5 rebuild reads every sector of every surviving drive. That can take hours or days, and it risks a second drive failure or an unrecoverable read error (`URE`). RAID only protects you from drive hardware failure. It copies `rm -rf`, filesystem corruption and ransomware to every disk at once.
 </details>
 
 <details>
-<summary>10. Write the `mdadm` commands to create a 4-NVMe RAID 0 scratch array, persist it across reboots, and trigger a monthly parity/mirror scrub.</summary>
+<summary>8. Write the `mdadm` commands to create a 4-NVMe RAID 0 scratch array, persist it across reboots, and trigger a monthly parity/mirror scrub.</summary>
 
 To create the array, run `sudo mdadm --create /dev/md0 --level=0 --raid-devices=4 --chunk=256K /dev/nvme[1-4]n1`. To persist it, append the output of `sudo mdadm --detail --scan` to `/etc/mdadm/mdadm.conf` with `tee -a`, then run `sudo update-initramfs -u` (or `sudo dracut -f`). That stops the array from coming back as `/dev/md127`. To scrub a redundant array, such as `md1`, run `echo check | sudo tee /sys/block/md1/md/sync_action`, then read `/sys/block/md1/md/mismatch_cnt` to see the result.
 </details>
 
 <details>
-<summary>11. How do NVMe controllers, namespaces, and per-CPU queues work, and why is the `none` I/O scheduler used for NVMe?</summary>
-
-An NVMe controller, such as `/dev/nvme0`, manages one or more namespaces, such as `/dev/nvme0n1`. It talks over PCIe through up to `64,000` queue pairs, each `64,000` commands deep. Linux's `blk-mq` layer gives each CPU core its own submission and completion queue pair, with dedicated MSI-X interrupts and no shared lock. The drive hardware already arbitrates those deep parallel queues, so the `none` scheduler skips the software reordering and its overhead.
-</details>
-
-<details>
-<summary>12. Which fields in `sudo nvme smart-log /dev/nvme0` must be monitored across a GPU fleet?</summary>
+<summary>9. Which fields in `sudo nvme smart-log /dev/nvme0` must be monitored across a GPU fleet?</summary>
 
 Watch `critical_warning`, which must stay at `0`. `media_errors` and `num_err_log_entries` must stay at `0`, or at least must not keep rising. `percentage_used` shows the wear against the rated TBW or DWPD. Compare `available_spare` with `available_spare_threshold`. Track `temperature` and the time spent at warning and critical temperatures, since that reveals thermal throttling. Finally, watch `unsafe_shutdowns`.
 </details>
 
 <details>
-<summary>13. How does NVMe over Fabrics (`NVMe-oF`) work over RDMA or TCP?</summary>
-
-An NVMe-oF target exports storage subsystems, each identified by an `NQN` (*NVMe Qualified Name*). The Linux host loads `nvme-rdma` or `nvme-tcp`, then discovers the subsystems with `sudo nvme discover -t rdma -a 10.0.0.5 -s 4420`. It attaches the remote namespaces as local `/dev/nvmeXnY` block devices with `sudo nvme connect -t rdma -n <NQN> -a 10.0.0.5 -s 4420`. Redundant fabric paths are handled by native NVMe multipath. If you want to see the paths, run `nvme list-subsys`, which shows you what the host is connected to.
-</details>
-
-<details>
-<summary>14. In Gregg's disk performance methodology (`SP` Chapter 9), what is the difference between utilization and saturation, and why is `wa` (I/O wait) misleading?</summary>
+<summary>10. In Gregg's disk performance methodology (`SP` Chapter 9), what is the difference between utilization and saturation, and why is `wa` (I/O wait) misleading?</summary>
 
 Utilization (`%util`) is the fraction of time that at least one request was on the device. Saturation (`aqu-sz`) is the work queued beyond what the device can service right away. `wa` (CPU I/O wait) measures idle CPU time while at least one thread is blocked on disk I/O. It is misleading because starting an unrelated CPU-bound process makes `wa` drop, even though the disk bottleneck has not changed.
 </details>
 
 <details>
-<summary>15. Why should disk capacity be scaled to a target utilization of `~50%` rather than `100%`, and why check controller/bus limits in the USE method?</summary>
-
-Above about `60%` average disk utilization, bursty arrivals create queueing delays. The `await` figure spikes non-linearly as utilization approaches `100%`. In the USE method, checking the controller's IOPS and throughput ceilings, and the PCIe lane widths, catches a case where each drive is fine but the HBA or PCIe switch is saturated. For reference, an x4 Gen4 link gives about `7 GB/s`, and an x4 Gen5 link about `14 GB/s`.
-</details>
-
-<details>
-<summary>16. Contrast `fio` at `--iodepth=1` versus `--iodepth=64 --numjobs=4`, and explain why `ioping` is safe on live production disks.</summary>
-
-`fio --iodepth=1` measures the latency of one unloaded request, and the IOPS a single synchronous reader gets, about `~80,000`. `--iodepth=64 --numjobs=4` fills the parallel hardware queues, so it measures peak throughput, about `~1,000,000` IOPS. `ioping -c 10` sends just one `4 KiB` probe per second, which costs about `~0.4%` utilization. That measures live latency without disturbing production jobs.
-</details>
-
-<details>
-<summary>17. How do `biolatency`, `biosnoop`, `biostacks`, and `blktrace` complement `iostat -xz`?</summary>
+<summary>11. How do `biolatency`, `biosnoop`, `biostacks`, and `blktrace` complement `iostat -xz`?</summary>
 
 `iostat -xz` gives per-second averages, such as `r_await`, `w_await` and `aqu-sz`. Averages hide bimodal distributions, where cache hits and misses look very different. `biolatency` draws a histogram of block I/O latency for each device. `biosnoop` logs every block I/O with its process PID, sector and latency. `biostacks` records the kernel and user call stack that issued the slow I/Os. `blktrace` traces queueing, merging and completion inside the block layer.
 </details>
 
 <details>
-<summary>18. How do you throttle a noisy container's or cgroup's disk bandwidth and IOPS under `cgroup v2`?</summary>
+<summary>12. How do you throttle a noisy container's or cgroup's disk bandwidth and IOPS under `cgroup v2`?</summary>
 
 Write per-device major:minor limits to `io.max`. For example, `echo "259:0 rbps=200M wbps=100M riops=10000 wiops=5000" > /sys/fs/cgroup/job/io.max` sets read and write bandwidth and IOPS caps. Alternatively, set `IOReadBandwidthMax=`, `IOWriteBandwidthMax=` and `IOWeight=` on the systemd unit or scope.
 </details>
 
 <details>
-<summary>19. Trace the 8 layers of the AI storage-to-GPU data path and explain how to find why a training job gets `150 MB/s` on a `3.5 GB/s` NVMe.</summary>
+<summary>13. Trace the 8 layers of the AI storage-to-GPU data path and explain how to find why a training job gets `150 MB/s` on a `3.5 GB/s` NVMe.</summary>
 
 The eight layers are: (1) storage media, (2) controller queue, (3) network fabric, (4) client filesystem, (5) page cache, (6) CPU memory and NUMA, (7) PCIe bus, and (8) GPU `HBM`. Test from the bottom up. Run `fio --direct=1` on the raw NVMe, then on a file, then through the data loader. If `fio` reaches `3.5 GB/s` but the job gets `150 MB/s`, the bottleneck is above the disk. The usual suspects are small random file reads, too few `DataLoader` workers, a wrong NUMA node binding, or CPU-bound JPEG or tokenization decoding.
 </details>
 
 <details>
-<summary>20. When should you stage datasets and checkpoints onto node-local NVMe RAID 0, and what are the cache-correctness and durability rules?</summary>
+<summary>14. When should you stage datasets and checkpoints onto node-local NVMe RAID 0, and what are the cache-correctness and durability rules?</summary>
 
 Stage datasets on local NVMe when shared storage bandwidth or metadata is the bottleneck, and the dataset fits on local flash across several epochs. You should see about `~0%` hit rate in Epoch 1, and above `> 95%` in Epochs `2..N`. Stage checkpoints locally to cut the synchronous stall from minutes to seconds, then copy them asynchronously to shared or object storage. Always verify checksums before you delete the local copy, because you cannot get it back afterwards. Keep at least one older durable checkpoint, in case the node dies before the upload finishes.
 </details>
