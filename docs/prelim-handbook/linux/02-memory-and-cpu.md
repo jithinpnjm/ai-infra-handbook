@@ -116,8 +116,6 @@ GPUs have separate high-bandwidth memory (**HBM**). Host DRAM, GPU HBM and devic
 
 #### UMA versus NUMA
 
-#### UMA versus NUMA
-
 You will meet the NUMA trap the first time a job slows down after the scheduler moves it to the other socket. To understand why, start with the simpler design. On a UMA or SMP machine, every CPU reaches all memory with the same latency over a shared bus. Modern servers are NUMA, which stands for non-uniform memory access. Each socket has its own memory controllers and attached DRAM, and that group is called a node. Sockets are joined by an interconnect, which is UPI on Intel and Infinity Fabric or xGMI on AMD.
 
 A CPU reaches local memory directly. It reaches remote memory through the other CPU, which is slower. Remote access commonly costs 1.3x to 2x the latency, with reduced bandwidth, and it uses interconnect bandwidth too. Many CPUs also present several NUMA nodes per socket, through sub-NUMA clustering or NPS modes. So a 2-socket server can show 2, 4 or 8 nodes.
@@ -379,7 +377,8 @@ cat /sys/fs/cgroup/<path>/memory.current      # current usage (anon + file cache
 cat /sys/fs/cgroup/<path>/memory.stat         # anon, file, kernel, slab, shmem, pgfault, pgmajfault, workingset_*, thp_*
 cat /sys/fs/cgroup/<path>/memory.events       # low, high, max, oom, oom_kill (counters)
 cat /sys/fs/cgroup/<path>/memory.pressure     # per-cgroup PSI
-cat /sys/fs/cgroup/<path>/memory.swap.max / memory.swap.current
+cat /sys/fs/cgroup/<path>/memory.swap.max
+cat /sys/fs/cgroup/<path>/memory.swap.current
 echo 1 > /sys/fs/cgroup/<path>/memory.oom.group     # kill the whole group on OOM
 ```
 
@@ -484,9 +483,9 @@ Under Linux's default local policy, a physical page is allocated on the NUMA nod
 </details>
 
 <details>
-<summary>13. Compare explicit huge pages (`hugetlbfs`) and Transparent Huge Pages (`THP`), and state the recommended THP policy for training vs. inference.</summary>
+<summary>13. Compare explicit huge pages (`hugetlbfs`) and Transparent Huge Pages (`THP`), and explain their trade-offs.</summary>
 
-Explicit huge pages, at `2 MiB` or `1 GiB`, are configured with `vm.nr_hugepages` or boot parameters. They sit in a dedicated pool that cannot be swapped, and applications must opt in with `MAP_HUGETLB` or `hugetlbfs`. THP backs anonymous memory with `2 MiB` pages automatically, and its mode is `[always]`, `madvise` or `never`. Throughput-oriented training nodes benefit from `always` or `madvise`, because they get higher TLB reach. Latency-critical inference servers and databases use `madvise`, or `never`, with `defrag=defer`. That avoids synchronous compaction stalls, which show up as `compact_stall`.
+Explicit huge pages (`hugetlb`) use a reserved pool and require applications to opt in; they suit workloads that need predictable page sizes, such as DPDK, RDMA or some databases. THP is managed automatically by the kernel and needs no application change. It can improve TLB reach, but compaction or memory waste can affect latency. There is no universal setting: benchmark `always`, `madvise` and `never` against the real workload, and monitor compaction stalls.
 </details>
 
 <details>
@@ -987,9 +986,9 @@ A processor **socket** (package) holds several physical **cores**. With **SMT** 
 </details>
 
 <details>
-<summary>2. Why can `100%` CPU utilization be inefficient, and what does an `IPC` below `0.5` versus above `1.0` tell you?</summary>
+<summary>2. Why can `100%` CPU utilization be inefficient, and what does IPC tell you?</summary>
 
-Picture a CPU that reads 100% busy. OS CPU utilization counts every non-idle cycle, including the **memory-stall cycles** spent waiting on cache misses or DRAM fetches. So a busy CPU can still be inefficient. An **IPC** (*instructions per cycle*, measured with `perf stat`) below about `0.5` means the CPU is mostly stalled on memory. The fixes are NUMA binding, huge pages or cache-friendly data layouts. An IPC above about `1.0` to `2.0` means the CPU is busy retiring instructions. Then you optimize with better algorithms, SIMD vectorization or compiler flags.
+CPU utilisation counts non-idle cycles, including cycles stalled on memory. A CPU can therefore be fully busy while retiring relatively few instructions. **IPC** (instructions per cycle), from `perf stat`, helps indicate how much useful work is completed per cycle. Low IPC may point to cache misses, remote NUMA access or memory stalls; interpret it with workload and hardware-counter evidence rather than a universal threshold.
 </details>
 
 <details>
@@ -999,9 +998,9 @@ From highest to lowest, the classes are (1) **Stop**, which handles kernel migra
 </details>
 
 <details>
-<summary>5. How does CFS (`vruntime`) pick the next task to run, and what did EEVDF (Linux 6.6+) improve?</summary>
+<summary>5. What is the fair scheduler's job, and what did EEVDF improve over the older CFS model?</summary>
 
-**CFS** (*Completely Fair Scheduler*) tracks each task's weighted **virtual runtime**, where `vruntime = actual_runtime * 1024 / weight`. It keeps the tasks in a red-black tree on each CPU, and it always runs the leftmost one, which has the smallest `vruntime`. **EEVDF** (*Earliest Eligible Virtual Deadline First*, Linux `6.6+`) first decides which tasks are *eligible*, meaning they have received no more than their fair share. Then it picks the eligible task with the **earliest virtual deadline**. That deadline depends on the requested slice length and the weight. The result is lower wake-up latency for latency-sensitive threads, and no brittle heuristics are needed.
+The fair scheduler shares CPU time among normal tasks according to their weights (influenced by `nice`). Older CFS implementations used weighted virtual runtime to track each task's share. Newer kernels use **EEVDF** (Earliest Eligible Virtual Deadline First), which selects eligible tasks by virtual deadline and improves responsiveness for latency-sensitive work. For operations, focus on contention, run-queue latency, `nice` and cgroup CPU controls rather than scheduler internals.
 </details>
 
 <details>
