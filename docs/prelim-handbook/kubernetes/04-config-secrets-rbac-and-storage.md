@@ -9,6 +9,10 @@ description: "ConfigMaps and Secrets, ServiceAccounts, authentication and RBAC, 
 
 > **Purpose:** Build an end-to-end mental model of Kubernetes: API and desired state, scheduling, node execution, networking, storage, security and operations. This is the interview-level overview; use the full chapters for implementation detail.
 
+## Interview quick pass
+
+**Interview quick pass.** ConfigMaps provide non-sensitive configuration; Secrets hold sensitive values but still require encryption at rest, restricted RBAC and careful delivery. ServiceAccounts provide workload identity; RBAC grants verbs on resources within a scope. Storage flows from PVC to StorageClass/PV and CSI provisioning, attach and mount. Diagnose access with `kubectl auth can-i`, inspect the Pod's ServiceAccount and events, and follow PVC/PV/CSI events when mounts or provisioning fail.
+
 ## 5.16 Configuration, secrets and RBAC
 
 ### 1. ConfigMaps
