@@ -9,6 +9,10 @@ description: "TCP handshake, windows and congestion control, UDP, ICMP, ping, tr
 
 > **Purpose:** Understand the packet path, the main network layers and how to isolate common connectivity and performance failures. Deep protocol and kernel tuning details remain in the full chapters.
 
+## Interview quick pass
+
+**Interview quick pass.** TCP provides a reliable, ordered byte stream using handshakes, sequence numbers, acknowledgements, retransmissions, flow control and congestion control. UDP is connectionless and leaves reliability to the application. ICMP carries network errors and diagnostics. When traffic fails, check socket state with `ss`, reachability with `ping`/`mtr`, path MTU with `tracepath` or `ping -M do`, and packet behaviour with `tcpdump`. Distinguish packet loss, retransmissions, zero windows, congestion and MTU black holes before tuning.
+
 ## 2.6 TCP in depth: handshake, windows, congestion control, tuning and troubleshooting
 
 ### 1. What a transport protocol must solve
