@@ -12,6 +12,10 @@ description: "Leaf-spine design, oversubscription, failure domains, VXLAN overla
 
 ### 2. What makes a fabric?
 
+![Data-center fabric, leaf-spine and resilience](/img/linux-prelims/66a-fabric-leaf-spine.jpg)
+
+*Figure: What makes a fabric, leaf-spine Clos topology, oversubscription and resilience.*
+
 "Fabric" is overused in marketing, so it helps to pin down the useful definition. When a vendor calls a product a fabric, ask three questions, because a real fabric has three parts.
 
 1. Topological regularity. The topology is built from many identical, interchangeable sub-topologies, such as pods or leaf-spine blocks that all look the same. That sameness lets you replicate hardware, software and configuration. If you know how to build one block, you know how to build the hundredth.
@@ -266,6 +270,10 @@ ISSU tries to upgrade a switch's NOS while the data plane keeps forwarding, usin
 
 ### 1. What is a virtual network?
 
+![Overlays, tunnels and VXLAN](/img/linux-prelims/66b-overlays-vxlan.jpg)
+
+*Figure: Virtual networks, tunnels, and VXLAN with VNI, VTEP and MTU overhead.*
+
 Suppose two groups of users share one physical network, and each group must stay separate from the other. Finance must not see engineering, and engineering must not see finance. You could buy more cables and more switches, or you could create separate logical paths on the same hardware. Network virtualization does the second. It builds logical topologies on top of a physical topology.
 
 A single logical link across a bigger network is a **tunnel**. A group of virtual links that together look like a complete network is an **overlay**. The physical network, or lower-layer network, that carries the tunnels is the **underlay**. A simple way to hold these three words in your head is a road map and a bus route map laid on top of it. The roads are the underlay, the bus routes are the overlay, and each bus line is a tunnel. Passengers think in bus stops and never need to know which streets the bus took.
@@ -515,6 +523,10 @@ Start with the underlay. From Leaf 1, run `ping -M do -s 8900` to the Leaf 3 VTE
 
 ### 1. What a load balancer does
 
+![Load balancing: L4 vs L7, algorithms and health checks](/img/linux-prelims/66c-load-balancing-basics.jpg)
+
+*Figure: What a load balancer does, algorithms, health checks and draining.*
+
 Picture a single server that is now too busy to answer every request. Clients have been given one address, and they keep sending their requests to it. The load balancer stands between the clients and the servers, so the work is shared. Nobody has to change the address the clients use, and when a server is added or removed, the clients never notice. The rest of this section explains how that trick is done, and what it costs.
 
 Suppose one server can no longer handle the traffic for a service, but clients should still use one address. Nobody wants to tell a million users to rotate through a list of servers by hand. A **load balancer (LB)** solves that. It presents one stable address, a virtual IP (VIP) or a name, and spreads incoming work across a pool of backends, which are the real servers. Think of the host at a busy restaurant: guests ask for "a table" and the host decides which waiter gets them.
@@ -616,6 +628,10 @@ Proxies such as nginx and HAProxy keep old workers alive until their connections
 Set the drain deadline with your longest stream in mind, because a deadline shorter than a generation cuts that generation off.
 
 ### 4. ECMP, anycast and scaling out the L4 tier
+
+![ECMP, anycast, TLS and cloud/Kubernetes load balancing](/img/linux-prelims/66d-ecmp-anycast-lb-scale.jpg)
+
+*Figure: Scaling the L4 tier with ECMP and anycast, TLS and L4/L7 interplay, cloud and Kubernetes load balancing.*
 
 Suppose a single L4 node serves a VIP. You get a throughput limit and a single point of failure. The standard fix is to put the L4 tier behind ECMP, which works in four steps. We follow one VIP through them.
 

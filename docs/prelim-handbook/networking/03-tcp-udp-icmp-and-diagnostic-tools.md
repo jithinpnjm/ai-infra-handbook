@@ -650,6 +650,10 @@ Kubernetes CNIs such as Calico (VXLAN or IPIP), Flannel and Cilium set the pod M
 
 ### 6. More tools
 
+![Diagnostic tools and a layered reachability checklist](/img/linux-prelims/63f-diag-toolkit-checklist.jpg)
+
+*Figure: More diagnostic tools and the layered reachability checklist.*
+
 Sometimes `ping` and `traceroute` are blocked, and you still need to know whether a port answers. Firewalls often allow the traffic that matters and block the probes you would normally use. The commands below probe TCP, check ports and watch packets. Each one answers a different question, from port reachability up to the full stack.
 
 ```bash

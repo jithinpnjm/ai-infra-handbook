@@ -16,3 +16,5 @@ Order (file | insert-under heading | topic):
 06: 2.22 (1-2, 3-4, 5+8), 2.23 (1-2, 3-6), 2.24 (1,3, 4, 5-6, 8-9), 2.25 (1-2, 4-5, 7), 2.26 (1-2, 7)
 07: 2.30 (1-3, 4-6, 7)
 Progress: see git log / grep linux-prelims in networking files.
+
+## 2026-12-01: NETWORKING images complete (41 figures, ch01-07). Next: Kubernetes prelim (docs/prelim-handbook/kubernetes, 6 chapters). Same pipeline; /tmp/n.sh = dec+ins (ins.py takes networking/xx.md paths).

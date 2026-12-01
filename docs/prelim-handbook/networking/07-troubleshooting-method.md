@@ -12,6 +12,10 @@ description: "A structured troubleshooting method, decision trees and real case 
 
 ### 1. The purpose and the components
 
+![Network troubleshooting method: models, half-split and simplification](/img/linux-prelims/68a-troubleshoot-method.jpg)
+
+*Figure: Troubleshooting purpose, models, half-split, manipulation and simplification.*
+
 #### Purpose first
 
 Say you have checked every link and every BGP session, and every light is green. Is the network working? You cannot tell yet. Troubleshooting is an exercise in narrowing. You start with a broad, imprecise description of the problem, move to a focused one, and finally name something to change. The common failure is to narrow too fast, jump between hypotheses, and forget the overall purpose.
@@ -95,6 +99,10 @@ Picture a rack with several uplinks, a bonded pair and a firewall in line. Remov
 Reducing redundancy during an outage feels wrong. Do it only where it is safe. Drain a component rather than cut it, and do it under change control.
 
 ### 4. A practical workflow
+
+![Troubleshooting workflow, diagnostic kit, decision trees and case studies](/img/linux-prelims/68b-troubleshoot-workflow-cases.jpg)
+
+*Figure: A practical workflow, the diagnostic kit, decision trees and case studies.*
 
 When an alert fires in the middle of the night, the order of your first steps matters. This workflow gives you that order, so that the pressure of the moment does not make you skip a step.
 

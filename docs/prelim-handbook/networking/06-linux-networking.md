@@ -12,6 +12,10 @@ description: "Inspecting interfaces and counters, netfilter and conntrack, polic
 
 ### 1. The kernel's view: network interfaces
 
+![Linux network inspection: interfaces, ip and persistent config](/img/linux-prelims/67a-linux-ip-config.jpg)
+
+*Figure: Interfaces, the ip command family, and persistent configuration managers.*
+
 Picture a GPU server that loses its network in the middle of a training run. The job log shows a timeout, and the other nodes are waiting. The first question is always the same: is the interface even there? This section gives you the model that answers it, starting from the kernel's view of an interface rather than from the cable.
 
 A network card can be working perfectly while its traffic still goes the wrong way. To debug that, you first need the model of networking that the kernel uses. The Linux kernel deliberately keeps hardware and protocol apart. A **network interface** (netdev) is the object that connects the **physical layer** (driver, NIC and link) to the **internet layer** (IP addresses and routes). Configuring an interface means binding IP addressing to a device, and that device can be real hardware or a virtual one. You can think of the interface as a socket in a wall: the IP layer plugs into it, and it does not care whether the other side is a copper cable, a virtual cable inside a container host, or a tunnel.
@@ -156,6 +160,10 @@ Most desktop users click the network applet. From the shell, `nmcli` with no arg
 The utility `nm-online` reports whether the network is up. It returns exit code `0` when the network is up and a nonzero code otherwise, which makes it handy in shell scripts.
 
 ### 4. Sockets: how processes use the network
+
+![Sockets, counters and a troubleshooting checklist](/img/linux-prelims/67b-sockets-counters-checklist.jpg)
+
+*Figure: ss and socket queues, where packets disappear, and top-down and bottom-up checklists.*
 
 Picture a web server handling thousands of clients at the same time, each with its own conversation. The server cannot hold every conversation in its head at once, and it cannot start a new server for every client. Sockets are the handles that let one process keep many conversations open together. The section explains how a server uses them, and what the kernel keeps for it.
 
@@ -483,6 +491,10 @@ Reading `/proc/<pid>/fd/*` for other users' processes requires `root`, or the `C
 
 ### 1. Netfilter architecture
 
+![Netfilter architecture and conntrack](/img/linux-prelims/67c-netfilter-conntrack.jpg)
+
+*Figure: Netfilter hooks, chains and tables, and connection tracking.*
+
 Suppose a packet arrives at a server and vanishes without an error. To find out where it went, you need to know where the kernel inspects packets. Netfilter is the framework that provides those inspection points, called hooks. Think of them as checkpoints along a corridor. Subsystems such as iptables, nftables, conntrack, NAT, IPVS, SELinux secmark and bridge filters register handlers on a hook, each with a priority. The kernel calls the handlers in order, and each one returns a verdict: accept, drop, queue to userspace, stolen, or repeat/continue. `iptables` and `nftables` are user-space front ends to different kernel implementations of rule evaluation.
 
 There are five IPv4 and IPv6 hooks. Each one is a fixed point in the packet path, and the table below shows when a packet reaches it.
@@ -677,6 +689,10 @@ Walk through the race one step at a time. A client sends two questions to the sa
 Two UDP packets with the same 5-tuple, sent at the same moment, can race to create the conntrack entry through NAT. Take A and AAAA DNS queries sent from one source port as an example. Both ask the same question in two forms, and a resolver library sends them together. One of the two is dropped. On older kernels, this race caused the infamous 5-second DNS timeouts (chapter 2.8), because the client waited the full retry period for an answer that never came. Mitigations include `single-request-reopen`, NodeLocal DNSCache, newer kernels, or `notrack` for DNS. Use `notrack` for DNS only once you have the stateless rules in place.
 
 ### 3. NAT in practice
+
+![NAT, Kubernetes hosts, firewall design and netfilter debugging](/img/linux-prelims/67d-nat-k8s-firewall-debug.jpg)
+
+*Figure: NAT in practice, kube-proxy, firewall strategies and debugging netfilter.*
 
 Consider a team that changes a NAT rule in the morning and sees no effect on connections already open. The change is correct. It applies only to new flows, because the mapping for each open flow was written into conntrack when that flow began. Once you know that, NAT stops being magic. It becomes a set of decisions taken at the start of each flow and remembered afterwards, and that memory is why the sections below worry so much about ports and tables.
 
@@ -1053,6 +1069,10 @@ The earlier you drop a packet, the less CPU and memory the kernel spends on it.
 
 ### 1. Policy routing
 
+![Policy routing, VRF, bonding and MTU design](/img/linux-prelims/67e-policy-routing-bonding-mtu.jpg)
+
+*Figure: Policy routing and VRF, bonding operations, and MTU design.*
+
 Picture a house with two front doors, one on a quiet lane and one on a main road. A visitor who rings the main-road bell should be sent home along the main road, not the lane. A server with two network cards is in the same position. A reply has to leave by the card the request arrived on, and the normal routing table, which looks only at the destination, cannot remember which door the visitor used. Policy routing adds that memory. The rest of this section shows how to write it down.
 
 Normal routing looks only at the destination. That works for most traffic, but a server with two NICs often needs more. Imagine a house with two front doors, one on a quiet street and one on a main road. A visitor who rings the main-road bell should be sent home along the main road, and a destination-only rule has no way to remember which door they used. **Policy-based routing (PBR)** adds selectors. The kernel first checks a prioritised list of **rules** (`ip rule`). Each rule chooses which routing table to use, based on source address, destination, input interface, TOS/DSCP, fwmark, UID/GID range, IP protocol and ports. After a rule picks the table, the kernel does the longest-prefix lookup in that table.
@@ -1182,6 +1202,10 @@ The `-s 8972` value is the 9000-byte MTU less 28 bytes of IP and ICMP header. Ke
 Offloads also change what you capture. TSO, GSO and GRO let the stack handle 64 KB super-packets, which the NIC segments on the wire. A captured packet can therefore be larger than the MTU. Jumbo frames gain less on offload-capable NICs, but CPU and interrupt costs still drop. For storage and RoCE, 9000 is the usual choice, so set it and verify every hop with `tracepath` before you rely on it.
 
 ### 5. The packet path and where to tune it
+
+![Linux packet path and TCP/IP stack tuning](/img/linux-prelims/67f-packet-path-stack-tuning.jpg)
+
+*Figure: The packet path, stack tuning, a safe tuning method and scenarios.*
 
 Picture a 100G link that moves only 25G for one transfer, while other transfers on the same host run at full speed. The link is not the problem. The packet passes through a long chain of queues and cores, and one stage in that chain has a narrow limit for this flow. The diagram that follows shows the chain. Each stage can be tuned on its own, and each stage can be the one that caps the flow. Walk the path from the wire inwards, the way a packet does, and ask at every stage whether it is the narrow point.
 
@@ -1547,6 +1571,10 @@ All packets of a single TCP 4-tuple hash to one RSS queue, and one CPU core proc
 ## 2.25 Linux networking IV: namespaces, veth, bridges and container networking
 
 ### 1. Network namespaces
+
+![Container networking: namespaces, veth, bridges, CNI and Kubernetes pods](/img/linux-prelims/67g-container-networking.jpg)
+
+*Figure: Network namespaces, building container networking by hand, CNI and Kubernetes pod networking.*
 
 Suppose two containers on one host both want to serve on port 8080. You can run both, because each container has its own port space. That isolation comes from the network namespace, a mechanism you need to understand before anything else in this chapter.
 
@@ -1943,6 +1971,10 @@ Each node receives a slice of the cluster Pod CIDR, typically a `/24` per node. 
 ## 2.26 Packet capture from scratch: tcpdump, tshark, Wireshark and BPF-based tracing
 
 ### 1. How packet capture works
+
+![Packet capture: tcpdump, BPF filters and capture-driven troubleshooting](/img/linux-prelims/67h-packet-capture.jpg)
+
+*Figure: How capture works, tcpdump usage, and a capture-driven troubleshooting workflow.*
 
 Picture a server that sends a reply, and the client says it never arrived. Before you blame the network, you need to know whether the packet ever left the machine, and exactly where a tool could have seen it. A capture is a camera that watches one point on the path. This section explains what the camera sees, what it does not see, and why two cameras on the same path can disagree. Once you know the camera's position, its footage becomes evidence you can trust.
 

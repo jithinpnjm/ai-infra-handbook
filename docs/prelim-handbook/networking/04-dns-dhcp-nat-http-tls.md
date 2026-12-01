@@ -12,6 +12,10 @@ description: "How DNS resolution works and fails, DHCP, NAT and PAT, HTTP basics
 
 ### 1. The structure of DNS
 
+![DNS structure and how a lookup works](/img/linux-prelims/64a-dns-structure-lookup.jpg)
+
+*Figure: DNS hierarchy, recursive and authoritative servers, and caching.*
+
 When a name does not resolve, you first need a picture of what DNS stores. Think of a phone book that has been split across thousands of offices, each responsible for its own pages, with a clear rule for finding the right office. DNS maps **names to data**, mostly addresses. It is a distributed, hierarchical, replicated database, and its namespace is a tree. At the top sits the root (`.`). Below it come top-level domains such as `com`, `org`, `io` and country codes, then second-level domains such as `example.com`, then subdomains such as `gpu01.dc1.example.com`.
 
 A **fully qualified domain name (FQDN)** ends with a dot, as in `gpu01.dc1.example.com.`. The trailing dot marks the name as absolute, which means "start from the root, do not guess". Without it, a resolver may append **search domains** to the name.
@@ -70,6 +74,10 @@ Walk through a cold-cache lookup of `www.example.com` to see the pieces move. Th
 Check the latency to your own resolver first, because it usually decides how fast DNS feels.
 
 ### 3. Resource records
+
+![DNS records, dig and Linux name resolution](/img/linux-prelims/64b-dns-records-dig-resolv.jpg)
+
+*Figure: Resource records, dig, and how a Linux host resolves names.*
 
 Each record type answers a different question, so know which one you need before you edit a zone. If you think of the zone as a table of facts about names, each record type is one kind of fact. The table lists the types you will meet most often.
 
@@ -224,6 +232,10 @@ Zero-configuration name systems fill the local-name gap. Multicast DNS (mDNS) an
 Check the current settings with `resolvectl status`. It lists global settings, then one block per interface. Older systems call the tool `systemd-resolve`. To change settings, edit `/etc/systemd/resolved.conf`, and read the resolved.conf(5) manual page first. DNS is a large topic, so plan to study it further.
 
 ### 6. DNS in Kubernetes and containers
+
+![DNS in Kubernetes, diagnosis and the 5-second delay case](/img/linux-prelims/64c-dns-k8s-diagnose.jpg)
+
+*Figure: CoreDNS and ndots, DNS diagnosis, and the random 5-second delay case study.*
 
 When a pod resolves names slowly, look at its resolver settings first. A pod is just a process in its own small network world, and its resolver settings are different from the node's. Inside a pod, the kubelet generates `/etc/resolv.conf`:
 
@@ -433,6 +445,10 @@ First list the zone's authoritative nameservers with `dig +short example.com NS`
 ## 2.9 DHCP, NAT and PAT
 
 ### 1. DHCP: automatic configuration
+
+![DHCP, NAT types and NAT/PAT on Linux](/img/linux-prelims/65a-dhcp-nat.jpg)
+
+*Figure: DHCP DORA and leases, why NAT exists, NAT types, and NAT on Linux.*
 
 Picture a new GPU node with no address, no gateway and no DNS server. It cannot call anyone, because it does not even know who is on the line. Something has to hand it those settings, or it cannot talk to anyone. That job belongs to the Dynamic Host Configuration Protocol (RFC 2131 for IPv4). DHCP gives a host what it needs to join a network: an IP address and mask, a default gateway, DNS servers, a search domain, NTP servers, a lease time, and vendor options such as the PXE boot file, the MTU or classless static routes.
 
@@ -782,6 +798,10 @@ Start on the node. Check the IP, the default route and ARP to the gateway with `
 
 ### 1. HTTP in practice
 
+![HTTP in practice and TLS concepts](/img/linux-prelims/65b-http-tls-concepts.jpg)
+
+*Figure: HTTP methods, status codes and headers, TLS security goals and crypto building blocks.*
+
 When your API call fails, the answer is often in the HTTP exchange itself. HTTP is the language that web clients and servers speak, and it is close to a polite letter exchange. HTTP is a request and response protocol that works at the application layer. The client sends a request with a method, a target, headers and an optional body. The server returns a response with a status, headers and an optional body. HTTP is stateless by design, so state has to travel in cookies, tokens or application sessions.
 
 ```text
@@ -950,6 +970,10 @@ echo | openssl s_client -connect host:443 2>/dev/null | openssl x509 -noout -fin
 Start with the first command against your own endpoint, and compare its output with the handshake diagram above.
 
 ### 4. Certificates and public-key infrastructure
+
+![TLS handshake, certificates, PKI and troubleshooting](/img/linux-prelims/65c-tls-pki-troubleshoot.jpg)
+
+*Figure: TLS handshake, certificate chain of trust, and TLS and HTTP troubleshooting.*
 
 A client that refuses to connect is often reacting to a certificate. To read the error, you need to know what a certificate contains. A **certificate** (X.509) binds a public key to an identity, and a certificate authority (CA) signs it. It is a bit like a passport, where a trusted office vouches that this photograph belongs to this name. The important fields are the subject, the issuer, the validity dates (notBefore and notAfter), the public key, and the Subject Alternative Names (SAN). The SAN lists the DNS names or IPs the certificate is valid for. Browsers and modern libraries ignore the old CN field. The remaining fields are key usage and extended key usage (serverAuth, clientAuth), basic constraints (whether this is a CA), authority and subject key identifiers, CRL and OCSP URLs, and the issuer's signature.
 
