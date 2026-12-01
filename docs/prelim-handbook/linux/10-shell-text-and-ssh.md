@@ -489,7 +489,7 @@ Each of the eight entries below starts from a symptom you can see, so match your
 #### 8. A "bash script" that fails on another distribution: `/bin/sh` is not bash
 **Symptom:** a script with `#!/bin/sh` works on one machine and reports `[[: not found` or `Syntax error: "(" unexpected` on another. **Cause:** `/bin/sh` is dash on Debian and Ubuntu, but it is bash on other systems. Bash-only features, such as `[[ ]]`, arrays, `<<<` and `${var//x/y}`, are not POSIX. **Diagnose:** run `ls -l /bin/sh`, `readlink -f /bin/sh`, `bash -n script` or `shellcheck script`. **Fix:** use `#!/usr/bin/env bash` or `#!/bin/bash` when you need bash features. Otherwise write strictly POSIX `sh`. Never run a bash script with `sh script`.
 
-### Checkpoint questions (20)
+### Checkpoint questions (15)
 
 <details>
 <summary>1. What is the difference between a terminal, a shell, and a command?</summary>
@@ -507,18 +507,6 @@ First, it splits the line into words, respecting quotes. Second, it expands brac
 <summary>3. Why does `ls *.txt` work even though `ls` knows nothing about wildcards?</summary>
 
 When you type `ls *.txt`, the shell expands `*.txt` into the matching filenames in the current directory before it launches `ls`. The `ls` binary only receives the final list of names, as ordinary `argv` strings.
-</details>
-
-<details>
-<summary>4. Why must `cd`, `export`, `alias`, and `umask` be shell builtins rather than external binaries in `/usr/bin`?</summary>
-
-Every process has its own working directory, environment block and file-creation mask, and a child process cannot change its parent's state. If `cd` were an external program, it would change only its own directory and then exit. The parent shell would stay where it was.
-</details>
-
-<details>
-<summary>5. How does `cd -` work, and how do `.` and `..` behave in relative paths?</summary>
-
-`cd -` switches back to the previous working directory, so you toggle between the two. A single dot (`.`) names the current directory, so `./prog` runs `prog` from here. Two dots (`..`) name the parent directory, one level up.
 </details>
 
 <details>
@@ -552,12 +540,6 @@ Read the redirections from left to right, because that is how the shell evaluate
 </details>
 
 <details>
-<summary>11. How does `my_command 3>&1 1>&2 2>&3 | grep -i warning` pipe only standard error?</summary>
-
-A pipe carries only fd 1. The `3>&1` opens descriptor 3 as a copy of stdout. `1>&2` then points stdout at stderr's destination. `2>&3` points stderr at saved descriptor 3, which is the original stdout. The two streams swap, so errors flow down the pipe into `grep`.
-</details>
-
-<details>
 <summary>12. Why does `sort data.txt > data.txt` destroy `data.txt`, and what shell option prevents accidental overwrites?</summary>
 
 The shell truncates `data.txt` for the `>` redirection before `sort` starts, so `sort` reads an empty file. `set -o noclobber`, or `set -C`, stops `>` from overwriting existing files in bash. You can still force an overwrite with `>|`.
@@ -585,18 +567,6 @@ A login shell reads `/etc/profile`, then only the first file it finds among `~/.
 <summary>16. Why should `~/.bash_profile` source `~/.bashrc`, and why should `~/.bashrc` never print to stdout or set `LD_LIBRARY_PATH`?</summary>
 
 Sourcing `~/.bashrc` from `~/.bash_profile` keeps `PATH`, `PS1`, `umask` and aliases the same in login and non-login interactive shells. If you print to stdout in `.bashrc`, you break the protocol handshakes of non-interactive `scp` and `rsync`. Setting `LD_LIBRARY_PATH` globally breaks system binaries that rely on the standard libraries.
-</details>
-
-<details>
-<summary>17. What do the readline keystrokes `Ctrl-A`, `Ctrl-E`, `Ctrl-W`, `Ctrl-U`, `Ctrl-K`, `Ctrl-Y`, and `Ctrl-R` do?</summary>
-
-`Ctrl-A` jumps to the start of the line, and `Ctrl-E` jumps to the end. `Ctrl-W` erases the word before the cursor. `Ctrl-U` erases back to the start of the line, and `Ctrl-K` erases to the end. `Ctrl-Y` pastes the erased text back. `Ctrl-R` searches backward through history as you type.
-</details>
-
-<details>
-<summary>18. What is the difference between `man 1 passwd` and `man 5 passwd`, and how do you search across manual descriptions?</summary>
-
-Section 1 covers user commands, so `man 1 passwd` documents the `/usr/bin/passwd` tool. Section 5 covers file formats, so `man 5 passwd` documents `/etc/passwd`. To search manual names and descriptions, use `man -k <keyword>` or `apropos <keyword>`.
 </details>
 
 <details>
@@ -974,13 +944,7 @@ It works for a month, then a change in field order, or a value that contains a q
 
 When a pipeline misbehaves, check the locale, the sort order and the tool's options before you change the logic.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What shared property of Unix text tools allows them to be chained into pipelines?</summary>
-
-Every tool reads lines of plain text from standard input (`fd 0`) and writes lines of plain text to standard output (`fd 1`). Diagnostics go to standard error (`fd 2`), so they do not mix into the data.
-</details>
+### Checkpoint questions (15)
 
 <details>
 <summary>2. Why must you run `sort` before `uniq -c`, and what happens if you omit `sort`?</summary>
@@ -1004,12 +968,6 @@ In BRE, the operators `+`, `?`, `|`, `(`, `)`, `{`, and `}` match literally unle
 <summary>5. Why does `grep 10.0.0.1 hosts.txt` match `10x0y0z1` and `10.0.0.100`, and how do you fix both problems?</summary>
 
 The `.` matches any single character, and an unanchored pattern matches inside a longer string. Use `grep -wF '10.0.0.1' hosts.txt`, where `-F` means a fixed string and `-w` means a whole word. You can also escape the dots as `10\.0\.0\.1`.
-</details>
-
-<details>
-<summary>6. What does `grep -v '^#' slurm.conf | grep -v '^$'` do?</summary>
-
-The first `grep -v '^#'` removes comment lines that start with `#`. The second, `grep -v '^$'`, removes empty lines. What remains is only the active configuration directives.
 </details>
 
 <details>
@@ -1055,21 +1013,9 @@ Without `g`, `sed 's/old/new/'` replaces only the first match on each line. With
 </details>
 
 <details>
-<summary>14. Why does `sed -i 's/a/b/' file` fail on macOS when copied from a Linux runbook, and what is the portable alternative?</summary>
-
-GNU `sed` on Linux treats the backup suffix after `-i` as optional. BSD `sed` on macOS requires that argument, so `sed -i 's/a/b/' file` fails there. Passing a non-empty suffix, as in `sed -i.bak 's/a/b/' file`, works on both systems.
-</details>
-
-<details>
 <summary>15. Why should you pair `find ... -print0` with `xargs -0`, and what do `xargs -n 50` and `xargs -P 8` control?</summary>
 
 `-print0` and `-0` separate names with the NUL byte (`\0`), so names containing spaces, quotes or newlines do not split into wrong arguments. `-n 50` passes at most 50 items per command invocation. `-P 8` runs up to 8 command processes at the same time.
-</details>
-
-<details>
-<summary>16. Why does `diff -u old.conf new.conf` use `-u`, and how does `comm -12 <(sort a) <(sort b)` work?</summary>
-
-`-u` produces a unified diff, with context lines plus `-` for removed lines and `+` for added lines, which `patch` and Git both understand. `comm` compares two sorted inputs and prints three columns: lines only in the first file, lines only in the second, and lines in both. `-12` hides columns 1 and 2, so only the lines common to both files remain.
 </details>
 
 <details>
@@ -1088,12 +1034,6 @@ Run `nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv,nohea
 <summary>19. How can `sort` produce different orderings for the exact same file on two Linux machines, and how do you force identical byte order?</summary>
 
 Different `LANG` or `LC_ALL` settings apply different collation rules. In `en_US.UTF-8`, for example, `a` and `B` may be sorted together. Prefix the command with `LC_ALL=C` to get deterministic ASCII byte order, which is also faster.
-</details>
-
-<details>
-<summary>20. Why does `grep '^ERROR$' file.log` fail on a log file copied from a Windows machine, and how do you fix it?</summary>
-
-Windows text files end each line with `CRLF`, the `\r\n` pair. From Linux's view, the character before `\n` is `\r`, so the line reads `ERROR\r`, and `$` cannot match right after the `R`. Strip the carriage returns with `tr -d '\r' < file.log > clean.log`, or use `dos2unix`.
 </details>
 
 ## 1.5 Working remotely: SSH keys, file transfer, tmux and editors
@@ -1318,7 +1258,7 @@ You see unexplained logins using your identity, or you find a key in a Git histo
 #### 7. Works in the terminal, fails over `ssh host command` or in automation
 You see `command not found`, or a script behaves differently. Non-interactive shells skip `~/.bashrc`, so `PATH` and the environment differ. Some tools need a terminal and fail without `-t`. And host key prompts can block an unattended run. Use full paths, set the environment explicitly, and add `-t` when a tool requires it. Pre-populate known_hosts with `ssh-keyscan -H host >> ~/.ssh/known_hosts`, after you verify the key out of band. Do not disable host key checking to get past the prompt.
 
-### Checkpoint questions (20)
+### Checkpoint questions (15)
 
 <details>
 <summary>1. What three security guarantees does SSH provide, and which keys participate in each?</summary>
@@ -1369,12 +1309,6 @@ These settings let several SSH, scp and rsync sessions to one host share a singl
 </details>
 
 <details>
-<summary>9. When using X11 forwarding (`ssh -X`), what utility must be installed, and what happens if you run sudo on the remote host?</summary>
-
-Both hosts need xauth to manage the MIT-MAGIC-COOKIE-1 display token. If you run sudo on the remote host to start a graphical tool, you must pass the `XAUTHORITY` variable that ssh set at login. Then the root process can read your X11 cookie.
-</details>
-
-<details>
 <summary>10. Why does `scp -r dir host:/dest` behave differently on the first run versus the second run when `/dest` already exists?</summary>
 
 If `/dest` does not exist, `scp -r dir host:/dest` creates `/dest` with the contents of `dir`. If `/dest` already exists, `scp -r` nests a copy inside it, at `/dest/dir`. Unlike rsync, it copies every file again, whether or not it changed.
@@ -1387,12 +1321,6 @@ If `/dest` does not exist, `scp -r dir host:/dest` creates `/dest` with the cont
 </details>
 
 <details>
-<summary>12. Why can an unthrottled rsync upload stall your downloads on the same link, and how does `--bwlimit=10000` help?</summary>
-
-An unthrottled upload saturates the outbound uplink. That queues the outgoing TCP ACK packets your downloads need, so the senders on the other end stall. `--bwlimit=10000` caps the upload at `10,000 KB/s`, about `10 MB/s`, which keeps the uplink queue latency low.
-</details>
-
-<details>
 <summary>13. What happens to a foreground training script when your SSH session drops, and how does tmux prevent it?</summary>
 
 When the SSH session disconnects, the kernel sends `SIGHUP`, the hangup signal, to the session's foreground process group. That ends the job. tmux runs a persistent server on the remote machine that owns the pseudo-terminals. If you detach with `Ctrl-b d`, or lose the SSH connection, the session keeps running, and `tmux attach` brings you back.
@@ -1402,24 +1330,6 @@ When the SSH session disconnects, the kernel sends `SIGHUP`, the hangup signal, 
 <summary>14. Why should long multi-hour jobs on a Slurm cluster be submitted with `sbatch` rather than left inside tmux on a login node?</summary>
 
 Login nodes are shared entry points with limited CPU and RAM, and they have no dedicated GPUs. tmux does not survive a login-node reboot, and it does not enforce cgroup isolation. `sbatch` runs the job on dedicated compute nodes under Slurm accounting and resource limits.
-</details>
-
-<details>
-<summary>15. How do `pdsh` (`dshbak -c`) and ClusterShell (`clush -b`) simplify checking 100 GPU nodes at once?</summary>
-
-Both tools run one SSH command across a host range, such as `gpu[01-100]`, in parallel. They coalesce identical outputs into one grouped block, such as `gpu[01-99]: 8`. The single outlier, `gpu100: 7`, then stands out at once.
-</details>
-
-<details>
-<summary>16. In `vim`, what are the four primary modes, and what do `i`, `Esc`, `x`, `dd`, `yy`, `p`, `u`, `:wq`, and `:q!` do?</summary>
-
-The modes are normal, insert (`i`), visual (`v`) and command-line (`:`). `Esc` returns you to normal mode. `x` deletes the character under the cursor, `dd` cuts the current line, and `yy` copies it. `p` pastes. `u` undoes the last change, `:wq` saves and quits, and `:q!` quits without saving.
-</details>
-
-<details>
-<summary>17. Why should you use `sudoedit` (`sudo -e`) instead of `sudo vim`, and why `visudo` for `/etc/sudoers`?</summary>
-
-`sudoedit` copies the protected file into a temporary file that you own. It runs your editor as your unprivileged user, so editor plugins or shell escapes cannot run as root. Then it copies the result back. `visudo` locks `/etc/sudoers` and validates the syntax before saving, so a typo cannot lock everyone out of sudo.
 </details>
 
 <details>
@@ -1439,3 +1349,4 @@ A Baseboard Management Controller, or BMC, is an independent microcontroller on 
 
 Check these five things in order. First, verify the target username in `user@host`. Second, run `ssh -vvv user@host` to see which key files were offered, and whether `IdentitiesOnly` blocked the key. Third, confirm the public key line is in `~/.ssh/authorized_keys` on the server. Fourth, check the `StrictModes` permissions: `~/.ssh` should be `700`, and authorized_keys should be `600`. Fifth, read `/var/log/auth.log` or `/var/log/secure`, and check the SELinux labels with `restorecon -R ~/.ssh`.
 </details>
+
