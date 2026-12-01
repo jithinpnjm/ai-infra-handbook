@@ -9,6 +9,10 @@ description: "What happens when you curl a URL end to end, and the layered model
 
 > **Purpose:** Understand the packet path, the main network layers and how to isolate common connectivity and performance failures. Deep protocol and kernel tuning details remain in the full chapters.
 
+## Interview quick pass
+
+**Interview quick pass.** A request starts in a process, resolves a name through the host resolver, selects a route and source address, resolves the next-hop MAC with ARP/NDP, then travels through Ethernet and IP. TCP establishes a reliable byte stream; TLS authenticates and encrypts it; HTTP carries the application request. Diagnose by separating DNS, routing, L2 reachability, TCP, TLS and application latency. Start with `curl -v`, `curl -w`, `getent`, `dig`, `ip route get`, `ss` and `tcpdump`.
+
 ## 2.1 What happens when you curl a URL: a packet's journey end to end
 
 ### 1. The whole journey in one picture
