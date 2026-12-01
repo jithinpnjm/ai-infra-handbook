@@ -340,13 +340,7 @@ Use these questions to test yourself. Each answer should be a short mechanism yo
 - "What does `hostNetwork: true` change for NCCL over InfiniBand?"
 - "What are user namespaces good for, and why are they hard on HPC storage?"
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. Is there a \"container\" object in the Linux kernel, and how do namespaces and cgroups divide the work?</summary>
-
-No. The closest kernel structure is `struct nsproxy`, which points to a task's namespaces. A container is an ordinary process tree. Namespaces limit what the process can see, and cgroups limit what resources it can use. A root filesystem, built with `OverlayFS` and `pivot_root`, gives it its own `/`. Capabilities, seccomp and LSMs limit what actions it can perform. All of this runs on the one host kernel.
-</details>
+### Checkpoint questions (15)
 
 <details>
 <summary>2. Name the eight Linux namespace types, their `CLONE_NEW*` flags, and what each isolates.</summary>
@@ -358,12 +352,6 @@ The eight types are these. `mnt` (`CLONE_NEWNS`) isolates the mount table. `pid`
 <summary>3. Contrast the three namespace system calls `clone(2)`, `unshare(2)`, and `setns(2)`.</summary>
 
 `clone(2)` creates a new child process and places it directly into new namespaces, using `CLONE_NEW*`. `unshare(2)` moves the calling process itself into new namespaces. The exception is `CLONE_NEWPID`, where only later children enter the new PID namespace. `setns(2)` joins an existing namespace, identified by an open file descriptor to `/proc/PID/ns/*`. `nsenter`, `docker exec` and `kubectl exec` all use it.
-</details>
-
-<details>
-<summary>4. How do you inspect which namespaces a process belongs to, and what keeps a namespace alive when all its processes exit?</summary>
-
-Read the `/proc/PID/ns/*` symlinks, such as `net:[4026531992]`. Matching inode numbers mean the same namespace. You can also run `lsns -p PID`. A namespace stays alive while at least one process is in it, while a process holds an open file descriptor to `/proc/PID/ns/*`, or while the namespace file is bind-mounted, as `ip netns add` does under `/run/netns/`.
 </details>
 
 <details>
@@ -379,21 +367,9 @@ First, PID 1 has no default signal actions. Signals sent to it are ignored unles
 </details>
 
 <details>
-<summary>7. Why must `unshare --pid` be combined with `--fork` and `--mount-proc`?</summary>
-
-A process's own PID is fixed when it is created. So `unshare(CLONE_NEWPID)` places only future children into the new PID namespace. `--fork` forks a child shell, which becomes PID 1. `ps` and `top` read `/proc`, so you also need a fresh `proc` mount, which `--mount-proc` provides and which implies a new mount namespace. Without it, `ps` still lists the host's `/proc`.
-</details>
-
-<details>
 <summary>8. Explain mount propagation modes (`shared`, `slave`, `private`, `unbindable`) and when Kubernetes needs `HostToContainer` (`rslave`).</summary>
 
 `shared` propagates mount and unmount events both ways between peers. `slave` receives events from its master but sends none of its own. `private` isolates events in both directions. `unbindable` is private and cannot be bind-mounted. Container runtimes default container mounts to `rprivate` or `rslave`, so they never leak onto the host. Kubernetes CSI plugins use `mountPropagation: HostToContainer` (`rslave`) so that volumes mounted on the host later appear inside running containers.
-</details>
-
-<details>
-<summary>9. Why do container runtimes use `pivot_root(2)` instead of `chroot(2)`?</summary>
-
-`chroot(2)` changes only the root for path lookups. The host filesystem stays mounted and reachable through open directory descriptors or `fchdir` tricks. `pivot_root(2)`, used inside a private mount namespace, swaps the root mount to the container's new rootfs. The old host root can then be unmounted and detached completely.
 </details>
 
 <details>
@@ -439,12 +415,6 @@ PyTorch `DataLoader` queues and NCCL intra-node SHM channels put their shared me
 </details>
 
 <details>
-<summary>17. Compare hardware VMs (`KVM`/`QEMU`), OS containers (`runc`), MicroVMs (`Firecracker`/`Kata`), and user-space kernels (`gVisor`).</summary>
-
-Hardware VMs run a full guest kernel with strong hardware isolation (VT-x/EPT), and they support VFIO GPU passthrough. The cost is seconds of boot time and hundreds of MiB of RAM. OS containers share the host kernel. They start in milliseconds, add near-zero memory overhead, and reach `/dev/nvidia*` at native speed, but they expose the host's syscall surface. MicroVMs, such as Firecracker and Kata, boot a minimal guest kernel in ~100–200 ms with hardware isolation. gVisor intercepts container syscalls in a user-space Go kernel.
-</details>
-
-<details>
 <summary>18. Why do `top`, `free`, `vmstat`, `iostat`, and `nproc` lie when run inside a container, and what should you read instead?</summary>
 
 `/proc/meminfo`, `/proc/cpuinfo`, `/proc/stat` and `/proc/diskstats` are not namespaced. So tools that read them inside a container show the whole host: its CPUs, RAM, load average and disk I/O. Read the container's cgroup files instead, such as `/sys/fs/cgroup/cpu.max`, `cpu.stat`, `memory.current`, `memory.max`, `memory.events`, `io.stat` and the `*.pressure` files. You can also mount `lxcfs`.
@@ -461,3 +431,4 @@ The runtime must do three things. It exposes `/dev/nvidia0..N`, `/dev/nvidiactl`
 
 Python `venv` is purely a change to user-space paths. Running `python3 -m venv test-venv` and then `. test-venv/bin/activate` changes `PATH`, `VIRTUAL_ENV` and `sys.path`, with no namespace or cgroup isolation at all. Enroot with Pyxis, started by `srun --container-image=...`, is NVIDIA's daemonless HPC container runtime. It unpacks OCI images into squashfs trees, and it uses unprivileged user and mount namespaces, running as the job's real UID inside Slurm's job cgroup.
 </details>
+
