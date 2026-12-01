@@ -16,6 +16,8 @@ This index maps the Linux chapter illustrations to their source sections. The im
 - **Read the chapter once, then revise from the poster.** The poster is a recall aid, not a second copy of the chapter.
 - **If two posters teach the same thing, consolidate.** Keep the clearer canonical image and remove the duplicate Markdown reference; do not preserve repetition just to increase poster count.
 - **Cross-chapter references should be links, not duplicate posters.** For example, PID 1 is introduced in the boot chapter and explained operationally in the systemd chapter.
+- **Boot sequence:** `01-linux-boot-stages.jpg` is the only end-to-end overview. Firmware, GRUB, kernel startup, initramfs, PID 1 and recovery posters are stage-specific references; they should not each redraw the full boot chain. The boot chapter now links systemd operations to chapter 1.15 instead of repeating its unit-management guide.
+- **Memory observation:** the duplicate `11c-observe-tune-memory.jpg` reference was removed. The process chapter's `11a-resource-monitoring.jpg` remains because it focuses on per-process resource observation rather than memory tuning.
 
 ## Chapter-to-image map
 
