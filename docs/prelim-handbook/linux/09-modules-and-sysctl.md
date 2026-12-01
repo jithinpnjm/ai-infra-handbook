@@ -8,6 +8,15 @@ description: "Kernel modules, DKMS, and how sysctl parameters are read, set and 
 
 # Kernel modules and sysctl
 
+## Interview quick pass
+
+**Kernel modules (30 sec).** A module extends the running kernel without rebuilding it. Check the running kernel version, module presence, dependency and signature state before loading or unloading. Out-of-tree drivers often use DKMS to rebuild for each installed kernel; kernel upgrades can therefore break GPU or NIC drivers if headers, build tools or signing are missing.
+
+**sysctl (30 sec).** `sysctl` exposes runtime kernel parameters, commonly backed by `/proc/sys`. Use `sysctl -a` to inspect, `sysctl -w key=value` for a temporary change, and a managed file under `/etc/sysctl.d/` plus `sysctl --system` for persistence. Validate the workload and rollback path; do not copy generic tuning bundles blindly.
+
+**Useful checks:** `uname -r`, `lsmod`, `modinfo nvidia`, `modprobe -n -v MODULE`, `dmesg -T | tail -100`, `sysctl key`, `sysctl --system`.
+
+
 ## 1.22 Kernel modules, DKMS and sysctl tuning for GPU nodes
 
 ### 1. What a kernel module is
