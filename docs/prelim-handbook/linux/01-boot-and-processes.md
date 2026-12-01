@@ -489,6 +489,10 @@ Run five checks before you reboot a GPU node after a kernel upgrade. First, conf
 
 ## 1.8 Processes, signals and job control
 
+**Interview answer (30–45 seconds).** A process is a task with its own virtual address space, credentials, file descriptors and execution state; threads in one process share most resources but have independent stacks and CPU registers. Linux schedules runnable threads, while signals provide asynchronous notifications and control (for example, SIGTERM for graceful shutdown and SIGKILL for forced termination). Diagnose from the outside in: identify the process and its state, inspect CPU/memory/I/O and open files, then trace syscalls if the cause is still unclear.
+
+**Fast triage:** `ps -eo pid,ppid,stat,%cpu,%mem,wchan:24,cmd --sort=-%cpu | head`, `pidstat -dru 1`, `pstree -ap PID`, `lsof -p PID`, `cat /proc/PID/limits`, `strace -f -ttT -p PID`. For a stuck process, distinguish runnable, interruptible sleep, uninterruptible sleep (`D`), stopped and zombie states before sending signals.
+
 ### 1. What the kernel does for processes
 
 ![Linux processes: lifecycle, states, signals, memory layout, limits and troubleshooting](/img/linux-prelims/02-linux-processes.jpg)
