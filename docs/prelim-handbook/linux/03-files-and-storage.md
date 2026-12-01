@@ -135,29 +135,6 @@ When a name does not tell you enough, use `file`. It identifies a file from its 
 
 Make `file` your first step with any unknown file.
 
-#### Reading a long listing column by column
-
-A long listing packs a lot into each line, so it helps to know what each column answers. Think of each line as a short sentence about one file. Here is a home directory from a typical Linux system, with the `total` line at the top.
-
-```
-$ ls -l
-total 3616
--rw-r--r-- 1 juser users 3804 May 28 10:40 abusive.c
--rw-r--r-- 1 juser users 4165 Aug 13 10:01 battery.zip
--rw-r--r-- 1 juser users 131219 Aug 13 10:33 beav_1.40-13.tar.gz
--rw-r--r-- 1 juser users 6255 May 20 14:34 country.c
-drwxr-xr-x 2 juser users 4096 Jul 17 20:00 cs335
--rwxr-xr-x 1 juser users 7108 Jun 16 13:05 dhry
--rw-r--r-- 1 juser users 11309 Aug 13 10:26 dhry.c
--rw-r--r-- 1 juser users 56 Jul 9 15:30 doit
-drwxr-xr-x 6 juser users 4096 Feb 20 13:51 dw
-drwxr-xr-x 3 juser users 4096 Jul 1 16:05 hough-stuff
-```
-
-Column 3 is the owner of the file, here `juser`. Column 4 is the group, here `users`. Column 5 is the file size in bytes, and the modification date and time sit between that size and the file name. Column 2 counts hard links, which section 4 explains. Column 1 holds the file type and the permissions, which chapter 1.6 covers.
-
-Use `ls -F` when you want a quick hint about each name's type. It appends a mark to each name, so directories and executables stand out at a glance. Once you can read these columns, a directory listing tells you most of what you need before you open anything.
-
 ### 4. Inodes: what a file really is
 
 
@@ -542,14 +519,6 @@ sudo partprobe /dev/sdb && lsblk /dev/sdb
 ```
 
 Always verify the device name twice (`lsblk -o NAME,SIZE,MODEL,SERIAL`), and unmount anything on it. Back up the old table first (`sfdisk -d /dev/sdb > sdb.table`, `sgdisk --backup=sdb.gpt /dev/sdb`). Deleting a partition makes its data very hard to recover, so slow down for that step. If a device name looks unfamiliar, stop and check it before you run anything destructive.
-
-#### Partition types you will meet
-
-A typical GPU server has several partitions, and each has a job. An **EFI System Partition** (about 512 MiB, FAT32, mounted at `/boot/efi`) comes first. An optional `/boot` partition (ext4) follows. Then comes the **root** filesystem, or an LVM physical volume. Some servers also have **swap**, which is often none or small on GPU nodes. Data devices are usually whole disks.
-
-Cloud images differ. They use a tiny BIOS-boot or EFI partition plus one root partition. They also **grow the root partition and filesystem at first boot** (`cloud-init growpart`). That is why the same image fits any disk size.
-
-Before you repartition anything in production, save the current table and check the device name twice.
 
 ### 4. Creating filesystems
 
