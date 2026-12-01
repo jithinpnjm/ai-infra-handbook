@@ -25,13 +25,11 @@ Picture a GPU server that loses its network in the middle of a training run. The
 
 Suppose a server has lost connectivity, and you need to see what the kernel thinks is configured. The `ip` command from the iproute2 package is where you start. It replaced `ifconfig`, `route`, `arp` and `netstat -r`. It talks to the kernel over netlink, which is the kernel's channel for configuration messages, and it handles IPv4, IPv6 and every virtual device type.
 The commands below cover the views you will use most. The `-br` flag prints one line per interface, `-c` adds colour, and `-j` prints JSON for scripts.
-```
 
 Picture a job that reports its interface as up, while the training nodes cannot reach it. An engineer runs `ip -br addr` and sees the name, the state and an address, and the job still fails. The brief view is a good first filter, because it answers whether the interface exists and holds the expected address. The full view, shown next, answers whether the link has carrier, which MTU it uses, and where each address came from. Work through the two views in that order, so the cheap check settles the easy cases before you read the detail.
 
 Read the `ip addr` output from top to bottom. The first line describes the link, and the indented lines describe its addresses.
 
-```text
 
 ### 4. Sockets: how processes use the network
 
@@ -56,7 +54,6 @@ Work from the symptom inward. When a service is unreachable, you can start at th
 ![Netfilter architecture and conntrack](/img/linux-prelims/67c-netfilter-conntrack.jpg)
 *Figure: Netfilter hooks, chains and tables, and connection tracking.*
 Suppose a packet arrives at a server and vanishes without an error. To find out where it went, you need to know where the kernel inspects packets. Netfilter is the framework that provides those inspection points, called hooks. Think of them as checkpoints along a corridor. Subsystems such as iptables, nftables, conntrack, NAT, IPVS, SELinux secmark and bridge filters register handlers on a hook, each with a priority. The kernel calls the handlers in order, and each one returns a verdict: accept, drop, queue to userspace, stolen, or repeat/continue. `iptables` and `nftables` are user-space front ends to different kernel implementations of rule evaluation.
-```
 
 Start with a default drop policy and add explicit accepts. Accept loopback and established or related traffic early, because most packets belong to flows that already exist. Drop packets in the invalid state. Never block the ICMP and ICMPv6 types that PMTUD and neighbour discovery need (chapter 2.7). Limit and log your drops, and keep the management allow-list in a named set that configuration management owns.
 
