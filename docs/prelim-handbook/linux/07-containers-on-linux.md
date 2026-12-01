@@ -34,9 +34,9 @@ Two of those pieces are this chapter's subject: namespaces and the root filesyst
 
 Gregg puts it this way: the kernel keeps a pointer, `struct nsproxy`, from each task to its namespaces. That structure is the closest thing the kernel has to a "container". Because the kernel is shared, a container starts in milliseconds. It uses no guest-kernel memory, has no virtualisation overhead on CPU or memory, and calls the GPU driver natively. The price is real, though. All containers contend for the same kernel locks, caches and queues, which is the noisy-neighbour problem. A kernel bug or panic affects every container on that node. Guests cannot load their own kernel modules or run a different kernel. Isolation is also weaker than hardware virtualisation, because the attack surface is the whole system-call interface.
 
-The history is short, and worth knowing. `chroot` from Unix V7 in 1979 changed a process's idea of `/`. FreeBSD jails in 1998 and Solaris Zones in 2005 added whole-system partitioning. Linux added mount namespaces in 2.4.19 in 2002, then the other namespace types over many releases. Cgroups arrived in 2.6.24 in 2008. LXC in 2008 and Docker in 2013 packaged these pieces. The OCI specification standardised the image and runtime format, and Kubernetes in 2014 became the orchestrator.
+Historically, `chroot` changed a process's root directory; Linux namespaces and cgroups later enabled broader process and resource isolation. LXC and Docker packaged these primitives, OCI standardised image/runtime formats, and Kubernetes made them a common orchestration substrate.
 
-Before you debug a container, decide which of those four pieces is the likely cause.
+Before debugging, decide whether the likely fault is isolation (namespaces), resource control (cgroups), the root filesystem, or privilege restrictions.
 
 ### 2. The namespace types
 
