@@ -3,20 +3,42 @@ id: prelim-handbook-index
 title: "Prelims Handbook"
 sidebar_label: "Start here"
 sidebar_position: 0
-description: "The parts of the handbook needed for the prelims interview, carved from the full volumes with the original text kept."
+description: "A focused interview study path for Linux, networking and Kubernetes, with deeper references kept in the full handbook."
 ---
 
 :::caution Temporary
-Delete the whole `docs/prelim-handbook` folder after the interview.
+This is an interview-preparation copy. Keep the full reference chapters as the long-term source of truth; remove this prelim section after the interview if it is no longer useful.
 :::
 
-This is not a summary. Every chapter here is the original text from the full volumes. Only whole sections that are not needed for the prelims were removed: parameter catalogues, labs, exercises, GPU and HPC specifics, vendor detail and history. Concepts, debugging commands with sample output, failure tables, key tunables and checkpoint questions stay.
+# How to use this section
 
-## Study order
+This is a **mental-model and interview-readiness guide**, not a second technical encyclopedia. The Linux, networking and Kubernetes chapters have been deliberately shortened to focus on how the systems fit together, the mechanisms you should be able to explain, the commands that help you investigate failures, and the production implications.
 
-1. **Linux** (10 chapters): boot and processes, memory and CPU, files and storage, devices and syscalls, systemd and logs, security, namespaces, performance, modules and sysctl, shell and SSH.
-2. **Networking** (7 chapters): packet journey and layers, Ethernet and IP, TCP and tools, DNS, DHCP, NAT and TLS, fabric and load balancing, Linux networking, troubleshooting method.
-3. **Kubernetes** (6 chapters): control plane, pods and kubelet, services and networking, config and storage, scheduling, operations and troubleshooting.
-4. **Python** (3 revision chapters plus a 40-problem practice set): core and idioms, classes, errors, files and scripting, then practice.
-5. **IaC** (Ansible, Terraform) and **Observability** (metrics, SLOs, incidents, on-call).
-6. **Nebius prelims** (7 chapters): the loop and role, triage drills, the console round, the coding round, Kubernetes drills, Terraform, PromQL traps and post-mortems.
+You do **not** need to memorise every command, number, kernel parameter or implementation detail. If a topic is not clear after this overview, use the corresponding full chapter for deeper study. Do not repeatedly read both versions.
+
+## Recommended study order
+
+1. **Linux** — understand how a machine boots, runs processes, manages memory and CPU, stores data, handles devices, enforces permissions, runs services and hosts containers.
+2. **Networking** — follow a request from a process through DNS, routing, Ethernet, TCP/UDP and TLS; then understand Linux networking, firewalls, load balancing and systematic troubleshooting.
+3. **Kubernetes** — follow a workload from `kubectl apply` through the API server, etcd, controllers and scheduler to the kubelet and container runtime; then understand Services, DNS, CNI, storage, security and operations.
+
+Python, IaC, observability and the Nebius-specific material remain separate preparation areas. Study them after you have a clear working model of these three foundations, and prioritise according to the interview format.
+
+## A practical way to study each chapter
+
+- **First pass:** Read the chapter title, diagrams and any interview quick-pass summary. Understand the flow; do not stop to memorise details.
+- **Second pass:** Read the selected core concepts and the common failure patterns. Ask yourself what you would inspect first on a production system.
+- **Recall:** Close the page and explain the topic aloud in your own words. Use the final “What to be able to explain” checklist.
+- **Deep dive only when needed:** Follow the link or reference to the full chapter when you cannot explain a core mechanism or when the topic is especially relevant to the role.
+
+## What good interview readiness looks like
+
+You do not need to know every obscure parameter. You should be able to:
+
+- Draw or describe the main components and explain how a request or workload moves through them.
+- Explain the purpose of each major component and what happens when it fails.
+- Start troubleshooting from observable evidence rather than guessing or changing settings.
+- Name a small set of useful commands and explain what their output would tell you.
+- Connect the fundamentals to real production systems, Kubernetes nodes and GPU workloads where relevant.
+
+**Target:** a clear overall picture, sound troubleshooting reasoning and honest explanations of what you know. Use the full handbook for depth; use this section to prepare efficiently.
