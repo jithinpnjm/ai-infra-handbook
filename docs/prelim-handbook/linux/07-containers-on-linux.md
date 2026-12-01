@@ -8,6 +8,15 @@ description: "Namespaces, mount and network namespaces, OverlayFS and what a con
 
 # Containers on Linux: namespaces
 
+## Interview quick pass
+
+**Container model (30–45 sec).** A container is a normal Linux process with an isolated view of selected resources. Namespaces isolate views (PID, mount, network, UTS, IPC, user, cgroup and time); cgroups account for and limit resources; capabilities, seccomp and LSMs constrain privilege. The runtime configures these kernel primitives, mounts the root filesystem (often OverlayFS), then starts the container process. There is no separate container kernel.
+
+**Troubleshooting order:** identify the host PID and cgroup; inspect namespace membership; inspect cgroup limits/events; verify mounts and networking; then inspect runtime logs. A process showing as PID 1 inside a container has a different host PID.
+
+**Useful checks:** `lsns -p PID`, `readlink /proc/PID/ns/*`, `cat /proc/PID/cgroup`, `nsenter -t PID -n ip addr`, `findmnt -T /proc/PID/root`, and the relevant `memory.*`/`cpu.*` cgroup files.
+
+
 ## 1.19 Namespaces: the kernel feature behind containers
 
 ### 1. A container is not a kernel object
