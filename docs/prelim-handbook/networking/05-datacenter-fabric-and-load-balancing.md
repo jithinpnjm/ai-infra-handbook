@@ -9,6 +9,10 @@ description: "Leaf-spine design, oversubscription, failure domains, VXLAN overla
 
 > **Purpose:** Understand the packet path, the main network layers and how to isolate common connectivity and performance failures. Deep protocol and kernel tuning details remain in the full chapters.
 
+## Interview quick pass
+
+**Interview quick pass.** A leaf-spine fabric gives predictable east-west paths and multiple equal-cost routes; oversubscription determines how much aggregate demand can exceed uplink capacity. Overlays such as VXLAN extend L2 segments over an L3 underlay. ECMP distributes flows across paths, while L4 load balancers distribute connections and L7 proxies route requests using application information. Understand failure domains, health checks, draining, hashing and capacity during link or node failure. Avoid assuming that a healthy link means a healthy end-to-end path.
+
 ## 2.18 Data-center topologies: Clos, leaf-spine, oversubscription, failure domains and resilience
 
 ### 2. What makes a fabric?
