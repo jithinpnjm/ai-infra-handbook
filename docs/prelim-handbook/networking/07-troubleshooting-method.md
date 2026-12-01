@@ -37,7 +37,6 @@ When an alert fires in the middle of the night, the order of your first steps ma
 
 A kit saves time at 2 a.m., when nobody remembers the right commands. Keep one standard, scripted collector, so anyone can gather the same evidence in under a minute on any node and attach it to the ticket. The script is read-only, so gathering evidence never changes the state you are trying to explain.
 A kit is a set of answers you wrote down while you were calm. When the page arrives, you do not have to reinvent the commands. You run the script, attach its output to the ticket, and then read the output with a clear head. The archive is also the evidence you will need if the fault comes back.
-```
 
 Alongside the script, you run a few tools on demand. Use `mtr -n -r -c 100`, `tracepath` and `ping -M do -s N` to check paths and packet sizes. Take a short, truncated `tcpdump` on suspect interfaces, with a filter (chapter 2.26). Run `iperf3` and `ib_write_bw` between pairs of hosts, and `nccl-tests` per rail. Use `tcplife/tcpretrans/tcpdrop` (chapters 2.22 and 2.26) for kernel-side views. On the switch side, check the counters: `show interface counters errors`, PFC, ECN and queue drops, optics DOM, BGP and BFD state, and LLDP.
 
