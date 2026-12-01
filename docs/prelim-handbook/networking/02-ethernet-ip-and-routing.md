@@ -12,6 +12,10 @@ description: "Frames, MAC addresses, switching, ARP, subnetting, IPv6 basics, th
 
 ### 1. Ethernet in one page
 
+![Ethernet, MAC addresses and the frame](/img/linux-prelims/62a-ethernet-mac-frame.jpg)
+
+*Figure: Ethernet in one page, MAC addresses and the frame layout.*
+
 Think of the cable that runs from your laptop to the wall. Ethernet was invented at Xerox PARC in the early 1970s, and you will find it on almost every link you touch, because it is now the dominant link layer. It defines physical signalling, which is how bits go onto copper, fibre or a backplane. It also defines media access control, which sets who may transmit and when, and how stations are addressed. The standard is IEEE 802.3. The 802.1 family, covering bridging, VLANs and priority flow control, sits alongside it.
 
 **Shared medium and CSMA/CD.** In the original design, every host shared one cable. Whatever one host sent, every other host heard, much like a conversation in an open room. To keep that from turning into chaos, stations used CSMA/CD, which stands for Carrier Sense Multiple Access with Collision Detection. People in a room avoid talking over each other by listening first, and a station does the same: it transmits only when the wire is idle. If two stations transmit at once, their signals collide. Each one notices the collision by listening to its own transmission, then sends a jam signal long enough for everyone to notice. Both then wait a random back-off time, called binary exponential back-off, before they retry. The randomness matters, because two people who both pause for exactly one second will just interrupt each other again. That is why the minimum frame size is 64 bytes. A sender must still be transmitting when a collision from the far end of the cable reaches it.
@@ -85,6 +89,10 @@ ethtool -m eth0                                     # transceiver module info (D
 ```
 
 ### 5. How an Ethernet switch works
+
+![Ethernet switch, ARP/NDP and L2 on Linux](/img/linux-prelims/62b-switch-arp-l2linux.jpg)
+
+*Figure: Switch learning and forwarding, ARP and NDP, and L2 objects on Linux.*
 
 Picture a receptionist in a building who has never met anyone. At first they do not know which office anyone is in, but every time someone walks past, they note which door they came from. After a while they never need to ask. A **switch** works the same way. It is a bridge with many ports. It joins stations into one layer 2 segment, and it forwards each frame only to the place that frame needs to go. A switch starts with no knowledge of where hosts sit. You can watch it learn that as traffic flows.
 
@@ -386,6 +394,10 @@ You create the bridge with `ip link add br0 type bridge`, and attach ports with 
 
 ### 2. IPv4 addresses and masks
 
+![IPv4 addresses, masks, CIDR and VLSM](/img/linux-prelims/62c-ipv4-cidr-vlsm.jpg)
+
+*Figure: IPv4 addressing, CIDR, VLSM and summarisation.*
+
 Suppose a node reports the address 10.23.2.37, and you need to know which other hosts it can reach directly. The answer depends on the mask as much as on the address. An address on its own does not say who the neighbours are, in the same way that a house number is meaningless without the street. An IPv4 address is 32 bits, written as four decimal octets. This notation is called dotted quad, and an example is `10.23.2.37`. The address identifies an interface, not a host. It has two parts. The network prefix names the subnet, and the host part names the interface inside that subnet. The subnet mask, or prefix length, marks where the split falls. Its 1s cover the network part, and its 0s cover the host part.
 
 ```text
@@ -484,6 +496,10 @@ EOF
 When you design a plan, number the racks and pods so that each level can be summarised with one prefix.
 
 ### 4. Special-purpose IPv4 ranges
+
+![Special IPv4 ranges, NAT and IPv6](/img/linux-prelims/62d-special-ranges-ipv6.jpg)
+
+*Figure: Special-purpose IPv4 ranges, NAT in brief, and IPv6 addressing.*
 
 Some IPv4 ranges have fixed meanings, and you should recognise them on sight. When you see 169.254.x.x in a log, for example, you should immediately think "this host failed to get an address". The table lists each range with its meaning and the notes you need to use it correctly.
 
@@ -595,6 +611,10 @@ The application decides which one to use. A web browser, for example, chooses IP
 Check both families on Linux with `ip -4 address show` and `ip -6 address show`.
 
 ### 7. The IP headers
+
+![IP headers, Linux address configuration and subnetting practice](/img/linux-prelims/62e-ip-headers-linux-config.jpg)
+
+*Figure: IPv4 and IPv6 headers, configuring addresses with ip, and practice problems.*
 
 Every packet starts with a header, and the header fields tell the routers what to do with it. If the address says where the packet is going, the other fields say how long it may live, what is inside and how urgent it is. Here is the IPv4 header first.
 
@@ -889,6 +909,10 @@ The seven rules are these. (1) Keep the plan **hierarchical and aligned** on pow
 
 ### 1. The routing decision
 
+![Host routing: decision, table and rules](/img/linux-prelims/62f-host-routing.jpg)
+
+*Figure: The routing decision, reading ip route, and routing tables and rules.*
+
 Suppose a packet is about to leave your server for a remote address. Before it leaves, the kernel has to decide where it goes, much as a driver at a junction has to choose a road. Every outgoing packet a host creates, and every packet it forwards, triggers a **route lookup** in the kernel's FIB (Forwarding Information Base). The FIB is simply the kernel's table of routes, organised for fast searching. The kernel takes the destination address, and often the source address, input interface, TOS/DSCP and mark. From those it finds the next hop and the outgoing interface.
 
 The lookup ends in one of five outcomes.
@@ -1048,6 +1072,10 @@ Keep it simple where you can. Give local hosts only a default route. When you ne
 
 ### 4. Choosing the source address
 
+![Source address, multiple interfaces and static routes](/img/linux-prelims/62g-source-addr-multihome-static.jpg)
+
+*Figure: Source address selection, weak host model, rp_filter, asymmetric routing and static routes.*
+
 Suppose a server has several addresses and an application opens a connection. Which address does the packet carry as its source? The receiver will use that address to reply, so a wrong choice means the reply may never come back. For a packet the host generates itself, the kernel follows a fixed order. If the application bound a specific address, the kernel uses that address. If not, it uses the route's `src`, when one is set. If neither applies, it uses the primary address of the output interface, in the same subnet as the next hop. `ip addr` marks the primary address and labels the others `secondary`.
 
 For IPv6, RFC 6724 rules choose among the candidate addresses. They match scope, prefer public over temporary addresses according to `use_tempaddr`, and look at the longest common prefix.
@@ -1148,6 +1176,10 @@ ip monitor route                                      # watch route changes live
 Use `ip route replace` in scripts, because it adds the route or updates an existing one. Treat `ip route flush` with care, since it removes every route on a device.
 
 ### 7. Linux as a router: forwarding
+
+![Linux as a router, ECMP and diagnosing routing](/img/linux-prelims/62h-linux-router-ecmp-diagnose.jpg)
+
+*Figure: ip_forward, ECMP, containers and Kubernetes routing, and routing diagnosis.*
 
 Suppose a lab subnet needs to reach another network through this server. By default, a Linux host does not forward packets between its interfaces. It behaves as an end system, which is a machine that sends and receives its own traffic but does not carry other people's. To make it a router, you turn forwarding on, usually with the `ip_forward` setting.
 

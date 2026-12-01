@@ -12,6 +12,10 @@ description: "TCP handshake, windows and congestion control, UDP, ICMP, ping, tr
 
 ### 1. What a transport protocol must solve
 
+![TCP: what it solves, header and handshake](/img/linux-prelims/63a-tcp-header-handshake.jpg)
+
+*Figure: What TCP solves, its header and options, and the handshake, data and teardown.*
+
 Packets cross the network with no promises. They can be dropped, duplicated, reordered, corrupted or delayed, a bit like parcels sent through a postal system that sometimes loses them and sometimes delivers two copies. Applications want something much simpler: a pipe between two processes. The transport layer closes that gap, to varying degrees. The table shows which problems it covers and how TCP and UDP each handle them.
 
 | Problem | Mechanism | TCP | UDP |
@@ -117,6 +121,10 @@ Errors are another job for TCP. Packets can be lost or mangled on the internet, 
 
 ### 5. Reliability: ACKs, retransmission and the RTO
 
+![TCP reliability and flow control](/img/linux-prelims/63b-tcp-reliability-flow.jpg)
+
+*Figure: ACKs, retransmission, RTO, and the sliding window.*
+
 TCP counts bytes, not packets. Receivers send cumulative ACKs that name the next byte they expect. Senders retransmit anything that is not acknowledged in time. This is the same idea as a courier asking for a signature on each delivery and sending again if none comes back. Two events trigger a retransmission.
 
 The first trigger is the retransmission timeout, or RTO. The sender starts a timer for each segment. If no ACK arrives before the timer runs out, the sender retransmits and doubles the RTO. That is exponential backoff, which means each wait is twice the one before. The sender keeps going up to `tcp_retries2`, whose default is 15, or about 15 minutes. Then it declares the connection dead. The RTO comes from a smoothed RTT and its variance: `RTO = SRTT + 4 × RTTVAR`. Linux sets a minimum of 200 ms, `TCP_RTO_MIN`, and a maximum of 120 s. An RTO is the expensive loss signal. The pipe has gone quiet, so TCP collapses its congestion window to one segment, or to the initial window, and restarts slow start. When you see `TCPTimeouts` rise in `nstat`, you are paying that cost.
@@ -178,6 +186,10 @@ sysctl net.ipv4.tcp_notsent_lowat                # limit unsent data queued in t
 The first lines show the current limits. The commented lines show the maxima to raise on long, fast paths. Setting `SO_RCVBUF` in an application disables autotuning for that socket, and that is almost always a mistake. Huge buffers on short-RTT paths do not help. They add memory pressure and queueing delay, which is bufferbloat. Size the buffers for the paths you actually have. Memory is the other limit. A 128 MB buffer on each of thousands of connections exhausts RAM, and `tcp_mem` guards against that. Choose buffer sizes from the BDP of the path you use, and leave autotuning on.
 
 ### 7. Congestion control
+
+![TCP congestion control, tuning and ss -ti](/img/linux-prelims/63c-tcp-congestion-tuning.jpg)
+
+*Figure: Congestion control, Linux tuning knobs and reading TCP with ss.*
 
 Flow control protects the receiver. But the network between two hosts can be the bottleneck too. Without a throttle, many senders would overload shared links together. That failure is called congestion collapse, and it was observed in 1986. Van Jacobson's answer, from 1988, is that each sender keeps a congestion window, `cwnd`, and probes for spare capacity. When it infers congestion, it backs off. Think of cars joining a motorway. Each driver eases forward until the traffic thickens, then slows down. The sender's usable window is the smaller of `cwnd` and `rwnd`. The `rwnd` value arrives in the header. `cwnd` stays private to the sender. If you have ever wondered why a fresh connection feels slow, slow start is the reason.
 
@@ -427,6 +439,10 @@ QUIC runs over UDP so that its encrypted transport headers can pass through exis
 
 ### 1. UDP: the minimal transport
 
+![UDP, ICMP and ping](/img/linux-prelims/63d-udp-icmp-ping.jpg)
+
+*Figure: UDP as the minimal transport, ICMP as the error channel, and ping.*
+
 Imagine sending a short metrics datagram, the kind StatsD uses, to a collector on another host. You want the packet to leave now, and you do not want a handshake in front of it. A handshake would take longer than the message is worth. UDP, defined in RFC 768, was built for that kind of message. It adds only two things to IP: ports and an optional checksum. A **datagram** is simply one self-contained message that travels alone, like a postcard.
 
 ```text
@@ -541,6 +557,10 @@ Watch the sequence numbers. A gap, such as the jump from 2 to 4, usually means a
 On a wired LAN you should see no loss and very low round-trip times. Some internet hosts disable echo replies for security, so a site can load while `ping` gets no answer. Use `-4` or `-6` to force IPv4 or IPv6.
 
 ### 4. traceroute, tracepath and mtr
+
+![traceroute, mtr and Path MTU Discovery](/img/linux-prelims/63e-traceroute-mtu.jpg)
+
+*Figure: Path discovery tools and MTU, MSS, fragmentation and PMTUD.*
 
 A user says the service is slow, and you suspect a router somewhere along the path. `traceroute` finds that path for you, one router at a time. It uses an old trick: it sends probes with an increasing TTL (IPv4) or hop limit (IPv6). Each router that decrements the TTL to 0 returns ICMP time exceeded (type 11), and that reply reveals the router's address. The first probe dies at the first router, the second at the second router, and so on, so each router introduces itself in turn. The destination answers in its own way. It sends ICMP port unreachable for UDP probes, an echo reply for ICMP probes, and SYN-ACK or RST for TCP probes.
 

@@ -12,6 +12,10 @@ description: "What happens when you curl a URL end to end, and the layered model
 
 ### 1. The whole journey in one picture
 
+![curl journey: process, URL and name resolution](/img/linux-prelims/60a-curl-journey-dns.jpg)
+
+*Figure: The curl journey from process and URL through name resolution.*
+
 Before we go step by step, look at the whole trip once. Think of sending a parcel to a friend in another city. You write a name on it, someone has to find the street address for that name, the local post office decides which truck takes it, the truck hands it on at depots, and at the far end somebody checks it is really for them. A network request is the same story told in milliseconds. Read the diagram from top to bottom. The numbered arrows show the order in which things happen.
 
 Every packet between user and server crosses the same physical sequence: process → socket → TCP/IP stack → queueing discipline → NIC driver → wire → switch → router(s) → … → server NIC → stack → process. Do not worry yet about what each word means. You will meet every one of them in its own section, and by the end the sequence will read like a sentence. Keep that order in your head. The next sections walk along it one stop at a time.
@@ -72,6 +76,10 @@ When resolution fails, the symptom is usually `Could not resolve host`, which co
 
 ### 4. Step 2: the socket, the route and the source address
 
+![curl journey: socket, route, source address and ARP](/img/linux-prelims/60b-curl-socket-arp.jpg)
+
+*Figure: Socket, route lookup, source address and ARP or NDP out of the NIC.*
+
 Now `curl` has an address and wants a connection to it. Before any packet leaves the host, the kernel has to decide where it goes, in the same way a driver must pick a road before leaving the garage. Say the address is 93.184.216.34, the one you will see in the examples below. `curl` makes these two calls.
 
 ```c
@@ -129,6 +137,10 @@ When a host cannot reach its gateway, check `ip neigh show` before you look anyw
 
 ### 6. Step 4: the switch, the router, NAT and the Internet
 
+![curl journey: switch, router, NAT and TCP establishment](/img/linux-prelims/60c-curl-switch-router-nat-tcp.jpg)
+
+*Figure: Switch, router, NAT and the TCP handshake on the way out.*
+
 Suppose your frame reaches the first switch in the rack. What happens to it? A **switch** works at layer 2 and receives the frame on a port. It **learns** that the source MAC lives on that port and records it in the MAC address table, the way a receptionist writes down which desk each visitor came from. It then forwards the frame to the port where the destination MAC was learned. If the destination is unknown or broadcast, it **floods** the frame to every port except the one it came in on. For plain L2 switching, the switch ignores IP addresses. What it does define is the **broadcast domain**, the set of machines that hear each other's shouts. ARP broadcasts reach every host in the VLAN or subnet, which chapters 2.3 and 2.11 cover.
 
 The default gateway is a router, and it behaves differently from the switch. It receives frames addressed to its own MAC, strips the Ethernet header and examines the IP header. That is the moment the local conversation ends and the wider journey begins. Then it works through four steps.
@@ -178,6 +190,10 @@ ss -s ; ss -ltnp                                                # summary; liste
 If `time_connect` is far above the RTT that `ping` reports, look for loss or an overloaded accept queue. The handshake should cost about one round trip, so anything much larger means a SYN was lost and retried, or the server was too busy to answer.
 
 ### 8. Step 6: TLS handshake (HTTPS)
+
+![curl journey: TLS, HTTP and teardown](/img/linux-prelims/60d-curl-tls-http-teardown.jpg)
+
+*Figure: TLS handshake, HTTP request and response, transfer and teardown.*
 
 A server that answers on port 443 is reachable, but you have no reason to trust it yet. Anyone can answer on a port. Before any request goes out, you need proof that you reached the right server and that nobody on the road can read or alter the conversation, and the TLS handshake supplies it. For `https://`, the client and server now set up an encrypted, authenticated channel on top of the TCP connection.
 
@@ -241,6 +257,10 @@ Thousands of short connections can exhaust ephemeral ports or fill the table wit
 If your service opens thousands of short connections, watch the `TIME_WAIT` count before you scale it up.
 
 ### 11. Timing: reading `curl -w`
+
+![curl timing and the symptom-to-layer map](/img/linux-prelims/60e-curl-timing-layer-map.jpg)
+
+*Figure: Reading curl -w timings and mapping symptoms to layers.*
 
 A single total time hides where the wait happened. Imagine telling a doctor only "I felt unwell for a while". A slow request is only useful to you once you know which phase was slow, and `curl -w` splits the request into phases.
 
@@ -443,6 +463,10 @@ First, DNS queries go to CoreDNS, which expands names with `ndots:5` and the sea
 
 ### 1. Two ways to build a network
 
+![Circuit vs packet switching and the four jobs of a protocol](/img/linux-prelims/61a-two-ways-protocol-jobs.jpg)
+
+*Figure: Two ways to build a network and what every protocol must do.*
+
 Suppose you need to send a file to a server on the other side of the country. The network has to decide how to carry your bytes, and that decision shapes everything else in this chapter. Compare two ways of moving a crowd of people across a city. You could book a whole train for them, which nobody else may use, or you could let everyone take buses that share the same roads. There are two basic designs in networks as well. One reserves a path before any data moves. The other chops the data into pieces and lets those pieces share the wires.
 
 #### Packet switching
@@ -489,6 +513,10 @@ Read the table with one question in mind. The most reliable way to learn a proto
 This same pattern, the same four functions repeated at different scopes, is the insight of the Recursive InterNetwork Architecture (RINA) model. When you meet a new protocol, list its four jobs and their scope before you read its header format. You will find that a header format becomes much easier to read once you know what jobs its fields exist to do.
 
 ### 3. Layered models
+
+![Layered models and encapsulation](/img/linux-prelims/61b-layered-models-encapsulation.jpg)
+
+*Figure: OSI and TCP/IP layers, and how headers wrap and unwrap.*
 
 A web page loads slowly, and you need to know which part of the stack to blame. A protocol stack model gives you the map. It groups protocols by purpose and shows how the pieces fit together. Each layer talks to the layer above and below it through a well-defined interface. For example, the socket API sits between the application and the transport. Each layer also talks to its peer layer on the other machine, using a protocol. So every message has two directions of conversation at once, one up and down inside a machine, and one across to the matching layer on the far machine.
 
@@ -576,6 +604,10 @@ If the inner packets are not reduced, or the MSS is not clamped, large packets e
 Before you deploy an overlay, measure the end-to-end MTU across it.
 
 ### 7. Where the layers live: Linux and AI fabrics
+
+![Where layers live on Linux and AI fabrics, and labelling a capture](/img/linux-prelims/61c-layers-live-capture.jpg)
+
+*Figure: Where each layer lives in Linux and AI fabrics, and how to label a capture.*
 
 Suppose a packet from your training job disappears somewhere between an application and the NIC. You need to know which layer to inspect first, and in what order the packet passes through the software that handles it. The Linux stack and the AI fabric tables below show where each layer lives.
 
