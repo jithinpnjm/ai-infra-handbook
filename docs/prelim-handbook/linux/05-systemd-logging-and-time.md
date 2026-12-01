@@ -539,25 +539,7 @@ Most failures in this chapter come from a few habits, and the twenty items below
 19. **A masked or disabled unit still starts.** A socket or timer started it. Check with `systemctl list-sockets` and `list-timers`, and disable the trigger as well.
 20. **`systemctl isolate` disconnects your SSH session.** It stops every unit outside the target, including `sshd` if it is not part of that target.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What limitations of System V `init` did `systemd` solve, and how do you identify which `init` system is running as `PID 1`?</summary>
-
-SysV `init` ran shell scripts one after another, and it tracked daemons through fragile PID files and `ps` grepping. It had no dependency-based parallelism, no built-in process supervision and no resource control. `systemd` starts units in parallel across a dependency graph. It tracks every process of a service in its own `cgroup`, activates services on demand from sockets, timers, paths and devices, and captures stdout and stderr in `journald`. To check which init runs as `PID 1`, use `ps -p 1 -o comm=` or `readlink -f /sbin/init`.
-</details>
-
-<details>
-<summary>2. Name ten `systemd` unit types and the role of each.</summary>
-
-`.service` runs daemons and one-shot commands. `.target` groups units into synchronisation milestones. `.socket` handles network and IPC socket activation. `.mount` and `.automount` manage filesystem mounts. `.timer` covers calendar and monotonic schedules. `.path` watches files and directories with `inotify`. `.slice` is a node in the `cgroup` hierarchy for resource control. `.scope` groups processes created outside systemd, such as user sessions and containers. `.device` represents hardware nodes exposed by `udev`. `.swap` represents swap space.
-</details>
-
-<details>
-<summary>3. In what order does `systemd` search unit directories, and why must you never edit files in `/usr/lib/systemd/system`?</summary>
-
-From highest to lowest priority, the order is `/etc/systemd/system.control` (`systemctl set-property`), `/run/systemd/transient` (`systemd-run`), `/etc/systemd/system` (administrator units and drop-ins), then `/run/systemd/system` and `/run/systemd/generator`, and finally `/usr/lib/systemd/system` (vendor defaults). Package upgrades overwrite `/usr/lib/systemd/system` without warning. If you write custom units, put them and their `.d/*.conf` drop-ins in `/etc/systemd/system` instead.
-</details>
+### Checkpoint questions (15)
 
 <details>
 <summary>4. Contrast `Type=simple`, `Type=exec`, `Type=forking`, `Type=oneshot`, and `Type=notify`.</summary>
@@ -611,12 +593,6 @@ Several `systemd` targets can be active at once, and they form a dependency grap
 </details>
 
 <details>
-<summary>12. What are the three advantages of socket activation (`.socket`), and how does `Accept=true` differ from `Accept=false`?</summary>
-
-Socket activation gives you three things. It starts rarely used daemons on demand. It allows a parallel boot without explicit `After=` ordering, because PID 1 opens the listening socket at once and queues client connections while the daemon starts. It also allows restarts without dropping the listening socket. `Accept=true` starts a separate `name@<conn>.service` instance for each connection, like `inetd`. `Accept=false` passes the listening socket (`$LISTEN_FDS`) to one persistent daemon.
-</details>
-
-<details>
 <summary>13. How do `OnCalendar=` and monotonic timers (`OnBootSec=`, `OnUnitActiveSec=`) work, and what do `Persistent=true` and `RandomizedDelaySec=` do?</summary>
 
 `OnCalendar=` fires on wall-clock schedules, such as `Mon..Fri *-*-* 02:30:00`, which you can validate with `systemd-analyze calendar`. Monotonic timers fire relative to boot (`OnBootSec=`) or to the last run (`OnUnitActiveSec=`). `Persistent=true` saves the last trigger time on disk, so a missed run executes at once when a powered-off machine boots. `RandomizedDelaySec=` adds random jitter, which prevents a thundering herd across a fleet.
@@ -632,12 +608,6 @@ Socket activation gives you three things. It starts rarely used daemons on deman
 <summary>15. Why must you never set `MemoryMax=` on `system.slice`, and how do you protect `sshd` and `kubelet` from GPU job OOM storms?</summary>
 
 `system.slice` holds critical host services such as `sshd`, `kubelet`, `containerd`, `slurmd` and `journald`. A `MemoryMax=` there makes the kernel throttle or OOM-kill those daemons. Set `CPUWeight=200` and `MemoryLow=2G` on `system.slice` instead. Set `OOMScoreAdjust=-900` on `sshd` and `kubelet`. Suppose a GPU job exhausts memory without these settings: the OOM killer can then reach the host daemons. Enforce `MemoryMax=` on workload slices, such as `kubepods.slice`, `user-.slice` or Slurm job cgroups.
-</details>
-
-<details>
-<summary>16. How do you enforce aggregate CPU, memory, and process limits per login user on a shared cluster login node, and why set `KillUserProcesses=no`?</summary>
-
-Create `/etc/systemd/system/user-.slice.d/10-defaults.conf` with `[Slice]` settings `TasksMax=1250`, `CPUQuota=800%` and `MemoryMax=64G`. These apply to every user's `user-UID.slice`, across all of that user's SSH sessions. To override a single user, use `user-1007.slice.d/`. Set `KillUserProcesses=no` in `/etc/systemd/logind.conf`, so that logging out of SSH does not kill a user's detached `tmux`, `screen` or `nohup` processes.
 </details>
 
 <details>
@@ -1036,25 +1006,7 @@ Most of these failures show up as a symptom long before anyone suspects the caus
 
 Before you go live, check each of these failures against your own cluster.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What are syslog facility and severity, and what are the eight severity levels from `0` to `7`?</summary>
-
-The facility names the subsystem that produced the message, such as `kern`, `user`, `mail`, `daemon`, `auth`/`authpriv`, `cron`, or `local0`–`local7`. The severity shows how urgent the message is, from `0` for the highest to `7` for the lowest. The eight levels are `0` `emerg`, `1` `alert`, `2` `crit`, `3` `err`, `4` `warning`, `5` `notice`, `6` `info` and `7` `debug`.
-</details>
-
-<details>
-<summary>2. How do processes submit messages to the local system logger, and how do you test logging from a shell script?</summary>
-
-A program calls the C library's `syslog()` function, which writes datagrams to the Unix domain socket `/dev/log`. `systemd-journald` listens on that socket, and rsyslog can pick the messages up through `imuxsock` or `imjournal`. From a shell script or the command line, run `logger -p local3.warning -t gpu-health "XID 79 on GPU 3"`.
-</details>
-
-<details>
-<summary>3. In `/etc/rsyslog.conf`, what do `mail.err`, `*.*;auth,authpriv.none`, `-/var/log/syslog`, and `@@logs.example.com:514` mean?</summary>
-
-`mail.err` matches `mail` messages at `err` (`3`) and at the more severe levels `crit`, `alert` and `emerg`. `*.*;auth,authpriv.none` matches every facility except `auth` and `authpriv`. The leading `-` in `-/var/log/syslog` turns off the synchronous `fsync()` after every line. `@@` forwards over TCP to port `514`, while a single `@` uses UDP, which can lose messages.
-</details>
+### Checkpoint questions (15)
 
 <details>
 <summary>4. What is the difference between trusted (`_PID`, `_UID`, `_SYSTEMD_UNIT`) and untrusted (`MESSAGE`, `SYSLOG_IDENTIFIER`) fields in `systemd-journald`?</summary>
@@ -1096,12 +1048,6 @@ There are five categories. First, kernel ring buffer hardware and driver events,
 <summary>10. What is the difference between the Linux kernel's system clock (`CLOCK_REALTIME` vs `CLOCK_MONOTONIC`) and the hardware RTC (`hwclock`)?</summary>
 
 The kernel system clock counts seconds and nanoseconds in UTC since `1970-01-01 00:00:00 UTC`. `CLOCK_REALTIME` is wall-clock time, and it can step or slew. `CLOCK_MONOTONIC` counts forward from boot and never jumps back, so it measures elapsed intervals. The hardware Real-Time Clock, `RTC`, is a battery-backed chip on the motherboard. The kernel reads it at boot, and you can inspect or update it with `sudo hwclock --show` and `sudo hwclock --systohc --utc`.
-</details>
-
-<details>
-<summary>11. Why should all cluster servers keep both `/etc/localtime` and the RTC in `UTC`?</summary>
-
-Running in UTC removes daylight-saving-time (`DST`) jumps, which can make cron jobs run twice or be skipped. It also means log timestamps across clusters and containers line up without time zone conversion errors. Set the zone with `timedatectl set-timezone UTC`, and set the RTC with `timedatectl set-local-rtc 0`.
 </details>
 
 <details>
@@ -1147,13 +1093,8 @@ There are five differences. First, `cron` sets a minimal `PATH=/usr/bin:/bin`, w
 </details>
 
 <details>
-<summary>19. What is the difference between `at`, `batch`, `anacron`, and `systemd-run --on-active=`?</summary>
-
-`at` schedules a one-time command at a set time, and it inherits your current environment. `batch` runs a one-time job only when the load average drops below `1.5`. `anacron` runs daily, weekly and monthly jobs on machines that are not powered on 24/7. `systemd-run --on-active=30m` creates a transient timer and service, with full cgroup and `journalctl` tracking.
-</details>
-
-<details>
 <summary>20. How do you prevent a periodic health-check cron job across 500 GPU nodes from overlapping with itself, hanging on a dead mount, or causing a thundering herd?</summary>
 
 Wrap the command in `flock -n /run/lock/health.lock`, which skips a run while the previous one is still active. Add `timeout 120` to kill hung probes on dead NFS or GPU calls. Add a random jitter delay, such as `sleep $((RANDOM % 300))`, or `RandomizedDelaySec=` in a systemd timer, so the nodes do not all hit the service at once.
 </details>
+
