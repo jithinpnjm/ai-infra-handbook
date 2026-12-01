@@ -333,7 +333,7 @@ Each item below is a failure you can meet on a real node. The item names the sym
 
 When a node fails, find the first item that matches your symptom. Confirm it with the command the item names before you change anything.
 
-### Checkpoint questions (20)
+### Checkpoint questions (9)
 
 <details>
 <summary>1. List the seven stages of the Linux boot process from power-on to login prompt.</summary>
@@ -1074,7 +1074,7 @@ Most cluster failures in this chapter come down to a handful of patterns. When y
 13. **`strace` attach denied.** `ptrace_scope` or a different owner blocks the attach. Run as root, or relax `kernel.yama.ptrace_scope` on a debugging host. That is a security trade-off.
 14. **`nice` ineffective.** Tasks in the same cgroup share CPU, or autogroup applies. Nice only ranks tasks within a group. For priority between groups, use `cpu.weight` in cgroup v2, or systemd `CPUWeight=`.
 
-### Checkpoint questions (20)
+### Checkpoint questions (15)
 
 <details>
 <summary>1. What are the main components of a Linux process, and how does a thread (`TID`) differ from a process (`PID`)?</summary>
