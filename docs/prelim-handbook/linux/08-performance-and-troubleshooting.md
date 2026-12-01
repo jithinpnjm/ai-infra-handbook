@@ -314,18 +314,12 @@ Interviewers ask these questions to see whether you have a method, not whether y
 
 "Describe a performance investigation you led: what was your method and how did you know when to stop?"
 
-### Checkpoint questions (20)
+### Checkpoint questions (15)
 
 <details>
 <summary>1. What is the difference between latency, response time, throughput, bandwidth, and IOPS?</summary>
 
 Response time is the total time an operation takes, which is the wait time plus the service time. Latency is the time spent waiting before service. You can qualify it as request or network latency. Throughput is the rate of work actually done, in bytes/s, tokens/s or requests/s. Bandwidth is the theoretical maximum throughput of a link or bus. IOPS counts I/O operations per second, whatever the size of each transfer.
-</details>
-
-<details>
-<summary>2. Why should you convert performance metrics into time (`latency`) whenever possible?</summary>
-
-Counts like "100 network packets" and "50 disk reads" cannot be added or compared directly. Utilisation percentages have the same problem. Convert both to time, and they become comparable. Say you spend 100 ms in network I/O and 50 ms in disk I/O along the synchronous path. Now you can compare the two directly, and you can calculate the exact Amdahl speedup of fixing each one.
 </details>
 
 <details>
@@ -395,27 +389,9 @@ Static performance tuning audits the configured state of hardware and software a
 </details>
 
 <details>
-<summary>14. List the seven performance mantras in order from most effective to least effective.</summary>
-
-The seven performance mantras, from most effective to least, are these. Don't do it, which means eliminating unnecessary work. Do it, but don't do it again, which means caching results. Do it less, by coalescing, sampling or reducing frequency. Do it later, by deferring work or writing back asynchronously. Do it when they're not looking, during off-peak windows. Do it concurrently, by parallelising and overlapping compute with communication. Do it more cheaply, using faster hardware or lower precision.
-</details>
-
-<details>
 <summary>15. State Amdahl's Law and Gunther's Universal Scalability Law (`USL`), and explain why throughput can decline at high GPU counts under USL.</summary>
 
 Amdahl's law is C(N) = N / (1 + α(N - 1)), where α is the serial or contended fraction. Capacity approaches a ceiling of 1 / α. Gunther's USL adds a pairwise coherence, or crosstalk, penalty, β: C(N) = N / (1 + α(N - 1) + βN(N - 1)). When β is greater than 0, as with all-to-all or all-reduce synchronisation across nodes, the quadratic term βN(N - 1) grows faster than N. Aggregate throughput then peaks and falls as you add workers.
-</details>
-
-<details>
-<summary>16. State Little's Law (`L = λW`) and the M/D/1 response-time formula, and apply both to an inference server.</summary>
-
-Little's law says that average concurrency equals the arrival rate times the mean residence time, L = λW. At λ = 200 req/s and W = 0.050 s, L = 10 requests are in flight. For an M/D/1 queue, with Poisson arrivals, a deterministic service time s and utilisation ρ, the mean response time is r = s(2 - ρ) / (2(1 - ρ)). At ρ = 60%, r = 1.75s. At ρ = 80%, r = 3.0s. At ρ = 90%, r = 5.5s.
-</details>
-
-<details>
-<summary>17. Why are arithmetic averages dangerous for latency and transfer rates, and when must you use percentiles and the harmonic mean?</summary>
-
-Latency distributions are often bimodal, with fast cache hits and slow misses, and they carry long tails. The arithmetic mean describes neither mode. So SLOs and straggler analysis in distributed training must use percentiles, such as p50, p95 and p99, plus histograms and heat maps. When you average rates, such as MB/s or tokens/s across equal or weighted work segments, use the harmonic mean: `total_work / sum(work_i / rate_i)`. Do not use the arithmetic mean.
 </details>
 
 <details>
@@ -428,12 +404,6 @@ Counters, such as `vmstat`, `iostat`, `sar`, `ethtool -S` and `nvidia-smi`, read
 <summary>19. Define Model FLOPs Utilization (`MFU`), Scaling Efficiency, and Goodput on an AI training cluster.</summary>
 
 MFU is the achieved model arithmetic FLOPs per second, worked out from the model architecture and tokens/s, divided by the GPU's peak theoretical dense FLOPs/s at that precision. Scaling efficiency is `throughput(N) / (N * throughput(1))`. Goodput is the fraction of paid cluster GPU-hours that produce committed forward training progress. It excludes time lost to node crashes, restarts, checkpoint stalls, data starvation and straggler waits.
-</details>
-
-<details>
-<summary>20. In Case Study 2 ("benchmarking a data-pipeline change"), why did both library versions plateau at `700 samples/s`, and what two lessons follow?</summary>
-
-In Case Study 2, the single-threaded load generator on the client saturated 100% of one CPU core at 700 samples/s. So it capped the test before the server was stressed. A fixed-rate test at 700/s then showed the new library used 30% CPU against 20%, which is 1.5x more CPU per sample. Parallelising the load generator revealed the true server ceilings: 3,500/s for the old version and 2,300/s for the new one. The two lessons are to benchmark the benchmarker, which is active benchmarking, and to normalise results to resource cost per request.
 </details>
 
 ## 1.24 Observability tools: perf, ftrace, BPF and bpftrace
@@ -771,7 +741,7 @@ Four rules of thumb cover most choices. Rule 1 is to start with counters, then p
 - "How do you profile the host side of a GPU training job and correlate it with the GPU timeline?"
 - "What are the risks of tracing in production, and how do you control them?"
 
-### Checkpoint questions (20)
+### Checkpoint questions (15)
 
 <details>
 <summary>1. Contrast the three observability collection mechanisms—Counters, Profiling, and Tracing—and their overhead models.</summary>
@@ -804,12 +774,6 @@ Delay accounting tracks how long each task spends **waiting** for four resources
 </details>
 
 <details>
-<summary>6. What are PMC multiplexing and instruction-pointer skid, and why might `perf stat` fail to report hardware counters in a cloud VM?</summary>
-
-Each CPU core has only `4` to `8` programmable PMC registers. If you request more events at once, `perf` time-multiplexes them and scales the estimates. **Skid** is the lag between the instruction that caused a PMC overflow and the instruction pointer recorded when the interrupt fires. Precise events reduce or remove it. Intel PEBS and AMD IBS provide those precise events, written as `cycles:p`, `:pp` and `:ppp`. Cloud hypervisors often hide guest PMU access, unless the instance is bare metal or a dedicated GPU instance.
-</details>
-
-<details>
 <summary>7. How does `sar` (`sysstat`) work, and why should it be enabled on every cluster node even when Prometheus is deployed?</summary>
 
 `sadc` runs periodically, from a systemd timer or `/etc/cron.d/sysstat`. It records hundreds of kernel counters into binary daily archives in `/var/log/sysstat/saDD`. `sar` and `sadf -j`, which outputs JSON, read those archives. You can query the history, as in `sar -f /var/log/sysstat/sa17 -s 02:00:00`, or query live, as in `sar -q -r -B -d -n DEV 1 5`. Because `sadc` writes locally with almost no overhead, the history survives even when a node loses its connection to Prometheus.
@@ -834,33 +798,9 @@ Each CPU core has only `4` to `8` programmable PMC registers. If you request mor
 </details>
 
 <details>
-<summary>11. On `x86-64` (AMD64 ABI), which registers hold the first six function arguments when creating a raw `perf probe` or Ftrace `kprobe` without debuginfo?</summary>
-
-On `x86-64`, under the AMD64 ABI, the first six integer and pointer arguments arrive in these registers. They are `%di` (`$arg1`), `%si` (`$arg2`), `%dx` (`$arg3`), `%cx` (`$arg4`), `%r8` (`$arg5`) and `%r9` (`$arg6`). The return value is in `$retval`, which maps to `%ax`.
-</details>
-
-<details>
 <summary>12. How is Ftrace controlled without any user-space binary packages, and how do you isolate concurrent Ftrace users?</summary>
 
 Ftrace is controlled entirely by writing strings to files, and by reading files, in the tracefs filesystem. For example, once tracefs is mounted at `/sys/kernel/tracing`, you control Ftrace with its files. It can also appear at `/sys/kernel/debug/tracing`. To run concurrent, independent Ftrace sessions without clashing over `current_tracer`, create a subdirectory under `/sys/kernel/tracing/instances/<name>`.
-</details>
-
-<details>
-<summary>13. In Ftrace `tracefs`, what is the difference between `trace` and `trace_pipe`, and what does the Function Profiler (`function_profile_enabled`) provide?</summary>
-
-`trace` is a non-consuming view of the ring buffer, so you can read it again and again. `trace_pipe` is a blocking stream that **consumes** events as you read them. When you run `echo 1 > function_profile_enabled` together with `set_ftrace_filter`, the function profiler records per-CPU call counts, total time, average time and variance for the matched kernel functions. It writes them to `trace_stat/function*`, and the overhead is very low.
-</details>
-
-<details>
-<summary>14. What do the Ftrace `function_graph` duration symbols (`+`, `!`, `#`, `*`, `@`, `$`) mean, and what does the `hwlat` tracer detect?</summary>
-
-In `function_graph` output, `+` means the duration is over 10 µs. `!` means over 100 µs, `#` over 1 ms, `*` over 10 ms, `@` over 100 ms, and `$` over 1 s. The `hwlat` tracer, for hardware latency, spins in a tight kernel loop with interrupts disabled. It detects CPU time that is stolen outside the OS kernel. Examples are BIOS System Management Interrupts (`SMI`s), BMC firmware polling, and hypervisor steal.
-</details>
-
-<details>
-<summary>15. What are Ftrace event triggers (`traceoff`, `stacktrace`, `hist`) and synthetic events?</summary>
-
-Event triggers run an action inside the kernel when a tracepoint matches a filter. `traceoff` freezes the ring buffer when an anomaly occurs, as in `traceoff if bytes > 65536`. `stacktrace` records the kernel stack. `hist:key=...` builds a histogram inside the kernel, and you read it from the event's `hist` file. Synthetic events combine two tracepoints, such as `sys_enter` and `sys_exit`. They compute and histogram latencies entirely inside tracefs.
 </details>
 
 <details>
@@ -892,3 +832,4 @@ Use **BCC** or `libbpf-tools` first when one of its `80+` canned, option-rich to
 
 Start with **Nsight Systems**, using `nsys profile -t cuda,nvtx,osrt,cudnn,cublas`. It captures a multi-step timeline, which shows whether the slowdown comes from **GPU idle bubbles** between kernels, from **exposed NCCL collectives**, or from **slow GPU kernels**. If there are GPU idle gaps, use `perf record -F 99 -g`, `offcputime`, and `biolatency` or `nfsslower` on the host. They show whether the CPU is launch-bound in Python or `ioctl`, or blocked in storage or network I/O. If one GPU kernel is slow, drill into that kernel alone with **Nsight Compute** (`ncu`).
 </details>
+
