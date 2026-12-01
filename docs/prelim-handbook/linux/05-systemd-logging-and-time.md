@@ -25,19 +25,11 @@ description: "systemd units, targets, timers and journald; logging, log rotation
 
 *Figure: systemd unit types, file precedence and drop-ins, lifecycle, journald, daily commands and boot-time troubleshooting.*
 
-If you have ever stared at a login prompt on a fresh server and wondered what started everything behind it, this is the place to begin.
+**systemd** is the init system and service manager on most mainstream Linux distributions. It runs as PID 1 (chapter 1.14), supervises service processes in cgroups, mounts filesystems, manages sessions, and can activate services through sockets, timers, paths and devices. Related components provide logging (`journald`), device management (`udevd`), DNS (`resolved`), time synchronisation (`timesyncd`) and network configuration (`networkd`).
 
-Every server has to start a long list of daemons in the right order, and keep each one alive after a crash. On almost every mainstream distribution (RHEL and clones, Fedora, Debian, Ubuntu, SUSE, Arch), the program that does this job is **systemd**. It is the init system and the service manager, and it runs as PID 1 (chapter 1.14). Starting daemons is only the beginning of its work. It tracks every process of every service in a **cgroup**. It mounts filesystems, activates services on demand, runs timers, and manages user sessions through `logind`. It also collects logs through `journald` and handles device events through `udevd`, which is part of the systemd project. It resolves names through `resolved`, synchronises time through `timesyncd` and configures networks through `networkd`.
+Its operational model is declarative and dependency-driven: units describe services and their relationships, and systemd starts independent work in parallel. Unlike traditional SysV init scripts, it provides process supervision, cgroup integration and on-demand activation. Check the active init with `ps -p 1 -o comm=` or `readlink -f /sbin/init`.
 
-Four design goals shape everything it does. The first is **parallel start-up driven by dependencies**. The second is **reliable process supervision** with no PID files to guess at. The third is **on-demand activation**, and the fourth is **uniform declarative configuration**. Instead of running a fixed sequence of scripts, systemd starts units in parallel wherever their dependencies allow.
-
-Before systemd, the older System V, or `SysV`, `init` started a fixed sequence of shell scripts, one at a time. That made boot slow. It relied on PID files and `ps` to find daemons, repeated the same boilerplate in every script, and had no notion of on-demand services. Tools such as **Upstart**, used in older Ubuntu releases, improved on event-driven startup. Lightweight or embedded platforms sometimes use **runit**, **Android's custom `init`**, or **BSD-style `init`** (*How Linux Works* Section 6.1). On all current releases of major Linux distributions, however, the standard implementation is **`systemd`**.
-
-To find out what your own machine runs, check `ps -p 1 -o comm=` or `readlink -f /sbin/init`. You can also look for `/usr/lib/systemd` and `/etc/systemd`. If neither directory exists, check `/etc/init` for Upstart or `/etc/inittab` for System V `init`. Section 15 covers those older systems.
-
-Here is the idea that makes the rest of systemd click: it is **goal-oriented**. You define goals, called units, and each goal depends on other units. To reach a goal, systemd starts its dependencies first, then the unit itself, and it activates whatever is ready in parallel. After boot it keeps reacting to events. A device appears through udev, a socket receives a connection, a timer fires, or a file changes, and systemd activates more units in response.
-
-So when a service seems stuck, first ask which goal, or unit, it is waiting for.
+When a service is stuck, identify the unit and inspect the dependency or job it is waiting for.
 
 ### 2. Units
 
