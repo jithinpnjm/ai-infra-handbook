@@ -12,17 +12,17 @@ description: "How Python runs, core types and collections, comprehensions, gener
 
 ### 1. How Python runs programs
 
-Every Python story starts the same way: someone types `python3` and something happens. What happens between typing and output is worth knowing, because it explains the errors you will see, the files that appear in `__pycache__`, and why an import runs module code only once. This section walks through that journey, then shows every way you can start it.
+What happens between typing `python3` and seeing output explains the errors you will see, the files in `__pycache__`, and why an import runs module code only once.
 
 #### The execution model
 
-**CPython** is the Python you get when you type `python3`, and it is the reference implementation, the one the language is defined against. CPython is an **interpreted, byte-compiled** language: your source is first translated into **bytecode**, a compact instruction list, and a virtual machine then carries the instructions out one by one. When you run `python script.py`:
+**CPython** is the Python you get when you type `python3`, the reference implementation. It is **interpreted and byte-compiled**: your source is translated into **bytecode** (a compact instruction list for a stack-based virtual machine), which the virtual machine then executes. When you run `python script.py`:
 
-1. The interpreter reads the source and **compiles** it to **bytecode**, a compact instruction list for a stack-based virtual machine. Bytecode for imported modules is cached in `__pycache__/*.pyc`; for a script run directly it is compiled each time.
-2. The **Python Virtual Machine (PVM)** executes the bytecode in a loop. There is no separate compile-link-run cycle: execution begins immediately, and errors in code that is never executed are not found until it runs.
+1. The interpreter **compiles** the source to bytecode. Bytecode for imported modules is cached in `__pycache__/*.pyc`; a script run directly is compiled each time.
+2. The **Python Virtual Machine (PVM)** executes the bytecode in a loop. There is no separate compile-link-run cycle, so errors in code that never runs are not found until it runs.
 3. The **import system** finds, loads and executes module code once and caches it in `sys.modules`.
 
-Other implementations exist: PyPy with a JIT, MicroPython, Jython, GraalPy. A JIT, short for just-in-time compiler, translates code to faster machine instructions while the program runs. CPython 3.13+ adds an experimental JIT of its own and an optional free-threaded build without the global interpreter lock. For infrastructure work you will almost always use CPython. Treat the version as a deployment parameter and pin it, just as you would pin any other dependency.
+Other implementations exist (PyPy with a JIT, MicroPython, Jython, GraalPy). CPython 3.13+ adds an experimental JIT and an optional free-threaded build without the global interpreter lock. For infrastructure work you will almost always use CPython; pin the version like any other dependency.
 
 ```bash
 python3 --version
@@ -33,27 +33,25 @@ python3 -X importtime -c 'import json'     # where import time goes
 
 #### Ways to run code
 
-The table lists every way to run code, with the command and its typical use.
-
 | Way | Command | Use |
 |---|---|---|
-| Interactive REPL | `python3` (better: `ipython`, `bpython`, `python3 -q`) | Exploration, debugging |
+| Interactive REPL | `python3` (better: `ipython`, `python3 -q`) | Exploration, debugging |
 | Script | `python3 tool.py arg1 arg2` | Automation scripts |
-| Script then REPL | `python3 -i script.py` | Runs `script.py` and drops into the `>>>` prompt in the same namespace |
-| Module | `python3 -m package.module` | Package entry points, `-m venv`, `-m pip`, `-m http.server`, `-m json.tool`, `-m pytest` |
+| Script then REPL | `python3 -i script.py` | Runs the script, then drops into `>>>` in the same namespace |
+| Module | `python3 -m package.module` | Entry points, `-m venv`, `-m pip`, `-m http.server`, `-m json.tool`, `-m pytest` |
 | One-liner | `python3 -c 'print(1)'` | Quick checks in shell scripts |
 | Executable script | First line `#!/usr/bin/env python3`, `chmod +x` | Command-line tools |
 | Notebook | Jupyter | Data/ML exploration (chapter 3.10) |
 | Embedded | Frameworks calling your code | Web servers, operators, Airflow |
 
-The `-i` flag is the tool for the moment a script crashes and you want to look inside it. Passing it, as in `python3 -i script.py`, executes `script.py` from top to bottom and then opens the interactive `>>>` prompt in that same global namespace, whether the script finishes normally or stops on an unhandled exception. You land inside the wreckage instead of outside it. You can immediately inspect variable values, call functions defined in the script, or launch `pdb.pm()` for postmortem debugging, and you never have to add temporary `print` calls first.
+`python3 -i script.py` runs the script top to bottom and then opens `>>>` in the same global namespace, whether the script finished or crashed. You can inspect variables, call its functions, or run `pdb.pm()` for a postmortem, without adding `print` calls.
 
-From inside a session or another script, the same file's code can run in two very different ways, and the difference matters more than it first appears:
+The same file's code can run in two very different ways from inside a session:
 
-- **`import` and `importlib.reload(mod)`:** For example, `import script1` finds `script1.py`, compiles it to bytecode, and executes its top-level statements inside a separate module namespace object (`script1`). Because imports run only once per process, with `sys.modules` caching the loaded module, repeating `import script1` does nothing. To re-run the file after editing it, call `from importlib import reload; reload(script1)`. Every top-level assignment in `script1.py` stays isolated as an attribute (`script1.x`) unless explicitly copied.
-- **`exec(open('script1.py').read())`:** The built-in `exec()` compiles and runs a string of Python statements unconditionally each time it is called, without importing a module or needing `reload()`. By default, however, it runs the file's code directly in the caller's current namespace, as if the file's lines were pasted at the call site. For example, if your session has `x = 999` and `script1.py` assigns `x = 'hacked'`, running `exec(open('script1.py').read())` silently overwrites your local `x` with `'hacked'`. You can prevent that by passing explicit namespace dictionaries to `exec`.
+- **`import` and `importlib.reload(mod)`:** `import script1` compiles the file and runs its top-level statements inside a separate module namespace (`script1`). Imports run only once per process (`sys.modules` caches the module), so repeating `import script1` does nothing; after editing, call `from importlib import reload; reload(script1)`. Top-level assignments stay isolated as attributes (`script1.x`).
+- **`exec(open('script1.py').read())`:** runs the code each time, directly in the caller's namespace, as if pasted at the call site. If your session has `x = 999` and `script1.py` assigns `x = 'hacked'`, your `x` is silently overwritten. Pass explicit namespace dictionaries to `exec` to prevent that.
 
-Running a file also sets `__name__ == "__main__"`, while importing it sets `__name__` to the module name. That difference is the mechanism behind the standard guard below, which keeps a file usable as both library and script:
+Running a file sets `__name__ == "__main__"`; importing it sets `__name__` to the module name. The standard guard keeps a file usable as both library and script:
 
 ```python
 def main() -> int:
@@ -64,11 +62,11 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-Exit codes matter for infrastructure, because CI systems, systemd, cron and Kubernetes jobs all key off them. `0` means success and non-zero means failure. `raise SystemExit(code)` and `sys.exit(code)` are equivalent. Uncaught exceptions exit with status 1 and print a traceback to standard error.
+Exit codes matter because CI, systemd, cron and Kubernetes jobs all key off them: `0` is success, non-zero is failure. `raise SystemExit(code)` and `sys.exit(code)` are equivalent. Uncaught exceptions exit with status 1 and print a traceback to standard error.
 
 #### Writing and running a script
 
-Interactive code disappears when the session ends. To keep it, save it in a file with a `.py` suffix. A file of Python statements is a module. A module you run directly is usually called a script, and one that other code imports is a library module. Save the example below as `hostinfo.py` in a working folder:
+A file of Python statements is a module; one you run directly is a script, one that other code imports is a library module. Save as `hostinfo.py`:
 
 ```python
 import platform
@@ -79,23 +77,15 @@ print(platform.platform())
 print(2 ** 100)
 ```
 
-Run it from the shell, in the folder where you saved it:
-
 ```text
 $ python3 hostinfo.py
 ```
 
-Unlike the REPL, a file shows nothing unless you call `print`. That silence is normal, and it is why scripts end with `print` statements. Shell redirection, such as `python3 hostinfo.py > hostinfo.txt`, is a feature of the shell and not of Python. It sends the output to a file, so another program can read it. If the script is in another folder, give its path. If Python is not on `PATH`, give the full path to the interpreter. On Linux, a script runs by name when it has a `#!/usr/bin/env python3` first line and execute permission, as the table above showed.
+Unlike the REPL, a file shows nothing unless you call `print`. Redirection (`python3 hostinfo.py > hostinfo.txt`) is a shell feature, not Python. If Python is not on `PATH`, give the full interpreter path.
 
 #### Importing modules and module attributes
 
-Any file that ends in `.py` is a module, with no special syntax needed. Another file reaches its contents with an import. The import loads the file and runs its top-level code, and the names it defines are its attributes. Create `settings.py` with one line:
-
-```python
-REGION = "eu-north-1"
-```
-
-Then use it in either of two ways:
+Any `.py` file is a module. An import loads the file, runs its top-level code, and the names it defines become its attributes. With `settings.py` containing `REGION = "eu-north-1"`:
 
 ```text
 $ python3
@@ -107,44 +97,40 @@ $ python3
 'eu-north-1'
 ```
 
-`import` keeps the name inside the module, so you write `settings.REGION`. `from` copies the name into your code, so you use `REGION` directly. A module is mostly a namespace, which is simply the set of names a module defines. Each file has its own, so names in different files do not collide.
+`import` keeps the name inside the module (`settings.REGION`); `from` copies the name into your code (`REGION`). A module is mostly a namespace: the set of names it defines, separate per file so names do not collide.
 
-An import runs the file only once per process. Later imports do nothing, even if you edit the file, because Python caches the module in `sys.modules`. To run it again in the same session, call `reload` from `importlib`. Reload has quirks: it updates importers that used `import`, but not those that used `from`. For repeatable runs, start a fresh process. Imports search the current directory and then the folders in `PYTHONPATH`, and chapter 3.2 covers the search path.
+An import runs the file only once per process, even if you edit it. `reload` re-runs it but updates only importers that used `import`, not those that used `from`; for repeatable runs, start a fresh process. Imports search the current directory and then `PYTHONPATH` (chapter 3.2).
 
 #### Launching other programs
 
-Python can start other programs, and that is both useful and dangerous. `os.system('python3 hostinfo.py')` runs a command as if you typed it into the shell, and returns `0` when it worked. `subprocess.run` gives much more control over arguments, output and errors, and chapter 3.5 covers it properly. Be careful with all of these, and with `exec`: they run whatever command line you give them, including one that erases files.
+`os.system('python3 hostinfo.py')` runs a command as if typed into the shell and returns `0` on success. `subprocess.run` gives far more control over arguments, output and errors (chapter 3.5). Be careful with these and with `exec`: they run whatever you give them, including a command that erases files.
 
 #### Debugging your first programs
 
-Python reports errors as a normal part of running code, not as a sign that something is broken. Read the error message first: it names the file and the line, and it may add a "Did you mean" hint. When that is not enough, these tools help, in rough order of how often you will reach for them.
+Read the error message first: it names the file and line, and may add a "Did you mean" hint. Then, in rough order of how often you will reach for them:
 
-- **`print` statements.** Add a message or a variable's value and run again. Most Python programmers start here.
-- **The `logging` module.** It gives levelled messages with control over where they go, and it suits services better than quick scripts.
-- **The `pdb` debugger.** Start it with `python3 -m pdb file.py`. You step through lines, show variables and set breakpoints. After an error, `pdb.pm()` shows the state at the failure.
-- **The `-i` flag.** `python3 -i script.py` opens the `>>>` prompt when the script ends, whether it finished or crashed, so you can inspect its variables.
-- **Exception handling.** Errors are exceptions, and your own code can catch and handle them (chapter 3.5).
+- **`print` statements:** add a message or value and run again.
+- **`logging`:** levelled messages with control over where they go; better for services.
+- **`pdb`:** `python3 -m pdb file.py` steps through lines, shows variables and sets breakpoints; `pdb.pm()` shows state at the failure.
+- **`python3 -i script.py`:** inspect variables after the script ends or crashes.
+- **Exception handling:** errors are exceptions your code can catch (chapter 3.5).
 
-Graphical environments such as IDLE, PyCharm and VS Code add editors and debuggers on top of these tools. On servers you will mostly work in a shell and an editor.
-
-Choose the simplest way that fits. On a server that means a shell, a text editor and `python3`. Use the REPL to explore, scripts to automate, and `-m` to run modules.
+On servers you will mostly work in a shell and an editor: REPL to explore, scripts to automate, `-m` to run modules.
 
 #### Python versions, `python` vs `python3`, and installation
 
-Use the distribution's `python3` for system scripts. For applications, use an isolated, pinned interpreter in a virtual environment instead, which chapter 3.2 covers. Never `pip install` into the system Python, because distributions manage it themselves. Check `python3 -m site` and `pip --version` to know which interpreter you are really using.
-
-Before you install anything, check whether Python is already there with `python3 --version`. Linux servers usually have one. If you need a different version, install it from your distribution or use a version manager, and pin it in a virtual environment. Windows and macOS users can use the installer from python.org.
+Use the distribution's `python3` for system scripts. For applications, use an isolated, pinned interpreter in a virtual environment (chapter 3.2). Never `pip install` into the system Python; distributions manage it themselves. `python3 -m site` and `pip --version` show which interpreter you are really using. Check `python3 --version` before installing; if you need another version, use your distribution or a version manager, and pin it in a virtual environment.
 
 ### 2. Objects, names and references
 
-Here is the bug that burns colleagues who come to Python from other languages. A function appends an item to a list. Later, a different variable holds the item too, even though nobody touched it. The cause is not bad luck: in Python, a name is a label, not a box. This section pins down exactly what a name does, which objects can change in place, and what happens when the last label comes off an object.
+A function appends an item to a list, and later a different variable holds the item too, though nobody touched it. The cause: in Python, a name is a label, not a box.
 
 #### Everything is an object
 
-In C, a variable is a named piece of memory. In Python, the picture is different: **objects** live in memory, and **names are labels bound to them**. People also call these labels **references**, and the label-versus-object picture explains most of what follows. Every object has:
+In C, a variable is a named piece of memory. In Python, **objects** live in memory and **names are labels (references) bound to them**. Every object has:
 
 - an **identity** (`id(obj)`; in CPython the memory address, constant for the object's lifetime),
-- a **type** (`type(obj)`; it determines the behaviour and cannot normally change),
+- a **type** (`type(obj)`; determines behaviour, cannot normally change),
 - a **value** (its content).
 
 ```python
@@ -155,14 +141,14 @@ x = x + 1                     # creates a new int object 11 and rebinds x; y sti
 print(x, y)                   # 11 10
 ```
 
-Assignment never copies objects: it **binds names to objects**. Keep that sentence in mind, because it explains most "mysterious" Python behaviour.
+Assignment never copies objects: it **binds names to objects**. This explains most "mysterious" Python behaviour.
 
 #### Mutability
 
-**Mutability** means whether an object can change in place once it exists. The distinction sorts every type you will use into two families, and the two families behave very differently:
+**Mutability** is whether an object can change in place once it exists:
 
-- **Immutable** objects cannot change after creation: `int`, `float`, `complex`, `bool`, `str`, `bytes`, `tuple` (of immutables), `frozenset`, `None`, `range`. Operations produce new objects.
-- **Mutable** objects can change in place: `list`, `dict`, `set`, `bytearray`, most user-defined class instances.
+- **Immutable:** `int`, `float`, `complex`, `bool`, `str`, `bytes`, `tuple` (of immutables), `frozenset`, `None`, `range`. Operations produce new objects.
+- **Mutable:** `list`, `dict`, `set`, `bytearray`, most user-defined class instances.
 
 ```python
 a = [1, 2, 3]
@@ -174,53 +160,48 @@ import copy
 d = copy.deepcopy(a)   # recursively copies nested mutable structures
 ```
 
-**Shallow vs deep copy**: `copy.copy` duplicates the container but shares the elements. With nested structures, such as a dict of lists, you can still mutate the shared inner lists, and that is exactly where shallow copies surprise people. Deep copy duplicates everything, cycles included, and the thoroughness costs time.
+**Shallow vs deep copy:** `copy.copy` duplicates the container but shares the elements, so with nested structures (a dict of lists) you can still mutate the shared inner lists. Deep copy duplicates everything, cycles included, at a time cost.
 
-**Equality vs identity**: `==` compares values, by calling `__eq__`, and `is` compares identity. Use `is` only for singletons: `x is None`, and rarely `x is True`. Small integers, about -5 to 256, and many short strings are **interned** by CPython, which means the interpreter reuses one object for the same value. So `is` on them sometimes appears to work. Never rely on it.
+**Equality vs identity:** `==` compares values (calls `__eq__`); `is` compares identity. Use `is` only for singletons: `x is None`, rarely `x is True`. CPython **interns** small integers (about -5 to 256) and many short strings, reusing one object per value, so `is` on them sometimes appears to work. Never rely on it.
 
-**Tuples** are immutable containers, but they contain references. `t = ([1], 2)` cannot change which objects it holds, yet `t[0].append(5)` mutates the list inside it. A tuple is hashable only if all its elements are, and hashable simply means it can serve as a dict key or a set element.
+**Tuples** are immutable but contain references: `t = ([1], 2)` cannot change which objects it holds, yet `t[0].append(5)` mutates the inner list. A tuple is hashable (usable as a dict key or set element) only if all its elements are.
 
 #### Reference counting and garbage collection
 
-**Garbage collection** is Python's way of reclaiming memory that no code can reach any more, and it works in two parts. CPython frees an object when its **reference count** drops to zero. The count is the number of labels on the object, so the moment the last one disappears, its memory is freed immediately, which is deterministic for non-cyclic garbage. A **cycle collector**, the `gc` module, periodically handles reference cycles, where objects keep each other's count above zero. `del name` removes a binding, not necessarily the object.
+CPython frees an object when its **reference count** (the number of labels on it) drops to zero, immediately and deterministically for non-cyclic garbage. A **cycle collector** (the `gc` module) periodically handles reference cycles where objects keep each other's count above zero. `del name` removes a binding, not necessarily the object.
 
-The practical consequences are worth listing. Files and sockets should be closed explicitly, and `with` does that for you. `__del__` is a poor cleanup mechanism. Memory growth in long-running services often comes from references you still hold: caches, globals, closures, and exception tracebacks stored somewhere. Weak references, from `weakref`, are available for caches. To diagnose leaks, use `sys.getrefcount`, `tracemalloc` and `objgraph`.
+Practical consequences: close files and sockets explicitly (`with` does it for you); `__del__` is a poor cleanup mechanism; memory growth in long-running services usually comes from references you still hold (caches, globals, closures, stored exception tracebacks); `weakref` suits caches; diagnose leaks with `sys.getrefcount`, `tracemalloc` and `objgraph`.
 
 #### Dynamic typing and duck typing
 
-**Dynamic typing** is the idea that names have no type; objects do. A name can be rebound to an object of any type, so the interpreter learns what you meant only when an operation runs. Type checks happen when an operation is attempted, which is why people say **duck typing**: if it supports the operation, it works.
+Names have no type; objects do. A name can be rebound to any type, and checks happen when an operation is attempted, hence **duck typing**: if it supports the operation, it works.
 
-Dynamically typed does not mean loosely typed. Python is **strongly typed**: `"1" + 1` raises `TypeError`, and there is no silent coercion. If you need a number and you have a string, you convert it explicitly. Optional **type hints** (chapter 3.4) document and statically check intent without changing runtime behaviour.
-
-So a colleague burned by dynamic typing was not burned by the language. The type lived in the object all along, and the code forgot which object it had. Type hints and honest boundaries keep that kind of mistake out of services.
+Dynamically typed does not mean loosely typed. Python is **strongly typed**: `"1" + 1` raises `TypeError`, with no silent coercion, so convert explicitly. Optional **type hints** (chapter 3.4) document and statically check intent without changing runtime behaviour.
 
 ### 3. Numbers and expressions
 
-Numbers are where infrastructure scripts hide their first quiet bugs. A metric is off by a hair. A percentage flips sign on a negative value. A billing total rounds the wrong way. None of these is a crash: the script runs and simply reports a wrong answer. This section lays out the numeric types Python offers, then the arithmetic rules that decide what you actually get.
-
-The table lists each type with the notes that matter here. `float` and `decimal.Decimal` repay a close look, because they sit at the root of most rounding surprises.
+Numeric bugs rarely crash: a metric is off by a hair, a percentage flips sign on a negative value, a billing total rounds the wrong way. `float` and `decimal.Decimal` sit at the root of most rounding surprises.
 
 | Type | Notes |
 |---|---|
-| `int` | Arbitrary precision; no overflow; `0x1f`, `0o17`, `0b101`, `1_000_000` (underscores allowed) |
+| `int` | Arbitrary precision; no overflow; `0x1f`, `0o17`, `0b101`, `1_000_000` |
 | `float` | IEEE 754 double (about 15 to 17 significant digits); `0.1 + 0.2 != 0.3`; `math.isclose`; `float("inf")`, `nan` (never equals itself) |
 | `complex` | `3 + 4j`; rarely used in infra |
-| `bool` | Subclass of `int`: `True == 1`; truthiness |
+| `bool` | Subclass of `int`: `True == 1` |
 | `decimal.Decimal` | Exact decimal arithmetic for money/billing; construct from strings |
 | `fractions.Fraction` | Exact rational numbers |
 
-Operators: `+ - * / // % **`; `/` is always true division (float); `//` floors toward negative infinity (`-7 // 2 == -4`); `%` result has the sign of the divisor; `divmod(a, b)`; `round()` rounds half to even (`round(2.5) == 2`); bitwise `& | ^ ~ << >>` (useful for IP/mask and flags: `0xFF & addr`). Comparison chains work: `1 <= x < 10`. Use `math` (`ceil`, `floor`, `sqrt`, `log2`, `isclose`), `statistics` (`mean`, `median`, `quantiles`), and `random` (not for security: use `secrets`).
+Operators: `+ - * / // % **`. `/` is always true division (float); `//` floors toward negative infinity (`-7 // 2 == -4`); `%` takes the sign of the divisor; `divmod(a, b)`; `round()` rounds half to even (`round(2.5) == 2`); bitwise `& | ^ ~ << >>` (useful for IP masks and flags: `0xFF & addr`). Comparison chains work: `1 <= x < 10`. Use `math` (`ceil`, `floor`, `sqrt`, `log2`, `isclose`), `statistics` (`mean`, `median`, `quantiles`), and `random` (not for security: use `secrets`).
 
 #### Floor division (`//`, `math.floor`) versus truncation (`math.trunc`, `int`)
 
-The `//` operator is often loosely called truncating division, but it actually performs **floor division**: it rounds the result down toward $-\infty$, the closest whole number less than or equal to the true quotient. By contrast, **truncation**, which `math.trunc()` and `int()` perform, drops the fractional part and rounds toward zero. For positive numbers, floor and truncation give the same answer. For negative numbers, they differ by 1:
+`//` is **floor division**: it rounds down toward negative infinity. **Truncation** (`math.trunc()`, `int()`) drops the fractional part, rounding toward zero. They agree for positives and differ by 1 for negatives:
 
 ```python
 import math
 
-# Examples:
 math.floor(2.5), math.floor(-2.5)     # (2, -3)  -- rounds down toward -infinity
-math.trunc(2.5), math.trunc(-2.5)     # (2, -2)  -- truncates fractional digits toward zero
+math.trunc(2.5), math.trunc(-2.5)     # (2, -2)  -- truncates toward zero
 
 5 / 2, 5 / -2                         # (2.5, -2.5)
 5 // 2, 5 // -2                       # (2, -3)  -- floor division rounds down
@@ -238,13 +219,13 @@ timeout = base * 2 ** attempt                              # exponential backoff
 pages, rem = divmod(total_items, 100)                      # pagination
 ```
 
-Beware three quiet traps. Floating-point rounding affects metrics and thresholds, so compare with tolerance. Integer division for percentages depends on `//` vs `/`. And `bool` is an `int`, so `True + True == 2`. The `ipaddress` module (chapter 3.5) handles IP arithmetic correctly; do not hand-roll it with strings.
+Three quiet traps: floating-point rounding in metrics and thresholds (compare with tolerance), integer division in percentages (`//` vs `/`), and `bool` being an `int` (`True + True == 2`). Use the `ipaddress` module (chapter 3.5) for IP arithmetic instead of hand-rolling it with strings.
 
 ### 4. Strings and bytes
 
-Picture a script that reads a log file and prints a line, and the console shows the text wrapped in `b'...'` with a small `b` in front. The data came back as bytes, not text. Every engineer meets that difference in the first week of parsing files or sockets, and mixing the two raises `TypeError` on the spot. This section draws the line between text and bytes, then works through the string tools.
+Data read from a file or socket comes back as `bytes` (`b'...'`), not text, and mixing the two raises `TypeError` on the spot.
 
-A `str` is an **immutable sequence of Unicode code points**, where each code point is one character of text. `bytes` is an immutable sequence of integers 0 to 255, which is how raw data looks, and `bytearray` is its mutable form. Text and bytes are different types, and Python does not convert between them silently. You **encode** text to bytes with `s.encode("utf-8")` and **decode** bytes to text with `b.decode("utf-8")`. Mixing them raises `TypeError`. Files, sockets and subprocess pipes deal in bytes unless opened in text mode with an encoding, and chapter 3.5 covers this in depth.
+A `str` is an **immutable sequence of Unicode code points**. `bytes` is an immutable sequence of integers 0 to 255 (raw data), and `bytearray` is its mutable form. Python never converts between text and bytes silently: **encode** with `s.encode("utf-8")`, **decode** with `b.decode("utf-8")`. Files, sockets and subprocess pipes deal in bytes unless opened in text mode with an encoding (chapter 3.5).
 
 ```python
 s = "GPU-0 temp=71C"
@@ -260,29 +241,24 @@ f"{name} has {n} GPUs; load={0.756:.1%}; id={n:04d}; hex={255:#x}; width=[{name:
 
 Key points:
 
-- **Immutability** means `+=` in a loop builds a new string each time (quadratic in the worst case); collect parts in a list and `"".join(parts)`.
+- **Immutability:** `+=` in a loop builds a new string each time (quadratic in the worst case); collect parts in a list and `"".join(parts)`.
 - **Slicing** `s[start:stop:step]` is half-open; negative indices count from the end; out-of-range slices don't raise.
-- **Raw strings** `r"C:\path\n"` avoid escape processing (regexes, Windows paths); **triple-quoted** strings span lines; **bytes literals** `b"\x00\xff"`.
-- **Formatting mini-language** inside f-strings: `:>10`, `:^10`, `:08.3f`, `:,` thousands separators, `:%`, `!r` for repr (`f"{value!r}"` is essential in log messages and error text to show quoting and whitespace).
-- **`str` vs `repr`**: `str(x)` is for humans, `repr(x)` for developers (unambiguous).
-- **`string.Template` for safe, simple `$` substitutions**: Alongside `%`, `str.format`, and f-strings, the standard library's `string` module provides `Template`. It substitutes `$name` or `${name}` placeholders from keyword arguments or a dictionary, and it does not support arbitrary inline Python expressions, which makes it safer for user-supplied or file-loaded templates:
+- **Raw strings** `r"C:\path\n"` skip escape processing (regexes, Windows paths); **triple-quoted** strings span lines; **bytes literals** `b"\x00\xff"`.
+- **Formatting mini-language:** `:>10`, `:^10`, `:08.3f`, `:,` thousands separators, `:%`, `!r` for repr (`f"{value!r}"` is essential in log and error messages to show quoting and whitespace).
+- **`str` vs `repr`:** `str(x)` is for humans, `repr(x)` for developers (unambiguous).
+- **`string.Template`** substitutes `$name` or `${name}` placeholders from keywords or a dict and does not evaluate expressions, which makes it safer for user-supplied or file-loaded templates:
 
 ```python
-import string
 from string import Template
 
-# Example:
-t = string.Template('The $num ${tool}s')
+t = Template('The $num ${tool}s')
 t.substitute(num=4, tool='formatter')             # 'The 4 formatters'
-t.substitute(dict(num=4, tool='formatter'))       # 'The 4 formatters'
-
-# Infrastructure example:
 Template('$host has ${gpus} GPUs').substitute(host='node1', gpus=8)
 # safe_substitute leaves missing placeholders intact instead of raising KeyError:
 Template('$host has ${gpus} GPUs').safe_substitute(host='node1')  # 'node1 has ${gpus} GPUs'
 ```
 
-- **Fast multi-character replacement and deletion (`str.maketrans` and `str.translate`)**: While `S.replace(old, new[, count])` replaces one substring at a time, `S.maketrans(x[, y[, z]])` builds a character-code translation mapping for `S.translate(map)`. A one-argument `dict` maps characters, or code points, to replacement strings or to `None`, which deletes them. Two equal-length strings `x` and `y` map each character `x[i]` to `y[i]`, and an optional third string `z` lists characters to delete in a single pass:
+- **`str.maketrans` and `str.translate`** replace or delete many characters in one pass. `maketrans(x, y, z)` maps `x[i]` to `y[i]` and deletes the characters in `z`; a one-argument dict maps characters to replacement strings or `None` (delete):
 
 ```python
 table = str.maketrans(':-', '__', ' ()')   # map ':' and '-' to '_', delete spaces and parens
@@ -290,8 +266,8 @@ table = str.maketrans(':-', '__', ' ()')   # map ':' and '-' to '_', delete spac
 ```
 
 - Use `str.removeprefix/removesuffix`, `casefold` for case-insensitive comparison, `unicodedata.normalize` for Unicode equivalence.
-- **Security**: never build shell commands or SQL by string formatting from untrusted input (injection); use argument lists with `subprocess` and parameterised queries.
-- **Regular expressions** (`re`) for parsing logs and outputs: `re.compile(r"...")`, `search`, `fullmatch`, `findall`, `finditer`, named groups `(?P<name>...)`, `re.VERBOSE`; prefer structured outputs (`--json`, `ip -j`, `kubectl -o json`) over parsing text.
+- **Security:** never build shell commands or SQL by string formatting from untrusted input (injection); use argument lists with `subprocess` and parameterised queries.
+- **Regular expressions** (`re`) parse logs and outputs: `re.compile(r"...")`, `search`, `fullmatch`, `findall`, `finditer`, named groups `(?P<name>...)`, `re.VERBOSE`. Prefer structured output (`--json`, `ip -j`, `kubectl -o json`) over parsing text.
 
 ```python
 import re
@@ -303,17 +279,17 @@ if m:
 
 ### 5. Core collections
 
-Picture a script that checks whether each of a large set of hostnames is in a list, and takes noticeably long. The same check against a set finishes almost instantly. Collections decide that story: the type you pick sets how fast the script runs and which bugs it can carry. This section compares the core types, then lists the behaviours that surprise people.
+Checking each of many hostnames against a list is slow; against a set it is nearly instant. The collection you pick sets the speed and the bugs.
 
 | Type | Literal | Properties | Typical use | Costs |
 |---|---|---|---|---|
-| `list` | `[1, 2, 3]` | Ordered, mutable, indexable, allows duplicates | Sequences of results, queues (small) | Index O(1); append amortised O(1); insert/delete at front O(n); `in` O(n) |
-| `tuple` | `(1, 2)` or `1, 2` | Ordered, immutable, hashable if elements are | Fixed records, dict keys, multiple return values | Index O(1) |
-| `dict` | `{"a": 1}` | Mapping, insertion-ordered (3.7+), keys must be hashable | Config, JSON-like data, indexes | Lookup/insert O(1) average |
-| `set` | `{1, 2}`; empty is `set()` | Unordered unique elements, mutable | Membership tests, dedupe, set algebra | `in` O(1) average |
+| `list` | `[1, 2, 3]` | Ordered, mutable, indexable, duplicates allowed | Sequences of results, small queues | Index O(1); append amortised O(1); insert/delete at front O(n); `in` O(n) |
+| `tuple` | `(1, 2)` or `1, 2` | Ordered, immutable, hashable if elements are | Fixed records, dict keys, multiple returns | Index O(1) |
+| `dict` | `{"a": 1}` | Mapping, insertion-ordered (3.7+), hashable keys | Config, JSON-like data, indexes | Lookup/insert O(1) average |
+| `set` | `{1, 2}`; empty is `set()` | Unordered unique elements, mutable | Membership, dedupe, set algebra | `in` O(1) average |
 | `frozenset` | `frozenset({1})` | Immutable set, hashable | Dict keys of sets | |
 | `collections.deque` | `deque([1,2])` | Double-ended queue | O(1) at both ends: queues, sliding windows | |
-| `collections.Counter`, `defaultdict`, `OrderedDict`, `ChainMap` | | Specialised mappings | Counting, grouping | |
+| `Counter`, `defaultdict`, `OrderedDict`, `ChainMap` | | Specialised mappings | Counting, grouping | |
 | `array`, `bytearray`, `memoryview` | | Compact numeric arrays / binary buffers | Binary protocols | |
 
 ```python
@@ -336,31 +312,29 @@ missing = expected - up; extra = up - expected; both = up & expected; either = u
 
 Important behaviours:
 
-- **Dict keys must be hashable** (immutable-ish): strings, numbers, tuples of hashables, frozensets; lists and dicts cannot be keys. Dicts preserve insertion order.
-- **Never modify a collection while iterating over it** (`for x in lst: lst.remove(x)` skips elements; mutating a dict's size during iteration raises `RuntimeError`): iterate over a copy or build a new collection.
-- **Aliasing traps**: `grid = [[0] * 3] * 3` creates three references to the same inner list; use `[[0] * 3 for _ in range(3)]`. `d = dict.fromkeys(keys, [])` shares one list across all keys.
-- **Membership**: use sets or dicts for repeated `in` checks on large data; `x in list` is linear.
-- **`sorted` and `list.sort`**: stable; `key=` takes a function (`key=lambda n: (n.rack, n.name)`), `reverse=True`; `operator.itemgetter/attrgetter` are faster than lambdas.
-- **Slicing** returns copies (shallow). `len`, `min`, `max`, `sum`, `any`, `all`, `enumerate`, `zip`, `reversed`, `sorted` are universal helpers.
-- **`collections.Counter`**: `Counter(error_codes).most_common(5)`; **`defaultdict(list)`** to group: `by_rack[rack].append(node)`.
+- **Dict keys must be hashable:** strings, numbers, tuples of hashables, frozensets; lists and dicts cannot be keys.
+- **Never modify a collection while iterating over it** (`for x in lst: lst.remove(x)` skips elements; changing a dict's size raises `RuntimeError`): iterate over a copy or build a new collection.
+- **Aliasing traps:** `grid = [[0] * 3] * 3` makes three references to one inner list; use `[[0] * 3 for _ in range(3)]`. `dict.fromkeys(keys, [])` shares one list across all keys.
+- **Membership:** use sets or dicts for repeated `in` checks on large data; `x in list` is linear.
+- **`sorted` and `list.sort`** are stable; `key=` takes a function (`key=lambda n: (n.rack, n.name)`); `operator.itemgetter/attrgetter` beat lambdas.
+- **Slicing** returns shallow copies. `len`, `min`, `max`, `sum`, `any`, `all`, `enumerate`, `zip`, `reversed`, `sorted` work on everything.
+- **`Counter(error_codes).most_common(5)`** counts; **`defaultdict(list)`** groups: `by_rack[rack].append(node)`.
 
 #### Truthiness and `None`
 
-**Truthiness** is Python's answer to the question "what counts as false". Empty containers, `0`, `0.0`, `""`, `None` and `False` are falsy; everything else is truthy. Prefer `if not items:` to `if len(items) == 0:`, since both mean the same thing.
+Empty containers, `0`, `0.0`, `""`, `None` and `False` are falsy; everything else is truthy. Prefer `if not items:` to `if len(items) == 0:`.
 
-The trap fires when `0` or empty are valid values. Use `is None` and `is not None` for that case: `if timeout is None: timeout = 30`, not `if not timeout`, because a timeout of `0` would be treated as missing and replaced. `None` is the single null object, and it is the default return value of functions without `return`.
+The trap fires when `0` or empty are valid values. Use `is None` / `is not None`: `if timeout is None: timeout = 30`, not `if not timeout`, which would replace a valid timeout of `0`. `None` is the single null object and the default return value of functions without `return`.
 
 ### 7. Statements and syntax
 
-Statement syntax is where Python shows its personality. The section below compares Python with the C-like languages you may already know, and it walks through the indentation rules that decide where every block starts and stops. If you have ever opened a colleague's script and could not tell where a loop ended, these rules are the fix.
-
 #### Structure
 
-Python uses **indentation** (4 spaces, never tabs mixed with spaces) to delimit blocks, and a colon introduces each block. Statements end at the newline, and continuation runs through brackets or a backslash. Comments start with `#`. `pass` is a no-op placeholder, which stands in where a statement is required and does nothing. Compound statements nest. Use a formatter (`black` or `ruff format`) and linter (`ruff`, `flake8`) so style is never debated (chapter 3.9).
+Python uses **indentation** (4 spaces, never tabs mixed with spaces) to delimit blocks, and a colon introduces each block. Statements end at the newline; continuation runs through brackets or a backslash. Comments start with `#`. `pass` is a no-op placeholder where a statement is required. Use a formatter (`black` or `ruff format`) and linter (`ruff`, `flake8`) so style is never debated (chapter 3.9).
 
 #### Statement syntax compared with C-like languages
 
-If you learned to code in C, Java or JavaScript, your fingers already know how to write an `if` statement. Python asks for a little less typing and uses a different layout. Knowing which habits to drop saves you from quiet surprises later. Here is the same test written both ways.
+The same test in a C-like language and in Python:
 
 ```
 if (x > y) {
@@ -375,13 +349,7 @@ if x > y:
     y = 2
 ```
 
-The Python version is less cluttered. It has fewer syntax parts, and that is by design. Python is a scripting language, and one of its goals is to make your life easier by asking for less typing. Less typing also leaves less room for mistakes.
-
-#### What Python adds: the colon
-
-Python adds one new piece to the C-like pattern: the colon. A compound statement is a statement that holds other statements inside it. Every compound statement follows the same shape. You write a header line, end it with a colon, and indent the nested block underneath.
-
-The colon is required. Forgetting it is probably the most common mistake new Python programmers make, and you will likely forget it at least once. Python stops with an error message, and most Python-friendly editors make the mistake easy to spot.
+Python drops the parentheses, braces and semicolons and adds one thing: the colon. Every compound statement (one that holds other statements) has a header line ending in a colon and an indented block below it. Forgetting the colon is the most common beginner error, and Python stops with a clear message:
 
 ```
 >>> if x
@@ -390,15 +358,9 @@ if x
 SyntaxError: expected ':'
 ```
 
-After a while, typing the colon becomes a habit you do without thinking. That habit can leak into your C-like code, and the compiler there will complain about it.
-
 #### Why indentation is part of the syntax
 
-Many programmers from C-like languages find the indentation rule strange at first. Python makes it part of the syntax on purpose. It pushes you to line up code in columns that match its logic. Code like that is easier to read, change and reuse, by you and by others.
-
-Old C++ programs show the problem without this rule. Imagine a `while` loop that the first programmer indented four spaces. The next programmer indented it further right, and the one after that indented it less. Over the years the visual shape of the code stopped matching its logic, and the braces at the end hid the mismatch.
-
-C has a classic trap of the same kind. In this code the `else` pairs with the inner `if`, even though it looks like it belongs to the outer one.
+Making indentation part of the syntax forces the code's visual shape to match its logic. C has a classic trap: in the code below the `else` pairs with the inner `if`, though it looks like it belongs to the outer one.
 
 ```
 if (x)
@@ -408,7 +370,7 @@ else
 statement2;
 ```
 
-Python avoids this trap. The `else` lines up with the `if` it belongs to, and that is the one that runs.
+In Python the `else` lines up with the `if` it belongs to, and that is the one that runs:
 
 ```python
 if x:
@@ -418,25 +380,19 @@ else:
     statement2
 ```
 
-In a sense, Python is WYSIWYG: what you see is what you get. The way the code looks is the way it runs, no matter who wrote it. Some companies enforce consistent indentation in C even though C does not require it. Their tools check indentation when code is checked in, and an inconsistent check-in can trigger an automated email to the author and perhaps to the manager.
-
-Most programmer-friendly editors understand Python indentation. In IDLE, lines are indented for you inside a nested block, and Backspace removes one level. You can set how far IDLE indents. Four spaces is common, but the choice is yours, unless your company has set a standard. Indent further right for deeper blocks, and less to close a block.
-
-Do not mix tabs and spaces in the same block. Use one or the other. Python raises an error for inconsistent use of tabs and spaces. Mixing them in any language is risky, because another person's editor may show a tab at a different width. In the end, if you indent consistently and drop the braces, your code follows Python's rules.
+What you see is what you get, no matter who wrote the code. Do not mix tabs and spaces in the same block (Python raises an error, and another editor may show a tab at a different width). Indent deeper for nested blocks and less to close a block.
 
 #### Special cases
 
-Two rules cover most Python code. The end of a line ends its statement. Nested statements are grouped by their indentation. Python also has a few special rules that add flexibility. They are not required, and you should use them sparingly.
+Two rules cover most code: the end of a line ends its statement, and nesting is shown by indentation. A few optional rules add flexibility; use them sparingly.
 
-You can put several statements on one line by separating them with semicolons. This is the only place in Python where semicolons are required.
+Several simple statements can share a line, separated by semicolons (the only place Python needs them). Compound statements like `if` and `while` must stay on their own lines.
 
 ```python
 a = 1; b = 2; print(a + b) # Three statements on one line
 ```
 
-Only simple statements can share a line this way, such as assignments and calls to `print` or other functions. Compound statements like `if` and `while` must stay on lines of their own.
-
-The reverse also works. Put part of a statement inside parentheses, square brackets or curly braces, and the statement can span several lines. Python keeps reading until it reaches the closing part of the pair.
+A statement can span lines when part of it sits inside parentheses, square brackets or curly braces; Python keeps reading until the closing character. Continuation-line indentation does not matter, and comments work inside.
 
 ```python
 mylist = [1111, # Continuation lines
@@ -444,9 +400,7 @@ mylist = [1111, # Continuation lines
 3333]
 ```
 
-Curly braces let dictionaries, sets and comprehensions span lines. Parentheses handle tuples, function calls and expressions. The indentation of continuation lines does not matter, though lining them up helps readers. Comments work in continuation lines too, and every nested bracket must close before the run ends.
-
-Parentheses are the catch-all tool. Any expression can be wrapped in them, so you can drop to the next line inside them. This works inside compound statements too.
+Parentheses are the catch-all: wrap any expression to continue it on the next line, including inside compound statements.
 
 ```python
 X = (A + B +
@@ -458,59 +412,45 @@ C == 3):
     print('hack' * 3)
 ```
 
-An older rule lets a statement continue when the line ends in a backslash.
+An older rule lets a line end in a backslash to continue:
 
 ```python
 X = A + B + \
 C + D # An error-prone older alternative
 ```
 
-Programmers now discourage this. Backslashes are hard to notice and maintain. Nothing, not even a space or a comment, may follow the backslash. If you forget it, the next line can silently run as its own statement. In this example, `C + D` would run by itself. In Python, use brackets instead of backslashes.
+Avoid it: nothing, not even a space or comment, may follow the backslash, and if you forget it the next line silently runs as its own statement. Use brackets instead.
 
-The body of a compound statement can also sit on the header line, after the colon.
+The body of a compound statement can sit on the header line when it holds only simple statements:
 
 ```python
 if x > y: print(x)
 ```
 
-This lets you write single-line `if`, `while` and `for` statements. Like the semicolon rule, it works only when the body holds simple statements. Larger statements, and the `else` part of an `if`, still need lines of their own. Several simple statements separated by semicolons also work, but people frown on it.
-
-Even though these rules are optional, keep most statements on their own lines and indent nested blocks as a habit. Your code will be easier to read and change. Some profiling and coverage tools also cannot tell squeezed statements apart. The one-line `if` that breaks out of a loop is a common exception, and you will see it in the next example. Otherwise, keep things simple.
+Keep most statements on their own lines (some profiling and coverage tools cannot separate squeezed statements); the one-line `if` that breaks out of a loop is a common exception.
 
 #### Statements at a glance
-
-Python has a set of statements. Each one has its own purpose and its own syntax. Many share common patterns, and some roles overlap. The table below is a quick lookup. You do not need to memorize it.
 
 | Statement | Role | Example |
 |---|---|---|
 | Assignment | Creating references | `a, b = 'python', 3.12`; `a = (b := next()) + more` |
 | Calls and other expressions | Running functions | `log.write('app crash')` |
 | `print` | Printing objects | `print(hack, code, file=log)` |
-| `if/elif/else` | Selecting actions | Multi-line, see below |
-| `match/case` | Multiway selections | Multi-line, see below |
-| `for/else` | Iteration | Multi-line, see below |
-| `while/else` | General loops | Multi-line, see below |
-| `pass` | Empty placeholder | Multi-line, see below |
-| `break` | Loop exit | Multi-line, see below |
-| `continue` | Loop continue | Multi-line, see below |
-| `def` | Functions and methods | Multi-line, see below |
-| `return` | Functions results | Multi-line, see below |
-| `yield` | Generator functions | Multi-line, see below |
-| `global` | Namespaces | Multi-line, see below |
-| `nonlocal` | Namespaces | Multi-line, see below |
-| `async` | Coroutine designator | Multi-line, see below |
-| `await` | Coroutine transfer | `await asyncio.sleep(1)` |
-| `import` | Module access | `import sys` |
-| `from` | Attribute access | `from sys import stdin as f` |
-| `class` | Building objects | Multi-line, see below |
-| `try/except/finally` | Catching exceptions, termination actions | Multi-line, see below |
+| `if/elif/else` | Selecting actions | see below |
+| `match/case` | Multiway selection | see below |
+| `for/else`, `while/else` | Iteration, general loops | see below |
+| `pass`, `break`, `continue` | Placeholder, loop exit, loop continue | see below |
+| `def`, `return`, `yield` | Functions, results, generators | see below |
+| `global`, `nonlocal` | Namespaces | see below |
+| `async`, `await` | Coroutine designator, transfer | `await asyncio.sleep(1)` |
+| `import`, `from` | Module and attribute access | `import sys`; `from sys import stdin as f` |
+| `class` | Building objects | see below |
+| `try/except/finally` | Catching exceptions, termination actions | see below |
 | `raise` | Triggering exceptions | `raise EndSearch(location)` |
 | `assert` | Debugging checks | `assert X > Y, 'X too small'` |
-| `with` | Context managers | Multi-line, see below |
+| `with` | Context managers | see below |
 | `del` | Deleting references | `del data[k]`, `del data[i:j]`, `del obj.attr`, `del variable` |
-| `type` | Type hinting alias | `type vector = list[float]` |
-
-The multi-line examples from the table are shown here.
+| `type` | Type alias | `type vector = list[float]` |
 
 ```python
 # if/elif/else
@@ -585,13 +525,9 @@ with open('data') as file:
     process(file)
 ```
 
-The table leaves out a few fine points. Assignment has many forms, and the next section covers them. The `:=` operator is an expression, not a statement. `print` is really a built-in function, not a statement. People usually call it on a line by itself, so it is grouped here anyway.
-
-`yield` and `await` are expressions too. Scripts may assign or use their results. They are reserved words, unlike `print`. Most words in statements and expressions are reserved, so `and`, `in`, `if`, `for` and `while` cannot be variable names. Newer statements use soft reserved words, such as `match`, `case` and `type`. These are reserved only inside the statements they belong to. `async` and `await` are not soft words.
+Fine points: `:=` is an expression, not a statement. `print` is really a built-in function. `yield` and `await` are expressions too, and their results can be used. Most words in statements are reserved (`and`, `in`, `if`, `for`, `while` cannot be variable names); newer statements use soft keywords (`match`, `case`, `type`) that are reserved only inside their own statements. `async` and `await` are not soft.
 
 #### Assignment forms
-
-The code below collects the assignment forms in one place:
 
 ```python
 x = 1                       # basic
@@ -607,18 +543,17 @@ x: int = 5                  # annotation (no runtime enforcement)
 
 #### `print()` call format and stream redirection
 
-In Python 3, `print` is a built-in function (normally called as an expression statement returning `None`) with the signature:
+In Python 3, `print` is a built-in function:
 
 ```python
 print([object, ...][, sep=' '][, end='\n'][, file=sys.stdout][, flush=False])
 ```
 
-It converts each positional `object` to a string using `str()`, joins them with `sep` (default `' '`), appends `end` (default `'\n'`), and writes the result with `file.write()` (default `sys.stdout`). When `flush=True`, it forces buffered output to flush immediately. All four configuration options (`sep`, `end`, `file`, `flush`) are keyword-only and may appear in any order after the objects being printed:
+It converts each object with `str()`, joins them with `sep`, appends `end`, and writes with `file.write()`. `flush=True` forces buffered output out immediately. `sep`, `end`, `file` and `flush` are keyword-only.
 
 ```python
 import sys
 
-# Examples:
 x, y, z = 'python', 3.12, ['lp6e']
 print(x, y, z, sep='...', end='!\n')                # python...3.12...['lp6e']!
 print('Bad!' * 8, file=sys.stderr, flush=True)      # write to standard error and flush
@@ -628,20 +563,17 @@ log = open('log2.txt', 'w')
 print(1, 2, 3, file=log)
 log.close()
 
-# Manual process-wide stream redirection by reassigning sys.stdout:
+# Process-wide redirection by reassigning sys.stdout:
 temp = sys.stdout                                   # save original stream (or use sys.__stdout__)
 sys.stdout = open('log.txt', 'a')                   # redirect every print() in the process
 print('lp6e was here')
-print(1, 2, 3)
 sys.stdout.close()
 sys.stdout = temp                                   # restore original stream
 ```
 
-Prefer `file=log` (or `file=sys.stderr`) for per-call redirection so you do not have to save and restore `sys.stdout`. Any object that implements a `write(string)` method can be used as `file=` or assigned to `sys.stdout`.
+Prefer `file=log` or `file=sys.stderr` for per-call redirection. Any object with a `write(string)` method works as `file=` or as `sys.stdout`.
 
 #### `if` / `elif` / `else` and conditional expressions
-
-The block below shows the conditional forms in one place:
 
 ```python
 if state == "ready":
@@ -655,11 +587,11 @@ target = os.environ.get("CLUSTER") or "staging"          # or-defaulting (beware
 if 1024 <= port <= 65535 and not is_reserved(port): ...
 ```
 
-`and`/`or` short-circuit, which means they stop as soon as the answer is decided, and they return one of their operands, not necessarily a bool. `not`, `in`, `not in`, `is`, `is not` are the other boolean/comparison operators.
+`and`/`or` short-circuit (stop as soon as the answer is decided) and return one of their operands, not necessarily a bool. `not`, `in`, `not in`, `is`, `is not` are the other boolean and comparison operators.
 
 #### The `match` statement (3.10+)
 
-Structural pattern matching destructures values, which means it takes a value apart and binds the parts to names. That makes it useful for parsing commands, API events and heterogeneous data.
+Structural pattern matching takes a value apart and binds the parts to names, which suits parsing commands, API events and mixed data.
 
 ```python
 def handle(event: dict) -> str:
@@ -680,11 +612,9 @@ match cmd.split():
     case ["status"]: ...
 ```
 
-Patterns: literals, captures, wildcards `_`, sequences, mappings, class patterns `Point(x=0, y=0)`, alternatives `|`, guards `if`. It is not a C-style switch: the first matching case wins, and matched parts are bound to names.
+Patterns: literals, captures, wildcard `_`, sequences, mappings, class patterns `Point(x=0, y=0)`, alternatives `|`, guards `if`. It is not a C-style switch: the first matching case wins, and matched parts are bound to names.
 
 #### `while` and `for` loops
-
-The block below shows the loop patterns in one place, including the retry loop with `else`:
 
 ```python
 while not ready():                    # condition loop
@@ -704,15 +634,13 @@ else:
     raise RuntimeError("gave up")     # else runs only if the loop did NOT break
 ```
 
-`continue` skips to the next iteration. The loop `else` clause is Python's "no break happened" branch, which is ideal for search and retry loops. Prefer `for` over `while` with indices, and use `enumerate`, `zip`, `itertools` for patterns. Avoid infinite `while True` loops without a clear exit path and timeout, and add backoff and jitter for retries.
+`continue` skips to the next iteration. The loop `else` is Python's "no break happened" branch, ideal for search and retry loops. Prefer `for` over `while` with indices; use `enumerate`, `zip`, `itertools`. Avoid `while True` without a clear exit and timeout, and add backoff and jitter to retries.
 
 #### The iteration protocol (preview)
 
-Here is the preview of what `for` actually does. It calls `iter(obj)` to get an iterator, then calls `next()` repeatedly until `StopIteration` ends the loop. Lists, tuples, dicts (keys), sets, strings, files (lines), `range`, generators and many library objects are iterable. Iterators are **single-use**: once exhausted they yield nothing. File objects and generators therefore stream data lazily, which is how a script processes a 50 GB log with constant memory. Chapter 3.3 goes deep on iterators, generators and comprehensions.
+`for` calls `iter(obj)` to get an iterator, then calls `next()` repeatedly until `StopIteration` ends the loop. Lists, tuples, dicts (keys), sets, strings, files (lines), `range` and generators are iterable. Iterators are **single-use**: once exhausted they yield nothing. Files and generators stream lazily, which is how a script processes a 50 GB log in constant memory. Chapter 3.3 goes deep on iterators, generators and comprehensions.
 
 #### Comprehensions (preview)
-
-The block below shows the four comprehension forms:
 
 ```python
 squares = [n * n for n in range(10) if n % 2 == 0]
@@ -723,21 +651,9 @@ lazy = (line for line in f if "ERROR" in line)         # generator expression: l
 
 ### 8. Functions
 
-Consider the bug that starts most function stories: the same ten lines pasted into five places, and a fix that lands in four of them. Sooner or later someone calls the wrong copy, and the script misbehaves in a way nobody can reproduce. Functions solve that by keeping the logic in one place. This section covers how to define, call and structure them, then walks through the argument and scope rules that decide what a function can see.
-
-#### Why use functions
-
-Suppose the same ten lines of code are pasted into five places in a script. Then you find a bug in those lines. You now have to find and fix all five copies, and you might miss one. A function removes that risk, because the logic lives in one place and every caller uses it.
-
-Functions are the simplest way to package logic you want to use more than once. Most of the code we have written so far runs right away, from top to bottom. A function lets us defer that code and run it as many times as we need. Because the operation lives in one copy, a later change means updating one copy, not many scattered ones.
-
-Functions also help you split a big system into smaller pieces. Think about making a pizza from scratch. You mix the dough, roll it out, add toppings and bake it. A pizza-making robot would need one function for each of those subtasks. Small pieces are easier to build and test on their own than one giant process.
-
-Functions can also become methods. In general, a function describes how to do something, not what it is done to. When a function is paired with an object, it gives that object its own behavior. Classes are largely packages of these functions, and you will see that in the classes material later in this part.
+Pasting the same ten lines into five places means a bug fix lands in four of them. A function keeps the logic in one place, defers code until called, lets you split a large system into small testable pieces, and (paired with an object) becomes a method.
 
 #### The function toolbox at a glance
-
-Python gives you a small set of statements and expressions for writing functions. The table below lists each one with a short example. You do not need to master them today, but it helps to know what each one is for.
 
 | Statement or expression | Example |
 |---|---|
@@ -752,11 +668,7 @@ Python gives you a small set of statements and expressions for writing functions
 | `async/await` | `async def consumer(a, b): await producer(b)` |
 | Decorators and annotations | `@tracer` above `def func(a: 'hack' = None) -> None` |
 
-The basic tools are `def`, `return` and `lambda`. `def` creates a function and assigns it to a name. `return` sends a result back to the caller. `lambda` creates a small function and hands it back as the result of an expression, without giving it a name.
-
-The advanced tools change how names and results behave. `global` lets a function assign a module-level name, which is otherwise local to the function. `nonlocal` lets a function assign a name from the function that encloses it, so it can keep state without a shared global name. `yield` sends a value back, remembers where it stopped, and resumes later.
-
-`async` and `await` pause a waiting function so other tasks can run. This matters when a function waits on slow input or output. We will treat these tools lightly here and return to them when we study generators and coroutines.
+`def` creates a function and assigns it to a name; `return` sends a result back; `lambda` creates a small unnamed function as an expression. `global` lets a function assign a module-level name; `nonlocal` lets it assign a name from the enclosing function (state without a shared global); `yield` returns a value, remembers where it stopped and resumes later; `async`/`await` pause a waiting function so other tasks can run.
 
 #### Definition, calls and return
 
@@ -769,13 +681,11 @@ gib(3_840_755_982_336)            # positional
 gib(10**12, decimals=2)           # keyword-only argument
 ```
 
-A function is an **object**, and a first-class one: it can be assigned, stored in data structures, passed to and returned from other functions. `def` executes at definition time, which creates the function object and binds the name. A function without `return` returns `None`, and `return a, b` returns a tuple. A function should do one thing, have a clear name as a verb phrase, and carry a docstring describing arguments, return value, side effects and exceptions.
+A function is a first-class **object**: it can be assigned, stored in data structures, passed to and returned from other functions. A function without `return` returns `None`; `return a, b` returns a tuple. A function should do one thing, have a verb-phrase name, and carry a docstring describing arguments, return value, side effects and exceptions.
 
 #### def runs at runtime
 
-In many compiled languages, a function exists before the program starts. Python works differently. A `def` is a statement that runs when Python reaches it, and it creates the function object at that moment.
-
-Because `def` is a real statement, you can place it inside an `if`. This lets a program choose which version of a function to build:
+`def` is a statement that runs when Python reaches it and creates the function object at that moment, so it can sit inside an `if`:
 
 ```python
 if test:
@@ -787,58 +697,33 @@ else:
 func()                 # Call the version selected and built
 ```
 
-One way to think about this is that `def` works much like `=`. It assigns a name at runtime. The body of the function does not run until the function is called.
-
-The function's name is only a label. What matters is the object it refers to:
+`def` works like `=`: it assigns a name at runtime, and the body does not run until the call. The name is only a label for the object, and you can attach attributes to functions:
 
 ```python
 othername = func       # Assign function object
 othername()            # Call func again
-```
-
-Functions are objects, so you can also attach your own attributes to them. This can store information for later use:
-
-```python
-def func(): ...        # Create + assign function object
-func()                 # Call object via its name
 func.attr = value      # Attach attributes
 ```
 
-Functions do not support every operation that other objects do. They still sit in the same category as every other object. You can pass them around and store them in other objects, which turns out to be very useful.
-
 #### lambda makes an anonymous function
-
-Some functions are only one expression long. A full `def` feels heavy for them. The `lambda` expression gives you a small function in one line:
 
 ```python
 name = lambda arg1, arg2,… argN: expression
 name(val1, val2,… valN)
 ```
 
-The header of a `lambda` takes the same arguments as a `def`, but without parentheses. The code after the colon must be a single expression. That expression is the whole body and also the return value, so you never write `return` inside a `lambda`.
-
-A `lambda` does not assign itself to a name. It returns the new function as the result of the whole expression. That is why people call it anonymous, meaning unnamed. You can save the result in a variable if you want, or pass it straight to another piece of code.
-
-Why have a second way to make a function? A `lambda` can go where a `def` cannot, such as inside a call or in an object literal. A `def` handles larger jobs and can be referred to by name. A `lambda` is a small convenience for simple cases.
-
-Python now has expression forms for several statements. `lambda` stands in for `def`, `:=` for `=`, the `if`/`else` ternary for `if`, and a comprehension for `for`. A `lambda` is limited to one expression, but it can use any of these forms to build assignments, logic and loops.
+The header takes the same arguments as a `def` without parentheses. The body is a single expression that is also the return value (no `return`). A `lambda` returns the function as the result of an expression, so it can go where a `def` cannot (inside a call or a literal). Larger jobs need a `def`. Python has expression forms for several statements: `lambda` for `def`, `:=` for `=`, the ternary for `if`, and a comprehension for `for`.
 
 #### Polymorphism in Python
 
-The meaning of `x * y` in `times` depends on what `x` and `y` are. The same function multiplies two numbers, or repeats a string. Python leaves that choice to the objects. The `*` operator simply routes the work to the objects it is given. This idea is called polymorphism: an operation behaves differently depending on the objects it works on.
-
-Python uses this idea everywhere. Printing, indexing and `*` all change behavior with the object. As long as an object supports the expected interface, which is also called a protocol, a function can process it. Any two objects that support `*` will work with `times`. That includes classes you have not written yet.
-
-If an object does not support the operation, Python raises an exception on its own. You get this for free:
+In `def times(x, y): return x * y`, the meaning of `*` depends on the objects: it multiplies two numbers or repeats a string. This is polymorphism: an operation behaves differently depending on the objects it works on. A function can process any object that supports the expected interface (protocol), including classes you have not written yet. If an object lacks the operation, Python raises the exception itself:
 
 ```
 >>> times('not', 'quite')
 TypeError: can't multiply sequence by non-int of type 'str'
 ```
 
-For this reason, adding your own error checks is often pointless. A type check would limit the function to only the types you tested for. The `type` built-in can test types, but doing so breaks the flexibility your code could have had. In Python, your code should care about the interface, not the specific data type.
-
-The trade-off is that you test more. Python finds some errors later than a statically typed compiled language would. In return, you write less code and get functions that are much more flexible.
+Adding your own type checks usually just limits the function to the types you tested. Code should care about the interface, not the data type. The trade-off is that some errors surface later than in a statically typed language, in return for less code and more flexibility.
 
 #### Parameters
 
@@ -851,22 +736,22 @@ The trade-off is that you test more. Python finds some errors later than a stati
 | Keyword-only | `def f(a, *, b)` | Parameters after `*` must be passed by name |
 | Positional-only | `def f(a, b, /, c)` | Parameters before `/` cannot be passed by name (3.8+) |
 
-Calling-side unpacking takes `f(*args_list, **kwargs_dict)`, and `print(*items, sep=", ")` is the everyday example. Argument matching order is positional first, then keyword, and duplicates raise `TypeError`. Prefer keyword-only parameters for booleans and options, as in `deploy(app, *, dry_run=True)`, so calls read clearly.
+Calling-side unpacking: `f(*args_list, **kwargs_dict)`; `print(*items, sep=", ")` is the everyday example. Matching order is positional first, then keyword; duplicates raise `TypeError`. Prefer keyword-only parameters for booleans and options (`deploy(app, *, dry_run=True)`) so calls read clearly.
 
 #### Formal parameter-ordering rules in `def` and `lambda` headers
 
-In a function definition (`def` or `lambda`), the parameter list consists of four optional sections that must appear in strict left-to-right order:
+Four optional sections in strict left-to-right order:
 
 ```python
 def func(pos_only, /, normal, *args, kw_only, **kwargs): ...
 ```
 
-1. **Positional-only parameters** (`[positional-only-arguments, /]`): one or more parameters before `/` that must be passed by position.
-2. **Positional-or-keyword parameters** (`[positional-or-keyword-arguments]`): normal parameters that callers can pass either by position or by keyword.
-3. **Positional collector and keyword-only parameters** (`[* -or- *positional-collector, [keyword-only-arguments]]`): either a bare `*` or a single `*name` tuple collector, optionally followed by parameters that must be passed by keyword only.
-4. **Keyword collector** (`[**keyword-collector]`): a single `**name` dict collector, which must appear last.
+1. **Positional-only** parameters, before `/`.
+2. **Positional-or-keyword** parameters.
+3. **`*` or `*name`** collector, optionally followed by keyword-only parameters.
+4. **`**name`** keyword collector, which must be last.
 
-Any non-starred parameter can specify a `name=expression` default, but before `*` (across both positional-only and normal parameters), once one parameter has a default, every subsequent parameter up to `*` must also have a default (`def f(a, b=2, /, c):` is a `SyntaxError`). After `*` or `*args`, keyword-only parameters can freely mix parameters with and without defaults (`def kwonly(a, *, b=2, c, d=4):` is valid because keyword-only arguments never match by position). An example that combines all four sections:
+Before `*`, once one parameter has a default, every later one up to `*` must too (`def f(a, b=2, /, c):` is a `SyntaxError`). After `*`, keyword-only parameters can freely mix with and without defaults (`def kwonly(a, *, b=2, c, d=4):` is valid). Combining all four:
 
 ```python
 def f(a, /, b, c=3, *ps, e=4, **ks):
@@ -878,14 +763,11 @@ f(0, 1, 2, 3, 4, e=5, f=6, g=7)
 
 #### Call-site argument-ordering rules
 
-In a function call, arguments must follow three ordering rules:
-
-1. All plain positional arguments (`value`) must appear before any plain keyword arguments (`name=value`).
-2. Multiple `*iterable` positional unpackings and multiple `**mapping` keyword unpackings are allowed in a single call (Python 3.5+).
-3. All positional arguments and `*iterable` unpackings must precede `**mapping` unpackings (`func(*[1], **dict(b=2, c=3), *[4])` raises `SyntaxError: iterable argument unpacking follows keyword argument unpacking`).
+1. Plain positional arguments come before plain keyword arguments.
+2. Multiple `*iterable` and multiple `**mapping` unpackings are allowed in one call (3.5+).
+3. Positional arguments and `*iterable` unpackings must precede `**mapping` unpackings (`func(*[1], **dict(b=2, c=3), *[4])` raises `SyntaxError`).
 
 ```python
-# Examples:
 def func(a, b, c, d): print(a, b, c, d)
 
 func(*[1], *(2,), **dict(c=3), **{'d': 4})   # 1 2 3 4
@@ -894,9 +776,7 @@ func(*[1], 2, **dict(c=3), d=4)              # 1 2 3 4
 
 #### The mutable default argument trap
 
-Here is the bug that has bitten almost everyone at least once. A colleague writes a function that appends to a list, and the list is a default argument. On the second call, the first call's items are still in the list, even though the caller passed nothing. Nothing crashed, and no error message names the cause.
-
-The mechanism is small. Default values are evaluated **once**, when `def` runs. A mutable default is shared by every call:
+A function appends to a list that is a default argument, and on the second call the first call's items are still there. Nothing crashes. The cause: default values are evaluated **once**, when `def` runs, so a mutable default is shared by every call:
 
 ```python
 def add_node(ip, nodes=[]):            # BUG
@@ -909,25 +789,15 @@ def add_node_safe(ip, nodes=None):     # idiom
     nodes.append(ip); return nodes
 ```
 
-In a long-running Kubernetes operator, web service or Lambda container, this leaks state across requests and across tenants, and it is one of the most common production Python bugs. The same applies to defaults like `{}` and `set()`, and to defaults computed at import time, where `now=datetime.now()` is evaluated once. Linters (`ruff B006`) flag it.
+In a long-running operator, web service or Lambda container this leaks state across requests and tenants, one of the most common production Python bugs. It also applies to `{}`, `set()` and defaults computed at import time (`now=datetime.now()` is evaluated once). Linters (`ruff B006`) flag it.
 
 #### Local variables
 
-Look at the names inside `intersect`. The variable `res` is a local variable. It is visible only to code inside the function, and it exists only while the call runs.
-
-Python treats every name assigned inside a function as local by default. In `intersect`, that covers all the names in the `def`:
-
-- `res` is assigned, so it is local.
-- `seq1` and `seq2` are arguments, and arguments are passed by assignment, so they are local too.
-- The `for` loop assigns each item to `x`, so `x` is local.
-
-All of these names appear when the call starts and disappear when it ends. The `return` sends back the result object, but the name `res` goes away. The `lambda` version works the same way for its arguments. Its compact form hides the loop variable, unless you export it with a nested `:=`.
-
-Because of this, a function's variables do not clash with names elsewhere in the program. They also do not remember values between calls. The object a function returns lives on, but other state needs a different technique. The scope rules below show how to keep state when you need it.
+Every name assigned inside a function is local by default: the variables assigned in the body, the arguments (passed by assignment), and loop variables. They appear when the call starts and disappear when it ends; the returned object lives on but the name does not. So function variables never clash with names elsewhere and do not remember values between calls; to keep state, use the scope rules below.
 
 #### Scope: LEGB
 
-**Scope** is the set of names Python can see at a given point, and name lookup follows **L**ocal, **E**nclosing function, **G**lobal (module), **B**uilt-in, in that order. Assignment inside a function makes the name local to that function unless declared `global` or `nonlocal`. The code below shows both declarations, and it also shows what a **closure** is: a function that remembers a name from the function that created it.
+Name lookup follows **L**ocal, **E**nclosing function, **G**lobal (module), **B**uilt-in, in that order. Assignment inside a function makes the name local unless declared `global` or `nonlocal`. A **closure** is a function that remembers a name from the function that created it.
 
 ```python
 counter = 0
@@ -944,13 +814,11 @@ def make_counter():
 c = make_counter(); c(); c()      # 1, 2
 ```
 
-Reading a global needs no declaration. Assigning to it without `global` creates a local, and reading that local earlier in the same function raises `UnboundLocalError`. Prefer passing values and returning results over mutable globals. Module-level constants, written UPPER_CASE, are fine.
+Reading a global needs no declaration. Assigning without `global` creates a local, and reading that local earlier in the same function raises `UnboundLocalError`. Prefer passing values and returning results over mutable globals; UPPER_CASE module constants are fine.
 
-**Late binding in closures**: the lambdas in `[lambda: i for i in range(3)]` all see the final `i`. Bind the value at creation time with a default argument, as in `lambda i=i: i`, or with `functools.partial`.
+**Late binding in closures:** the lambdas in `[lambda: i for i in range(3)]` all see the final `i`. Bind at creation time with a default argument (`lambda i=i: i`) or `functools.partial`.
 
 #### Lambdas, higher-order functions
-
-The block below collects the everyday uses:
 
 ```python
 nodes.sort(key=lambda n: (n["rack"], n["name"]))
@@ -961,19 +829,19 @@ ping3 = partial(ping, count=3)
 total = reduce(lambda a, b: a + b, values, 0)
 ```
 
-`lambda` is a single-expression anonymous function, and for anything longer you write a named `def`. `sorted`, `max`, `min` take `key=`. A **higher-order function** takes a function as an argument or returns one, and `map`, `filter` and `partial` in the block above are examples. The `functools` module offers `partial`, `lru_cache` and `cache` for memoisation, plus `wraps` and `singledispatch`. The `operator` module offers `itemgetter`, `attrgetter`, `add`.
+A **higher-order function** takes a function as an argument or returns one (`map`, `filter`, `partial`; `sorted`, `max`, `min` take `key=`). For anything longer than one expression, write a named `def`. `functools` offers `partial`, `lru_cache`/`cache` (memoisation), `wraps` and `singledispatch`; `operator` offers `itemgetter`, `attrgetter`, `add`.
 
 #### Recursion and limits
 
-Functions can call themselves, which is **recursion**. CPython has no tail-call optimisation, and it keeps a recursion limit, 1000 by default, which `sys.getrecursionlimit()` shows. Deep recursion raises `RecursionError`. Use iteration or an explicit stack for tree walks over large structures, such as directory trees and dependency graphs.
+A function calling itself is **recursion**. CPython has no tail-call optimisation and a recursion limit (1000 by default, `sys.getrecursionlimit()`); deeper recursion raises `RecursionError`. Use iteration or an explicit stack for large trees such as directory trees and dependency graphs.
 
 #### Docstrings, annotations, introspection
 
-A string literal as the first statement is the **docstring**, stored in `func.__doc__` and shown by `help(func)`. Follow a convention, such as Google or NumPy style, or reStructuredText for Sphinx. **Annotations**, as in `def f(x: int) -> str:`, are stored in `__annotations__` and used by tools such as mypy, pyright, FastAPI and pydantic, but they are not enforced at runtime. Introspection helpers: `type`, `dir`, `vars`, `getattr`, `hasattr`, `callable`, `inspect.signature`.
+A string literal as the first statement is the **docstring** (`func.__doc__`, shown by `help(func)`); follow Google, NumPy or reStructuredText style. **Annotations** (`def f(x: int) -> str:`) are stored in `__annotations__` and used by mypy, pyright, FastAPI and pydantic but not enforced at runtime. Introspection helpers: `type`, `dir`, `vars`, `getattr`, `hasattr`, `callable`, `inspect.signature`.
 
 #### Generators (preview)
 
-A function containing `yield` returns a lazy iterator, suspending its state between values. The word lazy means each value is produced only when asked for, and the function picks up where it left off afterwards:
+A function containing `yield` returns a lazy iterator: each value is produced only when asked for, and the function resumes where it stopped.
 
 ```python
 def read_lines(path):
@@ -984,21 +852,19 @@ def read_lines(path):
 errors = sum(1 for l in read_lines("/var/log/syslog") if "ERROR" in l)
 ```
 
-Generators let you process arbitrarily large inputs, such as log files, object listings and paginated APIs, in constant memory. Chapter 3.3 covers them thoroughly.
+Generators process arbitrarily large inputs (log files, object listings, paginated APIs) in constant memory. Chapter 3.3 covers them thoroughly.
 
 ### 11. Common mistakes
 
-These are the mistakes that show up in infrastructure code again and again. Most of them are the same few stories from this chapter, compressed into one list. Read it once now, and once more before you hand a script to production.
-
-- Treating names as boxes. Mutating a list through an alias and then wondering why "another" variable changed.
-- Mutable default arguments. Module-level mutable state in services. Default values computed at import time.
-- Comparing with `is` instead of `==`, except for `None`. Using `==` with floats. Relying on `round` or integer interning.
-- Modifying a collection while iterating over it. Using `list` for membership tests on large data.
-- Building strings by `+=` in loops. Building commands or queries by string interpolation of untrusted input.
-- Catching exceptions too broadly or silently, as in `except: pass`, so failures become silent data loss (chapter 3.5).
-- Using `from module import *`. Shadowing built-ins (`list`, `dict`, `id`, `type`, `input`) with variable names.
-- Mixing tabs and spaces. Unversioned global `pip install` into the system Python.
-- Trusting dynamic types without validation at boundaries: API input, config files, environment variables.
+- Treating names as boxes: mutating a list through an alias and wondering why "another" variable changed.
+- Mutable default arguments, module-level mutable state in services, defaults computed at import time.
+- Comparing with `is` instead of `==` (except `None`); using `==` with floats; relying on `round` or integer interning.
+- Modifying a collection while iterating over it; using `list` for membership tests on large data.
+- Building strings with `+=` in loops; building commands or queries by interpolating untrusted input.
+- Catching exceptions too broadly or silently (`except: pass`), turning failures into silent data loss (chapter 3.5).
+- `from module import *`; shadowing built-ins (`list`, `dict`, `id`, `type`, `input`) with variable names.
+- Mixing tabs and spaces; global `pip install` into the system Python.
+- Trusting dynamic types without validation at boundaries (API input, config files, environment variables).
 - Optimising without measuring.
 
 ### 13. Interview angles
@@ -1021,136 +887,158 @@ These are the mistakes that show up in infrastructure code again and again. Most
 <details>
 <summary>1. How does CPython execute a `.py` file, and when are `.pyc` bytecode files written to `__pycache__/`?</summary>
 
-CPython first compiles Python source code into platform-independent **bytecode** instructions (`dis.dis()`) and then executes those instructions on the stack-based **Python Virtual Machine (`PVM`)**. When a file is **imported** as a module (`import mod`), CPython saves its compiled bytecode in **`__pycache__/mod.cpython-312.pyc`** so subsequent runs skip recompilation if the `.py` timestamp matches; when a file is executed directly as the top-level script (`python3 script.py`), its bytecode is compiled in memory and not saved to `__pycache__/`.
+CPython compiles source to platform-independent **bytecode** (`dis.dis()`), then runs it on the stack-based **Python Virtual Machine (PVM)**. A file that is **imported** has its bytecode cached in `__pycache__/mod.cpython-312.pyc`, so later runs skip recompilation while the `.py` timestamp matches. A file run directly as the top-level script (`python3 script.py`) is compiled in memory and not saved.
 </details>
 
 <details>
 <summary>2. Compare `python3 -i script.py`, `import script1` (+ `importlib.reload`), and `exec(open('script1.py').read())`.</summary>
 
-- **`python3 -i script.py`**: runs `script.py` to completion (or unhandled exception) and immediately opens the interactive `>>>` REPL **inside that script's global namespace** for inspection and postmortem debugging.\n- **`import script1`**: runs `script1.py` **only once per process** (cached in `sys.modules`) inside an **isolated module namespace** (`script1.x`); re-running after edits requires `importlib.reload(script1)`.\n- **`exec(open('script1.py').read())`**: compiles and runs the file's code unconditionally on every call, but executes **directly inside the caller's current namespace** by default—silently overwriting any caller variables with matching names (`x = 'hacked'`).
+- **`python3 -i script.py`:** runs the script to completion (or an unhandled exception) and opens the `>>>` REPL **inside that script's global namespace**, for inspection and postmortem debugging.
+- **`import script1`:** runs the file **once per process** (cached in `sys.modules`) in an **isolated module namespace** (`script1.x`); re-running after edits needs `importlib.reload(script1)`.
+- **`exec(open('script1.py').read())`:** runs the code on every call, **directly in the caller's namespace**, silently overwriting caller variables with matching names.
 </details>
 
 <details>
 <summary>3. What are the three attributes of every Python object, and what does `b = a` actually do?</summary>
 
-Every Python object has: (1) an **identity** (`id(obj)`, its memory address in CPython, constant for its lifetime), (2) a **type** (`type(obj)`, which defines its operations and mutability), and (3) a **value**. In Python, variables are not memory boxes—they are **names (labels) bound to objects**. The assignment `b = a` **never copies the object**; it simply binds the label `b` to the exact same object that `a` currently references (`a is b` is `True`).
+Every object has an **identity** (`id(obj)`, its address in CPython, constant for its lifetime), a **type** (`type(obj)`, which defines its operations and mutability) and a **value**. Variables are **names bound to objects**, not memory boxes. `b = a` never copies; it binds `b` to the same object `a` refers to (`a is b` is `True`).
 </details>
 
 <details>
-<summary>4. Classify Python's built-in types into Immutable and Mutable, and explain the \"tuple containing a list\" nuance.</summary>
+<summary>4. Classify Python's built-in types into immutable and mutable, and explain the "tuple containing a list" nuance.</summary>
 
-- **Immutable**: `int`, `float`, `complex`, `bool`, `str`, `bytes`, `tuple`, `frozenset`, `range`, `None`.\n- **Mutable**: `list`, `dict`, `set`, `bytearray`.\nA **`tuple`** is immutable in that **the sequence of object references it holds cannot be rebound, grown, or shrunk**. However, if a tuple holds a reference to a *mutable* object (`t = ([1, 2], "a")`), the list inside it can still be mutated in place (`t[0].append(3)` succeeds), and such a tuple is **not hashable** (cannot be used as a `dict` key or `set` element).
+- **Immutable:** `int`, `float`, `complex`, `bool`, `str`, `bytes`, `tuple`, `frozenset`, `range`, `None`.
+- **Mutable:** `list`, `dict`, `set`, `bytearray`.
+
+A **tuple** is immutable in that the references it holds cannot be rebound, grown or shrunk. If one refers to a mutable object (`t = ([1, 2], "a")`), that object can still change (`t[0].append(3)` works), and such a tuple is **not hashable**, so it cannot be a `dict` key or `set` element.
 </details>
 
 <details>
-<summary>5. Contrast a Shallow Copy (`a.copy()`, `list.copy`, `dict.copy`, `a[:]`, `copy.copy(a)`) and a Deep Copy (`copy.deepcopy(a)`).</summary>
+<summary>5. Contrast a shallow copy with a deep copy.</summary>
 
-A **shallow copy** (`list.copy`, `dict.copy`, `a[:]`, `copy.copy(a)`) constructs a new outer container (`list` or `dict`) and populates it with **references to the exact same child objects** held by the original—so mutating a nested list (`d["rack1"].append("gpu03")`) mutates both the original and the shallow copy. **`copy.deepcopy()`** recursively traverses and duplicates all nested containers and elements (tracking object IDs in a memo dictionary to preserve shared structure and avoid infinite loops on reference cycles).
+A **shallow copy** (`list.copy`, `dict.copy`, `a[:]`, `copy.copy(a)`) builds a new outer container holding **references to the same child objects**, so mutating a nested list (`d["rack1"].append("gpu03")`) changes both copies. **`copy.deepcopy()`** recursively duplicates all nested containers and elements, tracking object IDs in a memo dict to preserve shared structure and survive reference cycles.
 </details>
 
 <details>
 <summary>6. What is the difference between `==` and `is`, and why does `a is b` appear to work for `256` but fail for `257`?</summary>
 
-- **`==`** compares **object values** (by calling `__eq__()`).\n- **`is`** compares **object identity (`id(a) == id(b)`)**—whether both names point to the exact same object in memory.\nAs an internal optimization, CPython pre-allocates (**interns**) a small array of integer objects from **`-5` to `256`** and short identifier-like strings. Never use `is` for numbers or strings; use `is` / `is not` **only for singletons like `None`** (`if x is None:`).
+`==` compares **values** (`__eq__()`); `is` compares **identity** (`id(a) == id(b)`). CPython pre-allocates (**interns**) the integers `-5` to `256` and short identifier-like strings, so `is` works for those by accident. Use `is` / `is not` **only for singletons like `None`**.
 </details>
 
 <details>
 <summary>7. How does CPython manage memory and garbage collection?</summary>
 
-CPython uses **deterministic reference counting** as its primary mechanism: the instant an object's reference count (`sys.getrefcount()`) drops to `0`, its memory is freed immediately. Because two objects referencing each other in an isolated cycle (`a.peer = b; b.peer = a`) keep each other's reference count `>= 1` even when unreachable from the program, CPython supplements reference counting with a generational **cycle detector (`gc` module)** that periodically finds and collects unreachable reference cycles.
+Primarily by **reference counting**: when an object's count (`sys.getrefcount()`) reaches `0`, its memory is freed immediately. Objects in an unreachable cycle (`a.peer = b; b.peer = a`) keep each other's count at 1 or more, so CPython adds a generational **cycle detector (`gc` module)** that periodically collects unreachable cycles.
 </details>
 
 <details>
-<summary>8. How does Floor Division (`//`, `math.floor()`) differ from Truncation (`math.trunc()`, `int()`) on negative numbers?</summary>
+<summary>8. How does floor division differ from truncation on negative numbers?</summary>
 
-- **Floor division (`a // b` and `math.floor(x)`)** rounds down toward **$-\infty$** (the largest integer `<=` the exact quotient): `5 // 2 == 2`, and **`5 // -2 == -3`** (`math.floor(-2.5) == -3`).\n- **Truncation (`math.trunc(x)` and `int(x)`)** strips the fractional part toward **zero**: `math.trunc(2.5) == 2`, and **`math.trunc(-2.5) == -2`** (`int(5 / -2) == -2`).\nAlso remember that Python's `round(x)` uses **round-half-to-even (banker's rounding)**: `round(2.5) == 2` and `round(3.5) == 4`.
+- **Floor division** (`//`, `math.floor`) rounds toward **negative infinity**: `5 // 2 == 2`, **`5 // -2 == -3`**, `math.floor(-2.5) == -3`.
+- **Truncation** (`math.trunc`, `int`) drops the fraction toward **zero**: `math.trunc(-2.5) == -2`, `int(5 / -2) == -2`.
+
+Also, `round()` uses round-half-to-even: `round(2.5) == 2`, `round(3.5) == 4`.
 </details>
 
 <details>
-<summary>9. State the relative operator precedence of `**`, unary `-`, `* / // %`, `+ -`, bitwise `& ^ |`, comparisons `== < in is`, and logical `not` -> `and` -> `or`.</summary>
+<summary>9. State the relative operator precedence of `**`, unary `-`, `* / // %`, `+ -`, bitwise `& ^ |`, comparisons and logical `not`/`and`/`or`.</summary>
 
-From highest (tightest binding) to lowest:\n`()` / `[]` / `{}` -> indexing/calls/attributes `x[i]` `x()` `x.attr` -> **`**`** (right-associative; note that `-2 ** 2 == -(2 ** 2) == -4` because `**` binds tighter than unary `-`) -> unary `+x -x ~x` -> `* @ / // %` -> `+ -` -> shifts `<< >>` -> bitwise `&` -> `^` -> `|` -> comparisons `< <= > >= == != is in` (chained) -> **`not`** -> **`and`** -> **`or`** -> ternary `if/else` -> `lambda` -> walrus `:=` -> `yield`.
+Highest to lowest: `()`/`[]`/`{}`, then indexing, calls and attributes, then **`**`** (right-associative; `-2 ** 2 == -4` because `**` binds tighter than unary `-`), unary `+x -x ~x`, `* @ / // %`, `+ -`, shifts, bitwise `&`, `^`, `|`, comparisons (`< <= > >= == != is in`, chained), **`not`**, **`and`**, **`or`**, ternary `if/else`, `lambda`, walrus `:=`, `yield`.
 </details>
 
 <details>
-<summary>10. Why is `str` concatenation with `+=` inside a loop slow, and how do `string.Template` and `str.maketrans`/`str.translate` work?</summary>
+<summary>10. Why is `str` concatenation with `+=` in a loop slow, and how do `string.Template` and `str.maketrans`/`str.translate` work?</summary>
 
-Because `str` is immutable, `s += chunk` allocates a new buffer and copies the growing string on every iteration (unless CPython's in-place refcount optimization applies); collecting parts in a list and calling **`"".join(parts)`** allocates the final buffer once in `O(n)` time.\n- **`string.Template('$host has ${gpus} GPUs')`**: substitutes `$name` placeholders via `.substitute()` or `.safe_substitute()` without evaluating arbitrary Python code (safe for user-supplied templates).\n- **`str.maketrans(x, y, z)` + `s.translate(table)`**: translates every character in `x` to `y` and deletes every character in `z` in a single fast C pass.
+`str` is immutable, so `s += chunk` allocates and copies the growing string each iteration. Collect parts in a list and call **`"".join(parts)`** to allocate once in `O(n)`.
+- **`string.Template('$host has ${gpus} GPUs')`** substitutes placeholders with `.substitute()` or `.safe_substitute()` without evaluating Python code (safe for user-supplied templates).
+- **`str.maketrans(x, y, z)` + `s.translate(table)`** maps each character in `x` to `y` and deletes each in `z`, in one fast pass.
 </details>
 
 <details>
-<summary>11. Compare the time complexity of `x in c` across `list`/`tuple` versus `set`/`dict`, and explain why `[[0] * 3] * 3` is a bug.</summary>
+<summary>11. Compare the cost of `x in c` for `list`/`tuple` versus `set`/`dict`, and explain why `[[0] * 3] * 3` is a bug.</summary>
 
-Membership testing (`x in c`) on a `list` or `tuple` scans elements linearly in **`O(n)`** time, whereas `x in s` on a **`set` or `dict`** computes a hash and looks up the bucket in **`O(1)` average time** (`10,000x` faster on 100,000 items).\nIn `grid = [[0] * 3] * 3`, the outer `* 3` does **not** create three independent inner lists—it creates a list containing **three references to the exact same inner list**, so `grid[0][0] = 9` sets column 0 of all three rows to `9`. Always write **`[[0] * 3 for _ in range(3)]`**.
+`x in list` scans linearly, **`O(n)`**; `x in set` or `dict` hashes and looks up in **`O(1)` average** (thousands of times faster on 100,000 items). In `grid = [[0] * 3] * 3`, the outer `* 3` creates **three references to one inner list**, so `grid[0][0] = 9` changes column 0 of every row. Write **`[[0] * 3 for _ in range(3)]`**.
 </details>
 
 <details>
-<summary>12. What is the full signature of Python 3's `print()` function, and how do you redirect output per call versus process-wide?</summary>
+<summary>12. What is the full signature of `print()`, and how do you redirect output per call versus process-wide?</summary>
 
-`print(*objects, sep=' ', end='\n', file=sys.stdout, flush=False)`:\n- **Per-call redirection (preferred)**: pass any file-like object with a `.write(str)` method to **`file=`** (e.g., `print("error", file=sys.stderr, flush=True)` or `print(line, file=log_file)`).\n- **Process-wide redirection**: save `orig = sys.stdout` (or use `sys.__stdout__`), assign `sys.stdout = open('log.txt', 'a')`, and restore `sys.stdout = orig` (or use `contextlib.redirect_stdout(f)`).
+`print(*objects, sep=' ', end='\n', file=sys.stdout, flush=False)`.
+- **Per call (preferred):** pass any object with `.write(str)` as **`file=`** (`print("error", file=sys.stderr, flush=True)`).
+- **Process-wide:** save `orig = sys.stdout` (or use `sys.__stdout__`), assign `sys.stdout = open('log.txt', 'a')`, then restore it; or use `contextlib.redirect_stdout(f)`.
 </details>
 
 <details>
-<summary>13. When does the `else:` block of a Python `for` or `while` loop execute, and how is it used in infrastructure retry/search loops?</summary>
+<summary>13. When does the `else:` block of a `for` or `while` loop run, and how is it used in retry/search loops?</summary>
 
-A loop's **`else:` block executes if and only if the loop terminates normally (exhausting the iterable or `while` condition becoming false) WITHOUT hitting a `break` statement**. In a bounded retry or search loop (`for attempt in range(1, 6):`), when `connect()` succeeds you `break` out of the loop (skipping `else:`); if all 5 attempts fail without `break`ing, the `else:` clause runs and raises `RuntimeError("all retries exhausted")` with zero flag variables needed.
+**Only when the loop ends normally (iterable exhausted or condition false) without hitting `break`.** In `for attempt in range(1, 6):` you `break` when `connect()` succeeds (skipping `else`); if all 5 attempts fail, `else:` runs and raises `RuntimeError("all retries exhausted")`, with no flag variable needed.
 </details>
 
 <details>
-<summary>14. How does Python 3.10+ Structural Pattern Matching (`match` / `case`) differ from a C `switch` statement?</summary>
+<summary>14. How does `match`/`case` (3.10+) differ from a C `switch`?</summary>
 
-Unlike a C `switch` on integer constants (with fall-through), Python's **`match` / `case`** destructures arbitrary nested data structures (mappings `case {"type": "temp", "value": float(v)} if v > 85:`, sequences `case ["stop", service, *flags]:`, class instances, and OR patterns `|`), **binds matched sub-parts to local variables**, supports `if` guard clauses, never falls through, and uses `_` as the wildcard catch-all.
+It **destructures** nested data (mappings `case {"type": "temp", "value": float(v)} if v > 85:`, sequences `case ["stop", service, *flags]:`, class instances, OR patterns `|`), **binds the matched parts to names**, supports `if` guards, never falls through, and uses `_` as the catch-all.
 </details>
 
 <details>
-<summary>15. State the exact four-section parameter ordering rule in Python `def` headers and the three call-site argument ordering rules.</summary>
+<summary>15. State the four-section parameter ordering rule in `def` headers and the three call-site rules.</summary>
 
-In `def func(pos_only, /, normal, *args, kw_only, **kwargs):`:\n(1) **Positional-only parameters** (before `/`),\n(2) **Positional-or-keyword parameters** (between `/` and `*`),\n(3) **`*` or `*args` positional collector followed by Keyword-only parameters** (after `*`), and\n(4) **`**kwargs` keyword collector** (always last).\nBefore `*`, once a parameter has a `=default`, all following parameters up to `*` must also have defaults; after `*`, keyword-only parameters can mix defaults freely. At the **call site**: plain positionals come before plain keywords, and all `*iterable` unpackings must precede `**mapping` unpackings.
+`def func(pos_only, /, normal, *args, kw_only, **kwargs):`
+1. Positional-only (before `/`).
+2. Positional-or-keyword (between `/` and `*`).
+3. `*` or `*args` followed by keyword-only parameters.
+4. `**kwargs` last.
+
+Before `*`, once a parameter has a default, all later ones up to `*` need defaults; after `*`, keyword-only parameters mix freely. At the call site: plain positionals before plain keywords, and all `*iterable` unpackings before `**mapping` unpackings.
 </details>
 
 <details>
-<summary>16. Explain the Mutable Default Argument Trap (`def add_node(ip, nodes=[]):`) and how to fix it.</summary>
+<summary>16. Explain the mutable default argument trap and how to fix it.</summary>
 
-Default argument expressions in `def` are evaluated **exactly once when the `def` statement executes at module import time**, not on each function call. The single list object created for `nodes=[]` is stored on the function object (`add_node.__defaults__`) and **reused across every call that omits `nodes`**—leaking state across requests and tenants in long-running daemons. Always use **`None` as the sentinel default** and allocate the mutable object inside the function body:\n`def add_node(ip, nodes=None):`\n`    if nodes is None: nodes = []`
+Default expressions are evaluated **once, when `def` executes** (at import time), not per call. The single list for `nodes=[]` lives on the function (`add_node.__defaults__`) and is **reused by every call that omits it**, leaking state across requests and tenants. Use `None` as the sentinel and allocate inside the body:
+
+```python
+def add_node(ip, nodes=None):
+    if nodes is None: nodes = []
+```
 </details>
 
 <details>
-<summary>17. Explain the `LEGB` scope lookup rule, why `UnboundLocalError` occurs, and the difference between `global` and `nonlocal`.</summary>
+<summary>17. Explain the `LEGB` rule, why `UnboundLocalError` occurs, and `global` versus `nonlocal`.</summary>
 
-Python resolves unqualified variable names across four nested scopes in order: **(1) `L`ocal** (current function), **(2) `E`nclosing** (any outer `def`/`lambda` functions), **(3) `G`lobal** (the module), and **(4) `B`uilt-in** (`builtins` module: `len`, `open`, `Exception`).\n- Any assignment (`x = ...` or `x += 1`) inside a function makes `x` a **Local** variable across that entire function at compile time; if you read `x` on a line before assigning to `x` without declaring `global x` or `nonlocal x`, Python raises **`UnboundLocalError`**.\n- **`global x`** tells Python that assignments to `x` rebind the **module-level (`G`)** name.\n- **`nonlocal x`** tells Python that assignments to `x` rebind the name in the nearest **enclosing function (`E`)** scope.
+Names resolve through **L**ocal, **E**nclosing functions, **G**lobal (module), **B**uilt-in (`len`, `open`, `Exception`).
+- Any assignment (`x = ...` or `x += 1`) in a function makes `x` local for the whole function at compile time; reading `x` before assigning it, without `global`/`nonlocal`, raises **`UnboundLocalError`**.
+- **`global x`** makes assignments rebind the module-level name.
+- **`nonlocal x`** makes assignments rebind the name in the nearest enclosing function.
 </details>
 
 <details>
-<summary>18. What is the \"Late-Binding Closure Trap\" (`[lambda: i for i in range(3)]`), and how do you fix it?</summary>
+<summary>18. What is the late-binding closure trap (`[lambda: i for i in range(3)]`), and how do you fix it?</summary>
 
-In `funcs = [lambda: i for i in range(3)]`, the inner `lambda` looks up the name `i` in the enclosing scope **when the lambda is called**, not when it is created. By the time you call `[f() for f in funcs]`, the loop has finished and `i` is `2`, so it returns **`[2, 2, 2]`** instead of `[0, 1, 2]`. Fix it by capturing the current value of `i` as a **default argument** evaluated at creation time: **`[lambda i=i: i for i in range(3)]`**.
+The lambda looks up `i` in the enclosing scope **when called**, not when created. After the loop `i` is `2`, so calling all three gives **`[2, 2, 2]`**. Capture the value as a default argument: **`[lambda i=i: i for i in range(3)]`**.
 </details>
 
 <details>
-<summary>19. How does a Generator Function (`yield`) process a 100 GB log file in constant RAM?</summary>
+<summary>19. How does a generator function process a 100 GB log file in constant RAM?</summary>
 
-A function containing **`yield`** does not execute its body when called; instead, it returns a **generator iterator object**. On each `next()` call from a `for` loop, the generator runs only until the next `yield`, returns that single item, and **suspends its local stack frame in place**. Reading a 100 GB file line-by-line through a chain of generators (`for line in f:` -> `yield parsed`) holds **only one line in memory at a time (`O(1)` RAM)** instead of `readlines()`'s `O(N)` list allocation.
+A function with **`yield`** returns a generator iterator without running its body. Each `next()` runs to the next `yield`, returns one item and **suspends the frame**. Reading a file line by line through generators holds **one line in memory (`O(1)`)**, instead of `readlines()` building an `O(N)` list.
 </details>
 
 <details>
-<summary>20. Why should infrastructure scripts read required secrets with `os.environ["API_TOKEN"]` instead of `os.environ.get("API_TOKEN", "default")`, and why check `is None` for numeric defaults?</summary>
+<summary>20. Why read required secrets with `os.environ["API_TOKEN"]` instead of `.get("API_TOKEN", "default")`, and why check `is None` for numeric defaults?</summary>
 
-Using `os.environ["API_TOKEN"]` **fails fast at startup with a clear `KeyError`** if the secret was not injected, rather than silently connecting with an empty or hardcoded fallback token. For optional numeric settings (like `timeout = 0` or `retries = 0`), testing `if not timeout:` treats valid **`0` as falsy** and overwrites it with the default; always test **`if timeout is None:`**.
+`os.environ["API_TOKEN"]` **fails fast at startup with a `KeyError`** if the secret was not injected, instead of silently using an empty or hardcoded fallback. For optional numbers (`timeout = 0`, `retries = 0`), `if not timeout:` treats a valid `0` as missing and overwrites it; test **`if timeout is None:`**.
 </details>
 
 ## 3.3 Idiomatic Python: the data model, comprehensions, generators
 
 ### 2. Sequences
 
-Most of the data in a script sits in sequences, so the choice of sequence type affects both memory and speed. The larger your data grows, the more this choice matters, and the less obvious it becomes from reading the code. This section starts with the two families of sequences, then shows the everyday tools for slicing, unpacking and sorting.
+The sequence type you choose affects both memory and speed, more so as data grows.
 
 #### The sequence family
 
-Two axes separate every sequence type, and it pays to name them up front. Container sequences hold references to objects. The list, the tuple and `collections.deque` are container sequences; each item is a pointer to some object stored elsewhere. Flat sequences hold values of one type, stored side by side in memory. The `str`, `bytes`, `bytearray`, `memoryview` and `array.array` types are flat.
-
-Mutability is the second axis. The list, deque, bytearray and array types are mutable, which means you can change them in place. The tuple, str and bytes types are immutable, so any change builds a new object instead.
-
-The next block shows slicing, unpacking and sorting, which you will use in almost every script.
+Two axes separate every sequence type. **Container** sequences hold references to objects stored elsewhere (`list`, `tuple`, `collections.deque`); **flat** sequences hold values of one type side by side in memory (`str`, `bytes`, `bytearray`, `memoryview`, `array.array`). **Mutable** sequences change in place (`list`, `deque`, `bytearray`, `array`); **immutable** ones build a new object on every change (`tuple`, `str`, `bytes`).
 
 ```python
 # slicing: seq[start:stop:step]; half-open; negative indices; slice objects are first class
@@ -1175,9 +1063,9 @@ import bisect; i = bisect.bisect_left(sorted_list, x); bisect.insort(sorted_list
 heapq.nlargest(5, items, key=...)      # top-k without full sort
 ```
 
-Two details matter here. The `sort()` method sorts in place and returns `None`, while `sorted()` returns a new list and leaves the original untouched. Python's sort, Timsort, is stable, which means items with equal keys keep their original order, and it runs in O(n log n) time, with an O(n) best case on data that is already partly ordered. Use `key=` rather than a comparison function, and remember that tuple comparison is lexicographic, so the first field decides the order.
+`sort()` sorts in place and returns `None`; `sorted()` returns a new list. Timsort is **stable** (equal keys keep their original order) and runs in O(n log n), O(n) on partly ordered data. Use `key=` rather than a comparison function; tuple comparison is lexicographic, so the first field decides.
 
-Watch out for `list.insert(0, x)` and `list.pop(0)`. Both are O(n), because every remaining item has to shift one position to close the gap. Use `collections.deque` instead. It supports `appendleft`, `popleft` and a `maxlen=N` ring buffer, which keeps the deque at a fixed size and is ideal for holding the most recent N metrics or log lines.
+`list.insert(0, x)` and `list.pop(0)` are O(n) because every item shifts. Use `collections.deque` (`appendleft`, `popleft`, and `maxlen=N` for a ring buffer holding the last N metrics or log lines).
 
 ```python
 from collections import deque
@@ -1188,34 +1076,34 @@ temps = array("f", [71.0, 72.5])      # compact numeric storage (4 bytes each) v
 mv = memoryview(bytearray(1024)); chunk = mv[100:200]     # zero-copy views over binary buffers (sockets, mmap, NumPy)
 ```
 
-The `array` type stores each float in 4 bytes, while a list stores a separate float object of about 32 bytes for each value. That difference in footprint is worth thinking about whenever the list grows large. The `memoryview` gives you a window into a binary buffer without copying it, which matters for sockets and NumPy data.
+`memoryview` gives a window into a binary buffer without copying.
 
-Augmented assignment, such as `+=`, behaves differently on mutable and immutable sequences. On a mutable sequence, `a += [1]` calls `__iadd__`, which acts like `list.extend` on the shared list, so the change is visible to every name that points at that list. On an immutable sequence such as a tuple or a string, Python falls back to `__add__` and rebinds the variable to a brand-new object. That means repeated `+=` on tuples or strings copies the whole sequence each time.
+Augmented assignment differs by mutability. On a mutable sequence, `a += [1]` calls `__iadd__` and extends the shared list in place, visible to every name pointing at it. On an immutable one (tuple, string), Python falls back to `__add__` and rebinds the name to a new object, so repeated `+=` copies the whole sequence each time.
 
-This becomes a puzzle that has surprised more than one careful engineer. The statement `t = (1, 2, [30, 40]); t[2] += [50, 60]` raises `TypeError: 'tuple' object does not support item assignment`, and it still leaves `t` changed to `(1, 2, [30, 40, 50, 60])`. The same happens with `t = ([1], 2); t[0] += [3]`: an error and a change at the same time. Running `dis.dis('s[a] += b')` shows why. Python first runs `BINARY_SUBSCR` to push the list `s[a]` onto the stack. It then calls `INPLACE_ADD`, which succeeds and extends the list. Finally it runs `STORE_SUBSCR` to assign `s[a] = result`, and that step fails because `s` is a tuple. The lesson is to avoid putting mutable items inside tuples, and to remember that `+=` is not an atomic operation.
+A puzzle that has surprised careful engineers: `t = (1, 2, [30, 40]); t[2] += [50, 60]` raises `TypeError: 'tuple' object does not support item assignment` and still leaves `t` as `(1, 2, [30, 40, 50, 60])`. `dis.dis('s[a] += b')` shows why: `BINARY_SUBSCR` pushes the list, `INPLACE_ADD` succeeds and extends it, then `STORE_SUBSCR` tries `s[a] = result` and fails because `s` is a tuple. Avoid mutable items inside tuples, and remember `+=` is not atomic.
 
-Several more everyday patterns are worth knowing. Take `ports = [22, 80, 443, 8080, 9100]`. The list comprehension `[p for p in ports if p > 1023]` returns `[8080, 9100]`, and it reads more clearly than `list(filter(lambda p: p > 1023, ports))`. Generator expressions can fill a tuple or an array without building a list first, as in `tuple(p * 2 for p in ports)` and `array.array('I', (p for p in ports))`. Cartesian products over `racks = ['r1', 'r2']` and `roles = ['gpu', 'login', 'storage']` replace nested loops with `[(rack, role) for rack in racks for role in roles]`, or with the lazy form `(f'{r}-{x}' for r in racks for x in roles)`.
+More everyday patterns, with `ports = [22, 80, 443, 8080, 9100]`:
 
-Tuples also work as unnamed records, where the position of each field carries the meaning. Examples include `rack_position = (4, 17)` for rack and slot, and `divmod(20, 8) == (2, 4)`. To check whether a tuple is recursively immutable, run `def fixed(o): try: hash(o) except TypeError: return False; return True`. The call `fixed((10, 'alpha', (1, 2)))` returns `True`, while `fixed((10, 'alpha', [1, 2]))` returns `False`, because the inner list is not hashable.
+- `[p for p in ports if p > 1023]` returns `[8080, 9100]` and reads better than `list(filter(lambda p: p > 1023, ports))`.
+- Generator expressions can fill a tuple or array without an intermediate list: `tuple(p * 2 for p in ports)`, `array.array('I', (p for p in ports))`.
+- Cartesian products replace nested loops: `[(rack, role) for rack in racks for role in roles]`, or lazily `(f'{r}-{x}' for r in racks for x in roles)`.
 
-A list of site records shows how nested unpacking reads. Each tuple holds a name, a region, a node count and a pair of coordinates, for example `('dc-east', 'us', 480, (39.04, -77.49))` and `('dc-west', 'us', 320, (45.59, -121.18))`. The loop `for name, _, _, (lat, lon) in sites:` pulls the coordinates out directly. Structural pattern matching does the same job with `case [str(name), _, _, (float(lat), float(lon))] if lon <= 0:`.
+Tuples also work as unnamed records where position carries meaning (`rack_position = (4, 17)`, `divmod(20, 8) == (2, 4)`). To test whether a tuple is recursively immutable, try `hash(o)` and catch `TypeError`: `(10, 'alpha', (1, 2))` hashes, `(10, 'alpha', [1, 2])` does not.
 
-For fixed-width files, named slices keep the index math readable. Define `HOST = slice(0, 8); STATE = slice(8, 16); LOAD = slice(16, 22)` once, and each line parses as `line[HOST]`, `line[STATE]` and `line[LOAD]`. Slices also take a step, so `'gpu0123'[::2] == 'g03'` and `'gpu0123'[::-1] == '3210upg'`. For multidimensional data, NumPy accepts the `...` (`Ellipsis`) index. Named tuples, from `collections.namedtuple` and `typing.NamedTuple`, give you tuple behaviour with named fields. Chapter 3.4 compares them with dataclasses.
+Nested unpacking reads naturally with records like `('dc-east', 'us', 480, (39.04, -77.49))`: `for name, _, _, (lat, lon) in sites:` extracts coordinates directly, and pattern matching does the same with `case [str(name), _, _, (float(lat), float(lon))] if lon <= 0:`.
+
+For fixed-width files, named slices keep index math readable: define `HOST = slice(0, 8); STATE = slice(8, 16); LOAD = slice(16, 22)` once, then use `line[HOST]`, `line[STATE]`, `line[LOAD]`. Slices take a step (`'gpu0123'[::2] == 'g03'`, `'gpu0123'[::-1] == '3210upg'`), and NumPy accepts `...` (`Ellipsis`) for multidimensional data. Named tuples (`collections.namedtuple`, `typing.NamedTuple`) give tuple behaviour with named fields; chapter 3.4 compares them with dataclasses.
 
 #### Memory and performance notes
 
-Four notes about memory and performance come up in almost every data-handling script.
-
-- A list stores pointers, which take 8 bytes each on a 64-bit system, to separate objects. A list of one million floats therefore costs about 32 MB before you count the objects. For large numeric data, use NumPy arrays or `array` instead (chapter 3.10).
-- Prefer comprehensions and built-ins such as `sum`, `max`, `any`, `all` and `join` over manual loops. They are faster and easier to read.
-- A test like `x in list` scans the list in linear time. Convert the data to a `set` when you test membership many times.
+- A list stores 8-byte pointers to separate objects, so a million floats costs about 32 MB before counting the objects. For large numeric data use NumPy or `array` (chapter 3.10).
+- Prefer comprehensions and built-ins (`sum`, `max`, `any`, `all`, `join`) over manual loops; they are faster and clearer.
+- `x in list` is a linear scan; convert to a `set` when testing membership repeatedly.
 - `copy.copy`, slicing and `list()` each make a shallow copy.
-
-If your code tests membership in a large list, convert it to a set before the loop.
 
 ### 3. Mappings and sets
 
-Dictionaries and sets answer the question "have I seen this before?" in almost constant time. That question sits behind most infrastructure scripts: group nodes by rack, count error codes, look up a port by name. They also hold the per-host and per-rack data that most scripts build. The snippet below shows the everyday operations.
+Dictionaries and sets answer "have I seen this before?" in near-constant time, which is behind most infrastructure scripts: group nodes by rack, count error codes, look up a port by name.
 
 ```python
 d = {"gpu01": 8, "gpu02": 8}
@@ -1225,25 +1113,25 @@ for k in list(d):                       # iterate over a copy of keys if you del
     if d[k] == 0: del d[k]
 ```
 
-Keys must be hashable. Their hash value never changes, and if `a == b` then `hash(a) == hash(b)` must also hold. Thanks to hashing, dict and set lookups take O(1) time on average. If many keys collide, though, lookups degrade toward O(n).
+Keys must be hashable: the hash never changes, and `a == b` implies `hash(a) == hash(b)`. Dict and set lookups are O(1) on average, degrading toward O(n) if many keys collide.
 
-Dicts keep insertion order, which is newer than many people expect. CPython 3.6 adopted the compact dict layout from PyPy, and Python 3.7 made that order an official guarantee. The same period brought PEP 412 key-sharing instance `__dict__` dictionaries, which cut object-oriented memory use by 10% to 20%. `OrderedDict` still exists, and it adds `move_to_end`, which is useful for LRU caches, along with order-sensitive equality.
+Dicts keep insertion order: CPython 3.6 adopted PyPy's compact layout and 3.7 made the order a language guarantee. PEP 412 key-sharing instance `__dict__`s also cut object memory by 10 to 20%. `OrderedDict` still exists and adds `move_to_end` (useful for LRU caches) and order-sensitive equality.
 
-Dict comprehensions turn a list of pairs into a lookup table. Given `services = [(22, 'ssh'), (80, 'http'), (443, 'https'), (9100, 'node_exporter'), (9400, 'dcgm_exporter')]`, the comprehension `{name: port for port, name in services}` builds `port_of`, and `{port: name.upper() for name, port in sorted(port_of.items()) if port < 1024}` filters it. Structural pattern matching also destructures semi-structured JSON events, with patterns such as `case {'type': 'node', 'api': 2, 'tags': [*tags]}:` and `case {'type': 'node', 'api': 1, 'tag': tag}:`.
+Dict comprehensions turn pairs into lookup tables: with `services = [(22, 'ssh'), (80, 'http'), (443, 'https'), (9100, 'node_exporter')]`, `{name: port for port, name in services}` builds `port_of`, and `{port: name.upper() for name, port in sorted(port_of.items()) if port < 1024}` filters it. Pattern matching also destructures JSON events, such as `case {'type': 'node', 'api': 2, 'tags': [*tags]}:`.
 
-Missing keys need care, and there are three common ways to handle them. Suppose you index word locations, written as `(line_no, column_no)`, using `WORD_RE = re.compile(r'\w+')`. Writing `occurrences = index.get(word, []); occurrences.append(location); index[word] = occurrences` performs two hash lookups per word. The version `index.setdefault(word, []).append(location)` performs one, and so does `index = collections.defaultdict(list); index[word].append(location)`.
+**Missing keys** have three common handling styles. For an index of word locations, `occurrences = index.get(word, []); occurrences.append(location); index[word] = occurrences` does two hash lookups per word; `index.setdefault(word, []).append(location)` does one, and so does `index = collections.defaultdict(list); index[word].append(location)`.
 
-When `d[key]` misses, `dict.__getitem__` calls `__missing__(self, key)`. The method runs only for `d[k]`, not for `d.get(k)` or `k in d`, unless you override those too. The example class `StrKeyDict0(dict)` uses `def __missing__(self, key): if isinstance(key, str): raise KeyError(key); return self[str(key)]`. The `isinstance` guard stops infinite recursion when `str(key)` is also absent. Together with `get` and `def __contains__(self, key): return key in self.keys() or str(key) in self.keys()`, it lets integer and string keys find each other, so `d[2] == d['2'] == 'two'`. If you write a custom mapping that normalises keys in `__setitem__`, subclass `collections.UserDict` rather than `dict`. `UserDict` stores the underlying dict in `self.data` and extends `abc.MutableMapping`, so built-in C methods cannot bypass your overrides.
+When `d[key]` misses, `dict.__getitem__` calls `__missing__(self, key)`, only for `d[k]`, not for `d.get(k)` or `k in d`. A `StrKeyDict0(dict)` with `def __missing__(self, key): if isinstance(key, str): raise KeyError(key); return self[str(key)]` lets integer and string keys find each other (`d[2] == d['2']`), given also `get` and `__contains__` overrides. The `isinstance` guard prevents infinite recursion when `str(key)` is also absent. For a custom mapping that normalises keys in `__setitem__`, subclass `collections.UserDict` (it stores the dict in `self.data` and extends `abc.MutableMapping`) rather than `dict`, so built-in C methods cannot bypass your overrides.
 
-`Counter` is a multiset. For example, `ct = collections.Counter('abracadabra'); ct.update('aaaaazzz'); ct.most_common(3)` counts letters. It supports `+`, `-`, `&` (minimum) and `|` (maximum). `shelve.open` gives you a `shelve.Shelf`, which is persistent, DBM-backed `MutableMapping` storage for string keys.
+`Counter` is a multiset: `ct = collections.Counter('abracadabra'); ct.update('aaaaazzz'); ct.most_common(3)`; it supports `+`, `-`, `&` (minimum) and `|` (maximum). `shelve.open` gives persistent, DBM-backed mapping storage for string keys.
 
-`ChainMap` gives you layered lookups without copying. It fits configuration precedence, as in `ChainMap(cli_args, os.environ, file_cfg, defaults)`. Python's own scope lookup uses the same idea: `pylookup = ChainMap(locals(), globals(), vars(builtins))`. A write such as `chain['c'] = -1` changes only the first mapping, `d1`.
+`ChainMap` gives layered lookups without copying, ideal for configuration precedence: `ChainMap(cli_args, os.environ, file_cfg, defaults)`. Python's own scope lookup is the same idea (`ChainMap(locals(), globals(), vars(builtins))`). A write such as `chain['c'] = -1` changes only the first mapping.
 
-`types.MappingProxyType(d)` gives you a read-only view of `d` that still reflects later updates to `d`. This stops callers from changing a hardware pin map while the owner keeps it current. `dict.keys()` (`dict_keys`) and `dict.items()` (`dict_items`) are live views that cost no copying, and they support set operations such as `&`, `|`, `-` and `^`.
+`types.MappingProxyType(d)` is a read-only view that still reflects later updates to `d`. `dict.keys()` and `dict.items()` are live, copy-free views that support set operations (`&`, `|`, `-`, `^`).
 
-Sets are written `{1, 2}` or built with `set(iterable)`. Note that `{}` is an empty dict, so always write `set()` for an empty set. Sets support `|` (union), `&` (intersection), `-` (difference), `^` (`symmetric_difference`), `<=` (subset), `<`, `>=` (superset), `>` and `isdisjoint`. Elements must be hashable, and `frozenset` is the hashable version of a set. Sets are useful for comparing desired state with actual state, and for removing duplicates. They are unordered, so if you need order, use `dict.fromkeys(items)` instead.
+Sets: `{1, 2}` or `set(iterable)`; `{}` is an empty dict, so write `set()`. Operators: `|` union, `&` intersection, `-` difference, `^` symmetric difference, `<=` subset, `>=` superset, plus `isdisjoint`. Elements must be hashable; `frozenset` is the hashable version. Sets suit comparing desired and actual state and removing duplicates. They are unordered; for order use `dict.fromkeys(items)`.
 
-Equal containers compare in different ways. Dicts compare equal regardless of key order, while lists compare order-sensitively. The values `1 == 1.0 == True` are equal and hash the same, so `{1, 1.0, True}` has one element. For two-level grouping, use `defaultdict(lambda: defaultdict(list))`, and for deeply nested configuration, prefer typed models from chapter 3.4. To merge mappings, use `a | b`, `{**a, **b}` or `ChainMap`. A deep merge needs recursion.
+Equality notes: dicts compare equal regardless of key order, lists are order-sensitive, and `1 == 1.0 == True` hash the same, so `{1, 1.0, True}` has one element. For two-level grouping use `defaultdict(lambda: defaultdict(list))`; for deeply nested configuration prefer typed models (chapter 3.4). Merge with `a | b`, `{**a, **b}` or `ChainMap`; a deep merge needs recursion.
 
 ```python
 from collections import defaultdict, Counter, ChainMap
@@ -1254,30 +1142,28 @@ cfg = ChainMap({"retries": 5}, {"retries": 3, "timeout": 10})        # first map
 cfg["timeout"], cfg["retries"]
 ```
 
-The snippet groups nodes by rack, counts error codes and layers two configuration mappings. Use `ChainMap` when the first mapping should win.
-
 ### 5. Object references, mutability and recycling
 
-Suppose a helper removes a passenger from one bus object, and the same name vanishes from a copy you made earlier. Nothing raised an error. The two objects simply share one inner list, so the removal touched both. That surprise comes from how Python handles references, so this section explains how names and objects relate.
+A helper removes a passenger from one bus object and the name vanishes from an earlier copy too. The two objects share one inner list.
 
-The key idea is that variables are labels, not boxes. In `x = Pool()`, Python first runs the right-hand side to build the `Pool` object, and only then binds the label `x` to it. Aliasing binds two labels to one object. After `prod = {'name': 'gpu-prod', 'nodes': 8}; same = prod`, `same is prod` is `True`. A second dict, `copy_of = {'name': 'gpu-prod', 'nodes': 8}`, has equal value (`copy_of == prod`) but a different identity (`copy_of is not prod`).
+Variables are labels, not boxes. In `x = Pool()`, Python builds the `Pool` first, then binds `x`. Aliasing binds two labels to one object: after `prod = {'name': 'gpu-prod', 'nodes': 8}; same = prod`, `same is prod`. A second dict with equal content is `==` but not `is`.
 
-Copying shows the same point. Given `rack1 = Rack(['gpu01', 'gpu02', 'gpu03', 'gpu04'])`, `rack2 = copy.copy(rack1)` and `rack3 = copy.deepcopy(rack1)`, the call `rack1.drain('gpu02')` also removes `'gpu02'` from `rack2.hosts`. A shallow copy shares the inner `hosts` list. The deep copy in `rack3.hosts` keeps all four hosts. `copy.deepcopy` also handles cycles. For `a = [10, 20]; b = [a, 30]; a.append(b)`, it records each copied object's ID in a `memo` dictionary, so it does not loop forever.
+Copying shows the same point. With `rack1 = Rack(['gpu01', 'gpu02', 'gpu03', 'gpu04'])`, `rack2 = copy.copy(rack1)` and `rack3 = copy.deepcopy(rack1)`, `rack1.drain('gpu02')` also removes it from `rack2.hosts` (shared inner list) but not from `rack3.hosts`. `deepcopy` handles cycles (`a = [10, 20]; b = [a, 30]; a.append(b)`) by recording copied IDs in a `memo` dict.
 
-Function arguments are passed by object reference, a model often called call by sharing. The parameter becomes an alias of the caller's object, not a private copy of it. This creates two classic bugs, and both have haunted production systems.
+Arguments are passed by object reference (call by sharing): the parameter aliases the caller's object. Two classic bugs follow:
 
-1. A mutable default argument, `def __init__(self, hosts=[]):`, is shared by every instance. Two racks created with `Rack()` share the one default list stored in `Rack.__init__.__defaults__[0]`, so adding `'gpu09'` to one rack makes it appear in the other. Default to `hosts=None`, and set `self.hosts = []` when the argument is `None`.
-2. A class that stores `self.hosts = hosts` aliases the caller's list. Suppose `maintenance = ['gpu01', 'gpu02', 'gpu03']` is passed to `rack = Rack(maintenance)`. Then `rack.drain('gpu02')` calls `remove` on the caller's own list, and the name vanishes from `maintenance`. The fix is a defensive copy in `__init__`, written as `self.hosts = list(hosts)`. This also accepts any iterable, such as a tuple or a set.
+1. **Mutable default** `def __init__(self, hosts=[]):` is shared by every instance (stored in `Rack.__init__.__defaults__[0]`). Default to `hosts=None` and set `self.hosts = []`.
+2. **Aliasing the caller's list:** `self.hosts = hosts` means `rack.drain('gpu02')` removes the host from the caller's own `maintenance` list. Defensive copy: `self.hosts = list(hosts)` (which also accepts any iterable).
 
-Identity, equality, interning and small-integer caching were covered in chapter 3.1. The `del` statement is worth a second look. `del s1` deletes the name `s1`, not the object. The object is garbage-collected only after its last reference goes away. In a small experiment, the call `ender = weakref.finalize(s1, bye)` is registered on `s1 = s2 = {1, 2, 3}`. After `del s1`, `ender.alive` is still `True`. The callback `bye()` runs only when `s2 = 'spam'` rebinds the final reference, and then `ender.alive` becomes `False`.
+`del s1` deletes the name, not the object; the object is collected only after its last reference goes. With `weakref.finalize(s1, bye)` registered on `s1 = s2 = {1, 2, 3}`, `del s1` leaves `ender.alive` `True`; `bye()` runs only when `s2 = 'spam'` rebinds the last reference.
 
-Weak references let you keep a cache or registry without keeping its objects alive. The tools are `weakref.ref(obj)`, `WeakValueDictionary`, `WeakKeyDictionary` and `WeakSet`. In API design, functions should not change their arguments unless the documentation says so. A pure function should return new objects, and values are best kept in tuples or frozen dataclasses.
+Weak references (`weakref.ref`, `WeakValueDictionary`, `WeakKeyDictionary`, `WeakSet`) keep a cache or registry without keeping its objects alive. In API design, functions should not change their arguments unless documented; a pure function returns new objects, and values are best kept in tuples or frozen dataclasses.
 
-Do not rely on `__del__` for cleanup, because it is unreliable. Use a context manager, a `try/finally` block or `weakref.finalize` instead. The garbage collector also has tools of its own. `gc.collect()` and `gc.get_stats()` show what it is doing, and `gc.freeze()` before forking workers reduces copy-on-write memory growth in preforking servers. That matters for inference and data-loader workers.
+Do not rely on `__del__`; use a context manager, `try/finally` or `weakref.finalize`. `gc.collect()` and `gc.get_stats()` show what the collector is doing, and `gc.freeze()` before forking workers reduces copy-on-write memory growth in preforking servers (inference and data-loader workers).
 
 ### 7. Comprehensions
 
-A comprehension builds a collection in one expression. It reads more like a description of the result than a loop does, and it is usually faster than the equivalent loop. Used well, it makes your intent visible; used badly, it hides a whole program in one line, which is the risk the KISS advice in this section guards against. The block below shows the common forms.
+A comprehension builds a collection in one expression, reads like a description of the result, and is usually faster than the equivalent loop.
 
 ```python
 squares   = [n * n for n in range(10)]
@@ -1293,9 +1179,9 @@ lazy      = (len(line) for line in lines)                                 # gene
 total     = sum(n.gpus for n in nodes)                                    # generator expression as sole argument: no extra parentheses
 ```
 
-Notice where the conditional goes. A filter `if` sits after the `for`, while a conditional expression that picks a value sits before it. Nested `for` clauses read from left to right, just like nested `for` statements.
+A filter `if` sits after the `for`; a conditional expression that picks a value sits before it. Nested `for` clauses read left to right like nested statements.
 
-Comprehensions have a few rules that catch people out. The `for` variable in a list, set, dict or generator comprehension lives in the comprehension's own scope. It does not leak out or overwrite a name in the enclosing scope, which is different from a regular `for` statement. An assignment expression written with `:=`, however, does leak out. It binds its target in the enclosing scope. A `yield` inside a comprehension is forbidden.
+Rules that catch people out: the loop variable lives in the comprehension's own scope and does not leak (unlike a `for` statement), but an assignment expression `:=` does bind in the enclosing scope. `yield` inside a comprehension is forbidden.
 
 ```python
 # Comprehension variables do not leak:
@@ -1308,20 +1194,22 @@ S = 'hack'
 # temp == 'k' in the enclosing scope, whereas i raises NameError: name 'i' is not defined
 ```
 
-The first comprehension leaves the outer `X` at 99. The second one leaks `temp` out with the final value `'k'`, but `i` stays local and raises `NameError` when you look it up.
+The walrus operator also avoids repeated work: in `[y for x in data if (y := expensive(x)) is not None]`, `expensive` runs once per item. Keep comprehensions readable: with more than two `for` or `if` clauses, or side effects, use a loop. Never use one for side effects (`[print(x) for x in xs]` builds a useless list).
 
-The walrus operator also helps you avoid repeated work. In `[y for x in data if (y := expensive(x)) is not None]`, the call to `expensive` runs once per item, and the result is reused. Keep a comprehension readable, though. Picture a teammate opening it cold, six months after you wrote it. If it has more than two `for` or `if` clauses, or it has side effects, use a loop instead. Never use a comprehension for side effects, because `[print(x) for x in xs]` builds a useless list.
+A list comprehension builds every item at once. When `sum`, `any`, `all`, `max`, `sorted`, `",".join`, `set(...)` or `tuple(...)` only needs to read the items, pass a generator expression. Comprehensions avoid repeated attribute lookups such as `list.append` and are usually 20 to 50% faster than loops, but algorithm choice (a set instead of a list for lookups) matters far more. Pitfalls: do not modify the source while comprehending it; do not build lists of lists with shared references (`[[0]*c for _ in range(r)]`); you cannot catch exceptions inside a comprehension, so wrap risky code in a function.
 
-Memory matters too. A list comprehension builds every item at once. When `sum`, `any`, `all`, `max`, `sorted`, `",".join`, `set(...)` or `tuple(...)` only needs to read the items, pass a generator expression instead. Comprehensions shine when you filter and map at the same time. You can use `map` or `filter` with a named function when that function already exists.
+Matrix example with `M = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]` and `N = [[2, 2, 2], [3, 3, 3], [4, 4, 4]]`:
 
-Comprehensions avoid repeated attribute lookups such as `list.append`, and they are usually 20 to 50% faster than the equivalent loops. Still, your choice of algorithm matters far more, such as using a set instead of a list for lookups. Watch for three pitfalls. Do not modify the source while you comprehend it. Do not build lists of lists with shared references; use `[[0]*c for _ in range(r)]` instead. Finally, you cannot catch exceptions inside a comprehension, so wrap the risky code in a function.
+- column: `[row[1] for row in M] == [2, 5, 8]`
+- main diagonal: `[M[i][i] for i in range(len(M))] == [1, 5, 9]`; anti-diagonal: `[M[i][len(M)-1-i] for i in range(len(M))] == [3, 5, 7]`
+- `[col + 10 for row in M for col in row]` gives a flat list; `[[col + 10 for col in row] for row in M]` creates a row list per outer iteration.
+- pairwise product: `[[c1 * c2 for (c1, c2) in zip(r1, r2)] for (r1, r2) in zip(M, N)]` returns `[[2, 4, 6], [12, 15, 18], [28, 32, 36]]`.
 
-Nested 3x3 lists show matrix comprehensions. Take `M = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]` and `N = [[2, 2, 2], [3, 3, 3], [4, 4, 4]]`. A list comprehension can extract a column, as in `[row[1] for row in M] == [2, 5, 8]`. It can also pull out the main diagonal, `[M[i][i] for i in range(len(M))] == [1, 5, 9]`, and the anti-diagonal, `[M[i][len(M)-1-i] for i in range(len(M))] == [3, 5, 7]`. The order of the `for` clauses matters. `[col + 10 for row in M for col in row]` gives a flat list, while `[[col + 10 for col in row] for row in M]` creates a new row list for each outer iteration. Pairwise multiplication uses `zip`: `[[col1 * col2 for (col1, col2) in zip(row1, row2)] for (row1, row2) in zip(M, N)]` returns `[[2, 4, 6], [12, 15, 18], [28, 32, 36]]`. Still, the KISS principle applies. If you must rewrite a deeply nested comprehension as statement loops to understand it, write the explicit `for` statements from the start.
+If you must rewrite a deeply nested comprehension as loops to understand it, write the loops from the start.
 
-The next example parses `key=value` pairs from an environment-style file. It skips comments and blank lines in a single expression.
+Parsing `key=value` pairs from an environment-style file in one expression, skipping comments and blanks:
 
 ```python
-# Parse "key=value" pairs from an environment-style file, ignoring comments and blanks
 env = {
     k.strip(): v.strip()
     for line in Path("/etc/default/myapp").read_text().splitlines()
@@ -1330,25 +1218,23 @@ env = {
 }
 ```
 
-If a comprehension needs a second look to understand, split it into a loop.
+If a comprehension needs a second look, split it into a loop.
 
 ### 8. Iterables, iterators and generators
 
-A script that reads a large log file cannot afford to load it all at once. Iterators and generators let it handle one item at a time, so the memory use stays flat. The three words in this section's title are easier to keep straight with a picture, so let us build one before the protocol details. Generators, the lazy relatives, then follow from the same idea.
+Reading a large log file cannot load it all at once. Iterators and generators handle one item at a time with flat memory.
 
 #### The iterator protocol: multiple-pass iterables vs single-pass iterators
 
-An iterable is any object you can loop over. It has an `__iter__()` method that returns a fresh iterator each time you call it. If a class has no `__iter__()`, Python can fall back to `__getitem__(0, 1, ...)`, which starts at `0` and continues until it raises `IndexError`. Built-in sequences such as `L = [1, 2, 3, 4]` and `R = range(5)` are multiple-pass iterables. Each call to `iter(R)` gives you a new object, since `iter(R) is R` is `False`. `I1, I2 = iter(L), iter(L)` gives you two iterators with independent positions.
+An **iterable** has an `__iter__()` method that returns a fresh iterator each call (if it lacks `__iter__`, Python falls back to `__getitem__(0, 1, ...)` until `IndexError`). Built-in sequences (`L = [1, 2, 3, 4]`, `R = range(5)`) are multiple-pass: `iter(R) is R` is `False`, and `I1, I2 = iter(L), iter(L)` have independent positions. The list is a book you can reopen; each iterator is a bookmark that moves only forward.
 
-A short picture helps here. The list is a book: you can open it again and again, at any page. Each iterator is a bookmark: it remembers one position and moves forward only. Two bookmarks in the same book never disturb each other, which is why `L` supports several passes.
+An **iterator** has `__next__()` (returns the next item or raises `StopIteration`), and its `__iter__()` returns `self`, so `iter(G) is G`. That is why iterators are single-pass and stateful: every loop over one shares a single cursor. Generator objects, `enumerate`, `zip`, `map`, `filter`, `os.walk` and open files are iterators. Iterate a file directly line by line instead of `.readlines()`. With `G = (c * 4 for c in 'hack')`, `I1 = iter(G)` and `I2 = iter(G)` point at the same position: `next(I1)` gives `'hhhh'`, then `'aaaa'`, and `next(I2)` gives `'cccc'`. Once exhausted, a new loop yields nothing until you build a new generator.
 
-An iterator has a `__next__()` method, which returns the next item or raises `StopIteration`. Its `__iter__()` method returns `self`, so `iter(G) is G` is `True`. That last detail is what makes the single-pass rule fall out of the protocol: an iterator is its own iterator, so every loop over it shares one cursor. Generator objects, `enumerate`, `zip`, `map`, `filter`, `os.walk('..')` and open files are iterators. You should iterate an open file directly, line by line, rather than calling `.readlines()`. Iterators are single-pass and stateful. Suppose `I1 = iter(G)` and `I2 = iter(G)` come from the same generator `G = (c * 4 for c in 'hack')`. Both names point at the same position, so `next(I1)` returns `'hhhh'`, the next `next(I1)` returns `'aaaa'`, and `next(I2)` returns `'cccc'`. Once the iterator is exhausted, a new loop over it yields nothing until you build a new generator.
+Three ways to write a `LogLine(text)` class that yields its words (`RE_WORD = re.compile(r'\w+')`): (1) `__getitem__` over `self.words = RE_WORD.findall(text)`, working through sequence fallback; (2) the classic Gang-of-Four pattern with a separate iterator class holding `self.index` and `__next__` (verbose; never give the iterable class itself a `__next__`); (3) a lazy `__iter__` generator, `for match in RE_WORD.finditer(self.text): yield match.group()`, or the equivalent generator expression, which yields on demand and never builds a list.
 
-There are three ways to write a `LogLine(text)` class that yields its words, extracted with `RE_WORD = re.compile(r'\w+')`. The first uses `__getitem__` over `self.words = RE_WORD.findall(text)`, which works through sequence fallback. The second is the classic Gang-of-Four Iterator pattern, with a separate iterator class that holds `self.index` and a `__next__` method. It is verbose, and you should never give the iterable class itself a `__next__` method. The third is a lazy `__iter__` generator, `for match in RE_WORD.finditer(self.text): yield match.group()`, which you can also write as the generator expression `(match.group() for match in RE_WORD.finditer(self.text))`. It yields matches on demand and never builds a list.
+`for x in obj:` calls `it = iter(obj)` and loops with `x = next(it)` until `StopIteration`. Unpacking, `list()`, `sum()`, `any()`, `all()`, `max()`, `min()`, `in`, `zip`, `enumerate` and comprehensions consume iterables the same way. The two-argument `iter(callable, sentinel)` calls a function until it returns the sentinel: `for block in iter(lambda: f.read(65536), b""):` reads a binary file in 64 KiB chunks.
 
-A `for` loop is simple underneath, now that you have the two words above. `for x in obj:` calls `it = iter(obj)` and then loops with `x = next(it)` until `StopIteration`. Unpacking, `list()`, `sum()`, `any()`, `all()`, `max()`, `min()`, `in`, `zip`, `enumerate` and comprehensions all consume iterables in the same way. The two-argument form `iter(callable, sentinel)` keeps calling a function until it returns the sentinel. For example, `for block in iter(lambda: f.read(65536), b""):` reads a binary file in 65536-byte chunks.
-
-Reusing an iterator is a common bug, and it bites quietly. If you loop over a generator, or a `map`, `filter` or `zip` object, a second loop yields nothing: the bookmark has already moved past the end. If you need two passes, convert the object to a list or tuple first. You can also wrap the generator in an iterable class, such as `Countdown` or `ArithmeticProgression(begin, step, end)`. Its `__iter__` returns a fresh generator each time. `itertools.tee` is another option, but use it with care, because it buffers the items it has not yet handed out in memory.
+Reusing an iterator is a quiet bug: a second loop over a generator, `map`, `filter` or `zip` yields nothing. For two passes, convert to a list or tuple, or wrap the generator in an iterable class whose `__iter__` returns a fresh generator each time. `itertools.tee` also works but buffers the items it has not yet handed out.
 
 ```python
 class Countdown:
@@ -1362,11 +1248,11 @@ class Countdown:
 list(Countdown(3)), list(Countdown(3))
 ```
 
-Because `Countdown` builds a new generator on each call, both lists in the last line contain the full countdown.
+Both lists contain the full countdown because `Countdown` builds a new generator on each call.
 
 #### Pipelines
 
-A pipeline chains generators together so that each stage handles one item at a time. The whole chain runs in constant memory, and you can test each stage on its own. The example below counts the top IP addresses behind 5xx errors in a set of compressed nginx logs.
+A pipeline chains generators so each stage handles one item at a time: constant memory, and each stage is testable alone. This counts the top IPs behind 5xx errors in compressed nginx logs:
 
 ```python
 import gzip, re, json
@@ -1387,9 +1273,7 @@ def errors(records): return (r for r in records if r["status"].startswith("5"))
 top = Counter(r["ip"] for r in errors(parse(lines(files("/var/log/nginx"))))).most_common(10)
 ```
 
-Each stage pulls one item from the stage before it, so only one line is in memory at any moment. Because each stage is its own function, you can test one stage without running the others.
-
-Paginated APIs follow the same pattern. The function below fetches one page at a time and yields each item as it arrives. The generator expression at the end filters the results without building a list.
+Paginated APIs follow the same pattern: fetch one page at a time and yield each item.
 
 ```python
 def list_instances(client, project):
@@ -1402,7 +1286,7 @@ def list_instances(client, project):
 running = (i for i in list_instances(c, "p") if i["status"] == "RUNNING")
 ```
 
-Some APIs accept only a limited number of items per call, so you need to group items into batches. The `batched` helper below does that. On Python 3.12 and later, `itertools.batched` gives you the same result as tuples.
+When an API accepts only a limited number of items per call, batch them. Python 3.12+ has `itertools.batched` (yields tuples):
 
 ```python
 from itertools import islice
@@ -1410,15 +1294,10 @@ def batched(iterable, n):
     it = iter(iterable)
     while batch := list(islice(it, n)):
         yield batch
-# Python 3.12+: itertools.batched(iterable, n) yields tuples
 for ids in batched(all_instance_ids, 100): client.bulk_delete(ids)       # API limits of 100 per call
 ```
 
-Here the bulk delete runs in batches of 100, which matches the API limit of 100 per call.
-
 #### `itertools`, `functools`, `operator`
-
-The table below lists the most useful tools. Use it to find a helper before you write a loop by hand.
 
 | Tool | Purpose |
 |---|---|
@@ -1436,7 +1315,7 @@ The table below lists the most useful tools. Use it to find a helper before you 
 | `batched(xs, n)` (3.12) | Chunks |
 | `functools.reduce`, `partial`, `lru_cache` | Folding, partial application, memoisation |
 
-The next block shows three of these tools at work. `groupby` only groups neighbouring items, so the nodes must be sorted by rack first. `pairwise` gives the change between adjacent samples, and `product` builds a grid of benchmark settings.
+`groupby` only groups neighbouring items, so sort by the same key first. `pairwise` gives the change between adjacent samples, and `product` builds a grid of benchmark settings:
 
 ```python
 from itertools import groupby, accumulate, pairwise, product, chain
@@ -1446,42 +1325,32 @@ rates = [b - a for a, b in pairwise(counter_samples)]                # per-inter
 matrix = list(product(["bf16", "fp8"], [1, 8, 64], [128, 2048]))      # benchmark parameter grid
 ```
 
-Sort by the same key before you call `groupby`, because it only groups consecutive items.
-
 ### 9. Idioms for clarity and correctness
 
-Idioms are the small habits that make Python code short and safe. Each one is tiny on its own. Together they separate a script that survives a code review from one that hides its bugs behind cleverness. The first habit to learn is asking forgiveness instead of permission.
+**EAFP** ("easier to ask forgiveness than permission"): `try: value = d[key] except KeyError: ...` often beats `if key in d:`. For files, `try: open(...)` is race-free, while `os.path.exists` can be stale by the time you open. Use LBYL ("look before you leap") only when the check is cheap and failure is rare.
 
-Python prefers EAFP, which stands for "easier to ask forgiveness than permission." Writing `try: value = d[key] except KeyError: ...` often beats checking `if key in d:` first. For files, `try: open(...)` is also race-free, while `if os.path.exists` can be out of date by the time you open the file. Use LBYL, "look before you leap," only when the check is cheap and failure is rare.
+Test truthiness with `if items:`, but use `is None` when `None` must be told apart from other empty values. Use `enumerate`, `zip`, `reversed` and `sorted` instead of index arithmetic (`for i, x in enumerate(xs, 1)`). Unpacking handles swaps and head/tail splits (`a, b = b, a`, `head, *tail = xs`); name an ignored value `_`. For deduplication use `sorted(set(xs))` or `dict.fromkeys`.
 
-Test truthiness with `if items:`, but use `is None` when `None` is a value you must tell apart from other empty values. Use `enumerate`, `zip`, `reversed` and `sorted` instead of index arithmetic, so write `for i, x in enumerate(xs, 1)` for a one-based index. Unpacking handles swaps and head-and-tail splits, as in `a, b = b, a` and `head, *tail = xs`, and you can ignore a value by naming it `_`. For removing duplicates, use `sorted(set(xs))` or `dict.fromkeys`.
+Use `with` for resources, `pathlib` for paths, `str.join` for concatenation and f-strings for formatting, with `!r` in log messages. `any()` and `all()` stop as soon as the answer is known when fed a generator expression. Prefer `dict.get`, `setdefault`, `defaultdict` and `Counter` over manual key checks.
 
-Use `with` for resources, `pathlib` for paths, `str.join` for concatenation and f-strings for formatting. Use `!r` in log messages to show the `repr` of a value. The functions `any()` and `all()` stop as soon as the answer is known when you feed them a generator expression. Prefer `dict.get`, `setdefault`, `defaultdict` and `Counter` over manual key checks.
+Check types with `isinstance` against abstract base classes (`collections.abc.Mapping`), not exact types. Accept the most general useful type (`Sequence`, `Iterable`) and return a concrete one.
 
-When you check types, use `isinstance` with abstract base classes, such as `collections.abc.Mapping`, rather than exact type checks. Accept the most general useful type, such as a `Sequence` or an `Iterable`, and return a concrete one. Callers can then hand you a `tuple` where you expected a `list`, and your code still works.
-
-Avoid a few habits that cause trouble later. Do not write a bare `except:`, use mutable defaults or run `from x import *`. Never run `eval` or `exec` on external input, and never build SQL or shell commands by formatting strings. Avoid shadowing built-ins, overusing lambdas and premature optimisation. The Zen of Python, which you can print with `import this`, puts it plainly: errors should never pass silently, and flat is better than nested.
-
-Use the built-in helpers before you write a loop by hand, and keep the code flat.
+Avoid a bare `except:`, mutable defaults, `from x import *`, `eval`/`exec` on external input, SQL or shell commands built by string formatting, shadowing built-ins, overusing lambdas, and premature optimisation. The Zen of Python (`import this`): errors should never pass silently; flat is better than nested.
 
 ### 12. Common mistakes
 
-These mistakes show up again and again in Python code that handles data and services. Most of them are silent until the worst moment, so it pays to know them before your next code review.
-
-- Reaching for index loops such as `range(len(x))` instead of iteration helpers.
-- Consuming an iterator twice, or returning a generator where callers expect a list, or the reverse, without documenting it.
-- Modifying a collection while you iterate over it, or changing arguments without meaning to.
-- Defining `__eq__` but not `__hash__`, or hashing mutable objects.
-- Treating `str` as bytes, or the reverse, and relying on the default locale encoding.
-- Using comprehensions for side effects, or nesting them so deeply that nobody can read them.
-- Using a list as a queue with `pop(0)`, or using `in` on large lists.
-- Creating unbounded caches with `lru_cache(maxsize=None)` in long-running services.
-- Leaving a file handle open inside a generator that you stopped halfway through.
-- Writing `except Exception: pass` inside a generator pipeline, which hides data loss.
+- `range(len(x))` index loops instead of iteration helpers.
+- Consuming an iterator twice, or returning a generator where callers expect a list (or the reverse) without documenting it.
+- Modifying a collection while iterating, or changing arguments unintentionally.
+- Defining `__eq__` without `__hash__`, or hashing mutable objects.
+- Treating `str` as bytes (or the reverse), and relying on the default locale encoding.
+- Comprehensions for side effects, or nested so deeply that nobody can read them.
+- Using a list as a queue with `pop(0)`, or `in` on large lists.
+- Unbounded caches with `lru_cache(maxsize=None)` in long-running services.
+- Leaving a file handle open inside a generator abandoned halfway.
+- `except Exception: pass` inside a generator pipeline, which hides data loss.
 
 ### 13. Interview angles
-
-Interviewers use these questions to test how well you understand the mechanisms behind the syntax. Answer each one out loud, and you will notice quickly which concepts you truly know and which you only recognise.
 
 - "What is the Python data model? Implement a class that works with `len`, indexing and `for`."
 - "Iterable vs iterator vs generator?"
@@ -1500,147 +1369,148 @@ Interviewers use these questions to test how well you understand the mechanisms 
 <details>
 <summary>1. What is the Python data model, why do you call `len(x)` instead of `x.__len__()`, and how does a node inventory class work with only `__len__` and `__getitem__`?</summary>
 
-The **Python data model** is the set of special (**dunder**) methods, such as `__len__`, `__getitem__`, `__iter__`, `__repr__`, `__add__` and `__enter__`/`__exit__`. The interpreter calls them implicitly to support syntax and built-in functions. You call **`len(x)`** rather than `x.__len__()` because, for built-in types such as `list`, `str` and `dict`, CPython reads the `ob_size` field from the C `PyVarObject` struct directly, in constant time. For user classes, it dispatches to `type(x).__len__(x)`. Because `NodeInventory` implements just `__len__` and `__getitem__`, delegating to `self._nodes[position]`, it supports `len(deck)` (`52`), indexing, slicing (`inv[12::13]`), iteration, `reversed()`, `in`, `random.choice()` and `sorted(inv, key=drain_order)`.
+The **data model** is the set of special (**dunder**) methods (`__len__`, `__getitem__`, `__iter__`, `__repr__`, `__add__`, `__enter__`/`__exit__`) that the interpreter calls implicitly to support syntax and built-ins. `len(x)` is preferred because for built-ins (`list`, `str`, `dict`) CPython reads `ob_size` from the C struct directly in constant time; for user classes it dispatches to `type(x).__len__(x)`. A `NodeInventory` with just `__len__` and `__getitem__` (delegating to `self._nodes[position]`) supports `len()`, indexing, slicing (`inv[12::13]`), iteration, `reversed()`, `in`, `random.choice()` and `sorted(inv, key=drain_order)`.
 </details>
 
 <details>
-<summary>2. Contrast `__repr__` and `__str__`, explain why binary operator dunders return `NotImplemented`, and state the `__eq__` / `__hash__` contract.</summary>
+<summary>2. Contrast `__repr__` and `__str__`, explain why binary operator dunders return `NotImplemented`, and state the `__eq__`/`__hash__` contract.</summary>
 
-- **`__repr__` vs `__str__`:** `__repr__` returns an unambiguous representation for developers and debugging, ideally valid Python such as `Vector(3.0, 4.0)`. It is also the fallback when `__str__` is not defined. `__str__` returns a display string for people, which `print()` and `str()` use.
-- **`NotImplemented`:** When `__add__(self, other)` or `__eq__(self, other)` gets an operand type it does not support, it returns the singleton **`NotImplemented`** instead of raising `TypeError`. That lets Python try the reflected method, `other.__radd__(self)`, before it raises `TypeError`.
-- **`__eq__` and `__hash__`:** Objects that compare equal, `a == b`, **must** have the same hash, `hash(a) == hash(b)`. If you define `__eq__` without `__hash__`, Python sets `__hash__ = None`, which makes the instances unhashable. Mutable objects should never implement `__hash__`.
+- **`__repr__`** is the unambiguous developer representation, ideally valid Python (`Vector(3.0, 4.0)`), and the fallback when `__str__` is missing. **`__str__`** is the display string used by `print()` and `str()`.
+- **`NotImplemented`:** when `__add__` or `__eq__` gets an unsupported operand type, it returns this singleton instead of raising `TypeError`, letting Python try the reflected method (`other.__radd__(self)`) before raising.
+- **`__eq__`/`__hash__`:** objects that compare equal **must** hash equal. Defining `__eq__` without `__hash__` sets `__hash__ = None` (unhashable). Mutable objects should not implement `__hash__`.
 </details>
 
 <details>
-<summary>3. How does the context manager protocol (`__enter__` / `__exit__` and `@contextmanager`) handle exceptions?</summary>
+<summary>3. How does the context manager protocol (`__enter__`/`__exit__` and `@contextmanager`) handle exceptions?</summary>
 
-When Python enters `with expr as var:`, it calls `mgr.__enter__()` and binds the return value to `var`. When the block exits, it calls **`mgr.__exit__(exc_type, exc_val, exc_tb)`**, however the block ended. If `__exit__` returns **`True`**, any exception raised inside the block is **suppressed**. If it returns **`False` or `None`**, the exception propagates as usual. With `@contextlib.contextmanager`, the code before `yield` plays the role of `__enter__`. The code after `yield` plays the role of `__exit__`, and it must sit inside a `try ... finally:` block.
+`with expr as var:` calls `mgr.__enter__()` and binds the result to `var`. On exit, however the block ended, it calls **`mgr.__exit__(exc_type, exc_val, exc_tb)`**. If that returns **`True`**, the exception is **suppressed**; **`False` or `None`** lets it propagate. With `@contextlib.contextmanager`, code before `yield` plays `__enter__` and code after plays `__exit__`, which must sit in `try ... finally:`.
 </details>
 
 <details>
-<summary>4. Contrast container vs. flat sequences, `list` vs. `deque(maxlen=N)` vs. `array.array` vs. `memoryview`, and explain the `t = (1, 2, [30, 40]); t[2] += [50, 60]` puzzle.</summary>
+<summary>4. Contrast container vs flat sequences, `list` vs `deque(maxlen=N)` vs `array.array` vs `memoryview`, and explain the `t = (1, 2, [30, 40]); t[2] += [50, 60]` puzzle.</summary>
 
-- **Container sequences** (`list`, `tuple`, `collections.deque`) hold pointers to arbitrary objects. **Flat sequences** (`str`, `bytes`, `bytearray`, `array.array`, `memoryview`) store raw values of one primitive type side by side in memory. For example, `array('f', ...)` uses 4 bytes per float, while a float object in a list takes about 32 bytes. A `memoryview` slices a binary buffer without copying it. `deque(maxlen=N)` gives you O(1) `appendleft` and `popleft`, and it works as a ring buffer. By contrast, `list.pop(0)` is O(n).
-- **The `t[2] += [50, 60]` puzzle:** Python first fetches `t[2]`, which is the mutable list `[30, 40]`. It then runs `INPLACE_ADD`, which calls `list.__iadd__` and changes the list in place to `[30, 40, 50, 60]`. Finally it runs `STORE_SUBSCR`, which tries `t[2] = result`. That raises `TypeError: 'tuple' object does not support item assignment`. So the statement fails, and `t` has still been changed.
+- **Container** sequences (`list`, `tuple`, `deque`) hold pointers to arbitrary objects; **flat** ones (`str`, `bytes`, `bytearray`, `array.array`, `memoryview`) store raw values of one type side by side (`array('f')` uses 4 bytes per float versus about 32 for a list's float object). `memoryview` slices a binary buffer without copying. `deque(maxlen=N)` gives O(1) `appendleft`/`popleft` and works as a ring buffer; `list.pop(0)` is O(n).
+- **The puzzle:** Python fetches `t[2]` (the mutable list), `INPLACE_ADD` changes it in place to `[30, 40, 50, 60]`, then `STORE_SUBSCR` tries `t[2] = result` and raises `TypeError`. The statement fails, yet `t` has changed.
 </details>
 
 <details>
-<summary>5. How does Python's `sort()` / `sorted()` work (`Timsort`), and how do `operator.itemgetter`, `operator.attrgetter`, and `bisect` complement it?</summary>
+<summary>5. How does `sort()`/`sorted()` work (Timsort), and how do `itemgetter`, `attrgetter` and `bisect` complement it?</summary>
 
-Python's **Timsort** is an adaptive, **stable** hybrid of merge and insertion sort. It runs in O(n log n) time, with an O(n) best case on nearly sorted data. Stability means items with equal keys keep their original order, which lets you sort on several keys in passes, or sort once on a tuple key such as `key=lambda n: (n.rack, -n.gpus, n.name)`. `list.sort()` sorts in place and returns `None`, while `sorted(iterable)` returns a new list. `operator.itemgetter('rack', 'name')` and `operator.attrgetter('name', 'coord.lat')` pull out dict keys or nested attributes at C speed, without a `lambda`. `bisect.bisect_left` and `bisect.insort` search and maintain a sorted sequence in O(log n) search time.
+**Timsort** is an adaptive, **stable** hybrid of merge and insertion sort: O(n log n), O(n) best case on nearly sorted data. Stability lets you sort in passes or once on a tuple key (`key=lambda n: (n.rack, -n.gpus, n.name)`). `list.sort()` sorts in place and returns `None`; `sorted()` returns a new list. `operator.itemgetter('rack', 'name')` and `attrgetter('name', 'coord.lat')` extract keys at C speed without a `lambda`. `bisect.bisect_left` and `bisect.insort` search and maintain a sorted sequence (O(log n) search).
 </details>
 
 <details>
-<summary>6. How do `dict.setdefault`, `collections.defaultdict`, and `__missing__` (`StrKeyDict0` and `collections.UserDict`) handle missing keys?</summary>
+<summary>6. How do `dict.setdefault`, `defaultdict` and `__missing__` (`StrKeyDict0`, `UserDict`) handle missing keys?</summary>
 
-- `d.setdefault(k, []).append(v)` inserts `[]` when `k` is missing and appends `v`, all in a **single** key lookup. By contrast, `d.get(k, [])` followed by `d[k] = ...` takes two lookups.
-- `collections.defaultdict(list)` stores a `default_factory`, which `__getitem__` calls automatically whenever `d[k]` misses.
-- **`__missing__(self, key)`** is called by `dict.__getitem__` when a key is missing. It runs for `d[k]`, but not for `d.get(k)`. In `StrKeyDict0`, `if isinstance(key, str): raise KeyError(key); return self[str(key)]` converts non-string keys during lookup without infinite recursion. Using `key in self.keys() or str(key) in self.keys()` avoids a recursive `in` check. When you customise `__setitem__` or other mapping methods, subclass `collections.UserDict` rather than `dict`.
+- `d.setdefault(k, []).append(v)` inserts `[]` if missing and appends in **one** lookup; `d.get(k, [])` plus `d[k] = ...` takes two.
+- `defaultdict(list)` stores a `default_factory` that `__getitem__` calls whenever `d[k]` misses.
+- **`__missing__(self, key)`** is called by `dict.__getitem__` on a miss (not by `d.get(k)`). In `StrKeyDict0`, `if isinstance(key, str): raise KeyError(key); return self[str(key)]` converts non-string keys without infinite recursion, and `key in self.keys() or str(key) in self.keys()` avoids a recursive `in`. When customising `__setitem__` and other mapping methods, subclass `collections.UserDict`, not `dict`.
 </details>
 
 <details>
-<summary>7. When should you use `Counter`, `ChainMap`, `MappingProxyType`, `set` operations, and `dict.fromkeys`?</summary>
+<summary>7. When should you use `Counter`, `ChainMap`, `MappingProxyType`, set operations and `dict.fromkeys`?</summary>
 
-- **`Counter`** counts hashable items in a multiset. Use `most_common(k)`, `+`, `-`, `&` and `|`.
-- **`ChainMap(cli, env, file_cfg, defaults)`** searches several mappings in order without copying. Writes change only the first mapping.
-- **`types.MappingProxyType(d)`** gives you a dynamic, read-only view of `d`.
-- **`set` and `frozenset`, and `dict` views (`dict_keys`, `dict_items`),** support O(1) membership and set algebra. Use `&` for intersection, `|` for union, `-` for difference, `^` for symmetric difference, `<=` for subset and `isdisjoint`. You can use them to reconcile desired and actual cluster state. To remove duplicates while keeping insertion order, use **`list(dict.fromkeys(items))`**.
+- **`Counter`:** multiset counting (`most_common(k)`, `+`, `-`, `&`, `|`).
+- **`ChainMap(cli, env, file_cfg, defaults)`:** ordered lookup across mappings without copying; writes change only the first.
+- **`MappingProxyType(d)`:** dynamic read-only view of `d`.
+- **`set`/`frozenset` and dict views:** O(1) membership and set algebra (`&`, `|`, `-`, `^`, `<=`, `isdisjoint`), e.g. reconciling desired and actual cluster state.
+- **`list(dict.fromkeys(items))`:** dedupe while keeping insertion order.
 </details>
 
 <details>
-<summary>8. How do you handle `str` vs. `bytes` at I/O boundaries, Unicode normalization (`NFC`), and locale traps?</summary>
+<summary>8. How do you handle `str` vs `bytes` at I/O boundaries, Unicode normalisation and locale traps?</summary>
 
-Follow the **Unicode sandwich**. Decode bytes to `str` as early as you can on input, for example with `data.decode('utf-8', errors='replace')`. Process only `str` code points inside your program. Encode `str` to bytes as late as you can on output, for example with `text.encode('utf-8')`. Always pass `encoding='utf-8'` to `open()` and `Path.read_text()`, so that containers with `LANG=C` do not default to ASCII. Normalise visually identical strings, such as `'é'` precomposed and `'e' + '\u0301'` decomposed, with **`unicodedata.normalize('NFC', s)`**. For caseless comparison, use `s.casefold()`.
+Use the **Unicode sandwich**: decode bytes to `str` as early as possible on input (`data.decode('utf-8', errors='replace')`), work only with `str`, and encode as late as possible on output. Always pass `encoding='utf-8'` to `open()` and `Path.read_text()` so containers with `LANG=C` do not default to ASCII. Normalise visually identical strings (precomposed `'é'` vs `'e' + '́'`) with **`unicodedata.normalize('NFC', s)`**, and compare caselessly with `s.casefold()`.
 </details>
 
 <details>
-<summary>9. Contrast the mutable-default-argument bug and the aliased-list bug, and explain how `del`, `weakref.finalize`, and `gc.freeze()` work.</summary>
+<summary>9. Contrast the mutable-default bug and the aliased-list bug, and explain `del`, `weakref.finalize` and `gc.freeze()`.</summary>
 
-- **Mutable default (`def __init__(self, hosts=[]):`)** changes a default list that is shared through `__init__.__defaults__`, so hosts leak between instances that omit the argument.
-- **Aliasing (`self.hosts = hosts`)** aliases the caller's list instead of copying it. The fix is `self.hosts = list(hosts)`. Without it, `.drain()` changes the caller's list in place.
-- **`del` and `weakref`:** `del s1` removes the **name `s1`**, not the object. `weakref.finalize(obj, callback)` and `WeakValueDictionary` observe or cache an object without raising its reference count. Calling **`gc.freeze()`** before `os.fork()` in a pre-forking server moves existing objects into the permanent generation. This stops garbage-collector reference-count updates from triggering copy-on-write page faults in every worker.
+- **Mutable default (`hosts=[]`):** one list shared through `__init__.__defaults__` leaks hosts between instances.
+- **Aliasing (`self.hosts = hosts`):** aliases the caller's list, so `.drain()` changes it in place; fix with `self.hosts = list(hosts)`.
+- **`del s1`** removes the **name**, not the object. `weakref.finalize(obj, callback)` and `WeakValueDictionary` observe or cache an object without raising its reference count. **`gc.freeze()`** before `os.fork()` in a pre-forking server moves existing objects to the permanent generation so GC updates do not trigger copy-on-write page faults in every worker.
 </details>
 
 <details>
-<summary>10. How do closures (`make_averager`), decorators at import time, `@functools.lru_cache`, and `@functools.singledispatch` work?</summary>
+<summary>10. How do closures, decorators at import time, `lru_cache` and `singledispatch` work?</summary>
 
-- **Decorators run at import time**, when the `def` is evaluated. `@wraps(func)` preserves the metadata.
-- **Closures (`make_averager`)** keep free variables, which you can inspect through `avg.__code__.co_freevars` and `avg.__closure__` cells, from an enclosing function scope. With `nonlocal count, total`, a running average uses O(1) memory.
-- **`@lru_cache(maxsize=4096)` and `@cache`** memoise pure functions whose arguments are hashable. Never use an unbounded `maxsize=None` cache for request data with unbounded variety in a long-running service.
-- **`@singledispatch`** registers type-specific implementations, such as `@htmlize.register`. It chooses one based on the type of the first argument, and it can register against abstract base classes such as `abc.Sequence` and `numbers.Integral`.
+- **Decorators run at import time**, when the `def` is evaluated; `@wraps(func)` preserves metadata.
+- **Closures** keep free variables from the enclosing scope (see `avg.__code__.co_freevars` and `avg.__closure__`); with `nonlocal count, total`, a running average uses O(1) memory.
+- **`@lru_cache(maxsize=4096)` / `@cache`** memoise pure functions with hashable arguments. Never use unbounded `maxsize=None` for request data of unbounded variety in a long-running service.
+- **`@singledispatch`** registers type-specific implementations (`@htmlize.register`), chosen by the first argument's type, including ABCs like `abc.Sequence` and `numbers.Integral`.
 </details>
 
 <details>
-<summary>11. How do first-class functions and the `@promotion` registry simplify the Gang-of-Four Strategy and Command patterns?</summary>
+<summary>11. How do first-class functions and a `@promotion` registry simplify the Strategy and Command patterns?</summary>
 
-Concrete strategies such as `FidelityPromo`, `BulkItemPromo` and `LargeOrderPromo` hold no state. Plain functions, `fidelity_promo`, `bulk_item_promo` and `large_order_promo`, can replace the abstract base class and its subclasses. You pass them directly, as in `Order(customer, cart, fidelity_promo)`, which removes all of the class boilerplate. Decorating each function with **`@promotion`**, which calls `promos.append(promo_fn)`, fills the strategy registry when the module imports. Then `best_promo(order)` can compute `max(promo(order) for promo in promos)` in one line.
+Stateless strategy classes (`FidelityPromo`, `BulkItemPromo`, `LargeOrderPromo`) can be plain functions passed directly (`Order(customer, cart, fidelity_promo)`), removing the abstract base class and subclasses. A **`@promotion`** decorator that appends each function to a `promos` list fills the registry at import, so `best_promo(order)` is `max(promo(order) for promo in promos)`.
 </details>
 
 <details>
-<summary>12. How does variable scoping work inside comprehensions versus the walrus operator (`:=`), and where do filter `if` vs. conditional `if/else` clauses go?</summary>
+<summary>12. How does scoping work inside comprehensions versus the walrus operator, and where do filter `if` and conditional `if/else` go?</summary>
 
-- **Clause placement:** A filter `if` goes **after** the `for`, as in `[x for x in xs if x > 0]`. A conditional expression, `a if cond else b`, produces the value and goes **before** the `for`, as in `["even" if x % 2 == 0 else "odd" for x in xs]`.
-- **Scope and `:=` leakage:** In every comprehension, whether it uses `[]`, `{}` or `()`, the `for` variable, such as `X` or `i`, stays local. It does not leak into the enclosing scope, so `X = 99; [X for X in range(5)]` leaves `X == 99`. A walrus assignment inside a comprehension, such as `temp := expr`, **does** bind `temp` in the enclosing scope, so `temp == 'k'` afterwards.
+- **Placement:** a filter `if` goes **after** the `for` (`[x for x in xs if x > 0]`); a conditional expression `a if cond else b` goes **before** it (`["even" if x % 2 == 0 else "odd" for x in xs]`).
+- **Scope:** the `for` variable of any comprehension (`[]`, `{}`, `()`) stays local (`X = 99; [X for X in range(5)]` leaves `X == 99`), but a walrus target (`temp := expr`) **does** bind in the enclosing scope.
 </details>
 
 <details>
 <summary>13. How do nested list comprehensions map to nested `for` statements and matrix operations?</summary>
 
-- A comprehension with several `for` clauses, such as `[x + y for x in [0, 1, 2] for y in [100, 200, 300]]` or `[col + 10 for row in M for col in row]`, runs left to right, like nested `for` loops, and produces a **flat** list.
-- A comprehension nested on the **left**, such as `[[col + 10 for col in row] for row in M]` or the pairwise multiplication `[[col1 * col2 for (col1, col2) in zip(row1, row2)] for (row1, row2) in zip(M, N)]`, makes the rightmost `for row in M` the outer loop. It builds a new inner list for each row, so the 2D shape is kept.
+- Several `for` clauses (`[x + y for x in [0, 1, 2] for y in [100, 200, 300]]`, `[col + 10 for row in M for col in row]`) run left to right like nested loops and give a **flat** list.
+- A comprehension nested on the **left** (`[[col + 10 for col in row] for row in M]`, or pairwise multiplication `[[c1 * c2 for (c1, c2) in zip(r1, r2)] for (r1, r2) in zip(M, N)]`) makes the rightmost `for row in M` the outer loop and builds a new inner list per row, keeping the 2D shape.
 </details>
 
 <details>
-<summary>14. What is the exact difference between an Iterable and an Iterator, and why is `iter(G) is G` `True` for generators?</summary>
+<summary>14. What is the exact difference between an iterable and an iterator, and why is `iter(G) is G` `True` for generators?</summary>
 
-- An **Iterable**, such as a `list`, `tuple`, `range`, `Sentence` or `Countdown`, implements `__iter__()` to return a **new, independent iterator** each time. That is why `iter(R) is R` is `False`, and why it supports several passes.
-- An **Iterator** implements both `__next__()`, which returns the next item or raises `StopIteration`, and `__iter__()`, which returns **`self`**. That makes `iter(G) is G` `True`. Generators from a generator function or generator expression are iterators, and so are `zip`, `enumerate`, `map`, `filter` and `open()` file objects. Because an iterator is its own iterator, it allows only one pass. If `I1 = iter(G)` and `I2 = iter(G)` both point at the same generator, they share one cursor. A second `for` loop over an exhausted iterator yields zero items.
+- An **iterable** (`list`, `tuple`, `range`, `Countdown`) implements `__iter__()` returning a **new, independent iterator** each time, so `iter(R) is R` is `False` and it supports several passes.
+- An **iterator** implements `__next__()` (next item or `StopIteration`) and `__iter__()` returning **`self`**, so `iter(G) is G` is `True`. Generators, `zip`, `enumerate`, `map`, `filter` and file objects are iterators. An iterator is its own iterator, so it allows one pass: `I1 = iter(G)` and `I2 = iter(G)` share one cursor, and a second loop over an exhausted iterator yields nothing.
 </details>
 
 <details>
 <summary>15. Compare `scramble1(seq)` (N rotations) with `permute1(seq)` and `permute2(seq)` (`factorial(N)` permutations).</summary>
 
-- `scramble1(seq)` yields the N cyclic rotations, `seq[i:] + seq[:i]` for each `i` in `range(len(seq))`. For `'hack'`, that gives 4 items.
-- `permute1(seq)` and `permute2(seq)` each produce all `factorial(N)` permutations, which is 24 for `'hack'`. The count grows fast. `factorial(10) = 3,628,800`, `factorial(20)` is about 2.43 times 10 to the power 18, and `factorial(50)` is about 3.04 times 10 to the power 64. `permute1` builds the whole result list in memory before it returns. At N = 10 it is slow, and at N = 20 it runs out of memory. By contrast, `permute2(seq)` is a generator that yields each permutation as soon as `next()` asks for it, in O(N) memory.
+- `scramble1` yields the N cyclic rotations `seq[i:] + seq[:i]` (4 for `'hack'`).
+- `permute1` and `permute2` produce all `factorial(N)` permutations (24 for `'hack'`; `factorial(10) = 3,628,800`; `factorial(20)` is about 2.43 times 10^18). `permute1` builds the whole list in memory (slow at N = 10, out of memory by N = 20); `permute2` is a generator that yields each permutation on demand in O(N) memory.
 </details>
 
 <details>
-<summary>16. How do you implement generator versions of `mymap`, `myzip`, and `mymapPad`?</summary>
+<summary>16. How do you implement generator versions of `mymap`, `myzip` and `mymapPad`?</summary>
 
-- **`mymap`:** `def mymap(func, *seqs): for args in zip(*seqs): yield func(*args)`, or `(func(*args) for args in zip(*seqs))`.
-- **`myzip` (truncating):** `seqs = [list(S) for S in seqs]; while all(seqs): yield tuple(S.pop(0) for S in seqs)`, or `(tuple(S[i] for S in seqs) for i in range(min(len(S) for S in seqs)))`.
-- **`mymapPad` (padding, like `itertools.zip_longest`):** `seqs = [list(S) for S in seqs]; while any(seqs): yield tuple((S.pop(0) if S else pad) for S in seqs)`.
+- **`mymap`:** `def mymap(func, *seqs): for args in zip(*seqs): yield func(*args)`
+- **`myzip` (truncating):** `seqs = [list(S) for S in seqs]; while all(seqs): yield tuple(S.pop(0) for S in seqs)`
+- **`mymapPad` (like `zip_longest`):** `seqs = [list(S) for S in seqs]; while any(seqs): yield tuple((S.pop(0) if S else pad) for S in seqs)`
 </details>
 
 <details>
-<summary>17. What does `yield from subgen` do, and how do `send()`, `throw()`, `close()`, and subgenerator `return` values work?</summary>
+<summary>17. What does `yield from subgen` do, and how do `send()`, `throw()`, `close()` and subgenerator `return` values work?</summary>
 
-- **`yield from subgen`** hands iteration to `subgen`, which replaces `for x in subgen: yield x`. Generators can chain this way, as in the `tree(cls)` example that walks `cls.__subclasses__()`. Calls to `.send(val)` and `.throw(exc)` pass straight into `subgen`. The expression evaluates to `subgen`'s **`return` value**, so `result = yield from averager_coro()` captures it from `StopIteration.value`.
-- **`.send(val)`, `.throw(exc)` and `.close()`:** Before you send values, you must prime the coroutine by running it to its first `yield` with `next(g)` or `g.send(None)`. After that, `g.send(val)` makes the paused `yield` evaluate to `val`. `g.close()` raises **`GeneratorExit`** at the paused `yield`, so `with` blocks and `finally:` clauses can close open files or sockets.
+- **`yield from subgen`** delegates iteration to `subgen` (replacing `for x in subgen: yield x`); `.send(val)` and `.throw(exc)` pass straight into it, and the expression evaluates to its **`return` value** (`result = yield from averager_coro()`, from `StopIteration.value`).
+- **`.send(val)`:** first prime the coroutine with `next(g)` or `g.send(None)`; then the paused `yield` evaluates to `val`. **`g.close()`** raises **`GeneratorExit`** at the paused `yield`, so `with` blocks and `finally:` can close files or sockets.
 </details>
 
 <details>
-<summary>18. How do you stream a 200 GB directory of compressed logs or paginate a cloud API in constant memory?</summary>
+<summary>18. How do you stream a 200 GB directory of compressed logs, or paginate a cloud API, in constant memory?</summary>
 
-Build a **chained generator pipeline**. (1) `files(root)` yields matching paths using `Path(root).rglob("*.log.gz")`. (2) `lines(paths)` opens each file with `gzip.open` inside a `with` block, and it `yield from`s the file one line at a time. (3) `parse(lines)` yields regular-expression match dicts. (4) `Counter(r["ip"] for r in errors(parse(lines(files(...))))).most_common(10)` counts the results, holding only one line in RAM at any moment. For a paginated API, loop with `while True: resp = client.list(page_token=token); yield from resp["items"]; token = resp.get("nextPageToken"); if not token: break`.
+Chain generators: `files(root)` yields paths (`Path(root).rglob("*.log.gz")`); `lines(paths)` opens each with `gzip.open` in a `with` and `yield from`s lines; `parse(lines)` yields regex match dicts; `Counter(r["ip"] for r in errors(parse(lines(files(...))))).most_common(10)` holds one line in RAM at a time. For a paginated API: `while True: resp = client.list(page_token=token); yield from resp["items"]; token = resp.get("nextPageToken"); if not token: break`.
 </details>
 
 <details>
-<summary>19. What is the critical requirement when using `itertools.groupby(data, key=...)`, and what do `islice`, `pairwise`, `batched`, and `accumulate` do?</summary>
+<summary>19. What is the critical requirement of `itertools.groupby`, and what do `islice`, `pairwise`, `batched` and `accumulate` do?</summary>
 
-**`itertools.groupby(iterable, key=...)` groups only *consecutive* items that share a key.** This works like Unix `uniq`. You **must sort the input by the same `key` function first**, as in `rows = sorted(nodes, key=key_fn); groupby(rows, key=key_fn)`.
+**`groupby` groups only *consecutive* items with the same key** (like Unix `uniq`), so **sort by the same key first**: `rows = sorted(nodes, key=key_fn); groupby(rows, key=key_fn)`.
 
-- `islice(it, start, stop, step)` slices any iterator lazily, without building a list.
-- `pairwise(xs)`, from Python 3.10, yields overlapping adjacent pairs, `(x0, x1), (x1, x2)`, which suits counter rate deltas.
-- `batched(xs, n)`, from Python 3.12, groups an iterable into chunks of up to `n` items for bulk API calls.
-- `accumulate(xs, func)` yields running reductions, such as cumulative sums or running `min` and `max`.
+- `islice(it, start, stop, step)`: lazy slice of any iterator.
+- `pairwise(xs)` (3.10): overlapping adjacent pairs, good for counter rate deltas.
+- `batched(xs, n)` (3.12): chunks of up to `n` for bulk API calls.
+- `accumulate(xs, func)`: running reductions (cumulative sums, running min/max).
 </details>
 
 <details>
-<summary>20. Contrast `EAFP` and `LBYL`, and explain why `try: open(...)` is preferred over `if os.path.exists(...): open(...)` in systems scripts.</summary>
+<summary>20. Contrast EAFP and LBYL, and explain why `try: open(...)` beats `if os.path.exists(...): open(...)` in system scripts.</summary>
 
-- **`LBYL` (*Look Before You Leap*)** checks preconditions before it acts, as in `if key in d: return d[key]` or `if os.path.exists(p): open(p)`.
-- **`EAFP` (*Easier to Ask Forgiveness than Permission*)** does the operation directly inside a `try` block and catches the specific exception, as in `try: return d[key] except KeyError: ...`.
+- **LBYL** checks preconditions first (`if key in d: return d[key]`, `if os.path.exists(p): open(p)`).
+- **EAFP** just does the operation in a `try` and catches the specific exception (`try: return d[key] except KeyError: ...`).
 
-In Python, `EAFP` avoids the extra lookups on the normal path. It also avoids **TOCTOU (*Time-of-Check to Time-of-Use*) race conditions**. Those happen when another process deletes or replaces the file between `os.path.exists(p)` and `open(p)`.
+EAFP avoids extra lookups on the normal path and **TOCTOU (time-of-check to time-of-use) races**, where another process deletes or replaces the file between `os.path.exists(p)` and `open(p)`.
 </details>

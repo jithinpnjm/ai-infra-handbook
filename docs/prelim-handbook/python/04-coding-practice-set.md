@@ -12,37 +12,37 @@ description: "Forty practice problems with tested solutions."
 
 ### What the interviewer is testing
 
-Picture yourself forty minutes into the coding round. The interviewer has just read you a problem about log lines. You have repeated it back, and the editor in front of you is still empty. This chapter is a practice set for exactly that moment, when the clock is running and the first sentence has not come yet.
+This is a practice set for the moment when the clock is running, the problem has been read to you, and the editor is still empty. Chapter 20.8 covers what to expect in the round and the toolkit. Chapter 20.9 teaches the patterns behind the problems. Chapter 20.10 gives the complexity and latency numbers. Here you only practise.
 
-The set sits alongside the rest of the coding material. Chapter 20.8 covers what to expect in the round and the toolkit you will use. Chapter 20.9 teaches the patterns behind the problems. Chapter 20.10 gives the complexity and latency numbers. Here you only practise, so the earlier chapters are where you go when a pattern is new to you.
+Nebius states that the technical interviews include "at least one practical coding / algorithms / data-structures task", in any language, and that you should speak your reasoning aloud, ask for hints and review code before submitting. One candidate reported two LeetCode easy or medium problems in one hour. Reports of a string-compression question and of medium to hard problems in some loops are unverified anecdotes; prepare for the hardest version.
 
-Nebius states that the technical interviews include "at least one practical coding / algorithms / data-structures task", in any language. The same page says you should speak your reasoning aloud, ask for hints and review code before submitting. One candidate reported two LeetCode easy or medium problems in one hour. The brief for this chapter also mentions a Senior Software Engineer report about compressing strings, and sources suggesting medium to hard problems in some loops. I could not verify those two points, so treat them as anecdotes. The plan says to prepare for the hardest version.
+A realistic question: "Given a stream of access-log lines, tell me whether we are burning our error budget too fast. Use any language, and talk me through your choices."
 
-A realistic question in the interviewer's voice: "Given a stream of access-log lines, tell me whether we are burning our error budget too fast. Use any language, and talk me through your choices."
-
-All problems are original, written from scratch. Every solution is Python standard library plus pytest, in `code/part20/c11_solutions/`. Because you can read every solution, the value is in the reasoning you practise around each one, not in the code itself.
+All problems are original. Every solution is Python standard library plus pytest, in `code/part20/c11_solutions/`. The value is in the reasoning you practise around each solution, not the code.
 
 ### The core ideas
 
 #### 1. Run every problem the same way
 
-Picture the empty editor and the running clock. Most people feel the pull to start typing at once, and that is where the points leak away. The fix is a fixed routine that you rehearse until it runs on its own, without thought, on any problem in the set.
+Most people start typing at once, and that is where points leak away. Use a fixed five-step routine:
 
-The routine has five steps. Restate the problem in one sentence, so you know what you are answering. Write two examples, one of them empty, so the edge cases are on the page. Say the brute-force idea and its cost out loud. Only then look for the pattern that removes the waste. After the code, trace one example by hand and walk through the edge cases again.
+1. Restate the problem in one sentence.
+2. Write two examples, one of them empty.
+3. Say the brute-force idea and its cost out loud.
+4. Look for the pattern that removes the waste.
+5. After the code, trace one example by hand and walk through the edge cases.
 
-Brute force gives you a fallback and, later, an oracle. An oracle is a slow version you trust because it is obviously correct, and you use it to check the fast version. The tests in this chapter use the same idea: where it is cheap, each solution is checked against a slow, obviously correct version on thousands of random small inputs. **Write the slow version first, in your head or on paper.**
+Brute force gives you a fallback and an oracle: a slow version you trust because it is obviously correct, used to check the fast version. The tests here do the same, checking each solution against a slow version on thousands of random small inputs. **Write the slow version first, in your head or on paper.**
 
 #### 2. How to use the set
 
-Think of this as a sparring partner, not a quiz. Do each problem under its budget, in a plain editor, without the hints. If you are stuck at half time, open hint one and note that you did. Asking for hints is allowed in the real loop too, so using one is practice, not failure. Afterwards compare your answer with the reference solution and read the common wrong answer for that problem.
+Do each problem under its budget, in a plain editor, without hints. If you are stuck at half time, open hint one and note that you did (asking for hints is allowed in the real loop too). Afterwards compare with the reference solution and read the common wrong answer.
 
-Track two things. The first is the time to a correct solution. The second is the number of hints you used. A problem where you needed hint three goes back on the list for next week, because the pattern was not yet automatic. If you are over twice the budget, read the solution, close it, and write it again from memory the next day. Writing from memory shows you what you actually kept.
+Track time to a correct solution and hints used. A problem needing hint three goes back on next week's list. If you are over twice the budget, read the solution, close it, and write it again from memory the next day.
 
 #### 3. The index
 
-Imagine a list of problems pinned above your desk, and you want to find one quickly by its code. The pattern names match chapter 20.9. A file is `c11_` plus the id and a short name, so E2 is `c11_e02_compress_string.py`. Tests are `test_c11_easy.py`, `test_c11_medium.py`, `test_c11_harder.py` and `test_c11_projects.py`.
-
-The tables below group the set by tier. Each row names the problem, and the pattern column tells you what kind of structure to reach for first. Read the pattern column before you read the problem. That habit turns a vague prompt into a short list of candidate tools.
+A file is `c11_` plus the id and a short name, so E2 is `c11_e02_compress_string.py`. Tests are `test_c11_easy.py`, `test_c11_medium.py`, `test_c11_harder.py` and `test_c11_projects.py`. The pattern column names match chapter 20.9; read it before the problem, since it turns a vague prompt into a short list of candidate tools.
 
 | Easy, 15 min each | Pattern |
 |---|---|
@@ -59,7 +59,7 @@ The tables below group the set by tier. Each row names the problem, and the patt
 | E11 Missing shard id | Arithmetic identity |
 | E12 Duplicate id within k positions | Sliding set |
 
-| Medium | Pattern | Budget |
+| Medium | Pattern | Budget (min) |
 |---|---|---|
 | M1 Longest window, at most k failures | Sliding window | 25 |
 | M2 Merge maintenance windows | Interval merge | 25 |
@@ -89,24 +89,20 @@ The tables below group the set by tier. Each row names the problem, and the patt
 | H7 Online clusters of failed hosts | Union-find |
 | H8 Route table with wildcards | Trie, backtracking |
 
-| Mini-project | Pattern | Budget |
+| Mini-project | Pattern | Budget (min) |
 |---|---|---|
 | P1 SLO burn from a log stream | Parsing, windows | 75 |
 | P2 Rate limiter with tests | Bucket, sliding log | 75 |
 | P3 Time-series store | Sorted lists, downsampling | 90 |
 | P4 Rollout planner | Topological waves | 90 |
 
-Medium and project budgets are in minutes. Before you start a tier, say aloud which pattern you expect each problem to need. If your guess is wrong, that is useful information, because it shows which pattern you have not yet learned to recognise.
+Before you start a tier, say aloud which pattern you expect each problem to need. A wrong guess shows which pattern you have not yet learned to recognise.
 
 #### 4. Easy tier: twelve problems, fifteen minutes each
 
-Picture a short shift on a support desk, where every ticket is small but one careless answer can cost you the whole shift. The easy tier is like that. It is not about cleverness. A candidate who finds the optimal approach but misses the empty input still loses points, and the interviewer notices the miss quickly.
-
-Each of these should be solved, tested by hand on two examples, and explained in under fifteen minutes. The solutions are all short, so keep your version short too. A long answer to a short problem usually means you have solved a harder problem by accident, or you have added code to handle a case that was never asked about.
+The easy tier is not about cleverness. An optimal approach that misses the empty input still loses points. Keep your version as short as the problem; a long answer to a short problem usually means you added code for a case nobody asked about.
 
 #### E1. First unique request id
-
-Imagine a batch job that has read a long list of request ids, and an on-call engineer wants the first id that came in only once. The first pass to think of is to look at each id and ask whether it came back again. That question is about counting, and the answer needs the whole list, so the cleverness here is in separating the two jobs.
 
 Given a list of request ids, return the first id that occurs exactly once, or `None`. Example: `["a","b","a","c","b"]` gives `"c"`. Target: O(n) time.
 
@@ -122,8 +118,6 @@ Given a list of request ids, return the first id that occurs exactly once, or `N
 
 #### E2. Compress a string
 
-Picture a metrics agent that is about to ship a line of repeated letters, and it wants to pack the line into fewer characters before sending it. Packing helps only when the packed form is shorter. So the code has to measure its own output before it returns anything, and the rule about returning the original is part of the answer, not an extra.
-
 Compress runs of equal characters: `"aaabcc"` becomes `"a3bc2"`. A run of one keeps no digit. Return the original if the result is not strictly shorter, so `"aabb"` stays `"aabb"`. Input is lowercase letters only. Target: O(n) time. Write the inverse too.
 
 <details><summary>Hints</summary>
@@ -134,11 +128,9 @@ Compress runs of equal characters: `"aaabcc"` becomes `"a3bc2"`. A run of one ke
 
 </details>
 
-**Insight.** The final run is the one people forget to flush. **Common wrong answer.** Appending `+=` to a string in a loop, and always emitting the count even for a run of one, which makes `"abc"` longer. **Follow-up.** "Decode it. What breaks if the input can contain digits?" The answer is that a digit becomes ambiguous, so you need an escape rule or a length prefix. File: `c11_e02_compress_string.py`. The full solution is in the worked scenarios.
+**Insight.** The final run is the one people forget to flush. **Common wrong answer.** Appending with `+=` in a loop, and always emitting the count even for a run of one, which makes `"abc"` longer. **Follow-up.** "Decode it. What breaks if the input can contain digits?" A digit becomes ambiguous, so you need an escape rule or a length prefix. File: `c11_e02_compress_string.py`. The full solution is in the worked scenarios.
 
 #### E3. Count status classes in a log
-
-Picture a nightly job that reads a web access log written by many services over several years. Some lines are cut short, some carry extra fields, and the job must still finish. The question is how to count the good lines, count the bad ones, and never let a single bad line stop the run.
 
 Each line is `<timestamp> <method> <path> <status> <ms>ms`. Return counts for 1xx to 5xx, one bucket for other three-digit codes, and one for malformed lines. Target: O(n) time, O(1) space.
 
@@ -150,11 +142,9 @@ Each line is `<timestamp> <method> <path> <status> <ms>ms`. Return counts for 1x
 
 </details>
 
-**Insight.** In operations code the bad line is normal input, so count it. **Common wrong answer.** A regex that is wrong on one field and raises on a malformed line. **Follow-up.** "Make it work on a 50 GB file." Stream the lines, and keep nothing but the counters. File: `c11_e03_status_classes.py`.
+**Insight.** In operations code the bad line is normal input, so count it. **Common wrong answer.** A regex that is wrong on one field and raises on a malformed line. **Follow-up.** "Make it work on a 50 GB file." Stream the lines and keep nothing but the counters. File: `c11_e03_status_classes.py`.
 
 #### E4. Balanced brackets
-
-Picture a deploy script that reads a config file with nested blocks, and it must reject a broken file before the file reaches a server. Brackets nest, so the check is about order, not about how many of each kind appear. A plain count of each bracket type would pass a file that is badly formed.
 
 Given a config string containing `()`, `[]` and `{}` among other characters, say whether every bracket closes in the right order. `"a(b[c])"` is true, `"(]"` is false. Target: O(n) time.
 
@@ -170,8 +160,6 @@ Given a config string containing `()`, `[]` and `{}` among other characters, say
 
 #### E5. Merge two sorted timestamp lists
 
-Picture two exporters that each write a sorted file of event times, and a reporting job that needs one combined timeline. Sorting everything again would throw away the order each file already has. The better move is to walk the two files together, one step at a time, and take the earlier item each time.
-
 Two lists of sorted timestamps are given. Return one sorted list. Ties take the first list's value first. Target: O(n+m) time.
 
 <details><summary>Hints</summary>
@@ -182,11 +170,9 @@ Two lists of sorted timestamps are given. Return one sorted list. Ties take the 
 
 </details>
 
-**Insight.** Sorted input is information, and a sort throws it away. **Common wrong answer.** `sorted(a + b)`, which is O(n log n) and ignores the structure. **Follow-up.** "Now merge k lists." Use a heap of the current head of each list. File: `c11_e05_merge_sorted.py`.
+**Insight.** Sorted input is information, and a sort throws it away. **Common wrong answer.** `sorted(a + b)`, which is O(n log n). **Follow-up.** "Now merge k lists." Use a heap of the current head of each list. File: `c11_e05_merge_sorted.py`.
 
 #### E6. Top k error messages
-
-Picture a dashboard that lists the error messages from the last hour, with the top few and their counts. The on-call engineer wants the most common ones first. The ties need a fixed rule, because otherwise the list can reorder itself every time the page refreshes, and that confuses the people reading it.
 
 Return the k most frequent messages with their counts, ties in alphabetical order. `k` may be zero or larger than the number of distinct messages. Target: O(n + u log k) for u distinct messages.
 
@@ -198,11 +184,9 @@ Return the k most frequent messages with their counts, ties in alphabetical orde
 
 </details>
 
-**Insight.** Put the tie-break inside the sort key, not after it. **Common wrong answer.** `Counter.most_common`, whose tie order follows insertion order, so results vary with input order. **Follow-up.** "The messages contain request ids. How do you group them?" That is problem M6. File: `c11_e06_top_k_errors.py`.
+**Insight.** Put the tie-break inside the sort key, not after it. **Common wrong answer.** `Counter.most_common`, whose tie order follows insertion order, so results vary with input order. **Follow-up.** "The messages contain request ids. How do you group them?" That is M6. File: `c11_e06_top_k_errors.py`.
 
 #### E7. Two latencies adding to a budget
-
-Picture a user request that is split into two backend calls, and the total time must fit inside a fixed budget. You need the pair of calls whose times add up to the budget, and you need their positions in the original list, not their values. Sorting would lose those positions, which is the first thing to avoid.
 
 Given a list of latencies and a budget, return indexes `(i, j)` with `i < j` whose values sum to the budget. Choose the smallest `j`, then the smallest `i`. Return `None` if there is none. Target: O(n) time.
 
@@ -218,8 +202,6 @@ Given a list of latencies and a budget, return indexes `(i, j)` with `i < j` who
 
 #### E8. Longest run of successes
 
-Picture a health check that records a status code for each probe. You want the longest streak of probes that stayed healthy. A streak can end on the very last probe, and that is an easy place to make a mistake, because the loop may finish before the streak is counted.
-
 Given a list of status codes, return the longest run of consecutive codes below 500. Target: O(n) time, O(1) space.
 
 <details><summary>Hints</summary>
@@ -234,8 +216,6 @@ Given a list of status codes, return the longest run of consecutive codes below 
 
 #### E9. Nearest-rank percentile
 
-Picture an SLO report that must say what the 99th percentile latency is, and the value decides whether the service passes or fails that week. A rounding slip can turn a pass into a fail, so the arithmetic has to be exact. This problem teaches you to notice where floating-point numbers can mislead you.
-
 Return the p-th percentile of a list by the nearest-rank rule: the value at position `ceil(p/100 * n)` in sorted order, counting from one. `p` is above 0 and at most 100. Raise on empty input. Target: O(n log n) time.
 
 <details><summary>Hints</summary>
@@ -246,11 +226,9 @@ Return the p-th percentile of a list by the nearest-rank rule: the value at posi
 
 </details>
 
-**Insight.** Exact arithmetic matters when a percentile is the pass or fail line of an SLO. The solution uses `Decimal`. **Common wrong answer.** `int(p/100*n)`, which is off by one for most inputs. **Follow-up.** "Do it in O(n) average." Use quickselect. File: `c11_e09_percentile.py`.
+**Insight.** Exact arithmetic matters when a percentile is the pass or fail line of an SLO; the solution uses `Decimal`. **Common wrong answer.** `int(p/100*n)`, which is off by one for most inputs. **Follow-up.** "Do it in O(n) average." Use quickselect. File: `c11_e09_percentile.py`.
 
 #### E10. Moving average
-
-Picture a dashboard that draws a smoothed line over the last few samples of a metric. Recomputing the sum for every point repeats most of the work from the point before. The smoothing should cost about the same for each new sample, however large the window is.
 
 Return the average of every full window of `k` samples. If `k` is larger than the list, return an empty list. Reject `k` of zero or less. Target: O(n) time.
 
@@ -266,8 +244,6 @@ Return the average of every full window of `k` samples. If `k` is larger than th
 
 #### E11. Missing shard id
 
-Picture a cluster with a numbered set of shards, where one shard has dropped out of the inventory. You need the one id that is absent. The inventory is too large to copy into a new structure, so the answer should come from arithmetic on what you already have.
-
 A cluster has shards `0..n`. You are given `n` distinct ids from that range. Return the missing one. Target: O(n) time, O(1) space.
 
 <details><summary>Hints</summary>
@@ -282,8 +258,6 @@ A cluster has shards `0..n`. You are given `n` distinct ids from that range. Ret
 
 #### E12. Duplicate id within k positions
 
-Picture a deduplication step that drops a request id if the same id shows up again within a short window. Only the recent ids matter, so the memory you need depends on the window size and not on the length of the whole stream. That is the key idea behind the solution.
-
 Return true if any id appears twice with at most `k` positions between the two occurrences. `k` of zero or less gives false. Target: O(n) time, O(k) space.
 
 <details><summary>Hints</summary>
@@ -294,17 +268,15 @@ Return true if any id appears twice with at most `k` positions between the two o
 
 </details>
 
-**Insight.** A set that mirrors the window gives O(1) membership. **Common wrong answer.** A dict of last-seen index, which works but needs the careful distance check. **Follow-up.** "The window is in seconds, not positions." Evict by timestamp from a deque. File: `c11_e12_duplicate_within_k.py`.
+**Insight.** A set that mirrors the window gives O(1) membership and memory that depends on the window, not the stream. **Common wrong answer.** A dict of last-seen index, which works but needs the careful distance check. **Follow-up.** "The window is in seconds, not positions." Evict by timestamp from a deque. File: `c11_e12_duplicate_within_k.py`.
 
-That closes the easy tier. If any of the twelve took more than twenty minutes, repeat it before you open the medium tier.
+If any of the twelve took more than twenty minutes, repeat it before the medium tier.
 
 #### 5. Medium tier: sixteen problems, 25 to 30 minutes each
 
-Picture a planning meeting where the story sounds simple, but the solution needs a specific tool hidden inside it. Medium problems work like that. The skill is to hear the structure in the story. "Last used" means ordering. "Overlapping" means sorting by start. "Smallest first among ready" means a heap. Say the structure aloud before you write a line, so the interviewer can hear your plan.
+The skill is hearing the structure in the story. "Last used" means ordering. "Overlapping" means sorting by start. "Smallest first among ready" means a heap. Say the structure aloud before you write a line.
 
 #### M1. Longest window with at most k failures
-
-Picture a canary deployment that tolerates a few failed requests in a row, and you want the longest stretch of traffic that still stays within that allowance. The stretch can start and stop anywhere, so the search has to move forward without going back over old ground.
 
 A list of 0 and 1 marks requests as success or failure. Return the length of the longest contiguous stretch with at most `k` ones. Target: O(n) time, O(1) space.
 
@@ -320,8 +292,6 @@ A list of 0 and 1 marks requests as success or failure. Return the length of the
 
 #### M2. Merge maintenance windows
 
-Picture a scheduling board where maintenance windows can overlap or touch, and the calendar must show each stretch of time once. You want a clean, sorted list of the merged windows, with no double bookings left in it.
-
 Windows are half-open `[start, end)`. Merge any that overlap or touch, so `[1,3)` and `[3,5)` become `[1,5)`. Return them sorted. Target: O(n log n) time.
 
 <details><summary>Hints</summary>
@@ -335,8 +305,6 @@ Windows are half-open `[start, end)`. Merge any that overlap or touch, so `[1,3)
 **Insight.** After sorting, only the last merged window can overlap the next. **Common wrong answer.** Replacing the end instead of taking the maximum, which shrinks a window that contains the next one. **Follow-up.** "Return the gaps instead." The full solution is in the worked scenarios. File: `c11_m02_merge_windows.py`.
 
 #### M3. Peak concurrent jobs
-
-Picture a capacity planner with a list of jobs, each with a start and an end time. The planner asks how many jobs run at once at the busiest moment. A job that ends at the same moment another one starts should not count as overlapping, and that rule shapes the sort order.
 
 Jobs are half-open `[start, end)`. Return the largest number running at the same time. Two jobs that touch do not overlap. Target: O(n log n) time.
 
@@ -352,9 +320,7 @@ Jobs are half-open `[start, end)`. Return the largest number running at the same
 
 #### M4. LRU cache
 
-Picture a service that caches its most recent lookups and must throw out the oldest unused entry when the cache is full. Both reads and writes count as use, so the order changes on every touch. A cache that is slow to reorder becomes the bottleneck it was meant to remove.
-
-Build a cache with `get` and `put` in O(1). On overflow, evict the least recently used key. Both `get` and an overwrite count as use. Target: O(1) per operation.
+Build a cache with `get` and `put` in O(1). On overflow, evict the least recently used key. Both `get` and an overwrite count as use.
 
 <details><summary>Hints</summary>
 
@@ -367,8 +333,6 @@ Build a cache with `get` and `put` in O(1). On overflow, evict the least recentl
 **Insight.** A hash map plus a doubly linked list gives O(1) for both jobs. **Common wrong answer.** A plain list for recency, which makes every touch O(n). **Follow-up.** "Write it without OrderedDict." Fluent Python, chapter 2, explains why a list is a poor queue and where `collections.deque` helps. File: `c11_m04_lru_cache.py`.
 
 #### M5. Kth largest in a stream
-
-Picture a monitor that receives a stream of latency samples and must report the kth largest value at any time. Storing the whole stream in sorted order is wasteful, because the top k is all the monitor ever needs. Keeping only what could still matter is the core move here.
 
 Create an object with `add(x)` that returns the kth largest value seen so far, or `None` before `k` values exist. Target: O(log k) per add, O(k) memory.
 
@@ -384,8 +348,6 @@ Create an object with `add(x)` that returns the kth largest value seen so far, o
 
 #### M6. Group log lines by template
 
-Picture an on-call team that sees a long stream of log lines and wants a count per type of event. Two lines that differ only in their numbers describe the same event. Normalising the numbers first turns a fuzzy clustering question into a simple count.
-
 Replace every run of digits in a line with `<N>`, count the lines per template, and return `(template, count)` sorted by count then template. Target: O(total characters).
 
 <details><summary>Hints</summary>
@@ -396,11 +358,9 @@ Replace every run of digits in a line with `<N>`, count the lines per template, 
 
 </details>
 
-**Insight.** Normalising before counting turns a clustering problem into a group-by. **Common wrong answer.** Replacing single digits, which gives `<N><N>` for `17`. **Follow-up.** "Hex ids and UUIDs are also noise." Add rules, and test that the rules do not merge different events. File: `c11_m06_log_templates.py`.
+**Insight.** Normalising before counting turns a clustering problem into a group-by. **Common wrong answer.** Replacing single digits, which gives `<N><N>` for `17`. **Follow-up.** "Hex ids and UUIDs are also noise." Add rules, and test that they do not merge different events. File: `c11_m06_log_templates.py`.
 
 #### M7. Canonical file path
-
-Picture a tool that receives a messy path with double slashes, dot segments and parent references, and must return the clean path. Think of walking a path in a file manager: a parent step goes back one level, and it never goes above the root. A stack is a natural way to model that walk.
 
 Turn an absolute path like `/a//b/./c/../d/` into `/a/b/d`. Ignore empty parts and `.`. A `..` removes the previous part and does nothing at the root. Target: O(n) time.
 
@@ -412,11 +372,9 @@ Turn an absolute path like `/a//b/./c/../d/` into `/a/b/d`. Ignore empty parts a
 
 </details>
 
-**Insight.** `..` is just a pop that is allowed to fail quietly at the root. **Common wrong answer.** String replace calls for `//` and `/./`, which fail on `/....`. A part named `...` is a normal name. **Follow-up.** "What about symlinks?" Then the filesystem decides, and a string function cannot. File: `c11_m07_simplify_path.py`.
+**Insight.** `..` is just a pop that is allowed to fail quietly at the root. **Common wrong answer.** String replace calls for `//` and `/./`, which fail on `/....`; a part named `...` is a normal name. **Follow-up.** "What about symlinks?" Then the filesystem decides, and a string function cannot. File: `c11_m07_simplify_path.py`.
 
 #### M8. Count windows summing to k
-
-Picture a billing check that looks for stretches of a usage series that add up to an exact target. Values can dip below zero, and that breaks the simple sliding window that works only for positive values. The prefix sums trick repairs that, and the hash table makes it fast.
 
 Count contiguous windows of an integer list whose sum is `k`. Values may be negative. Target: O(n) time.
 
@@ -432,8 +390,6 @@ Count contiguous windows of an integer list whose sum is `k`. Values may be nega
 
 #### M9. Dependency order, smallest name first
 
-Picture a deployment tool where services depend on each other, and it must start them in an order where each dependency comes first. When two services are ready at the same time, the smaller name goes first, so the plan is the same on every run. A cycle means nothing can start, and the tool should say which services are stuck.
-
 A map says which services each service needs first. Return a start order where every dependency comes first and ties go to the smallest name. If there is a cycle, raise an error naming the stuck services. Services that only appear as a dependency still count. Target: O((V+E) log V).
 
 <details><summary>Hints</summary>
@@ -447,8 +403,6 @@ A map says which services each service needs first. Return a start order where e
 **Insight.** If the order is shorter than the node set, the leftover nodes contain a cycle. **Common wrong answer.** A plain queue, which gives a valid order but not the smallest one. **Follow-up.** "Report the cycle path, not the stuck set." That is in P4. File: `c11_m09_lexi_toposort.py`.
 
 #### M10. Slowest rate that finishes in time
-
-Picture a team with a backlog of jobs and a deadline in hours. It needs the slowest worker rate that still finishes everything on time, because the slowest rate is the cheapest one to run. The question is the smallest rate that works, and that question has a useful shape.
 
 Jobs have sizes. A worker with rate `r` takes `ceil(size / r)` hours per job, one job at a time. Find the smallest integer `r` so all jobs finish within `hours`. Raise if `hours` is below the number of jobs. Target: O(n log max).
 
@@ -464,8 +418,6 @@ Jobs have sizes. A worker with rate `r` takes `ceil(size / r)` hours per job, on
 
 #### M11. Token bucket
 
-Picture an API gateway that must allow short bursts from each client but cap the steady rate. A token bucket is the usual tool for that. The job is to write it so it can be tested without sleeping, which means the caller passes in the time.
-
 Build a limiter with a rate in tokens per second and a capacity. It starts full. `allow(now, cost)` takes tokens if they exist. The caller passes the time. Handle a clock that moves backwards. Target: O(1) per call.
 
 <details><summary>Hints</summary>
@@ -479,8 +431,6 @@ Build a limiter with a rate in tokens per second and a capacity. It starts full.
 **Insight.** Lazy refill needs no background thread. **Common wrong answer.** Reading the wall clock inside the class, which makes tests flaky, and forgetting the capacity cap after a long idle. **Follow-up.** "Return how long to wait." The full solution is in the worked scenarios. File: `c11_m11_token_bucket.py`.
 
 #### M12. Consistent hash ring
-
-Picture a cache layer that spreads keys across several servers. Adding or removing one server should move only a small share of the keys. A plain modulo rule moves almost everything when the server count changes, so the placement needs a ring instead.
 
 Build a ring with virtual nodes. `get(key)` returns the owner. Removing a node must only move the keys it owned. Use a stable hash. Target: O(log N) per lookup.
 
@@ -496,8 +446,6 @@ Build a ring with virtual nodes. `get(key)` returns the owner. Removing a node m
 
 #### M13. Retry delays with full jitter
 
-Picture a client that retries a failed call, and many clients retrying on the same schedule can knock the server over again. Random delays spread the retries out. A total budget stops the retries from running past the caller's deadline.
-
 Return a list of delays for `attempts` retries. The ceiling is `min(cap, base * 2**i)`. Each delay is uniform between zero and the ceiling. Accept a random generator for tests. Stop early if the total would exceed a budget. Target: O(attempts).
 
 <details><summary>Hints</summary>
@@ -511,8 +459,6 @@ Return a list of delays for `attempts` retries. The ceiling is `min(cap, base * 
 **Insight.** Jitter spreads retries so clients do not return in step. **Common wrong answer.** Exponential delay with no jitter, which keeps clients synchronised, or no budget, which keeps retrying past the caller's deadline. **Follow-up.** "Why not add jitter on top of the delay?" See chapter 20.9. File: `c11_m13_backoff.py`.
 
 #### M14. Shortest span holding all event types
-
-Picture a trace with events of several types arriving over time, and you want the shortest window that contains every required type. Moving the right edge forward and shrinking from the left is the search pattern that finds it. The trick is to track how many required types are still missing, rather than re-checking the window each time.
 
 Events are `(timestamp, type)` sorted by time. Return the shortest time span `(start, end)` that contains every required type, or `None`. Target: O(n) time.
 
@@ -528,8 +474,6 @@ Events are `(timestamp, type)` sorted by time. Return the shortest time span `(s
 
 #### M15. Expand nested repeat notation
 
-Picture a config tool that receives nested repeat notation and must turn it into the full string before it deploys. Nested means the inner part has to be built before the outer repeat can be applied. A stack keeps the outer context safe while the inner part is being built.
-
 Expand `3[a2[c]]` to `accaccacc`. Counts can have several digits. Input is valid. Target: O(output length).
 
 <details><summary>Hints</summary>
@@ -543,8 +487,6 @@ Expand `3[a2[c]]` to `accaccacc`. Counts can have several digits. Input is valid
 **Insight.** The stack saves the outer context while the inner one is built. **Common wrong answer.** Reading one digit for the count, which breaks on `10[x]`. **Follow-up.** "Reject invalid input with a useful message." File: `c11_m15_decode_string.py`.
 
 #### M16. Value of a key at time t
-
-Picture a config store that keeps a history of values for each key, and a reader asks what the value was at a given moment. The history is already in time order, so the reader can jump straight to the right spot instead of reading the whole history.
 
 Build a store with `set(key, value, ts)` and `get(key, ts)`, where `get` returns the value with the largest timestamp not after `ts`. Timestamps rise per key. Target: O(1) set, O(log n) get.
 
@@ -560,11 +502,9 @@ Build a store with `set(key, value, ts)` and `get(key, ts)`, where `get` returns
 
 #### 6. Harder tier: eight problems, 40 minutes each
 
-Picture a harder problem as a medium idea with more bookkeeping. These are not exotic. The usual failure is a broken invariant, which is a rule the data structure must keep true after every step. Before you code, write the invariant in one sentence. Then write the test that would catch you breaking it, because that test is what protects you when you change the code under pressure.
+A harder problem is a medium idea with more bookkeeping. The usual failure is a broken invariant, a rule the data structure must keep true after every step. Before you code, write the invariant in one sentence, then write the test that would catch you breaking it.
 
 #### H1. LFU cache
-
-Picture a cache full of keys with uneven traffic, and the team wants to keep the keys that are used most often, not just the ones used most recently. Counting uses makes this harder than the LRU cache, because the counts must stay correct as keys move between groups.
 
 Like M4, but evict the least frequently used key. Among keys with the same count, evict the least recently used. Both `get` and an overwrite raise the count. Target: O(1) per operation.
 
@@ -580,8 +520,6 @@ Like M4, but evict the least frequently used key. Among keys with the same count
 
 #### H2. Sliding window maximum
 
-Picture a latency panel that needs the highest value in every window of recent samples as the window slides along. Scanning each window works but repeats most of the work. The sliding structure should remember only the values that could still be the maximum later.
-
 Return the maximum of every window of `k` samples. Target: O(n) time.
 
 <details><summary>Hints</summary>
@@ -595,8 +533,6 @@ Return the maximum of every window of `k` samples. Target: O(n) time.
 **Insight.** Each index is pushed and popped once. **Common wrong answer.** `max()` per window, which is O(nk). **Follow-up.** "How would this feed a peak-latency panel?" File: `c11_h02_sliding_max.py`.
 
 #### H3. Sliding window median
-
-Picture a panel that shows the median of the last few samples as they stream in. The median sits between two heaps, one holding the lower half and one holding the upper half. A heap cannot remove an item from its middle, so removals need a different handling, and that is what this problem teaches.
 
 Return the median of every window of `k` samples. For even `k`, return the mean of the two middle values. Target: O(n log k) time.
 
@@ -612,8 +548,6 @@ Return the median of every window of `k` samples. For even `k`, return the mean 
 
 #### H4. Cheapest route with at most k hops
 
-Picture a network planner who needs the cheapest route between two nodes, with a limit on how many hops the route may use. The cheapest route may need too many hops, so the cost alone is not enough to decide. The hop limit has to shape how the search runs.
-
 Nodes are `0..n-1`. Edges are `(u, v, cost)` with non-negative cost. Return the cheapest cost from `src` to `dst` using at most `k` intermediate nodes, or `-1`. Target: O(k times E).
 
 <details><summary>Hints</summary>
@@ -627,8 +561,6 @@ Nodes are `0..n-1`. Edges are `(u, v, cost)` with non-negative cost. Return the 
 **Insight.** The copy is the whole trick. Without it a round can chain several edges. **Common wrong answer.** Plain Dijkstra, which finds the cheapest path even when it uses too many hops. **Follow-up.** "Do it with Dijkstra." Put `(node, hops used)` in the state. File: `c11_h04_cheapest_route.py`.
 
 #### H5. Edit distance of two config lines
-
-Picture a diff tool that compares two config lines and reports how many edits turn one into the other. The table of answers for prefixes is the standard way to build it. The same pattern appears in spell checkers and in tools that compare files.
 
 Return the least number of insertions, deletions and replacements that turn one string into another. Target: O(nm) time, O(min) space.
 
@@ -644,8 +576,6 @@ Return the least number of insertions, deletions and replacements that turn one 
 
 #### H6. Pack models onto one GPU
 
-Picture a scheduler that must choose which models to load on one GPU. Each model uses a set amount of memory and gives a set value, and the total memory is limited. Taking the best value per unit of memory looks reasonable, but it can fail on small cases, so the table is the honest method here.
-
 Each model has a memory size and a value. One GPU has a memory budget. Return the best total value and which models to load. Each model is loaded at most once. Target: O(n times capacity).
 
 <details><summary>Hints</summary>
@@ -659,8 +589,6 @@ Each model has a memory size and a value. One GPU has a memory budget. Return th
 **Insight.** The state is small because memory is a bounded integer. **Common wrong answer.** Greedy by value per gigabyte, which fails on small cases. **Follow-up.** "The capacity is huge." Then the table is too large, and you discuss branch and bound or scaling the sizes. File: `c11_h06_gpu_pack.py`.
 
 #### H7. Online clusters of failed hosts
-
-Picture hosts that start failing, with some failed hosts linked to each other. An on-call engineer wants the number of failure clusters and the size of the largest one after each event. Redoing a full graph search after every event would waste time, so the answer should update as events arrive.
 
 Hosts fail and links between failed hosts appear one at a time. After each event, report the number of clusters and the largest cluster size. Target: near-constant time per event.
 
@@ -676,8 +604,6 @@ Hosts fail and links between failed hosts appear one at a time. After each event
 
 #### H8. Route table with wildcards
 
-Picture a gateway that matches request paths against a list of routes, some of which contain wildcards. When several routes match, the more specific one should win. A route that looks right can still dead-end, so the search has to be able to step back and try another path.
-
 Routes are paths like `/v1/models/*/infer`. A star matches exactly one segment. When several routes match, prefer static segments over a star at the earliest differing position. Ignore empty segments. Target: O(path length) per match, plus backtracking.
 
 <details><summary>Hints</summary>
@@ -692,13 +618,9 @@ Routes are paths like `/v1/models/*/infer`. A star matches exactly one segment. 
 
 #### 7. Mini-projects: four SRE tasks
 
-Picture a take-home exercise, or the late part of a coding round, where you have an hour to an hour and a half and must hand in a small module. These are longer than the problems above and closer to that kind of work. The goal is a small, tested module with a clear interface, and an explanation of what the numbers mean for an operator.
-
-Nebius has not published a coding task of this kind. These are my reasoning about the sort of work the posting describes: SLOs and alert design, routing and retry logic, telemetry at large volume and automation.
+These are longer, closer to a take-home or the late part of a round (an hour to an hour and a half). The goal is a small, tested module with a clear interface, and an explanation of what the numbers mean for an operator. Nebius has not published a coding task of this kind; these reflect the work the posting describes: SLOs and alert design, routing and retry logic, telemetry at large volume, and automation.
 
 #### P1. SLO burn from a log stream
-
-Picture an SRE team that wants to know, from a stream of request logs, whether the service is spending its error budget too fast. The tool must work on a long log without storing every line. It must alert only when the problem is both large and still happening.
 
 Lines look like `<ISO time> <method> <path> <status> <latency_ms>`. A request is bad when the status is 500 or more, or latency is above a limit. Report the burn rate over several windows, where burn rate is the bad fraction divided by the error budget. Alert only when a long window and a short window both exceed a threshold. Memory must stay bounded. Count malformed lines. Target: O(1) per line.
 
@@ -710,11 +632,17 @@ Lines look like `<ISO time> <method> <path> <status> <latency_ms>`. A request is
 
 </details>
 
-**Insight.** A burn rate of one spends the budget exactly at the pace that would use it up by the end of the period. **Common wrong answer.** Storing every line, or alerting on the long window alone, which keeps paging long after recovery. **Follow-up.** "Which thresholds?" The thresholds are inputs. The Google SRE Workbook chapter on alerting on SLOs recommends, for a 99.9 percent SLO, three multiwindow alerts. A burn rate of 14.4 over 1 hour with a 5-minute short window consumes 2 percent of the budget and pages. A burn rate of 6 over 6 hours with a 30-minute window consumes 5 percent and pages. A burn rate of 1 over 3 days with a 6-hour window consumes 10 percent and opens a ticket. The workbook advises a short window of one twelfth of the long window. Multiply each burn rate by 0.001 to get the error ratio, so 14.4 means a 1.44 percent error rate. Chapter 20.19 covers the reasoning. Files: `c11_p1_slo_burn.py`. See also chapter 20.19.
+**Insight.** A burn rate of one spends the budget exactly at the pace that would use it up by the end of the period. **Common wrong answer.** Storing every line, or alerting on the long window alone, which keeps paging long after recovery.
+
+**Follow-up.** "Which thresholds?" They are inputs. The Google SRE Workbook chapter on alerting on SLOs recommends, for a 99.9 percent SLO, three multiwindow alerts:
+
+- Burn rate 14.4 over 1 hour (5-minute short window): consumes 2 percent of the budget, pages.
+- Burn rate 6 over 6 hours (30-minute short window): consumes 5 percent, pages.
+- Burn rate 1 over 3 days (6-hour short window): consumes 10 percent, opens a ticket.
+
+The short window is one twelfth of the long window. Multiply each burn rate by 0.001 for the error ratio, so 14.4 means a 1.44 percent error rate. Chapter 20.19 covers the reasoning. File: `c11_p1_slo_burn.py`.
 
 #### P2. Rate limiter with tests
-
-Picture a product team that needs a per-customer rate limiter for an API, and the code will run in several threads at once. The two common algorithms behave differently at the edges, so the design must choose one on purpose and say why.
 
 Build a per-key limiter with two algorithms: a token bucket and an exact sliding-window log. Each call returns whether it is allowed and a retry-after in seconds. Bound memory by evicting idle keys. Make it safe for threads. Target: O(1) per call for the bucket, amortised O(1) for the log.
 
@@ -730,8 +658,6 @@ Build a per-key limiter with two algorithms: a token bucket and an exact sliding
 
 #### P3. Time-series store
 
-Picture a metrics system that stores a stream of points, where points can arrive late or arrive twice. Dashboards ask for ranges of time and for coarse steps, so the store has to answer both kinds of question quickly.
-
 Store named series of `(timestamp, value)`. Support insert with out-of-order and duplicate timestamps, a range query over `[start, end)`, downsampling into fixed steps with `avg`, `sum`, `min`, `max`, `count` or `last`, and a retention call that drops old points. Skip empty buckets. Target: O(log n + k) per range query.
 
 <details><summary>Hints</summary>
@@ -742,11 +668,9 @@ Store named series of `(timestamp, value)`. Support insert with out-of-order and
 
 </details>
 
-**Insight.** Sorted storage makes ranges cheap and downsampling a single pass. **Common wrong answer.** A dict from timestamp to value, which makes every range query a full scan. **Follow-up.** "Multiple label sets, and ten million series." Chapter 20.15 covers high-volume telemetry and series cardinality. Files: `c11_p3_tsdb.py`.
+**Insight.** Sorted storage makes ranges cheap and downsampling a single pass. **Common wrong answer.** A dict from timestamp to value, which makes every range query a full scan. **Follow-up.** "Multiple label sets, and ten million series." Chapter 20.15 covers high-volume telemetry and series cardinality. File: `c11_p3_tsdb.py`.
 
 #### P4. Rollout planner
-
-Picture a release manager with a list of services that must go out in a certain order, who wants the rollout in waves where each wave can run in parallel. A loop in the dependencies would stop the whole plan, so the planner has to report the loop rather than hide it.
 
 Given which services must be rolled out before which, produce waves where each wave can go out at the same time. Detect cycles and print one cycle path. Support a cap on parallel services. After a failure, list every service that is now blocked. Target: O(V+E) for planning without a cap.
 
@@ -758,11 +682,11 @@ Given which services must be rolled out before which, produce waves where each w
 
 </details>
 
-**Insight.** The number of waves without a cap equals the longest dependency chain. **Common wrong answer.** Claiming the capped plan is optimal. Optimal scheduling with a cap is hard in general, so say it is a heuristic. **Follow-up.** "Canary first, and roll back dependants if a service fails." Chapter 20.14 covers safe model rollout. Files: `c11_p4_rollout_planner.py`.
+**Insight.** The number of waves without a cap equals the longest dependency chain. **Common wrong answer.** Claiming the capped plan is optimal. Optimal scheduling with a cap is hard in general, so say it is a heuristic. **Follow-up.** "Canary first, and roll back dependants if a service fails." Chapter 20.14 covers safe model rollout. File: `c11_p4_rollout_planner.py`.
 
 #### 8. A four-week schedule
 
-Picture the run-up to the loop, with a calendar that has room for about five sessions a week. The schedule below assumes five sessions of about ninety minutes, with one rest day. It also assumes you have already read chapters 20.8 to 20.10. If the loop is sooner, drop week 3.
+This assumes about five 90-minute sessions a week, one rest day, and that you have read chapters 20.8 to 20.10. If the loop is sooner, drop week 3.
 
 | Week | Work |
 |---|---|
@@ -771,11 +695,11 @@ Picture the run-up to the loop, with a calendar that has room for about five ses
 | 3 | H1 to H8, two per session, with the invariant said aloud before coding. P2 on the weekend. |
 | 4 | P1, P3 and P4, one every two days. Redo the six problems that cost you most hints. Finish with two timed mock rounds. |
 
-In week 4, record yourself once. Most people go silent exactly when they are stuck, and that is the moment the interviewer most wants to hear you. Listen back and mark the silences. **Move up a tier when most problems in the current one go clean, not when the calendar says so.**
+In week 4, record yourself once. Most people go silent exactly when they are stuck, which is when the interviewer most wants to hear you. **Move up a tier when most problems in the current one go clean, not when the calendar says so.**
 
 ### How to answer out loud
 
-Picture the interviewer reading you a prompt, and you have a few seconds before you must speak. The five prompts below are the ones you are most likely to meet. For each one, the list shows the order in which to speak, so your first words are a plan and not a guess.
+The five prompts below are the ones you are most likely to meet. For each, the order in which to speak, so your first words are a plan and not a guess.
 
 **"Compress a string."** Restate: runs become letter plus count. Ask whether digits can appear and whether a run of one keeps its count. State that you keep the original if the result is not shorter. Say O(n) time and space, trace `"aaabcc"`, then test empty, one character and a run over nine. Expect "now decode it".
 
@@ -789,11 +713,11 @@ Picture the interviewer reading you a prompt, and you have a few seconds before 
 
 ### Worked scenarios
 
-These four cases and one outline show the full path from a prompt to a tested answer. Each case starts with what the interviewer says, then shows the reasoning you would speak, then the code, then the check that proves the code. Read the reasoning first and the code second, because the reasoning is what the interviewer hears.
+Four cases and one outline show the path from a prompt to a tested answer: what the interviewer says, the reasoning you would speak, the code, then the check that proves it. The reasoning is what the interviewer hears, so read it before the code.
 
 #### Scenario 1: compress a string, live
 
-Picture the interviewer saying, "Compress runs of equal letters, but only if it helps." You restate the problem, ask about digits, and agree that the input is lowercase. A brute force is obvious, so you go straight to one pass over the string. The solution keeps the current character and its length, and flushes a run whenever the character changes.
+The interviewer says, "Compress runs of equal letters, but only if it helps." Restate, ask about digits, agree the input is lowercase. Go straight to one pass: keep the current character and its length, and flush a run whenever the character changes.
 
 ```python
 # code/part20/c11_solutions/c11_e02_compress_string.py
@@ -833,11 +757,11 @@ def decompress(packed):
     return "".join(out)
 ```
 
-Trace `"aaabcc"`. The runs are `a3`, `b`, `c2`, so the packed text is `a3bc2` with five characters, shorter than six, so it is returned. Trace `"aabb"`: the packed text `a2b2` is as long as the input, so the original returns. The test file also checks `decompress(compress(s)) == s` on random strings. The answer is O(n) time and O(n) space.
+Trace `"aaabcc"`: runs `a3`, `b`, `c2` give `a3bc2`, five characters against six, so it is returned. Trace `"aabb"`: `a2b2` is as long as the input, so the original returns. The test file also checks `decompress(compress(s)) == s` on random strings. O(n) time and space.
 
 #### Scenario 2: the token bucket and its clock
 
-Picture the interviewer saying, "Write a limiter that allows 2 requests per second with bursts up to 4." The tempting design is a timer thread that adds tokens on a schedule. A missed tick loses tokens, though, and the timer adds a thread you must manage. A better design computes the refill when `allow` is called, and it survives a clock that moves backwards.
+The interviewer says, "Write a limiter that allows 2 requests per second with bursts up to 4." The tempting design is a timer thread that adds tokens, but a missed tick loses tokens and the thread must be managed. Compute the refill when `allow` is called instead; this also survives a clock that moves backwards.
 
 ```python
 # code/part20/c11_solutions/c11_m11_token_bucket.py
@@ -879,11 +803,11 @@ class TokenBucket:
         return max(0.0, (cost - self._tokens) / self.rate)
 ```
 
-The test drives the clock by hand. At time zero, four calls pass and the fifth fails. At 0.5 seconds exactly one token has returned. A property test then runs random call sequences and checks that the number of tokens given out never exceeds `capacity + rate * elapsed`. That inequality is the bucket's contract, and it does not depend on the implementation. The follow-up is P2.
+The test drives the clock by hand. At time zero four calls pass and the fifth fails. At 0.5 seconds exactly one token has returned. A property test runs random call sequences and checks that tokens given out never exceed `capacity + rate * elapsed`, the bucket's contract, which does not depend on the implementation. The follow-up is P2.
 
 #### Scenario 3: merge windows and the off-by-one
 
-Picture the interviewer saying, "Merge overlapping maintenance windows." You must decide aloud whether `[1,3)` and `[3,5)` overlap. Say that they touch, and that touching windows are usually merged for planning. Then ask whether that is what they want, because a clear question at this point is worth more than a silent guess. The solution sorts the windows and merges them into a list.
+The interviewer says, "Merge overlapping maintenance windows." Decide aloud whether `[1,3)` and `[3,5)` overlap: say they touch, that touching windows are usually merged for planning, and ask whether that is what they want. Then sort and merge.
 
 ```python
 # code/part20/c11_solutions/c11_m02_merge_windows.py
@@ -901,11 +825,11 @@ def merge_windows(intervals):
     return [tuple(x) for x in out]
 ```
 
-The test compares against a brute force that marks every covered integer cell and groups adjacent cells. For integer endpoints that rule is exactly "touching merges", so a mismatch would show a boundary bug. The trap is the line with the maximum. Without it, `[1,10)` followed by `[2,3)` would return `[1,3)`.
+The test compares against a brute force that marks every covered integer cell and groups adjacent cells; for integer endpoints that is exactly "touching merges", so a mismatch shows a boundary bug. The trap is the maximum line: without it, `[1,10)` followed by `[2,3)` would return `[1,3)`.
 
 #### Scenario 4: the sliding median that only passes small tests
 
-Picture the two-heap solution passing the example you were given. Then the interviewer adds `[2,2,2,2]` with `k=2`, and the answer goes wrong. Using the heap length as the size gives wrong medians once dead entries remain in a heap. Track the live sizes separately, and prune dead entries only when they reach a heap top.
+The two-heap solution passes the example, then the interviewer adds `[2,2,2,2]` with `k=2` and the answer goes wrong. Using heap length as the size gives wrong medians once dead entries remain in a heap. Track live sizes separately, and prune dead entries only when they reach a heap top.
 
 ```python
 # code/part20/c11_solutions/c11_h03_sliding_median.py
@@ -973,11 +897,11 @@ def sliding_median(nums, k):
     return out
 ```
 
-The test compares against sorting each window on 1,500 random inputs with a tiny value range. A tiny range matters here, because it forces many duplicates, and duplicates are where lazy deletion breaks. If you write your own, make small value ranges your first test.
+The test compares against sorting each window on 1,500 random inputs with a tiny value range. The tiny range forces many duplicates, which is where lazy deletion breaks. If you write your own, make small value ranges your first test.
 
 #### Scenario 5: the SLO burn tracker, in outline
 
-Picture the interviewer asking, "Are we burning budget too fast?" The key calculation is short. The file holds the parsing and the bucket eviction around it, but the interview answer hangs on the burn and alert rules shown below.
+The interviewer asks, "Are we burning budget too fast?" The file holds parsing and bucket eviction, but the interview answer hangs on the burn and alert rules.
 
 ```python
 # excerpt: the burn and alert rules in code/part20/c11_solutions/c11_p1_slo_burn.py
@@ -999,11 +923,11 @@ Picture the interviewer asking, "Are we burning budget too fast?" The key calcul
         return fired
 ```
 
-Suppose a 99 percent target, so the budget is 0.01. Ten bad requests in 105 give a bad fraction of about 0.095, and a burn rate of about 9.5. The test file asserts that figure exactly with the formula, and then checks that an alert with both windows over the threshold fires while one with a recovered short window does not. The test also asserts that after 100,000 seconds of traffic at most eleven one-minute buckets remain with a ten-minute retention, which proves memory is bounded.
+With a 99 percent target the budget is 0.01. Ten bad requests in 105 give a bad fraction of about 0.095 and a burn rate of about 9.5. The test asserts that figure, checks that an alert with both windows over the threshold fires while one with a recovered short window does not, and asserts that after 100,000 seconds of traffic at most eleven one-minute buckets remain with a ten-minute retention, proving memory is bounded.
 
 ### Drill questions
 
-Imagine a friend with a whiteboard asking you these ten questions in a row. Answer each one out loud before you open the answer, and notice which ones you could only answer by looking.
+Answer each one out loud before you open the answer, and notice which ones you could only answer by looking.
 
 1. Why does E9 use `Decimal`?
 
@@ -1087,16 +1011,11 @@ Minimising waves under a parallelism cap is hard in general. Starting the longes
 
 ### Common mistakes and weak answers
 
-Imagine the interviewer's notes at the end of the round. The same few weak habits appear on most candidates' pages, and each one has a short fix you can rehearse before the day.
+The same few weak habits appear on most candidates' pages, and each has a short fix you can rehearse.
 
-Typing before restating the problem loses more points than a wrong line. Say the problem back and write two examples first, because the interviewer needs to see that you understood the question.
-
-Ignoring empty input is the cheapest loss of all. Say "empty returns empty" as you write the loop, so the case is handled and the interviewer hears you handle it.
-
-Giving only the clever solution leaves no fallback if you get stuck. Describe the brute force and its cost first, so the interviewer knows you have a correct answer in hand before you attempt the better one.
-
-Going quiet is a failure, because the official page says to speak aloud and ask for hints. Say what you tried and what you suspect, even when the suspicion is weak.
-
-Treating malformed input as impossible is an SRE-specific error. In E3 and P1 the bad line is counted and the loop goes on, and that habit is what an operations interviewer is listening for.
-
-Calling a heuristic optimal, as with the capped plan in P4, looks worse than saying "greedy, and here is when it fails". Naming the limit of your method is a sign of experience, not of weakness.
+- **Typing before restating the problem** loses more points than a wrong line. Say the problem back and write two examples first.
+- **Ignoring empty input** is the cheapest loss of all. Say "empty returns empty" as you write the loop, so the interviewer hears you handle it.
+- **Giving only the clever solution** leaves no fallback if you get stuck. Describe the brute force and its cost first.
+- **Going quiet** is a failure, because the official page says to speak aloud and ask for hints. Say what you tried and what you suspect, even when the suspicion is weak.
+- **Treating malformed input as impossible** is an SRE-specific error. In E3 and P1 the bad line is counted and the loop goes on, which is what an operations interviewer listens for.
+- **Calling a heuristic optimal**, as with the capped plan in P4, looks worse than saying "greedy, and here is when it fails". Naming the limit of your method signals experience.
