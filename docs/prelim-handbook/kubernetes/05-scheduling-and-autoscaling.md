@@ -550,6 +550,10 @@ For a GPU model server, measure readiness time first. It is how long a new repli
 
 ### 3. Vertical Pod Autoscaler (VPA)
 
+![Vertical Pod Autoscaler cheat sheet: components, update modes, boundaries, Off-mode recommendations, troubleshooting](/img/linux-prelims/82a-k8s-vpa.jpg)
+
+*Figure: Vertical Pod Autoscaler at a glance: three components, update modes, boundaries, reading recommendations, caveats.*
+
 Requests often drift from real usage. VPA adjusts requests and limits instead of the replica count. It lives in the kubernetes/autoscaler subproject and uses the `VerticalPodAutoscaler` CRD. It has three components:
 
 - **Recommender** analyses historical and live usage and produces target, lower and upper bounds.

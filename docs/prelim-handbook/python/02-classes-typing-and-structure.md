@@ -12,6 +12,10 @@ description: "Classes and dataclasses, type hints, modules, packages and virtual
 
 ### 1. Classes and objects
 
+![Classes and objects cheat sheet: attributes, methods, dunder methods, inheritance and MRO, composition, context managers](/img/linux-prelims/py-classes-objects.jpg)
+
+*Figure: Classes and objects: attributes, method kinds, special methods, inheritance, composition and context managers.*
+
 #### Class definition and instances
 
 Someone defines one shared tag list at the top of a node class, one node appends a tag, and every node in the cluster reports it. Nothing looks wrong, which is why the bug is common.
@@ -308,6 +312,10 @@ print(rec1.jobs, rec2.info())
 Named tuples fill a similar role, mapping attribute names to tuple positions.
 
 ### 3. Data class builders
+
+![Data class builders and typing cheat sheet: namedtuple, NamedTuple, dataclass, type hints, Protocol](/img/linux-prelims/py-dataclasses-typing.jpg)
+
+*Figure: Data class builders and typing: namedtuple, NamedTuple, dataclass, type hints, Protocol and how to choose.*
 
 Writing the fourth `__init__`, `__repr__` and `__eq__` for the same kind of record is the moment to reach for a data class builder: a **dataclass** is a class whose boring methods Python writes from the field annotations.
 

@@ -12,6 +12,10 @@ description: "How Python runs, core types and collections, comprehensions, gener
 
 ### 1. How Python runs programs
 
+![How Python runs programs: source, bytecode, PVM, imports, sys.path, ways to run, venv, troubleshooting](/img/linux-prelims/py-01-execution-model.jpg)
+
+*Figure: How Python runs a program: bytecode, the import cache, sys.path, the ways to launch code, and common failures.*
+
 What happens between typing `python3` and seeing output explains the errors you will see, the files in `__pycache__`, and why an import runs module code only once.
 
 #### The execution model
@@ -123,6 +127,10 @@ Use the distribution's `python3` for system scripts. For applications, use an is
 
 ### 2. Objects, names and references
 
+![Objects, names and references cheat sheet: aliasing, mutability, copying, reference counting, mutable default trap](/img/linux-prelims/py-02-objects-names.jpg)
+
+*Figure: Names, objects and references: identity vs equality, mutability, aliasing, copies, reference counting and the mutable default trap.*
+
 A function appends an item to a list, and later a different variable holds the item too, though nobody touched it. The cause: in Python, a name is a label, not a box.
 
 #### Everything is an object
@@ -223,6 +231,10 @@ Three quiet traps: floating-point rounding in metrics and thresholds (compare wi
 
 ### 4. Strings and bytes
 
+![Strings and bytes cheat sheet: encode/decode boundary rule, f-strings, methods, Unicode errors, regex](/img/linux-prelims/py-04-strings-bytes.jpg)
+
+*Figure: Strings and bytes: the decode-at-input, encode-at-output rule, formatting, building strings, Unicode errors and regex basics.*
+
 Data read from a file or socket comes back as `bytes` (`b'...'`), not text, and mixing the two raises `TypeError` on the spot.
 
 A `str` is an **immutable sequence of Unicode code points**. `bytes` is an immutable sequence of integers 0 to 255 (raw data), and `bytearray` is its mutable form. Python never converts between text and bytes silently: **encode** with `s.encode("utf-8")`, **decode** with `b.decode("utf-8")`. Files, sockets and subprocess pipes deal in bytes unless opened in text mode with an encoding (chapter 3.5).
@@ -278,6 +290,10 @@ if m:
 ```
 
 ### 5. Core collections
+
+![Core collections cheat sheet: list, tuple, dict, set, str, deque, Counter, defaultdict with complexity and common mistakes](/img/linux-prelims/py-05-core-collections.jpg)
+
+*Figure: Core collections: what each is for, mutability, ordering, operation costs and common mistakes.*
 
 Checking each of many hostnames against a list is slow; against a set it is nearly instant. The collection you pick sets the speed and the bugs.
 
@@ -650,6 +666,10 @@ lazy = (line for line in f if "ERROR" in line)         # generator expression: l
 ```
 
 ### 8. Functions
+
+![Python functions cheat sheet: parameter kinds, LEGB scope, closures, decorators, recursion, mutable default trap](/img/linux-prelims/py-08-functions.jpg)
+
+*Figure: Functions: parameter kinds, scope, closures, decorators, return values, recursion and the mutable default trap.*
 
 Pasting the same ten lines into five places means a bug fix lands in four of them. A function keeps the logic in one place, defers code until called, lets you split a large system into small testable pieces, and (paired with an object) becomes a method.
 
@@ -1221,6 +1241,10 @@ env = {
 If a comprehension needs a second look, split it into a loop.
 
 ### 8. Iterables, iterators and generators
+
+![Comprehensions, iterables, iterators and generators cheat sheet with a lazy log pipeline](/img/linux-prelims/py-07-iterators-generators.jpg)
+
+*Figure: Comprehensions, the iterator protocol and generators, and how they build memory-efficient log pipelines.*
 
 Reading a large log file cannot load it all at once. Iterators and generators handle one item at a time with flat memory.
 
