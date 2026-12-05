@@ -10,6 +10,10 @@ description: "Load, run queue, throttling, memory and OOM, disk latency, and net
 
 ## 20.5 CPU, memory, disk and the scheduler
 
+![CPU, memory, disk and the scheduler cheat sheet](/img/linux-prelims/nb-205-cpu-mem-disk.jpg)
+
+*Figure: CPU, memory, disk and the scheduler: load, CPU states, cgroup throttling, OOM, block I/O, PSI, NUMA and how to classify a bottleneck.*
+
 ### What the interviewer is testing
 
 A pod serving a model has become slow, and the on-call channel is full of messages. You are on the node with a shell, and the interviewer wants to hear how you would think about the first ten minutes. This chapter serves the Linux console round. Nebius describes the technical interviews as including "practical tasks in the Linux console", and as covering "coding, troubleshooting, debugging". The job posting asks for debugging "from kernel to application layer". One candidate reported a one-hour Linux troubleshooting stage done through the command line, and a separate 30-minute production incident stage. These are anecdotes, not a promise. Prepare for the hardest version of each.

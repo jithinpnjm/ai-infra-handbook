@@ -10,6 +10,10 @@ description: "Triage method for a sick Linux box, then file descriptors, strace,
 
 ## 20.3 Triage method for a sick Linux box
 
+![Triage method for a sick Linux box: fixed order, 60-second checklist, USE method, commands, troubleshooting](/img/linux-prelims/nb-203-triage.jpg)
+
+*Figure: Triage method: the fixed order of checks, the 60-second checklist, the USE method and how to narrate your reasoning.*
+
 Honest status first. The first version of this chapter could not be run on the Mac it was written on, because that Mac had no Docker daemon. The scripts were run later on Linux, with limits. They ran in a throwaway container, `ubuntu:24.04`, image digest `sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852`, arm64, on the Docker VM kernel `6.18.37-0-virt` with 2 CPUs and no swap. **A container shares the VM's kernel and hides parts of it, so some output here differs from a real server.** Section "What the container run showed" lists the differences, and "Not verified" lists what still could not run. Keep that caveat in mind as you read every output sample below.
 
 ### What the interviewer is testing
@@ -536,6 +540,10 @@ Imagine the interviewer's notes at the end of the console round. The weak answer
 - **Pretending to know Nebius's setup.** Say it is unpublished and give your reasoning.
 
 ## 20.4 Files, descriptors, syscalls and permissions
+
+![Files, descriptors, syscalls and permissions cheat sheet](/img/linux-prelims/nb-204-syscalls.jpg)
+
+*Figure: Files, descriptors, syscalls and permissions: file descriptors, strace, inodes, deleted-but-open files, limits and errno values.*
 
 A service is failing and the interviewer has handed you a shell. The log says `Too many open files`, or `No space left on device` while the disk looks half empty, or `Permission denied` on a file whose mode is 666. You have a few minutes, and every command you type is being watched. This chapter explains the mechanism behind each of those three messages and gives you an order in which to check them. The order matters as much as the commands, because it lets you say what you are doing and why at every step.
 

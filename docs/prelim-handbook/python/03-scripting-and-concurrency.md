@@ -12,6 +12,10 @@ description: "Exceptions, logging, files, subprocess, robust scripts, threads, p
 
 ### 1. Exceptions
 
+![Exceptions cheat sheet: try/except/else/finally, hierarchy, chaining, context managers, exit codes, retry, timeouts, partial failure](/img/linux-prelims/py-12-exceptions.jpg)
+
+*Figure: Exceptions: control flow, hierarchy, chaining, cleanup, exit codes, retry with backoff, timeouts and partial failure.*
+
 #### Why exceptions exist
 
 A nightly script has run for a year, and one morning the cleanup step is found to have deleted the wrong directory while reporting success for months. The culprit is a bare `except:` that swallowed a variable-name typo. Nothing failed loudly, so nobody looked.
@@ -534,6 +538,10 @@ Conventional exit codes are the only part of a failure the caller always sees: `
 
 ### 3. Files and paths
 
+![Files and paths cheat sheet: open modes, pathlib, atomic writes, tempfile, JSON and CSV, large files](/img/linux-prelims/py-09-files-paths.jpg)
+
+*Figure: Files and paths: open modes, pathlib, atomic writes, temp files, JSON and CSV, and streaming large files.*
+
 A training job dies while writing the manifest of its checkpoint files; the next job reads a file ending mid-line and fails somewhere unrelated. Or two operators run the same cleanup script at once and delete each other's work. Both start with how you open, write and lock a file.
 
 #### `open()` and modes
@@ -621,6 +629,10 @@ except BlockingIOError:
 `shutil.copy2` preserves metadata, `copytree(dirs_exist_ok=True)` copies a tree; also `move`, `rmtree` (dangerous: validate the path first), `disk_usage`, `which`, `make_archive`, `unpack_archive`. Archives: `tarfile`, `zipfile`, `gzip`, `bz2`, `lzma`, `zlib`. Extracting untrusted tar files risks path traversal (a member named `../` writes outside the target): use `filter="data"` on 3.12+ or validate each member. For integrity, stream a digest: `for chunk in iter(lambda: f.read(1<<20), b""): h.update(chunk)` with `hashlib.sha256`.
 
 ### 6. Running external programs: `subprocess`
+
+![subprocess cheat sheet: run, Popen, timeouts, errors, shell injection, kubectl and nvidia-smi examples](/img/linux-prelims/py-10-subprocess.jpg)
+
+*Figure: Running external programs with subprocess: capture, errors, timeouts, streaming, shell-injection risks and real examples.*
 
 A script pastes a listing's file name into a command string; the name contains a space and the command acts on the wrong file. Later a hostname with a semicolon runs two commands. Both are the same mistake: letting a shell parse something that should have been passed as a value. `subprocess` passes arguments without a shell, collects output, and limits runtime.
 
@@ -710,6 +722,10 @@ def run(cmd: list[str], *, dry_run=False, timeout=60, check=True, **kw) -> CmdRe
 Prefer libraries to parsing command output: `socket` and `ipaddress` for networking, `psutil` for processes, CPU, memory, disks and network counters, `os.statvfs` and `shutil.disk_usage` for disk space, `platform` and `pwd/grp` for system questions, `pyudev`, `netifaces` or `pyroute2` for devices and networking, `docker` and `kubernetes` clients for container platforms, `boto3` and `paramiko` for cloud and remote work, and NVML bindings (`pynvml`, `nvidia-ml-py`) instead of scraping `nvidia-smi` (exporters: chapter 3.8). A library call returns values with documented failure modes; parsed text can change shape without warning.
 
 ### 7. Interacting with the operating system
+
+![Interacting with the operating system cheat sheet: environment, argparse, exit codes, signals, logging, datetime, systemd](/img/linux-prelims/py-11-os-interaction.jpg)
+
+*Figure: Interacting with the OS: configuration, CLI arguments, exit codes, signals, logging, time and running as a systemd service.*
 
 A script that works by hand fails at 2 a.m. under cron: different Python, shorter `PATH`, current directory `/`, no terminal. The script did not change; the world around it did. This section covers reading that world: environment, arguments, identity, and the kernel's view through `/proc` and `/sys`.
 
