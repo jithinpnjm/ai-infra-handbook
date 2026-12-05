@@ -12,6 +12,10 @@ description: "Node lifecycle and draining, upgrades and etcd backup, certificate
 
 ### 3. Node lifecycle
 
+![Kubernetes node lifecycle: join, cordon, drain, PDBs, replace](/img/linux-prelims/k8s-node-lifecycle.jpg)
+
+*Figure: Node lifecycle from join to replacement, with safe drain commands and PDB guardrails.*
+
 The diagram shows every state a node moves through, from creation to decommissioning. A node moves forward from a bare machine to a Ready node that takes work; it can leave the path for maintenance or repair but must come back through validation before taking work again. A node that fails its checks is routed to repair/quarantine and never reaches the state where a job can land on it.
 
 #### Joining nodes safely
@@ -293,6 +297,10 @@ Track node **`MTBF`** and hardware **`MTTR`**/RMA (on-prem RMA often 3–7 days)
 
 ### 1. Versioning and skew
 
+![Kubernetes version skew and kubeadm upgrade](/img/linux-prelims/k8s-upgrades.jpg)
+
+*Figure: Version skew limits, upgrade planning and the kubeadm upgrade order.*
+
 A cluster whose components drift out of step fails quietly (a controller calls an API field the server doesn't know; a kubelet reports state the new API server reads differently). Know each part's version and which versions it may mix with.
 
 Versions are `v1.<minor>.<patch>`: a minor roughly every 4 months, a patch roughly monthly. The project supports the three most recent minors (about 14 months of patches).
@@ -397,6 +405,10 @@ Rehearse on staging, writing down the expected output of each check beforehand a
 On GKE, EKS and AKS you upgrade the control plane through API, console or Terraform (the provider handles the HA rollout), then node pools by surge or blue/green node-pool replacement. Use maintenance windows, exclusions and release channels (rapid, regular, stable). For GPU node pools set `maxUnavailable` and surge according to spare capacity, disable auto-upgrade for pools with reservations, and pin node image versions until the driver stack is validated. Test the GPU driver bundled with each node image (GKE per node image or version; EKS-optimised GPU AMIs bundle one); auto-upgrades can break custom stacks, so use maintenance exclusions during critical runs (4.24). You still own the GPU stack.
 
 ### 5. Backing up and restoring etcd
+
+![Backing up and restoring etcd](/img/linux-prelims/k8s-etcd-backup.jpg)
+
+*Figure: etcd snapshot backup, verification and full-cluster restore.*
 
 Every object the cluster knows lives in etcd, so the snapshot decides how fast you recover.
 
@@ -704,6 +716,10 @@ Run the written runbooks hands-on, led by an on-call engineer who did *not* writ
 
 ### 1. The Kubernetes PKI
 
+![The Kubernetes PKI](/img/linux-prelims/k8s-pki.jpg)
+
+*Figure: Cluster CAs, component certificates, kubeadm renewal and expiry troubleshooting.*
+
 A kubeadm cluster keeps a small public key infrastructure (PKI) in `/etc/kubernetes/pki`: certificates, keys and the certificate authorities (CAs) that sign them. The diagram below shows who signs whom; read each arrow as "signed by".
 
 There are three root CAs, each a separate trust domain: the **cluster CA**, the **etcd CA** and the **front-proxy CA**. A certificate signed by one CA is not accepted by a component that trusts another. The CA private keys live on control-plane nodes; back them up offline (5.20). Leaf certificates last **1 year** by default, the CAs 10 years.
@@ -809,6 +825,10 @@ Every request follows the same path: authenticate, authorize (RBAC), then admiss
 `NamespaceLifecycle` is the classic case: on a `CREATE` in a namespace whose phase is `Terminating`, it returns a Forbidden error ("unable to create new content in namespace ... because it is being terminated"). A request must pass every validating controller; one rejection denies it. This is why deleting a namespace takes a while: the door stays closed to new objects until the last existing one is gone.
 
 ### 4. Pod Security Standards and Admission
+
+![Admission control and Pod Security Standards](/img/linux-prelims/k8s-admission-psa.jpg)
+
+*Figure: Admission flow, webhook types, Pod Security Standards levels and PSA namespace labels.*
 
 The Pod Security Standards define three cumulative profiles; each level includes the rules of the one before.
 
@@ -1038,6 +1058,10 @@ A Pod created with `spec.nodeName` set skips `kube-scheduler` and binds straight
 
 ### 1. Method
 
+![Node-level Kubernetes troubleshooting](/img/linux-prelims/k8s-node-troubleshooting.jpg)
+
+*Figure: Symptom to layer method with kubectl, crictl, nsenter, tcpdump and ip toolkits.*
+
 A failing workload rarely tells you where the fault is, so first measure how wide the failure is: one pod, one node, one namespace, or the whole cluster. The diagram below turns that scope into a choice of layer, and each layer has its own first checks.
 
 Scope comes first because it cuts the list fastest. If only one pod fails, suspect that pod, its app or its node. If every pod on one node fails, suspect the node. If failures began right after a deploy, suspect the deploy. Then pick the layer the symptom points to, form a hypothesis, and run the cheapest test that separates it from the alternatives, often a single command.
@@ -1193,6 +1217,10 @@ dmesg -T | tail -100; journalctl -k --since "-1h" | grep -iE 'oom|xid|nvrm|mlx|e
 `top -H` and `pidstat` show which threads are busy; `perf` shows which code burns time; `strace` shows the system calls (and slows the process, so use it with care); `py-spy` and `gdb` show where the code sits (`py-spy` reads from outside, so it is safe for Python); cgroup files show whether the kernel is throttling the process; the kernel log shows whether it killed anything.
 
 ### 4. Failure playbooks
+
+![Kubernetes failure playbooks](/img/linux-prelims/k8s-failure-playbooks.jpg)
+
+*Figure: Symptom, check and fix for common Kubernetes failures.*
 
 In each case an event or log names the layer, and that layer's checks confirm it.
 
