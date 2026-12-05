@@ -102,6 +102,10 @@ Before you start a tier, say aloud which pattern you expect each problem to need
 
 The easy tier is not about cleverness. An optimal approach that misses the empty input still loses points. Keep your version as short as the problem; a long answer to a short problem usually means you added code for a case nobody asked about.
 
+![E1-E4 easy tier: approach and flow](/img/linux-prelims/py-infra-e01-e04.jpg)
+
+*Figure: E1-E4 easy tier: approach and flow. Read this first to see the approach without the code.*
+
 #### E1. First unique request id
 
 Given a list of request ids, return the first id that occurs exactly once, or `None`. Example: `["a","b","a","c","b"]` gives `"c"`. Target: O(n) time.
@@ -263,6 +267,10 @@ def balanced(s):
 
 </details>
 
+![E5-E8 easy tier: approach and flow](/img/linux-prelims/py-infra-e05-e08.jpg)
+
+*Figure: E5-E8 easy tier: approach and flow. Read this first to see the approach without the code.*
+
 #### E5. Merge two sorted timestamp lists
 
 Two lists of sorted timestamps are given. Return one sorted list. Ties take the first list's value first. Target: O(n+m) time.
@@ -395,6 +403,10 @@ def longest_ok_streak(statuses):
 ```
 
 </details>
+
+![E9-E12 easy tier: approach and flow](/img/linux-prelims/py-infra-e09-e12.jpg)
+
+*Figure: E9-E12 easy tier: approach and flow. Read this first to see the approach without the code.*
 
 #### E9. Nearest-rank percentile
 
@@ -538,6 +550,10 @@ def duplicate_within_k(ids, k):
 #### 5. Medium tier: sixteen problems, 25 to 30 minutes each
 
 The skill is hearing the structure in the story. "Last used" means ordering. "Overlapping" means sorting by start. "Smallest first among ready" means a heap. Say the structure aloud before you write a line.
+
+![M1-M4 medium tier: approach and flow](/img/linux-prelims/py-infra-m01-m04.jpg)
+
+*Figure: M1-M4 medium tier: approach and flow. Read this first to see the approach without the code.*
 
 #### M1. Longest window with at most k failures
 
@@ -695,6 +711,10 @@ class LRUCache:
 
 </details>
 
+![M5-M8 medium tier: approach and flow](/img/linux-prelims/py-infra-m05-m08.jpg)
+
+*Figure: M5-M8 medium tier: approach and flow. Read this first to see the approach without the code.*
+
 #### M5. Kth largest in a stream
 
 Create an object with `add(x)` that returns the kth largest value seen so far, or `None` before `k` values exist. Target: O(log k) per add, O(k) memory.
@@ -840,6 +860,10 @@ def count_subarrays_with_sum(nums, k):
 ```
 
 </details>
+
+![M9-M12 medium tier: approach and flow](/img/linux-prelims/py-infra-m09-m12.jpg)
+
+*Figure: M9-M12 medium tier: approach and flow. Read this first to see the approach without the code.*
 
 #### M9. Dependency order, smallest name first
 
@@ -1064,6 +1088,10 @@ class HashRing:
 
 </details>
 
+![M13-M16 medium tier: approach and flow](/img/linux-prelims/py-infra-m13-m16.jpg)
+
+*Figure: M13-M16 medium tier: approach and flow. Read this first to see the approach without the code.*
+
 #### M13. Retry delays with full jitter
 
 Return a list of delays for `attempts` retries. The ceiling is `min(cap, base * 2**i)`. Each delay is uniform between zero and the ceiling. Accept a random generator for tests. Stop early if the total would exceed a budget. Target: O(attempts).
@@ -1255,6 +1283,10 @@ class TimeKV:
 #### 6. Harder tier: eight problems, 40 minutes each
 
 A harder problem is a medium idea with more bookkeeping. The usual failure is a broken invariant, a rule the data structure must keep true after every step. Before you code, write the invariant in one sentence, then write the test that would catch you breaking it.
+
+![H1-H4 harder tier: approach and flow](/img/linux-prelims/py-infra-h01-h04.jpg)
+
+*Figure: H1-H4 harder tier: approach and flow. Read this first to see the approach without the code.*
 
 #### H1. LFU cache
 
@@ -1489,6 +1521,10 @@ def cheapest_route(n, edges, src, dst, k):
 
 </details>
 
+![H5-H8 harder tier: approach and flow](/img/linux-prelims/py-infra-h05-h08.jpg)
+
+*Figure: H5-H8 harder tier: approach and flow. Read this first to see the approach without the code.*
+
 #### H5. Edit distance of two config lines
 
 Return the least number of insertions, deletions and replacements that turn one string into another. Target: O(nm) time, O(min) space.
@@ -1692,6 +1728,10 @@ class Router:
 #### 7. Mini-projects: four SRE tasks
 
 These are longer, closer to a take-home or the late part of a round (an hour to an hour and a half). The goal is a small, tested module with a clear interface, and an explanation of what the numbers mean for an operator. Nebius has not published a coding task of this kind; these reflect the work the posting describes: SLOs and alert design, routing and retry logic, telemetry at large volume, and automation.
+
+![P1-P4 mini-projects: approach and flow](/img/linux-prelims/py-infra-p01-p04.jpg)
+
+*Figure: P1-P4 mini-projects: approach and flow. Read this first to see the approach without the code.*
 
 #### P1. SLO burn from a log stream
 
