@@ -10,6 +10,10 @@ description: "Kubernetes failure drills, Terraform for resilient clusters, and P
 
 ## 20.23 Kubernetes failure drills for GPU platforms
 
+![Kubernetes failure drills for GPU platforms cheat sheet](/img/linux-prelims/nb-223-k8s-drills.jpg)
+
+*Figure: Kubernetes failure drills: Pending pods, image pulls, crash loops, node NotReady, GPU plugin, NCCL, evictions, PVC and DNS, with a drill method.*
+
 ### What the interviewer is testing
 
 An interviewer says "a pod has been Pending for ten minutes, the user is waiting, go". Picture the moment: the screen share is on, the clock is running, and a real user is watching a spinner somewhere. Kubernetes is the first required skill in the Nebius Senior SRE posting, and it is the platform under every inference endpoint. One candidate reported a 30-minute incident stage in an Amsterdam loop. Nebius has not published which platform that stage uses, so prepare for a Kubernetes flavour.
@@ -509,6 +513,10 @@ Interviewers often write down the weak answer as well as the good one. The table
 | Running `kubectl delete node` first | Loses evidence | "Read conditions and kubelet logs first, protect capacity" |
 
 ## 20.24 Terraform for resilient GPU clusters
+
+![Terraform for resilient GPU clusters cheat sheet](/img/linux-prelims/nb-224-terraform.jpg)
+
+*Figure: Terraform for resilient GPU clusters: workflow, state, modules, lifecycle, plan review, blast radius and CI.*
 
 ### What the interviewer is testing
 
@@ -1035,6 +1043,10 @@ Run format and validate, then `terraform test` with `command = plan` and a mock 
 - Putting driver and operator releases in the same state as the cluster. Split them so an upgrade cannot touch the pool.
 
 ## 20.25 PromQL, Grafana and tracing: the traps interviewers test
+
+![PromQL, Grafana and tracing traps cheat sheet](/img/linux-prelims/nb-225-promql.jpg)
+
+*Figure: PromQL, Grafana and tracing: metric types, rate family, aggregation, histograms, staleness, SLO alerts and tracing basics.*
 
 ### What the interviewer is testing
 

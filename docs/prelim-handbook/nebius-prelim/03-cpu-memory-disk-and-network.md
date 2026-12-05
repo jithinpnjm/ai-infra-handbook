@@ -527,6 +527,10 @@ Pinned pages cannot be swapped, and unprivileged processes are limited by `ulimi
 
 ## 20.6 Network debugging from socket to switch
 
+![Network debugging from socket to switch cheat sheet: layered method, RDMA, symptom to layer](/img/linux-prelims/nb-206-network.jpg)
+
+*Figure: Network debugging: a layered method from link to application, packet and MTU checks, RDMA fabrics and what to say out loud.*
+
 ### What the interviewer is testing
 
 Picture the console round. The interviewer shares a terminal with you, a client somewhere is reporting an error, and the interviewer wants to watch how you go from that error to a fault. This chapter serves the Linux console round, and it also feeds the 30-minute production-incident round. Nebius states that technical interviews include "practical tasks in the Linux console", "coding, troubleshooting, debugging" and knowledge of "service management, Linux/Unix, networks". The job posting asks for debugging "from kernel to application layer". One candidate reported a Linux server troubleshooting round of one hour on the command line. Nebius has not published which network faults it uses, so this chapter teaches the method and the common faults.

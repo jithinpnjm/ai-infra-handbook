@@ -10,6 +10,10 @@ description: "Pipelines, percentiles, journald and systemd, processes and signal
 
 ## 20.7 The console round: text tools, systemd and everyday operations
 
+![Console round cheat sheet: text tools, log pipelines, journald and systemd, ssh and tmux](/img/linux-prelims/nb-207-console.jpg)
+
+*Figure: The console round: a five-step method, text-tool pipelines, systemd and journald, SSH and safe everyday operations.*
+
 ### What the interviewer is testing
 
 The interviewer pastes a 5xx log into a shell and says: "Which client is hammering us, and when did it start? You have five minutes." Picture that moment. The clock is running, the file has far more lines than anyone wants to read by eye, and nobody on the call wants a lecture on regular expressions. This chapter serves the Linux console round. Nebius describes the first technical round as including "practical tasks in the Linux console", and says that standard console tools and utilities are assessed. The job posting also asks for experience with Linux and Unix, service management and networks.

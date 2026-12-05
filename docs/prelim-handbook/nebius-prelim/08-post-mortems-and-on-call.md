@@ -10,6 +10,10 @@ description: "Running incidents, writing post-mortems and on-call practice."
 
 ## 20.27 Post-mortems, on-call and incident leadership
 
+![Post-mortems, on-call and incident leadership cheat sheet](/img/linux-prelims/nb-227-postmortem.jpg)
+
+*Figure: Post-mortems and incident leadership: roles, lifecycle, severity, communication, blameless review and action items.*
+
 ### What the interviewer is testing
 
 Picture the end of a long interview day. The interviewer leans back and asks about the worst night you have had on call, and you have a short time to answer before the next question.

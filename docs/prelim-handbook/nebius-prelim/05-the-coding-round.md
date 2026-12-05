@@ -10,6 +10,10 @@ description: "What to expect in the coding round, algorithm patterns for SRE-fla
 
 ## 20.8 The coding round: what to expect and how to perform
 
+![The coding round cheat sheet: five-step routine, time budget, Big-O, patterns, stuck checklist](/img/linux-prelims/nb-208-coding-round.jpg)
+
+*Figure: The coding round: the five-step routine, a 45-minute budget, Big-O guide, pattern cheat sheet and what to do when stuck.*
+
 ### What the interviewer is testing
 
 You get a problem statement and an empty editor. The interviewer says: "Take your time, talk me through it." Picture the first few seconds. Your hands want to start typing, and your mind wants to find the trick that makes the problem easy. Nothing is hidden about the format, but a lot is hidden inside it. This chapter serves the coding part of the first technical interview. Nebius's interview page says the technical interviews include "at least one practical coding / algorithms / data-structures task". That is the plan's wording, taken from the official page.
