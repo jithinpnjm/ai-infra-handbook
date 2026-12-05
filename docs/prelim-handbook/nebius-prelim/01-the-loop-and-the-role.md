@@ -10,6 +10,10 @@ description: "What the Nebius SRE interview tests, how it runs, and the job post
 
 ## 20.1 The Nebius loop and how to use this volume
 
+![The Nebius Senior SRE interview loop](/img/linux-prelims/nb-201-loop.jpg)
+
+*Figure: Interview stages, what each tests, evidence tags and how to use the volume.*
+
 ### What the interviewer is testing
 
 Imagine the moment the email lands. It is short and friendly, and it says only "we would like to talk". You have the job posting open, a handful of anonymous reports from people who sat a similar loop, and a volume of 30 chapters in front of you. The first practical question is this: which stage does each chapter serve, so that you do not spend a week preparing for the wrong one?
@@ -213,6 +217,10 @@ The fifth is leaving logistics to the last minute. The sixth is ignoring the rec
 A quick test for all six habits is to ask yourself what the interviewer would write down about you in the first ten minutes. If the honest answer is "nothing, because they could not hear me", go back to the script. If the answer is "a clear method and a named gap", you are on track.
 
 ## 20.2 The role in one page: the job posting line by line
+
+![The Nebius Senior SRE role decoded](/img/linux-prelims/nb-202-role.jpg)
+
+*Figure: Responsibilities, requirements, skills-to-evidence mapping and example answers.*
 
 ### What the interviewer is testing
 

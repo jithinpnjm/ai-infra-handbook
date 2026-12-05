@@ -567,6 +567,10 @@ Process it as a stream. Keep counters for distinct keys, or a heap of size k if 
 
 ## 20.9 Algorithm patterns for SRE-flavoured problems
 
+![SRE coding patterns](/img/linux-prelims/nb-209-algorithms.jpg)
+
+*Figure: Seven algorithm patterns with when to use them, code and complexity.*
+
 ### What the interviewer is testing
 
 The interviewer pastes a link to a shared editor and says: "Here is a log file with a few million lines. Tell me which endpoints are slowest, and which ones have been failing in the last five minutes." Picture the cursor blinking in an empty file. The log is too big to open in an editor, the clock is running, and you need a method before you need a line of code. This chapter serves the coding round. Nebius states that the process includes at least one practical coding, algorithms or data-structures task. It also says you may use any language, should say your reasoning aloud, ask for hints and review your code before submitting.
@@ -1970,6 +1974,10 @@ In the test the true p99 over all 1,010 requests is 12 ms, while the average of 
 | Claims a speedup without measuring | Unsupported | "O(n log k) versus O(n log n), and I would measure" |
 
 ## 20.10 Complexity, latency numbers and measuring your own code
+
+![Complexity, latency and measuring code](/img/linux-prelims/nb-210-complexity.jpg)
+
+*Figure: Big-O table, latency ladder, timeit and cProfile.*
 
 ### What the interviewer is testing
 
