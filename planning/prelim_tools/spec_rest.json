@@ -1,0 +1,314 @@
+[
+ {
+  "out": "python/01-python-core-and-idioms.md",
+  "id": "ph-py-01",
+  "title": "Python core, data model and idioms",
+  "label": "1. Core and idioms",
+  "pos": 1,
+  "desc": "How Python runs, core types and collections, comprehensions, generators and idiomatic Python.",
+  "chapters": [
+   {
+    "file": "part-03-python/01-python-core-types-control-flow-functions.md",
+    "drop": [
+     "Infrastructure patterns",
+     "Documentation, introspection and benchmarking",
+     "Files (preview)"
+    ]
+   },
+   {
+    "file": "part-03-python/03-idiomatic-python-the-data-model-comprehensions-generators.md",
+    "drop": [
+     "Text versus bytes",
+     "Infrastructure examples",
+     "Lab"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "python/02-classes-typing-and-structure.md",
+  "id": "ph-py-02",
+  "title": "Classes, dataclasses, typing and modules",
+  "label": "2. Classes, typing, modules",
+  "pos": 2,
+  "desc": "Classes and dataclasses, type hints, modules, packages and virtual environments.",
+  "chapters": [
+   {
+    "file": "part-03-python/04-classes-dataclasses-typing-and-protocols.md",
+    "drop": [
+     "Operator overloading",
+     "Design guidance for infrastructure",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-03-python/02-modules-packages-virtual-environments-and-packaging.md",
+    "drop": [
+     "Python packaging on GPU",
+     "Containers and system integration",
+     "Plugins and entry points",
+     "Packaging your own code",
+     "Lab"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "python/03-scripting-and-concurrency.md",
+  "id": "ph-py-03",
+  "title": "Errors, files, subprocess and concurrency",
+  "label": "3. Scripting and concurrency",
+  "pos": 3,
+  "desc": "Exceptions, logging, files, subprocess, robust scripts, threads, processes and asyncio.",
+  "chapters": [
+   {
+    "file": "part-03-python/05-errors-files-text-and-bytes-subprocess-and-system-scripting.md",
+    "drop": [
+     "Text, bytes and encodings in practice",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-03-python/06-concurrency-threads-processes-and-asyncio.md",
+    "drop": [
+     "Lab"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "iac/01-ansible.md",
+  "id": "ph-iac-01",
+  "title": "Ansible",
+  "label": "1. Ansible",
+  "pos": 1,
+  "desc": "How Ansible works, inventory and variables, playbooks and idempotency, handlers and error handling, roles, debugging and Vault.",
+  "chapters": [
+   {
+    "file": "part-04-automation/03-ansible-from-zero-what-it-is-how-it-works-installation-and-ad-hoc-comm.md",
+    "drop": [
+     "Installation and versions",
+     "Setting up a local test",
+     "Install on the control node",
+     "Prepare targets",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/05-ansible-inventory-hosts-groups-dynamic-inventory-and-variables.md",
+    "drop": [
+     "Script and custom plugins",
+     "Source of truth for GPU fleets",
+     "Designing inventory for GPU clusters",
+     "Runtime grouping",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/06-ansible-playbooks-tasks-modules-idempotency-and-check-mode.md",
+    "drop": [
+     "Walkthrough from",
+     "Platform and domain modules",
+     "Worked example: a safe driver",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/07-ansible-variables-facts-templates-and-filters.md",
+    "drop": [
+     "Example 1",
+     "Example 2",
+     "Example 3",
+     "Example 4",
+     "Security of variables and templates",
+     "Custom (local) facts",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/08-ansible-handlers-conditionals-loops-blocks-and-error-handling.md",
+    "drop": [
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/10-debugging-ansible-playbooks.md",
+    "drop": [
+     "Performance debugging",
+     "Debugging at scale and in CI",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/11-ansible-roles-and-collections.md",
+    "drop": [
+     "Galaxy, requirements",
+     "Collections",
+     "Repository layout",
+     "Role patterns specific to GPU",
+     "Example: a compact role",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/12-ansible-vault-and-secrets-management.md",
+    "drop": [
+     "External secret managers",
+     "SSH keys, sudo and BMC",
+     "CI/CD integration",
+     "Rotation and incident",
+     "Lab"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "iac/02-terraform.md",
+  "id": "ph-iac-02",
+  "title": "Terraform",
+  "label": "2. Terraform",
+  "pos": 2,
+  "desc": "Terraform workflow, state and backends, modules, loops and lifecycle, secrets, and production structure.",
+  "chapters": [
+   {
+    "file": "part-04-automation/18-terraform-refresher-why-providers-resources-and-the-workflow.md",
+    "drop": [
+     "Five IaC Categories",
+     "Terraform OSS, HCP",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/19-terraform-state-in-depth-backends-locking-and-drift.md",
+    "drop": [
+     "Azure Blob",
+     "HCP Terraform / Terraform Enterprise",
+     "Others",
+     "Migrating and restructuring",
+     "State in CI/CD",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/20-terraform-modules-and-reusable-infrastructure.md",
+    "drop": [
+     "Worked example: network",
+     "Operating a module ecosystem",
+     "Sources, versions and distribution",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/21-terraform-loops-conditionals-lifecycle-and-gotchas.md",
+    "drop": [
+     "Worked example: GPU capacity",
+     "String Directives",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/22-terraform-secrets-and-multiple-providers.md",
+    "drop": [
+     "Typical multi-provider patterns",
+     "Secret Management Taxonomy",
+     "Provider versioning, locking",
+     "Putting it together",
+     "Lab"
+    ]
+   },
+   {
+    "file": "part-04-automation/23-production-grade-terraform-structure-testing-and-team-workflows.md",
+    "drop": [
+     "Keeping `live/` DRY",
+     "Guardrails: cost",
+     "Operating the estate",
+     "Terraform and GPU capacity",
+     "Lab"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "observability/01-metrics-logs-traces-and-alerting.md",
+  "id": "ph-obs-01",
+  "title": "Metrics, logs, traces, SLOs and alerting",
+  "label": "1. Observability and alerting",
+  "pos": 1,
+  "desc": "The three pillars, Prometheus and PromQL, logging and tracing, SLOs, alerting and health checks.",
+  "chapters": [
+   {
+    "file": "part-17-operations/01-observability-foundations-metrics-logs-and-traces.md",
+    "drop": [
+     "Observability for AI workloads",
+     "Operating the observability stack on GKE"
+    ]
+   },
+   {
+    "file": "part-17-operations/02-prometheus-and-grafana.md",
+    "drop": [
+     "PromQL for AI workloads",
+     "Operating Prometheus and Grafana on GKE"
+    ]
+   },
+   {
+    "file": "part-17-operations/03-logging-with-loki-and-tracing-with-opentelemetry.md",
+    "drop": [
+     "Operating Loki and OpenTelemetry on GKE"
+    ]
+   },
+   {
+    "file": "part-17-operations/06-alerting-slos-and-health-checks-for-gpu-clusters.md",
+    "drop": [
+     "Operating the alerting and SLO stack on GKE"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "observability/02-reliability-incidents-and-on-call.md",
+  "id": "ph-obs-02",
+  "title": "Reliability, incidents, failure modes and on-call",
+  "label": "2. Reliability and on-call",
+  "pos": 2,
+  "desc": "Error budgets, incident response, post-mortems, failure modes, performance method, runbooks and on-call.",
+  "chapters": [
+   {
+    "file": "part-17-operations/13-reliability-engineering-for-ai-infrastructure.md",
+    "drop": [
+     "Operating reliability engineering on GKE"
+    ]
+   },
+   {
+    "file": "part-17-operations/11-incident-response-and-game-days.md",
+    "drop": [
+     "Operating the incident response process"
+    ]
+   },
+   {
+    "file": "part-17-operations/15-on-call-runbooks.md",
+    "drop": [
+     "Operating the on-call process on GKE"
+    ]
+   },
+   {
+    "file": "part-17-operations/07-failure-modes-and-detection.md",
+    "drop": [
+     "GPU hardware failures",
+     "Model serving failures",
+     "Container image failures",
+     "Scheduler failures",
+     "Operating the failure mode catalogue"
+    ]
+   },
+   {
+    "file": "part-17-operations/08-performance-engineering-methodology-and-decision-trees.md",
+    "drop": [
+     "The roofline model",
+     "Operating the performance engineering stack",
+     "Capacity planning",
+     "The cost-vs-latency"
+    ]
+   }
+  ]
+ }
+]

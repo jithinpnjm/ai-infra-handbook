@@ -1,0 +1,342 @@
+[
+ {
+  "out": "kubernetes/01-architecture-and-control-plane.md",
+  "id": "ph-k8s-01",
+  "title": "Architecture, API server, etcd and controllers",
+  "label": "1. Architecture and control plane",
+  "pos": 1,
+  "desc": "Control-plane and node components, how a request becomes cluster state, etcd basics, controllers and the reconcile loop.",
+  "chapters": [
+   {
+    "file": "part-05-kubernetes/03-kubernetes-architecture-overview-components-and-what-talks-to-what.md",
+    "drop": [
+     "What \"Kubernetes\" covers in this book",
+     "Getting the core binaries",
+     "Why Kubernetes Exists",
+     "Aggregated and extension API servers",
+     "componentstatuses",
+     "Extension points",
+     "Why some APIs are only a contract",
+     "Interfaces: how plug-ins fit",
+     "Kubernetes is one piece of the puzzle",
+     "Architecture of a GPU/AI cluster",
+     "Official limits",
+     "Hands-on tour",
+     "Seeing the cluster in a UI"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/05-the-api-server-and-etcd-how-a-request-becomes-cluster-state.md",
+    "drop": [
+     "Versioning and conversion",
+     "Audit, authn/z debugging",
+     "API Priority and Fairness",
+     "Deployment models for etcd",
+     "Encrypting Secrets in etcd",
+     "Performance factors and tuning",
+     "Backup, restore, and member operations",
+     "API server operations and scaling"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/06-controllers-and-the-reconcile-loop-how-kubernetes-thinks.md",
+    "drop": [
+     "Designing safe automation",
+     "Namespace, garbage collector, TTL",
+     "EndpointSlice and Service controllers"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "kubernetes/02-pods-workloads-and-the-node.md",
+  "id": "ph-k8s-02",
+  "title": "Pods, workloads, pod lifecycle and the kubelet",
+  "label": "2. Pods, workloads, kubelet",
+  "pos": 2,
+  "desc": "Pod spec, resources and QoS, Deployments, StatefulSets, DaemonSets, Jobs, the life of a pod, probes and eviction.",
+  "chapters": [
+   {
+    "file": "part-05-kubernetes/07-pods-and-workloads-deployments-statefulsets-daemonsets-and-jobs.md",
+    "drop": [
+     "Why labels exist",
+     "Applying and changing labels",
+     "Selecting objects with labels",
+     "Labels in the Kubernetes architecture",
+     "Cleaning up the label examples",
+     "Declarative configuration and Pod manifests",
+     "Creating a Pod",
+     "Persisting data and volume patterns",
+     "Reading a SecurityContext",
+     "Putting it all together",
+     "Deployment patterns for inference",
+     "StatefulSet example",
+     "DaemonSet example",
+     "Creating a DaemonSet",
+     "Limiting a DaemonSet",
+     "Updating a DaemonSet",
+     "Deleting a DaemonSet",
+     "DaemonSets and autoscaled clusters",
+     "One-shot jobs",
+     "One-shot failures",
+     "Parallel jobs",
+     "Work queues",
+     "Packaging and templating",
+     "Resource limits and runtimes",
+     "Sizing and placement guidelines",
+     "Listing and describing Pods",
+     "Deleting a Pod",
+     "Resource requests and limits, with a worked example"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/08-the-life-of-a-pod-end-to-end-including-what-the-kernel-does.md",
+    "drop": [
+     "GPU specifics",
+     "Measuring pod startup latency"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/09-the-kubelet-and-the-node-cri-cgroups-qos-classes-probes-and-eviction.md",
+    "drop": [
+     "A production KubeletConfiguration",
+     "Memory Manager",
+     "Topology Manager",
+     "Device Manager",
+     "Tuning checklist",
+     "Static pods, kubelet API",
+     "Observability",
+     "Garbage collection and logs",
+     "Designing liveness and readiness endpoints",
+     "A startup probe sized for a model load"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "kubernetes/03-services-dns-ingress-and-pod-networking.md",
+  "id": "ph-k8s-03",
+  "title": "Services, DNS, Ingress, pod networking and NetworkPolicy",
+  "label": "3. Services and networking",
+  "pos": 3,
+  "desc": "Services and kube-proxy, CoreDNS and the ndots problem, Ingress and Gateway API, CNI and pod networking, NetworkPolicy.",
+  "chapters": [
+   {
+    "file": "part-05-kubernetes/10-services-endpoints-and-kube-proxy-the-life-of-a-service.md",
+    "drop": [
+     "Trying a NodePort",
+     "Trying a LoadBalancer",
+     "Manual service discovery",
+     "Cluster IP environment variables",
+     "Connecting with other environments",
+     "Connecting to resources outside",
+     "Connecting external resources",
+     "Topology-aware routing",
+     "Scaling guidance",
+     "Reading IPVS listings",
+     "nftables mode",
+     "Watching endpoints"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/11-dns-and-service-discovery-with-coredns.md",
+    "drop": [
+     "DNS-based discovery for distributed AI",
+     "Customisation recipes",
+     "Observability"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/12-ingress-load-balancers-and-the-gateway-api.md",
+    "drop": [
+     "Installing Contour",
+     "Pointing DNS names",
+     "Testing with a local hosts",
+     "Creating three sample",
+     "Simplest Ingress",
+     "Routing by hostname",
+     "Routing by path",
+     "Cleaning up the sample",
+     "Multi-team Ingress",
+     "Dedicated Ingress node pool",
+     "Trade-offs of dedicated",
+     "DNS for Ingress",
+     "Bare-metal and GPU-cloud",
+     "Designing the edge for AI",
+     "Ingress and namespaces",
+     "Path rewriting",
+     "Where Ingress is heading",
+     "Why Ingress has no default"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/13-pod-networking-under-the-hood-veth-bridges-routes-and-cni-plugins.md",
+    "drop": [
+     "Secondary networks, SR-IOV",
+     "Multus and NetworkAttachment",
+     "DPUs and OVS offload"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/15-networkpolicy-and-the-kernel-netfilter-conntrack-and-ebpf.md",
+    "drop": [
+     "Extended policy models",
+     "Policy design for a multi-tenant",
+     "Network identity with Calico",
+     "Calico (iptables dataplane)",
+     "Cilium (eBPF)",
+     "nftables-based and other",
+     "Performance considerations",
+     "Proving a default deny"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "kubernetes/04-config-secrets-rbac-and-storage.md",
+  "id": "ph-k8s-04",
+  "title": "ConfigMaps, Secrets, RBAC and storage",
+  "label": "4. Config, RBAC, storage",
+  "pos": 4,
+  "desc": "ConfigMaps and Secrets, ServiceAccounts, authentication and RBAC, PersistentVolumes, StorageClasses and CSI.",
+  "chapters": [
+   {
+    "file": "part-05-kubernetes/16-configuration-secrets-and-rbac.md",
+    "drop": [
+     "Sealed Secrets in depth",
+     "HashiCorp Vault",
+     "Secrets Store CSI",
+     "GitOps-safe secret management",
+     "Offloading external secret",
+     "Choosing how an application reads",
+     "A TLS Secret mounted",
+     "Image pull secrets",
+     "Rotation",
+     "Best practices for secrets",
+     "Shared secrets: static token",
+     "Client certificates from the CSR",
+     "OIDC for robot users",
+     "Least-privilege admin elevation",
+     "Managing RBAC at scale",
+     "Design patterns for AI platforms",
+     "Configuration management patterns for AI",
+     "Projected service account tokens",
+     "Service Account tokens and TokenReview",
+     "Reading a ConfigMap back"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/17-storage-internals-volumes-pv-and-pvc-csi-and-mounts.md",
+    "drop": [
+     "Resizing a volume in practice",
+     "Snapshots and restores in practice",
+     "Integrating External and Replicated",
+     "Installing the driver",
+     "CSI driver capabilities",
+     "Storage patterns for AI/ML",
+     "Data protection",
+     "Security",
+     "Offering storage classes"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "kubernetes/05-scheduling-and-autoscaling.md",
+  "id": "ph-k8s-05",
+  "title": "Scheduling and autoscaling",
+  "label": "5. Scheduling and autoscaling",
+  "pos": 5,
+  "desc": "How the scheduler places pods, affinity, taints, priority and preemption, HPA, VPA and the cluster autoscaler.",
+  "chapters": [
+   {
+    "file": "part-05-kubernetes/18-scheduling-in-depth-kube-scheduler-affinity-taints-priority-and-preemp.md",
+    "drop": [
+     "Why default scheduling fails",
+     "Kueue",
+     "Volcano",
+     "Other gang mechanisms",
+     "Topology-aware and device-aware",
+     "Descheduling, autoscaling and scheduler tuning",
+     "Extending the scheduler",
+     "Reference patterns for a GPU platform",
+     "Other fields"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/23-autoscaling-hpa-vpa-keda-and-the-cluster-autoscaler.md",
+    "drop": [
+     "Exposing custom metrics",
+     "Cluster proportional",
+     "Custom autoscaling",
+     "KEDA: event-driven",
+     "Cluster Autoscaler configuration example",
+     "Cluster overprovisioning",
+     "Karpenter",
+     "Atomic capacity",
+     "Autoscaling patterns for AI",
+     "Scaling signals for inference",
+     "Designing applications to scale"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "kubernetes/06-operations-security-and-troubleshooting.md",
+  "id": "ph-k8s-06",
+  "title": "Cluster operations, upgrades, certificates and troubleshooting",
+  "label": "6. Operations and troubleshooting",
+  "pos": 6,
+  "desc": "Node lifecycle and draining, upgrades and etcd backup, certificates and admission, and troubleshooting Kubernetes from the node.",
+  "chapters": [
+   {
+    "file": "part-05-kubernetes/19-cluster-deployment-models-and-day-2-operations.md",
+    "drop": [
+     "Deployment models",
+     "Cluster topology choices",
+     "Capacity and quota management",
+     "Add-on and configuration lifecycle",
+     "Multi-tenancy and platform operations",
+     "Cluster API and fleet operations",
+     "Bulk node operations"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/20-upgrades-etcd-backup-and-restore-and-disaster-recovery.md",
+    "drop": [
+     "Upgrade strategies in detail",
+     "Integration testing",
+     "Upgrading the GPU and platform stack",
+     "Application and data backup",
+     "Disaster recovery strategies",
+     "Plan to fail"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/21-certificates-identity-admission-control-and-policy.md",
+    "drop": [
+     "Rotating CAs",
+     "Workload certificates and mTLS",
+     "Identity and authentication federation",
+     "What the API server sends a webhook",
+     "Webhook failure modes",
+     "Serving certificates for an admission webhook",
+     "Measuring a container's security",
+     "Pod Security Standards in a namespace",
+     "Benchmarking the cluster",
+     "Policy engines",
+     "A guardrail set for multi-tenant",
+     "In-tree controllers"
+    ]
+   },
+   {
+    "file": "part-05-kubernetes/25-troubleshooting-kubernetes-from-the-node-crictl-nsenter-tcpdump-and-ip.md",
+    "drop": [
+     "3.6 GPU and fabric",
+     "4.10 GPU workloads",
+     "Chaos and game days"
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>Anatomy of a test: arrange, act, assert</title>
+<desc>Anatomy of a test: arrange, act, assert</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Anatomy of a test: arrange, act, assert</text>
+<rect x="40" y="100" width="760" height="230" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="58" y="174.79999999999998" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">def test_classify_warn():</text>
+<text x="58" y="207.2" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    temp = 85                       # arrange</text>
+<text x="58" y="239.6" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    result = classify(temp)         # act</text>
+<text x="58" y="272.0" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    assert result == "WARN"         # assert</text>
+<rect x="860" y="100" width="580" height="66" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1150.0" y="141.4" font-size="24" fill="#26302b" text-anchor="middle">Arrange: set up the input</text>
+<rect x="860" y="180" width="580" height="66" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1150.0" y="221.4" font-size="24" fill="#26302b" text-anchor="middle">Act: call the code under test</text>
+<rect x="860" y="260" width="580" height="66" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1150.0" y="301.4" font-size="24" fill="#26302b" text-anchor="middle">Assert: say what must be true</text>
+<text x="40" y="400" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">If the assert is false, pytest shows the file, the line and both values.</text>
+<text x="40" y="450" font-size="24" fill="#26302b" text-anchor="start">Name tests after behaviour: test_rejects_bad_line, not test1.</text>
+<text x="40" y="495" font-size="24" fill="#26302b" text-anchor="start">One test checks one idea. Small tests point straight at the bug.</text>
+</svg>

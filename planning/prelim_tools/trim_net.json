@@ -1,0 +1,6 @@
+{"networking/01-how-networks-work.md":["### 5. The three planes","#### Overhead and goodput"],
+"networking/02-ethernet-ip-and-routing.md":["#### IPv6 Neighbor Discovery","#### Frame types you will see"],
+"networking/04-dns-dhcp-nat-http-tls.md":["#### DHCPv6, SLAAC","#### Cloud NAT"],
+"networking/05-datacenter-fabric-and-load-balancing.md":["### 9. Information hiding","#### Redundancy as a tool","#### Two classic use cases","### 2. Encapsulation options","### 4. EVPN"],
+"networking/06-linux-networking.md":["#### How NetworkManager chooses","#### Why boot scripts fall short","#### 5.5 Kernel queues","#### Qdisc and pacing"],
+"networking/07-troubleshooting-method.md":["#### Shifting between models","#### How models (theory)","#### Fixing the problem, technical debt"]}

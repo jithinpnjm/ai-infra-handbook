@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>groupby: split, summarise, combine</title>
+<desc>groupby: split, summarise, combine</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">groupby: split, summarise, combine</text>
+<rect x="40" y="110" width="260" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="170.0" y="145.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-01 R1  71.5</text>
+<rect x="40" y="180" width="260" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="170.0" y="215.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-02 R1  83.0</text>
+<rect x="40" y="250" width="260" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="170.0" y="285.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-03 R2  65.2</text>
+<rect x="40" y="320" width="260" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="170.0" y="355.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-04 R2  93.1</text>
+<rect x="40" y="390" width="260" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="170.0" y="425.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-05 R3  70.0</text>
+<text x="40" y="100" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold">rows</text>
+<line x1="300" y1="220" x2="420" y2="220" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="420" y="110" width="300" height="120" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="570.0" y="177.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">R1: 71.5, 83.0</text>
+<rect x="420" y="250" width="300" height="60" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="570.0" y="287.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">R2: 65.2, 93.1</text>
+<rect x="420" y="330" width="300" height="60" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="570.0" y="367.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">R3: 70.0</text>
+<text x="420" y="100" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold">split by rack</text>
+<line x1="720" y1="250" x2="860" y2="250" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="860" y="110" width="580" height="120" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1150.0" y="146.0" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">R1  77.25</text>
+<text x="1150.0" y="178.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">R2  79.15</text>
+<text x="1150.0" y="210.8" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">R3  70.00</text>
+<text x="860" y="100" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold">average temp per group</text>
+<text x="40" y="490" font-size="28" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">df.groupby("rack")["temp"].mean()</text>
+</svg>

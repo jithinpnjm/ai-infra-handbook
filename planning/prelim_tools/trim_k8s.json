@@ -1,0 +1,6 @@
+{"kubernetes/01-architecture-and-control-plane.md":["re:#{3} \\d+\\. Lab","#### MVCC, revisions","#### ownerReferences and adoption","### 5. Leader election"],
+"kubernetes/02-pods-workloads-and-the-node.md":["re:#{3} \\d+\\. Lab","#### Annotations","#### DaemonSet scheduling and reconciliation","#### How CNI"],
+"kubernetes/03-services-dns-ingress-and-pod-networking.md":["re:#{3} \\d+\\. Lab","#### Creating two services","#### eBPF replacements","#### Capacity"],
+"kubernetes/04-config-secrets-rbac-and-storage.md":["re:#{3} \\d+\\. Lab","#### Defense in depth for secrets","#### Controller and node services"],
+"kubernetes/05-scheduling-and-autoscaling.md":["re:#{3} \\d+\\. Lab"],
+"kubernetes/06-operations-security-and-troubleshooting.md":["re:#{3} \\d+\\. Lab","#### Kubelet TLS bootstrapping"]}

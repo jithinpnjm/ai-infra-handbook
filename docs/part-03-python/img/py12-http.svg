@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 600" width="1500" height="600" font-family="Helvetica, Arial, sans-serif">
+<title>An HTTP request and its response</title>
+<desc>An HTTP request and its response</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="600" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">An HTTP request and its response</text>
+<rect x="40" y="100" width="640" height="260" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="58" y="163.45" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">GET /hosts/gpu-01 HTTP/1.1</text>
+<text x="58" y="193.14999999999998" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Host: api.example.com</text>
+<text x="58" y="222.85" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Accept: application/json</text>
+<text x="58" y="252.55" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Authorization: Bearer ...</text>
+<text x="58" y="282.25" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="58" y="311.95" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">(no body for GET)</text>
+<text x="40" y="90" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold">REQUEST  (you send)</text>
+<rect x="820" y="100" width="620" height="260" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="838" y="178.29999999999998" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">HTTP/1.1 200 OK</text>
+<text x="838" y="208.0" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Content-Type: application/json</text>
+<text x="838" y="237.7" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="838" y="267.4" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">{"host": "gpu-01",</text>
+<text x="838" y="297.1" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">"temp": 71.5}</text>
+<text x="820" y="90" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold">RESPONSE  (you get back)</text>
+<line x1="680" y1="200" x2="820" y2="200" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="40" y="410" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">method</text>
+<text x="220" y="410" font-size="22" fill="#26302b" text-anchor="start">GET read, POST create, PUT/PATCH change, DELETE remove</text>
+<text x="40" y="452" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">URL</text>
+<text x="220" y="452" font-size="22" fill="#26302b" text-anchor="start">where: scheme, host, path, ?query</text>
+<text x="40" y="494" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">status</text>
+<text x="220" y="494" font-size="22" fill="#26302b" text-anchor="start">200 ok, 404 missing, 500 server broke</text>
+<text x="40" y="536" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">body</text>
+<text x="220" y="536" font-size="22" fill="#26302b" text-anchor="start">usually JSON, read with json.load</text>
+</svg>

@@ -1,0 +1,306 @@
+[
+ {
+  "out": "linux/01-boot-and-processes.md",
+  "id": "ph-linux-01",
+  "title": "Boot and processes",
+  "label": "1. Boot and processes",
+  "pos": 1,
+  "desc": "How a Linux machine boots, and how processes, signals, limits and resource monitoring work.",
+  "chapters": [
+   {
+    "file": "part-01-linux/14-boot-firmware-grub-kernel-initramfs.md",
+    "drop": [
+     "Hardware/firmware settings that matter",
+     "GRUB installation",
+     "How GRUB boots",
+     "Chainloading",
+     "SysV init, briefly",
+     "The `rc*.d` link farm",
+     "Cloning images",
+     "DHCP server configuration",
+     "PXELINUX configuration",
+     "Boot storms"
+    ]
+   },
+   {
+    "file": "part-01-linux/08-processes-signals-and-job-control.md",
+    "drop": [
+     "Viewing threads with `ps m`",
+     "Narrowing `lsof` output",
+     "Partitions, per-process I/O",
+     "9. Control groups"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/02-memory-and-cpu.md",
+  "id": "ph-linux-02",
+  "title": "Memory, CPU scheduling and cgroups",
+  "label": "2. Memory and CPU",
+  "pos": 2,
+  "desc": "Virtual memory, swap, the OOM killer, NUMA, the CPU scheduler and cgroups.",
+  "chapters": [
+   {
+    "file": "part-01-linux/17-memory-management-virtual-memory-numa-huge-pages-oom.md",
+    "drop": [
+     "9. Allocators and heap behaviour",
+     "Pinned (page-locked) memory",
+     "Host memory budget for a training node"
+    ]
+   },
+   {
+    "file": "part-01-linux/18-cpu-scheduling-and-cgroups-v1-and-v2.md",
+    "drop": []
+   }
+  ]
+ },
+ {
+  "out": "linux/03-files-and-storage.md",
+  "id": "ph-linux-03",
+  "title": "Files, filesystems and storage",
+  "label": "3. Files and storage",
+  "pos": 3,
+  "desc": "Paths, inodes and links, disks, partitions, filesystems, mounting, LVM, RAID and NVMe.",
+  "chapters": [
+   {
+    "file": "part-01-linux/03-files-and-the-directory-hierarchy-paths-links-inodes.md",
+    "drop": []
+   },
+   {
+    "file": "part-01-linux/12-disks-partitions-and-filesystems.md",
+    "drop": [
+     "Rotational disk mechanics",
+     "### Interfaces",
+     "Interfaces",
+     "Reading a partition table with `parted -l`",
+     "Partition tables on an LVM system",
+     "An MBR example with fdisk",
+     "How the kernel learns about a new table",
+     "Alignment examples",
+     "Alignment (*How Linux Works",
+     "Filesystem families and their history",
+     "What `mkfs` runs behind",
+     "Short and long mount options",
+     "Remounting a filesystem",
+     "Removable media",
+     "Swap partitions in detail",
+     "Swap files in detail",
+     "Special filesystem details",
+     "Running `fsck` by hand",
+     "Checking ext3 and ext4",
+     "The worst case",
+     "Quotas"
+    ]
+   },
+   {
+    "file": "part-01-linux/13-lvm-raid-and-nvme.md",
+    "drop": [
+     "A worked two-disk example",
+     "Moving, removing and renaming",
+     "Implementation: how it fits together",
+     "Device mapper inventory",
+     "Encryption: dm-crypt",
+     "Multipath",
+     "Caching layers",
+     "NVMe over Fabrics",
+     "NVMe naming and containers"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/04-devices-and-syscalls.md",
+  "id": "ph-linux-04",
+  "title": "Devices, /proc and system calls",
+  "label": "4. Devices and syscalls",
+  "pos": 4,
+  "desc": "Device files, sysfs, procfs, udev, and how a program runs: ELF, system calls, libraries and strace.",
+  "chapters": [
+   {
+    "file": "part-01-linux/10-devices-udev-sysfs-and-procfs.md",
+    "drop": [
+     "Consoles, parallel ports and audio",
+     "Writing your own rule",
+     "udev versus systemd `.link`"
+    ]
+   },
+   {
+    "file": "part-01-linux/11-how-a-program-runs-system-calls-libraries-elf-strace-and-ldd.md",
+    "drop": [
+     "Symbol versioning and glibc",
+     "glibc versus musl",
+     "Preloading and debugging the loader",
+     "Python and extension modules",
+     "Other process-inspection tools",
+     "7. Application performance: a first method"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/05-systemd-logging-and-time.md",
+  "id": "ph-linux-05",
+  "title": "systemd, logging, time and cron",
+  "label": "5. systemd, logs and time",
+  "pos": 5,
+  "desc": "systemd units, targets, timers and journald; logging, log rotation, time synchronisation and cron.",
+  "chapters": [
+   {
+    "file": "part-01-linux/15-systemd-units-targets-timers-journald.md",
+    "drop": [
+     "Older init systems",
+     "7. Templates and instances",
+     "8. Socket, path and automount activation",
+     "11. Sandboxing and service hardening",
+     "13. The other built-in services",
+     "15. Shutdown, rescue and legacy"
+    ]
+   },
+   {
+    "file": "part-01-linux/16-logging-time-synchronisation-cron-and-batch-jobs.md",
+    "drop": [
+     "rsyslog in a nutshell",
+     "Classic ntpd setup",
+     "8. One-time tasks"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/06-users-permissions-and-security.md",
+  "id": "ph-linux-06",
+  "title": "Users, permissions and Linux security",
+  "label": "6. Users and security",
+  "pos": 6,
+  "desc": "Users, groups, permissions, ACLs, sudo, PAM, capabilities, seccomp, SELinux and AppArmor, SSH hardening.",
+  "chapters": [
+   {
+    "file": "part-01-linux/06-users-groups-permissions-acls-sudo-and-user-environments.md",
+    "drop": [
+     "Why `/etc` is split",
+     "`getty` and `login`",
+     "6. Shell startup files",
+     "8. Identity in a cluster"
+    ]
+   },
+   {
+    "file": "part-01-linux/21-linux-security-capabilities-selinux-apparmor-seccomp-pam-ssh-hardening.md",
+    "drop": [
+     "Process credentials: real, effective",
+     "Setuid, setgid and sticky bits",
+     "Passwords and authentication factors",
+     "Secure Boot and module signing",
+     "10. Hardening AI/HPC nodes",
+     "12. Kubernetes admission control"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/07-containers-on-linux.md",
+  "id": "ph-linux-07",
+  "title": "Containers on Linux: namespaces",
+  "label": "7. Containers on Linux",
+  "pos": 7,
+  "desc": "Namespaces, mount and network namespaces, OverlayFS and what a container runtime does.",
+  "chapters": [
+   {
+    "file": "part-01-linux/19-namespaces-the-kernel-feature-behind-containers.md",
+    "drop": [
+     "GPUs inside containers",
+     "12. Other flavours of"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/08-performance-and-troubleshooting.md",
+  "id": "ph-linux-08",
+  "title": "Performance method and tools",
+  "label": "8. Performance and tools",
+  "pos": 8,
+  "desc": "The USE method, the 60-second checklist, drill-down, and the main observability tools: sar, perf, bpftrace.",
+  "chapters": [
+   {
+    "file": "part-01-linux/23-performance-methodology-use-workload-characterisation-drill-down.md",
+    "drop": [
+     "13. AI-specific measures of efficiency",
+     "The USE table for a GPU server",
+     "9. Scalability, modelling and queueing",
+     "10. Capacity planning",
+     "11. Statistics you must get right",
+     "12. Visualisation and monitoring",
+     "14. Two worked case studies"
+    ]
+   },
+   {
+    "file": "part-01-linux/24-observability-tools-perf-ftrace-bpf-and-bpftrace.md",
+    "drop": [
+     "3. Observability sources",
+     "5. Observing the observability",
+     "perf probe",
+     "perf sched, mem",
+     "perf in AI workflows",
+     "### Documentation",
+     "7. Ftrace",
+     "9. Joining the host tools",
+     "11. Worked examples"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/09-modules-and-sysctl.md",
+  "id": "ph-linux-09",
+  "title": "Kernel modules and sysctl",
+  "label": "9. Modules and sysctl",
+  "pos": 9,
+  "desc": "Kernel modules, DKMS, and how sysctl parameters are read, set and made persistent.",
+  "chapters": [
+   {
+    "file": "part-01-linux/22-kernel-modules-dkms-and-sysctl-tuning-for-gpu-nodes.md",
+    "drop": [
+     "Why large fleets avoid compiling",
+     "4. The NVIDIA driver stack",
+     "5. Module signing",
+     "Parameters that matter on GPU/HPC nodes",
+     "7. Troubleshooting flow"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "linux/10-shell-text-and-ssh.md",
+  "id": "ph-linux-10",
+  "title": "The command line, text tools and SSH",
+  "label": "10. Shell, text tools, SSH",
+  "pos": 10,
+  "desc": "Shell basics, redirection and pipes, grep, sed, awk, find and xargs, and working remotely with SSH.",
+  "chapters": [
+   {
+    "file": "part-01-linux/02-the-command-line-shells-commands-pipes-and-redirection.md",
+    "drop": [
+     "11. Mac or Linux",
+     "12. Daily patterns for AI and HPC",
+     "Reading a man page without getting lost"
+    ]
+   },
+   {
+    "file": "part-01-linux/04-text-processing-essentials-grep-sed-awk-find-xargs-sort.md",
+    "drop": [
+     "10. Recipes for AI and HPC work"
+    ]
+   },
+   {
+    "file": "part-01-linux/05-working-remotely-ssh-keys-file-transfer-tmux-and-editors.md",
+    "drop": [
+     "7. Editors: enough to survive anywhere",
+     "6. Running commands on many nodes",
+     "8. Out-of-band access",
+     "Network filesystems: an introduction"
+    ]
+   }
+  ]
+ }
+]

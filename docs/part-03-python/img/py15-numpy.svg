@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>numpy: do the maths on the whole array at once</title>
+<desc>numpy: do the maths on the whole array at once</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">numpy: do the maths on the whole array at once</text>
+<rect x="40" y="100" width="640" height="150" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="58" y="153.0" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">temps = [71.5, 83.0, 65.2]</text>
+<text x="58" y="182.7" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="58" y="212.4" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">for t in temps: out.append(t * 2)  # slow</text>
+<rect x="760" y="100" width="680" height="150" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="778" y="153.0" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">temps = np.array([71.5, 83.0, 65.2])</text>
+<text x="778" y="182.7" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="778" y="212.4" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">temps * 2          # one line, fast</text>
+<rect x="300" y="300" width="120" height="60" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="360.0" y="338.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">71.5</text>
+<rect x="440" y="300" width="120" height="60" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="500.0" y="338.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">83.0</text>
+<rect x="580" y="300" width="120" height="60" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="640.0" y="338.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">65.2</text>
+<text x="40" y="340" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold">array</text>
+<text x="300" y="400" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">temps &gt; 80   -&gt;   [False, True, False]</text>
+<text x="300" y="440" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">temps[temps &gt; 80]   -&gt;   [83.0]     (a mask picks items)</text>
+<text x="300" y="480" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">.mean()  .max()  .sum()  .argmax()  np.percentile(a, 90)</text>
+</svg>

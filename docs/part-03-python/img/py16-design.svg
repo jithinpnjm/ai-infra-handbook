@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 600" width="1500" height="600" font-family="Helvetica, Arial, sans-serif">
+<title>gpucheck: how the pieces fit</title>
+<desc>gpucheck: how the pieces fit</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="600" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">gpucheck: how the pieces fit</text>
+<rect x="40" y="110" width="300" height="110" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="190.0" y="157.20000000000002" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">readings.txt</text>
+<text x="190.0" y="189.60000000000002" font-size="24" fill="#26302b" text-anchor="middle">host temp util</text>
+<line x1="340" y1="165" x2="440" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="440" y="90" width="360" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="620.0" y="141.0" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">cli.py</text>
+<text x="620.0" y="173.4" font-size="24" fill="#26302b" text-anchor="middle">options, logging,</text>
+<text x="620.0" y="205.8" font-size="24" fill="#26302b" text-anchor="middle">exit code</text>
+<line x1="800" y1="140" x2="900" y2="110" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="800" y1="190" x2="900" y2="260" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="900" y="60" width="540" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1170.0" y="107.85000000000001" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">report.py: load()</text>
+<text x="1170.0" y="137.55" font-size="22" fill="#26302b" text-anchor="middle">bad lines become problems</text>
+<rect x="900" y="210" width="540" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1170.0" y="257.85" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">report.py: summarise()</text>
+<text x="1170.0" y="287.55" font-size="22" fill="#26302b" text-anchor="middle">counts + hottest</text>
+<line x1="1170" y1="170" x2="1170" y2="210" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="900" y="350" width="540" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1170.0" y="397.84999999999997" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">models.py: Reading</text>
+<text x="1170.0" y="427.54999999999995" font-size="22" fill="#26302b" text-anchor="middle">parse() and level()</text>
+<line x1="1170" y1="320" x2="1170" y2="350" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="40" y="350" width="760" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="420.0" y="397.84999999999997" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">tests/test_gpucheck.py</text>
+<text x="420.0" y="427.54999999999995" font-size="22" fill="#26302b" text-anchor="middle">checks parse, edges, bad lines, summary, exit codes</text>
+<text x="40" y="520" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold">Each file has one job. The CLI is thin. The logic is plain functions and a small dataclass.</text>
+</svg>

@@ -1,0 +1,157 @@
+[
+ {
+  "out": "nebius-prelim/01-the-loop-and-the-role.md",
+  "id": "ph-n20-01",
+  "title": "The Nebius loop and the role",
+  "label": "1. The loop and the role",
+  "pos": 1,
+  "desc": "What the Nebius SRE interview tests, how it runs, and the job posting line by line.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/01-the-nebius-loop-and-how-to-use-this-volume.md",
+    "drop": [
+     "The official reading list",
+     "A reader's map",
+     "The Nebius architecture block"
+    ]
+   },
+   {
+    "file": "part-20-nebius-sre-interview/02-the-role-in-one-page-the-job-posting-line-by-line.md",
+    "drop": [
+     "Sister Nebius SRE roles"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "nebius-prelim/02-linux-triage-files-and-syscalls.md",
+  "id": "ph-n20-02",
+  "title": "Linux triage, files, descriptors and syscalls",
+  "label": "2. Triage, files, syscalls",
+  "pos": 2,
+  "desc": "Triage method for a sick Linux box, then file descriptors, strace, disk full puzzles and permission checks.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/03-triage-method-for-a-sick-linux-box.md",
+    "drop": []
+   },
+   {
+    "file": "part-20-nebius-sre-interview/04-files-descriptors-syscalls-and-permissions.md",
+    "drop": [
+     "Explicitly labelled inferences",
+     "Not verified"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "nebius-prelim/03-cpu-memory-disk-and-network.md",
+  "id": "ph-n20-03",
+  "title": "CPU, memory, disk and network debugging",
+  "label": "3. CPU, memory, disk, network",
+  "pos": 3,
+  "desc": "Load, run queue, throttling, memory and OOM, disk latency, and network debugging from socket to switch.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/05-cpu-memory-disk-and-the-scheduler.md",
+    "drop": [
+     "Pinned memory and why GPU",
+     "Scenario 6. Pinned memory"
+    ]
+   },
+   {
+    "file": "part-20-nebius-sre-interview/06-network-debugging-from-socket-to-switch.md",
+    "drop": []
+   }
+  ]
+ },
+ {
+  "out": "nebius-prelim/04-the-console-round.md",
+  "id": "ph-n20-04",
+  "title": "The console round: text tools, systemd, everyday operations",
+  "label": "4. The console round",
+  "pos": 4,
+  "desc": "Pipelines, percentiles, journald and systemd, processes and signals, cron, and safe Bash, with worked tasks.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/07-the-console-round-text-tools-systemd-and-everyday-operations.md",
+    "drop": [
+     "Explicitly labelled inferences",
+     "Not verified"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "nebius-prelim/05-the-coding-round.md",
+  "id": "ph-n20-05",
+  "title": "The coding round: patterns and complexity",
+  "label": "5. The coding round",
+  "pos": 5,
+  "desc": "What to expect in the coding round, algorithm patterns for SRE-flavoured problems, and complexity.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/08-the-coding-round-what-to-expect-and-how-to-perform.md",
+    "drop": []
+   },
+   {
+    "file": "part-20-nebius-sre-interview/09-algorithm-patterns-for-sre-flavoured-problems.md",
+    "drop": []
+   },
+   {
+    "file": "part-20-nebius-sre-interview/10-complexity-latency-numbers-and-measuring-your-own-code.md",
+    "drop": []
+   }
+  ]
+ },
+ {
+  "out": "nebius-prelim/06-coding-practice-set.md",
+  "id": "ph-n20-06",
+  "title": "Coding practice set: 40 problems",
+  "label": "6. Coding practice set",
+  "pos": 6,
+  "desc": "Forty practice problems with tested solutions.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/11-coding-practice-set-40-problems-with-tested-solutions.md",
+    "drop": []
+   }
+  ]
+ },
+ {
+  "out": "nebius-prelim/07-kubernetes-terraform-promql.md",
+  "id": "ph-n20-07",
+  "title": "Kubernetes drills, Terraform and PromQL traps",
+  "label": "7. Kubernetes, Terraform, PromQL",
+  "pos": 7,
+  "desc": "Kubernetes failure drills, Terraform for resilient clusters, and PromQL, Grafana and tracing traps.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/23-kubernetes-failure-drills-for-gpu-platforms.md",
+    "drop": []
+   },
+   {
+    "file": "part-20-nebius-sre-interview/24-terraform-for-resilient-gpu-clusters.md",
+    "drop": []
+   },
+   {
+    "file": "part-20-nebius-sre-interview/25-promql-grafana-and-tracing-traps.md",
+    "drop": []
+   }
+  ]
+ },
+ {
+  "out": "nebius-prelim/08-post-mortems-and-on-call.md",
+  "id": "ph-n20-08",
+  "title": "Post-mortems, on-call and incident leadership",
+  "label": "8. Post-mortems and on-call",
+  "pos": 8,
+  "desc": "Running incidents, writing post-mortems and on-call practice.",
+  "chapters": [
+   {
+    "file": "part-20-nebius-sre-interview/27-post-mortems-on-call-and-incident-leadership.md",
+    "drop": []
+   }
+  ]
+ }
+]

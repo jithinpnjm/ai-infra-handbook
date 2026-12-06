@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>Where to go next</title>
+<desc>Where to go next</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Where to go next</text>
+<rect x="40" y="90" width="260" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="170.0" y="140.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">Practice</text>
+<rect x="320" y="90" width="1120" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="880.0" y="138.4" font-size="24" fill="#26302b" text-anchor="middle">solve the problems in the practice chapters, then build your own tool</text>
+<rect x="40" y="195" width="260" height="80" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="170.0" y="245.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">Read</text>
+<rect x="320" y="195" width="1120" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="880.0" y="243.4" font-size="24" fill="#26302b" text-anchor="middle">the Reference chapters in this Part, when you hit a "why does it do that?"</text>
+<rect x="40" y="300" width="260" height="80" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="170.0" y="350.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">Use</text>
+<rect x="320" y="300" width="1120" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="880.0" y="348.4" font-size="24" fill="#26302b" text-anchor="middle">Python in the Linux, Kubernetes and GPU parts: kubectl wrappers, exporters, log tools</text>
+<rect x="40" y="405" width="260" height="80" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="170.0" y="455.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">Share</text>
+<rect x="320" y="405" width="1120" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="880.0" y="453.4" font-size="24" fill="#26302b" text-anchor="middle">code review your scripts with a teammate; ask them to break your tests</text>
+</svg>

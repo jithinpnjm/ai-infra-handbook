@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>Which tool for which job?</title>
+<desc>Which tool for which job?</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Which tool for which job?</text>
+<rect x="40" y="100" width="440" height="90" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="260.0" y="156.2" font-size="32" fill="#26302b" text-anchor="middle" font-weight="bold">Threads</text>
+<rect x="40" y="200" width="440" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="260.0" y="262.7" font-size="22" fill="#26302b" text-anchor="middle">waiting on network, files, subprocess</text>
+<rect x="40" y="320" width="440" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="260.0" y="362.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">ThreadPoolExecutor</text>
+<rect x="520" y="100" width="440" height="90" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="740.0" y="156.2" font-size="32" fill="#26302b" text-anchor="middle" font-weight="bold">asyncio</text>
+<rect x="520" y="200" width="440" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="740.0" y="262.7" font-size="22" fill="#26302b" text-anchor="middle">thousands of connections, one thread</text>
+<rect x="520" y="320" width="440" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="740.0" y="362.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">async def / await</text>
+<rect x="1000" y="100" width="440" height="90" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1220.0" y="156.2" font-size="32" fill="#26302b" text-anchor="middle" font-weight="bold">Processes</text>
+<rect x="1000" y="200" width="440" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1220.0" y="262.7" font-size="22" fill="#26302b" text-anchor="middle">heavy number crunching on all CPU cores</text>
+<rect x="1000" y="320" width="440" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1220.0" y="362.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">ProcessPoolExecutor</text>
+<text x="40" y="440" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Start without concurrency. Add it only when something is measurably too slow.</text>
+<text x="40" y="485" font-size="24" fill="#26302b" text-anchor="start">Python threads do not speed up pure calculation (the GIL). Processes do.</text>
+</svg>

@@ -1,0 +1,9 @@
+{"linux/01-boot-and-processes.md":["#### Secure Boot","### 9. Consoles for servers","### 10. Network booting","#### Skipping the initramfs"],
+"linux/02-memory-and-cpu.md":["#### Governors and power states","#### Isolation: keeping the kernel"],
+"linux/03-files-and-storage.md":["### 8. Archiving and compression","#### The atomic","#### Snapshots and thin provisioning","### 2. The device mapper","#### Micro-benchmarking the device"],
+"linux/04-devices-and-syscalls.md":["#### Creating device files","### 3. `dd` and devices","### 7. How storage devices fit together"],
+"linux/05-systemd-logging-and-time.md":["### 4. Central logging for clusters"],
+"linux/06-users-permissions-and-security.md":["### 7. Limits and quotas","#### Real, effective, saved","### 8. Auditing, logging","### 9. Kernel and system hardening"],
+"linux/07-containers-on-linux.md":["### 9. Containers, VMs","#### chroot versus pivot_root"],
+"linux/08-performance-and-troubleshooting.md":["#### Why performance is hard","#### When the method itself fails","#### BCC versus bpftrace"],
+"linux/10-shell-text-and-ssh.md":["#### Startup files: where the settings live","### 9. Portability, locale"]}

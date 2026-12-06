@@ -1,0 +1,246 @@
+[
+ {
+  "out": "networking/01-how-networks-work.md",
+  "id": "ph-net-01",
+  "title": "How networks work: a packet's journey and the layers",
+  "label": "1. Packet journey and layers",
+  "pos": 1,
+  "desc": "What happens when you curl a URL end to end, and the layered model, encapsulation and the planes of a network.",
+  "chapters": [
+   {
+    "file": "part-02-networking/01-what-happens-when-you-curl-a-url-a-packet-s-journey-end-to-end.md",
+    "drop": [
+     "The same journey in AI infrastructure"
+    ]
+   },
+   {
+    "file": "part-02-networking/02-how-networks-work-layers-encapsulation-the-tcp-ip-model.md",
+    "drop": [
+     "Taming complexity",
+     "AI fabrics in the model",
+     "Circuit switching",
+     "Fixed versus variable length frames",
+     "A note on the OSI model",
+     "Quality of service"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "networking/02-ethernet-ip-and-routing.md",
+  "id": "ph-net-02",
+  "title": "Ethernet, IP addressing and host routing",
+  "label": "2. Ethernet, IP and routing",
+  "pos": 2,
+  "desc": "Frames, MAC addresses, switching, ARP, subnetting, IPv6 basics, the routing table and multi-homed hosts.",
+  "chapters": [
+   {
+    "file": "part-02-networking/03-ethernet-and-l2-frames-mac-addresses-switching-arp-and-ndp.md",
+    "drop": [
+     "Physical layers, media and optics",
+     "Switching modes and latency",
+     "Inside a network device",
+     "Wi-Fi (802.11) in contrast",
+     "Connecting Wi-Fi from the command line",
+     "AI fabrics at layer 2"
+    ]
+   },
+   {
+    "file": "part-02-networking/04-ip-addressing-subnetting-and-cidr-ipv4-and-ipv6-with-practice.md",
+    "drop": [
+     "Number systems you need",
+     "Address planning for AI clusters",
+     "GCP/VPC notes",
+     "Rail-optimised and L3-to-the-host",
+     "A worked cluster plan"
+    ]
+   },
+   {
+    "file": "part-02-networking/05-routing-on-a-host-routing-tables-default-gateways-and-forwarding.md",
+    "drop": [
+     "Case study: a GPU server with six networks",
+     "IPv6 routing on a host"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "networking/03-tcp-udp-icmp-and-diagnostic-tools.md",
+  "id": "ph-net-03",
+  "title": "TCP, UDP, ICMP, MTU and the diagnostic tools",
+  "label": "3. TCP, UDP, ICMP, tools",
+  "pos": 3,
+  "desc": "TCP handshake, windows and congestion control, UDP, ICMP, ping, traceroute and mtr, and MTU problems.",
+  "chapters": [
+   {
+    "file": "part-02-networking/06-tcp-in-depth-handshake-windows-congestion-control-retransmission.md",
+    "drop": [
+     "Transport models: DoD, OSI, RINA",
+     "TCP and AI workloads",
+     "QUIC and where TCP is going",
+     "Well-known ports and /etc/services"
+    ]
+   },
+   {
+    "file": "part-02-networking/07-udp-icmp-and-the-diagnostic-tools-ping-traceroute-mtr.md",
+    "drop": [
+     "Jumbo frames for AI clusters"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "networking/04-dns-dhcp-nat-http-tls.md",
+  "id": "ph-net-04",
+  "title": "DNS, DHCP, NAT, HTTP and TLS",
+  "label": "4. DNS, DHCP, NAT, TLS",
+  "pos": 4,
+  "desc": "How DNS resolution works and fails, DHCP, NAT and PAT, HTTP basics, TLS and certificates.",
+  "chapters": [
+   {
+    "file": "part-02-networking/08-dns-in-depth-resolution-records-resolvers-and-caching.md",
+    "drop": [
+     "DNS in HPC and AI clusters",
+     "Security: DNSSEC",
+     "Running your own DNS"
+    ]
+   },
+   {
+    "file": "part-02-networking/09-dhcp-nat-and-pat.md",
+    "drop": [
+     "PXE boot of bare-metal",
+     "Routers that run Linux",
+     "NAT and the fabric"
+    ]
+   },
+   {
+    "file": "part-02-networking/10-http-tls-and-pki-basics.md",
+    "drop": [
+     "Generating certificates",
+     "TLS and PKI in Kubernetes and AI platforms"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "networking/05-datacenter-fabric-and-load-balancing.md",
+  "id": "ph-net-05",
+  "title": "Data-centre fabric, overlays and load balancing",
+  "label": "5. Fabric and load balancing",
+  "pos": 5,
+  "desc": "Leaf-spine design, oversubscription, failure domains, VXLAN overlays, and L4/L7 load balancing and ECMP.",
+  "chapters": [
+   {
+    "file": "part-02-networking/18-data-center-topologies-clos-leaf-spine-oversubscription-failure-domain.md",
+    "drop": [
+     "AI back-end designs: rails",
+     "Scheduled (cell-based) fabrics",
+     "Dragonfly, torus",
+     "Multi-planar scale-out",
+     "Inference data centres and the front-end",
+     "A design exercise and calculator",
+     "Network design patterns",
+     "Five-stage fabrics"
+    ]
+   },
+   {
+    "file": "part-02-networking/17-overlays-vxlan-and-evpn.md",
+    "drop": [
+     "Segment routing and SD-WAN",
+     "FRR EVPN leaf",
+     "Overlays for AI clusters and containers",
+     "Complexity and virtualization",
+     "Route types",
+     "Behaviours that make EVPN practical",
+     "Common EVPN/VXLAN pitfalls"
+    ]
+   },
+   {
+    "file": "part-02-networking/20-load-balancing-l4-l7-ecmp-hashing-and-proxies.md",
+    "drop": [
+     "L7 tools: HAProxy, nginx, Envoy",
+     "Load balancing for AI inference",
+     "L4 tools: IPVS"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "networking/06-linux-networking.md",
+  "id": "ph-net-06",
+  "title": "Linux networking in practice",
+  "label": "6. Linux networking",
+  "pos": 6,
+  "desc": "Inspecting interfaces and counters, netfilter and conntrack, policy routing, bonding, MTU and tuning, namespaces and container networking, tcpdump.",
+  "chapters": [
+   {
+    "file": "part-02-networking/22-linux-networking-inspecting-state-with-ip-ss-and-counters.md",
+    "drop": [
+     "Dispatcher scripts",
+     "NetworkManager configuration and unmanaged",
+     "Remote procedure calls",
+     "Learning the socket interface",
+     "Unix domain sockets",
+     "Performance methodology",
+     "Observability tools in practice"
+    ]
+   },
+   {
+    "file": "part-02-networking/23-linux-networking-netfilter-nftables-conntrack-and-nat.md",
+    "drop": [
+     "A router/NAT gateway ruleset",
+     "Performance notes for large nodes",
+     "iptables quick map"
+    ]
+   },
+   {
+    "file": "part-02-networking/24-linux-networking-policy-routing-bonding-mtu-nic-and-stack-tuning.md",
+    "drop": [
+     "VRF on Linux",
+     "5.6 Busy polling",
+     "Beyond the kernel stack",
+     "fwmark-based and UID-based routing",
+     "Common PBR patterns in clusters"
+    ]
+   },
+   {
+    "file": "part-02-networking/25-linux-networking-namespaces-veth-bridges-and-container-networking.md",
+    "drop": [
+     "Networking for GPU and HPC pods",
+     "Docker networking"
+    ]
+   },
+   {
+    "file": "part-02-networking/26-packet-capture-from-scratch-tcpdump-tshark-and-wireshark.md",
+    "drop": [
+     "tshark and Wireshark",
+     "Decoding the protocols you meet in AI",
+     "Capturing at scale and in awkward places",
+     "BPF-based tracing for networking"
+    ]
+   }
+  ]
+ },
+ {
+  "out": "networking/07-troubleshooting-method.md",
+  "id": "ph-net-07",
+  "title": "Network troubleshooting method and case studies",
+  "label": "7. Troubleshooting method",
+  "pos": 7,
+  "desc": "A structured troubleshooting method, decision trees and real case studies.",
+  "chapters": [
+   {
+    "file": "part-02-networking/30-network-troubleshooting-method-and-case-studies.md",
+    "drop": [
+     "Case 8: PFC storm",
+     "Case 11: Asymmetric ECMP",
+     "Case 12: Multicast",
+     "Case 14: Silent corruption",
+     "AI-fabric symptoms",
+     "Case 6: BGP route dampening",
+     "Case 7: TCP checksum offload"
+    ]
+   }
+  ]
+ }
+]

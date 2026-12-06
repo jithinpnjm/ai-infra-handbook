@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 520" width="1500" height="520" font-family="Helvetica, Arial, sans-serif">
+<title>Fakes: test your logic without the network</title>
+<desc>Fakes: test your logic without the network</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="520" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Fakes: test your logic without the network</text>
+<rect x="40" y="100" width="380" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="230.0" y="147.20000000000002" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">get_temp(host)</text>
+<text x="230.0" y="179.60000000000002" font-size="24" fill="#26302b" text-anchor="middle">real: calls the API</text>
+<rect x="40" y="260" width="380" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="230.0" y="307.2" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">fake_get_temp(host)</text>
+<text x="230.0" y="339.6" font-size="24" fill="#26302b" text-anchor="middle">returns 91.0 at once</text>
+<line x1="420" y1="155" x2="560" y2="200" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="420" y1="315" x2="560" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="560" y="150" width="420" height="100" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="770.0" y="192.20000000000002" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">alert_if_hot(get_temp, host)</text>
+<text x="770.0" y="224.60000000000002" font-size="24" fill="#26302b" text-anchor="middle">your logic</text>
+<text x="1010" y="190" font-size="24" fill="#26302b" text-anchor="start">Pass the function in as a</text>
+<text x="1010" y="225" font-size="24" fill="#26302b" text-anchor="start">parameter. Tests pass a fake.</text>
+<text x="40" y="440" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Code that takes its dependencies as arguments is easy to test.</text>
+</svg>

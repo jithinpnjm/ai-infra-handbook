@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>A race condition and the lock that fixes it</title>
+<desc>A race condition and the lock that fixes it</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">A race condition and the lock that fixes it</text>
+<rect x="40" y="100" width="640" height="200" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="58" y="148.29999999999998" font-size="22" fill="#26302b" text-anchor="start">count = count + 1   done by 2 threads</text>
+<text x="58" y="178.0" font-size="22" fill="#26302b" text-anchor="start"></text>
+<text x="58" y="207.7" font-size="22" fill="#26302b" text-anchor="start">T1 reads 5        T2 reads 5</text>
+<text x="58" y="237.39999999999998" font-size="22" fill="#26302b" text-anchor="start">T1 writes 6       T2 writes 6</text>
+<text x="58" y="267.1" font-size="22" fill="#26302b" text-anchor="start">result 6, but should be 7</text>
+<rect x="760" y="100" width="680" height="200" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="778" y="148.29999999999998" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">with lock:</text>
+<text x="778" y="178.0" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    count = count + 1</text>
+<text x="778" y="207.7" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="778" y="237.39999999999998" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">only one thread inside at a time</text>
+<text x="778" y="267.1" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">result is always right</text>
+<text x="40" y="370" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Shared data + several threads = protect it with a Lock, or avoid sharing.</text>
+<text x="40" y="420" font-size="24" fill="#26302b" text-anchor="start">Best: let each worker return its own result, and combine them in one place.</text>
+<text x="40" y="470" font-size="24" fill="#26302b" text-anchor="start">pool.map and futures do exactly that, so you rarely need a lock.</text>
+</svg>

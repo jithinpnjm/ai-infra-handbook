@@ -1,0 +1,36 @@
+import sys; sys.path.insert(0,'planning/image_tools')
+from svgkit import Svg
+O='docs/part-03-python/img/'
+s=Svg(1500,560,'numpy: do the maths on the whole array at once')
+s.box(40,100,640,150,['temps = [71.5, 83.0, 65.2]','','for t in temps: out.append(t * 2)  # slow'],'red',size=22,mono=True,anchor='start')
+s.box(760,100,680,150,['temps = np.array([71.5, 83.0, 65.2])','','temps * 2          # one line, fast'],'green',size=22,mono=True,anchor='start')
+for i,(v,c) in enumerate([('71.5','blue'),('83.0','blue'),('65.2','blue')]): s.box(300+i*140,300,120,60,v,c,size=24,mono=True)
+s.text(40,340,'array',size=24,bold=True)
+s.text(300,400,'temps > 80   ->   [False, True, False]',size=24,mono=True)
+s.text(300,440,'temps[temps > 80]   ->   [83.0]     (a mask picks items)',size=24,mono=True)
+s.text(300,480,'.mean()  .max()  .sum()  .argmax()  np.percentile(a, 90)',size=24,mono=True)
+s.save(O+'py15-numpy.svg')
+s=Svg(1500,560,'A DataFrame is a table with named columns')
+hdr=['host','rack','temp','util']
+rows=[['gpu-01','R1','71.5','0.92'],['gpu-02','R1','83.0','0.97'],['gpu-03','R2','65.2','0.40']]
+for j,h in enumerate(hdr): s.box(40+j*190,100,180,56,h,'orange',size=24,mono=True)
+for i,r in enumerate(rows):
+    for j,v in enumerate(r): s.box(40+j*190,164+i*58,180,50,v,'white',size=22,mono=True)
+s.text(40,380,'df["temp"]                 one column (a Series)',size=24,mono=True)
+s.text(40,420,'df[df["temp"] > 80]        only the rows that match',size=24,mono=True)
+s.text(40,460,'df["hot"] = df["temp"] > 80    add a new column',size=24,mono=True)
+s.box(850,100,590,56,'index: 0, 1, 2 ... (row labels)','grey',size=22)
+s.text(850,210,'Read a file:   pd.read_csv("x.csv")',size=24,mono=True);s.text(850,250,'Write a file:  df.to_csv("y.csv", index=False)',size=22,mono=True)
+s.save(O+'py15-dataframe.svg')
+s=Svg(1500,560,'groupby: split, summarise, combine')
+for i,(h,t,c) in enumerate([('gpu-01 R1','71.5','blue'),('gpu-02 R1','83.0','blue'),('gpu-03 R2','65.2','green'),('gpu-04 R2','93.1','green'),('gpu-05 R3','70.0','orange')]):
+    s.box(40,110+i*70,260,56,f'{h}  {t}',c,size=22,mono=True)
+s.text(40,100,'rows',size=22,bold=True)
+s.arrow(300,220,420,220)
+s.box(420,110,300,120,['R1: 71.5, 83.0'],'blue',size=22,mono=True);s.box(420,250,300,60,['R2: 65.2, 93.1'],'green',size=22,mono=True);s.box(420,330,300,60,['R3: 70.0'],'orange',size=22,mono=True)
+s.text(420,100,'split by rack',size=22,bold=True)
+s.arrow(720,250,860,250)
+s.box(860,110,580,120,['R1  77.25','R2  79.15','R3  70.00'],'purple',size=24,mono=True)
+s.text(860,100,'average temp per group',size=22,bold=True)
+s.text(40,490,'df.groupby("rack")["temp"].mean()',size=28,mono=True,bold=True)
+s.save(O+'py15-groupby.svg')

@@ -1,0 +1,3 @@
+{"python/01-python-core-and-idioms.md":["### 1. The Python data model","### 6. Functions as objects, closures"],
+"python/02-classes-typing-and-structure.md":["### 4. Type hints and static checking","### 2. Inheritance, composition and protocols","## 3.2 Modules, packages"],
+"python/03-scripting-and-concurrency.md":["### 2. Logging","### 5. Data formats","### 8. A template for robust","## 3.6 Concurrency"]}
