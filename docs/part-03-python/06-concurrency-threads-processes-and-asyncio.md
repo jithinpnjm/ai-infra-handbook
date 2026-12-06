@@ -1,8 +1,8 @@
 ---
 id: "c03-06"
 title: "3.6 Concurrency: threads, processes and asyncio"
-sidebar_label: "3.6 Concurrency: threads, processes and asyncio"
-sidebar_position: 6
+sidebar_label: "Reference 3.6 Concurrency: threads, processes and asyncio"
+sidebar_position: 106
 description: "Concurrency models in Python: the GIL, threads and executors, multiprocessing, asyncio, backpressure, timeouts and cancellation, choosing the model, and operational patterns for infrastructure fan-out"
 status: "drafted"
 tier: "2"

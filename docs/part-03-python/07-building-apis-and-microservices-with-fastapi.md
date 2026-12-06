@@ -1,8 +1,8 @@
 ---
 id: "c03-07"
 title: "3.7 Building APIs and microservices with FastAPI"
-sidebar_label: "3.7 Building APIs and microservices with FastAPI"
-sidebar_position: 7
+sidebar_label: "Reference 3.7 Building APIs and microservices with FastAPI"
+sidebar_position: 107
 description: "FastAPI and ASGI for infrastructure and AI services: routing, validation, dependencies, errors, auth, databases, background work, streaming, testing, deployment and observability"
 status: "drafted"
 tier: "2"

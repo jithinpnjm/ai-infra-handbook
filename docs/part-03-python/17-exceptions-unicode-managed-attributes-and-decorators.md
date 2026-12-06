@@ -1,8 +1,8 @@
 ---
 id: "c03-17"
 title: "3.17 Exceptions, Unicode, managed attributes and decorators"
-sidebar_label: "3.17 Exceptions, Unicode, managed attributes and decorators"
-sidebar_position: 17
+sidebar_label: "Reference 3.17 Exceptions, Unicode, managed attributes and decorators"
+sidebar_position: 117
 description: "Exception coding details and odds, Unicode and byte strings, managed attributes and decorators, the advanced language tools used by real infrastructure libraries."
 status: "drafted"
 tier: "2"

@@ -1,8 +1,8 @@
 ---
 id: "c03-16"
 title: "3.16 Classes and object-oriented programming in depth"
-sidebar_label: "3.16 Classes and object-oriented programming in depth"
-sidebar_position: 16
+sidebar_label: "Reference 3.16 Classes and object-oriented programming in depth"
+sidebar_position: 116
 description: "A realistic class example, class coding details, operator overloading, designing with classes and class odds and ends."
 status: "drafted"
 tier: "2"

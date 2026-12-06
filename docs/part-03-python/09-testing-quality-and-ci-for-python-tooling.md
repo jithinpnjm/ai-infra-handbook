@@ -1,8 +1,8 @@
 ---
 id: "c03-09"
 title: "3.9 Testing, quality and CI for Python tooling"
-sidebar_label: "3.9 Testing, quality and CI for Python tooling"
-sidebar_position: 9
+sidebar_label: "Reference 3.9 Testing, quality and CI for Python tooling"
+sidebar_position: 109
 description: "pytest, fixtures, mocking, property-based and contract testing, linting, typing, coverage, pre-commit and CI pipelines for infrastructure Python"
 status: "drafted"
 tier: "2"

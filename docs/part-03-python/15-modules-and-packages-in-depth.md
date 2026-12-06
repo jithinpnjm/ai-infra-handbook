@@ -1,8 +1,8 @@
 ---
 id: "c03-15"
 title: "3.15 Modules and packages in depth"
-sidebar_label: "3.15 Modules and packages in depth"
-sidebar_position: 15
+sidebar_label: "Reference 3.15 Modules and packages in depth"
+sidebar_position: 115
 description: "Module coding basics, module packages, advanced module topics and how Python finds and loads code, for building reusable infrastructure tooling."
 status: "drafted"
 tier: "2"

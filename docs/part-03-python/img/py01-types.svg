@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 520" width="1500" height="520" font-family="Helvetica, Arial, sans-serif">
+<title>The four basic kinds of value</title>
+<desc>The four basic kinds of value</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="520" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">The four basic kinds of value</text>
+<rect x="40" y="110" width="320" height="90" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="200.0" y="166.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">str</text>
+<rect x="40" y="215" width="320" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="200.0" y="265.5" font-size="30" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"gpu-01"</text>
+<text x="200" y="335" font-size="26" fill="#26302b" text-anchor="middle">text</text>
+<rect x="400" y="110" width="320" height="90" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="560.0" y="166.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">int</text>
+<rect x="400" y="215" width="320" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="560.0" y="265.5" font-size="30" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">8</text>
+<text x="560" y="335" font-size="26" fill="#26302b" text-anchor="middle">whole number</text>
+<rect x="760" y="110" width="320" height="90" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="920.0" y="166.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">float</text>
+<rect x="760" y="215" width="320" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="920.0" y="265.5" font-size="30" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">71.5</text>
+<text x="920" y="335" font-size="26" fill="#26302b" text-anchor="middle">number with a point</text>
+<rect x="1120" y="110" width="320" height="90" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1280.0" y="166.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">bool</text>
+<rect x="1120" y="215" width="320" height="80" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1280.0" y="265.5" font-size="30" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">True</text>
+<text x="1280" y="335" font-size="26" fill="#26302b" text-anchor="middle">yes / no</text>
+<text x="750" y="430" font-size="28" fill="#26302b" text-anchor="middle" font-weight="bold">type(x) tells you which kind a value is.</text>
+<text x="750" y="470" font-size="22" fill="#26302b" text-anchor="middle">The kind decides what you can do with it: you can add numbers, but not add a number to text.</text>
+</svg>

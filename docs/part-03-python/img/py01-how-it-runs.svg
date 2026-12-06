@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 480" width="1500" height="480" font-family="Helvetica, Arial, sans-serif">
+<title>What happens when you run: python3 hello.py</title>
+<desc>What happens when you run: python3 hello.py</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="480" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">What happens when you run: python3 hello.py</text>
+<rect x="40" y="110" width="300" height="150" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="190.0" y="161.0" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">hello.py</text>
+<text x="190.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle">your text file</text>
+<text x="190.0" y="225.8" font-size="24" fill="#26302b" text-anchor="middle">print("hi")</text>
+<rect x="430" y="110" width="300" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="580.0" y="161.0" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">python3</text>
+<text x="580.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle">reads one line,</text>
+<text x="580.0" y="225.8" font-size="24" fill="#26302b" text-anchor="middle">runs it, then the next</text>
+<rect x="820" y="110" width="300" height="150" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="970.0" y="161.0" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">Your computer</text>
+<text x="970.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle">does the work</text>
+<text x="970.0" y="225.8" font-size="24" fill="#26302b" text-anchor="middle">(screen, files, network)</text>
+<rect x="1210" y="110" width="250" height="150" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1335.0" y="177.20000000000002" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">Output</text>
+<text x="1335.0" y="209.60000000000002" font-size="24" fill="#26302b" text-anchor="middle">hi</text>
+<line x1="340" y1="185" x2="430" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="730" y1="185" x2="820" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="1120" y1="185" x2="1210" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="750" y="340" font-size="28" fill="#26302b" text-anchor="middle" font-weight="bold">Python reads top to bottom, one line at a time.</text>
+<text x="750" y="385" font-size="24" fill="#26302b" text-anchor="middle">If a line fails, Python stops there. Earlier lines already ran. Later lines never run.</text>
+</svg>

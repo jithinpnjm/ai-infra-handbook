@@ -1,8 +1,8 @@
 ---
 id: "c03-01"
 title: "3.1 Python core: types, control flow, functions"
-sidebar_label: "3.1 Python core: types, control flow, functions"
-sidebar_position: 1
+sidebar_label: "Reference 3.1 Python core: types, control flow, functions"
+sidebar_position: 101
 description: "Python core for infrastructure engineers: execution model, objects and references, numbers, strings, collections, statements, control flow, functions, scopes and arguments"
 status: "drafted"
 tier: "2"

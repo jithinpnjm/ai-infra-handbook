@@ -1,8 +1,8 @@
 ---
 id: "c03-14"
 title: "3.14 Functions, scopes and arguments in depth"
-sidebar_label: "3.14 Functions, scopes and arguments in depth"
-sidebar_position: 14
+sidebar_label: "Reference 3.14 Functions, scopes and arguments in depth"
+sidebar_position: 114
 description: "Scopes and the LEGB rule, argument passing, advanced function topics, comprehensions and generator expressions, and how to benchmark alternatives."
 status: "drafted"
 tier: "2"

@@ -1,8 +1,8 @@
 ---
 id: "c03-13"
 title: "3.13 Statements, iteration and control flow in depth"
-sidebar_label: "3.13 Statements, iteration and control flow in depth"
-sidebar_position: 13
+sidebar_label: "Reference 3.13 Statements, iteration and control flow in depth"
+sidebar_position: 113
 description: "Assignments, expressions, if and match selections, while and for loops, and the iteration protocol, with the syntax habits that keep scripts readable."
 status: "drafted"
 tier: "2"

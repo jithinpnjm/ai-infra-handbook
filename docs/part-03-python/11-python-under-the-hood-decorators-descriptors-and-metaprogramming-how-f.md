@@ -1,8 +1,8 @@
 ---
 id: "c03-11"
 title: "3.11 Python under the hood: decorators, descriptors and metaprogramming (how frameworks work)"
-sidebar_label: "3.11 Python under the hood: decorators, descriptors and metaprogramming (how frameworks work)"
-sidebar_position: 11
+sidebar_label: "Reference 3.11 Python under the hood: decorators, descriptors and metaprogramming (how frameworks work)"
+sidebar_position: 111
 description: "How Python frameworks work internally: closures, decorators, descriptors, properties, dynamic attributes, __init_subclass__, class decorators, metaclasses, import hooks and the machinery behind pydantic, FastAPI, dataclasses and pytest"
 status: "drafted"
 tier: "2"

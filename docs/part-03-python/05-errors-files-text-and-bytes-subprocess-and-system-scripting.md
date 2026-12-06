@@ -1,8 +1,8 @@
 ---
 id: "c03-05"
 title: "3.5 Errors, files, text and bytes, subprocess and system scripting"
-sidebar_label: "3.5 Errors, files, text and bytes, subprocess and system scripting"
-sidebar_position: 5
+sidebar_label: "Reference 3.5 Errors, files, text and bytes, subprocess and system scripting"
+sidebar_position: 105
 description: "Exceptions, context managers and else/finally, files and pathlib, text/bytes/Unicode, JSON/YAML/CSV, subprocess, signals, logging, and robust system scripting for Linux operations"
 status: "drafted"
 tier: "2"

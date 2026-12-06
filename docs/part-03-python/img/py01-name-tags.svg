@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 600" width="1500" height="600" font-family="Helvetica, Arial, sans-serif">
+<title>A variable is a name tag stuck on a value</title>
+<desc>A variable is a name tag stuck on a value</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="600" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">A variable is a name tag stuck on a value</text>
+<text x="60" y="110" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Your code</text>
+<rect x="60" y="130" width="520" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="320.0" y="173.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">count = 8</text>
+<rect x="60" y="215" width="520" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="320.0" y="258.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">count = count + 1</text>
+<text x="60" y="345" font-size="23" fill="#26302b" text-anchor="start">Line 1: stick the tag "count" on the value 8.</text>
+<text x="60" y="385" font-size="23" fill="#26302b" text-anchor="start">Line 2: work out 8 + 1 = 9, then move the tag to 9.</text>
+<text x="60" y="425" font-size="23" fill="#26302b" text-anchor="start" font-weight="bold">The value 8 is not changed. The tag just moved.</text>
+<text x="700" y="110" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Memory</text>
+<text x="700" y="170" font-size="22" fill="#4a5560" text-anchor="start">After line 1</text>
+<rect x="700" y="190" width="150" height="70" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="775.0" y="233.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">8</text>
+<rect x="960" y="190" width="200" height="60" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1060.0" y="228.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">count</text>
+<line x1="960" y1="220" x2="852" y2="225" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="700" y="340" font-size="22" fill="#4a5560" text-anchor="start">After line 2</text>
+<rect x="700" y="360" width="150" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="775.0" y="403.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">8</text>
+<rect x="960" y="360" width="150" height="70" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1035.0" y="403.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">9</text>
+<rect x="1220" y="360" width="200" height="60" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1320.0" y="398.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">count</text>
+<line x1="1220" y1="390" x2="1112" y2="395" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="700" y="480" font-size="22" fill="#4a5560" text-anchor="start">8 is now unused. Python cleans it up on its own.</text>
+</svg>

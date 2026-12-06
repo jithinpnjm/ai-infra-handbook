@@ -1,8 +1,8 @@
 ---
 id: "c03-08"
 title: "3.8 Building CLIs, agents and exporters"
-sidebar_label: "3.8 Building CLIs, agents and exporters"
-sidebar_position: 8
+sidebar_label: "Reference 3.8 Building CLIs, agents and exporters"
+sidebar_position: 108
 description: "Production Python tooling for infrastructure: CLIs (argparse, Click, Typer), resilient API clients, Prometheus exporters, a Redfish client, node agents, packaging and distribution"
 status: "drafted"
 tier: "2"

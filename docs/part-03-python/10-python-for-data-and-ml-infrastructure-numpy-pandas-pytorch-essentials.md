@@ -1,8 +1,8 @@
 ---
 id: "c03-10"
 title: "3.10 Python for data and ML infrastructure: NumPy, pandas, PyTorch essentials"
-sidebar_label: "3.10 Python for data and ML infrastructure: NumPy, pandas, PyTorch essentials"
-sidebar_position: 10
+sidebar_label: "Reference 3.10 Python for data and ML infrastructure: NumPy, pandas, PyTorch essentials"
+sidebar_position: 110
 description: "What an infrastructure engineer needs from NumPy, pandas, Arrow and PyTorch: memory layout, vectorisation, dataframes at scale, tensors, autograd, devices, data loading, mixed precision, profiling and the failure modes of ML code"
 status: "drafted"
 tier: "2"

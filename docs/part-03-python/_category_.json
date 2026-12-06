@@ -3,6 +3,6 @@
   "position": 4,
   "link": {
     "type": "generated-index",
-    "description": "11 chapters. Default priority tier 2."
+    "description": "Start at Python 1 and go in order. Each chapter is short, every line of code is explained, and the output is shown. The long chapters labelled Reference are for later."
   }
 }

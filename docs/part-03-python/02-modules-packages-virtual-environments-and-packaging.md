@@ -1,8 +1,8 @@
 ---
 id: "c03-02"
 title: "3.2 Modules, packages, virtual environments and packaging"
-sidebar_label: "3.2 Modules, packages, virtual environments and packaging"
-sidebar_position: 2
+sidebar_label: "Reference 3.2 Modules, packages, virtual environments and packaging"
+sidebar_position: 102
 description: "The import system, modules and packages, virtual environments, dependency management with pip/uv/pip-tools/poetry, pyproject.toml, wheels, entry points, reproducible builds and GPU/ML packaging issues"
 status: "drafted"
 tier: "2"

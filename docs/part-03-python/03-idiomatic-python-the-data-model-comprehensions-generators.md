@@ -1,8 +1,8 @@
 ---
 id: "c03-03"
 title: "3.3 Idiomatic Python: the data model, comprehensions, generators"
-sidebar_label: "3.3 Idiomatic Python: the data model, comprehensions, generators"
-sidebar_position: 3
+sidebar_label: "Reference 3.3 Idiomatic Python: the data model, comprehensions, generators"
+sidebar_position: 103
 description: "The Python data model and special methods, sequences, mappings and sets, text vs bytes, references, functions as objects, comprehensions, iterators, generators, itertools and lazy pipelines"
 status: "drafted"
 tier: "2"

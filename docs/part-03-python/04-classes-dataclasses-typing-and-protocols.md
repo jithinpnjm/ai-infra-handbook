@@ -1,8 +1,8 @@
 ---
 id: "c03-04"
 title: "3.4 Classes, dataclasses, typing and protocols"
-sidebar_label: "3.4 Classes, dataclasses, typing and protocols"
-sidebar_position: 4
+sidebar_label: "Reference 3.4 Classes, dataclasses, typing and protocols"
+sidebar_position: 104
 description: "Classes and OOP for infrastructure code: attributes, methods, inheritance and MRO, composition, data class builders, type hints, protocols, ABCs, pydantic validation, operator overloading and design"
 status: "drafted"
 tier: "2"

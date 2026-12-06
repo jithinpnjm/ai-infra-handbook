@@ -1,8 +1,8 @@
 ---
 id: "c03-12"
 title: "3.12 Objects, types and data structures in depth"
-sidebar_label: "3.12 Objects, types and data structures in depth"
-sidebar_position: 12
+sidebar_label: "Reference 3.12 Objects, types and data structures in depth"
+sidebar_position: 112
 description: "Numbers, strings, lists, dictionaries, tuples and files, and how Python's dynamic typing really works, taught from first principles for infrastructure scripting."
 status: "drafted"
 tier: "2"
