@@ -8,6 +8,7 @@ class Svg:
         s.head='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="Helvetica, Arial, sans-serif">\n<title>%s</title>\n<desc>%s</desc>\n<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>\n<rect width="%d" height="%d" fill="#fbfcfb"/>\n'%(w,h,w,h,E(title),E(desc or title),w,h)
         s.text(w/2,46,title,size=34,bold=True,anchor='middle',fill='#26302b')
     def text(s,x,y,t,size=24,bold=False,anchor='start',fill='#26302b',mono=False):
+        t=t.replace('  ','\u00a0\u00a0')
         fam=' font-family="Menlo, Consolas, monospace"' if mono else ''
         s.o.append('<text x="%s" y="%s" font-size="%d" fill="%s" text-anchor="%s"%s%s>%s</text>'%(x,y,size,fill,anchor,' font-weight="bold"' if bold else '',fam,E(t)))
     def box(s,x,y,w,h,lines,color='blue',size=24,mono=False,bold_first=False,anchor='middle'):

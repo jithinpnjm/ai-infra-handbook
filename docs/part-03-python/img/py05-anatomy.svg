@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 580" width="1500" height="580" font-family="Helvetica, Arial, sans-serif">
+<title>Anatomy of a function</title>
+<desc>Anatomy of a function</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="580" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Anatomy of a function</text>
+<rect x="40" y="110" width="900" height="230" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="58" y="174.75" font-size="30" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">def classify(temp, limit=80):</text>
+<text x="58" y="215.25" font-size="30" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    if temp &gt; limit:</text>
+<text x="58" y="255.75" font-size="30" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">        return "HOT"</text>
+<text x="58" y="296.25" font-size="30" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    return "OK"</text>
+<text x="60" y="95" font-size="22" fill="#4a5560" text-anchor="start">definition (nothing runs yet)</text>
+<rect x="980" y="115" width="460" height="62" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="1210.0" y="153.7" font-size="22" fill="#26302b" text-anchor="middle">def  -  starts a function</text>
+<rect x="980" y="185" width="460" height="62" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1210.0" y="223.7" font-size="22" fill="#26302b" text-anchor="middle">classify  -  the name you call it by</text>
+<rect x="980" y="255" width="460" height="62" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1210.0" y="293.7" font-size="22" fill="#26302b" text-anchor="middle">(temp, limit=80)  -  inputs; limit has a default</text>
+<rect x="980" y="325" width="460" height="62" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1210.0" y="363.7" font-size="22" fill="#26302b" text-anchor="middle">return  -  hand back a value and stop</text>
+<text x="60" y="450" font-size="28" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">classify(86)  -&gt;  "HOT"</text>
+<text x="700" y="450" font-size="28" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">classify(86, limit=90)  -&gt;  "OK"</text>
+<text x="60" y="500" font-size="24" fill="#26302b" text-anchor="start">A function that never reaches a return gives back None.</text>
+<text x="60" y="540" font-size="24" fill="#26302b" text-anchor="start">Define once, call as often as you like. Name it with a verb.</text>
+</svg>

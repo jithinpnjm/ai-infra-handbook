@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 620" width="1500" height="620" font-family="Helvetica, Arial, sans-serif">
+<title>try / except / else / finally: which part runs when</title>
+<desc>try / except / else / finally: which part runs when</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="620" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">try / except / else / finally: which part runs when</text>
+<rect x="40" y="100" width="300" height="90" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="190.0" y="136.55" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">try:</text>
+<text x="190.0" y="171.65" font-size="26" fill="#26302b" text-anchor="middle">risky code</text>
+<line x1="340" y1="145" x2="460" y2="100" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="400.0" y="110.5" font-size="20" fill="#4a5560" text-anchor="middle">no error</text>
+<line x1="340" y1="145" x2="460" y2="245" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="400.0" y="211.0" font-size="20" fill="#4a5560" text-anchor="middle">error!</text>
+<rect x="460" y="60" width="320" height="80" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="620.0" y="92.19999999999999" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">else:</text>
+<text x="620.0" y="124.6" font-size="24" fill="#26302b" text-anchor="middle">only if no error</text>
+<rect x="460" y="205" width="320" height="80" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="620.0" y="237.20000000000002" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">except SomeError:</text>
+<text x="620.0" y="269.6" font-size="24" fill="#26302b" text-anchor="middle">handle it</text>
+<line x1="780" y1="100" x2="920" y2="190" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="780" y1="245" x2="920" y2="215" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="920" y="160" width="520" height="90" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1180.0" y="196.54999999999998" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">finally:</text>
+<text x="1180.0" y="231.64999999999998" font-size="26" fill="#26302b" text-anchor="middle">always runs (cleanup)</text>
+<text x="40" y="360" font-size="28" fill="#26302b" text-anchor="start" font-weight="bold">Only catch errors you expect and can handle.</text>
+<text x="40" y="410" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Catch the specific type:   except ValueError:     not just   except:</text>
+<text x="40" y="460" font-size="26" fill="#26302b" text-anchor="start">If nothing catches the error, Python prints a traceback and stops.</text>
+<text x="40" y="510" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">raise ValueError("bad temp")   lets YOUR code signal a problem.</text>
+</svg>

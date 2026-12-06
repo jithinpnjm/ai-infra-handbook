@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>Reading and writing a file with "with"</title>
+<desc>Reading and writing a file with "with"</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Reading and writing a file with "with"</text>
+<rect x="40" y="110" width="520" height="200" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="58" y="184.0" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">with open("hosts.txt") as f:</text>
+<text x="58" y="219.1" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    for line in f:</text>
+<text x="58" y="254.2" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">        print(line.strip())</text>
+<line x1="560" y1="210" x2="680" y2="210" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="680" y="150" width="320" height="120" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="840.0" y="202.20000000000002" font-size="24" fill="#26302b" text-anchor="middle">Python opens the file</text>
+<text x="840.0" y="234.60000000000002" font-size="24" fill="#26302b" text-anchor="middle">gives you f</text>
+<line x1="1000" y1="210" x2="1100" y2="210" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1100" y="150" width="340" height="120" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1270.0" y="202.20000000000002" font-size="24" fill="#26302b" text-anchor="middle">at the end of the block</text>
+<text x="1270.0" y="234.60000000000002" font-size="24" fill="#26302b" text-anchor="middle">the file is closed for you</text>
+<rect x="40" y="360" width="200" height="70" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="140.0" y="404.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"r"</text>
+<text x="260" y="404" font-size="22" fill="#26302b" text-anchor="start">read (default)</text>
+<rect x="520" y="360" width="200" height="70" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="620.0" y="404.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"w"</text>
+<text x="740" y="404" font-size="22" fill="#26302b" text-anchor="start">write, erases old content</text>
+<rect x="1000" y="360" width="200" height="70" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="1100.0" y="404.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"a"</text>
+<text x="1220" y="404" font-size="22" fill="#26302b" text-anchor="start">append to the end</text>
+<text x="40" y="490" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Always use with. It closes the file even when an error happens.</text>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 600" width="1500" height="600" font-family="Helvetica, Arial, sans-serif">
+<title>JSON and Python: the same shapes</title>
+<desc>JSON and Python: the same shapes</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="600" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">JSON and Python: the same shapes</text>
+<text x="120" y="100" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">JSON text</text>
+<text x="560" y="100" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Python value</text>
+<rect x="40" y="125" width="380" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="230.0" y="161.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">{ "a": 1 }</text>
+<line x1="420" y1="153" x2="480" y2="153" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="480" y="125" width="380" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="670.0" y="161.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">{"a": 1}</text>
+<text x="900" y="161" font-size="24" fill="#26302b" text-anchor="start">object  &lt;-&gt;  dict</text>
+<rect x="40" y="195" width="380" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="230.0" y="231.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">[1, 2, 3]</text>
+<line x1="420" y1="223" x2="480" y2="223" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="480" y="195" width="380" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="670.0" y="231.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">[1, 2, 3]</text>
+<text x="900" y="231" font-size="24" fill="#26302b" text-anchor="start">array  &lt;-&gt;  list</text>
+<rect x="40" y="265" width="380" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="230.0" y="301.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"text"</text>
+<line x1="420" y1="293" x2="480" y2="293" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="480" y="265" width="380" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="670.0" y="301.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"text"</text>
+<text x="900" y="301" font-size="24" fill="#26302b" text-anchor="start">string  &lt;-&gt;  str</text>
+<rect x="40" y="335" width="380" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="230.0" y="371.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">3  /  3.5</text>
+<line x1="420" y1="363" x2="480" y2="363" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="480" y="335" width="380" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="670.0" y="371.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">3  /  3.5</text>
+<text x="900" y="371" font-size="24" fill="#26302b" text-anchor="start">number  &lt;-&gt;  int / float</text>
+<rect x="40" y="405" width="380" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="230.0" y="441.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">true / false</text>
+<line x1="420" y1="433" x2="480" y2="433" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="480" y="405" width="380" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="670.0" y="441.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">True / False</text>
+<text x="900" y="441" font-size="24" fill="#26302b" text-anchor="start">boolean  &lt;-&gt;  bool</text>
+<rect x="40" y="475" width="380" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="230.0" y="511.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">null</text>
+<line x1="420" y1="503" x2="480" y2="503" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="480" y="475" width="380" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="670.0" y="511.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">None</text>
+<text x="900" y="511" font-size="24" fill="#26302b" text-anchor="start">null  &lt;-&gt;  None</text>
+<text x="40" y="580" font-size="22" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">json.loads(text) -&gt; Python     json.dumps(value) -&gt; text     json.load / json.dump use files</text>
+</svg>

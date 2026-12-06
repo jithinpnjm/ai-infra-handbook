@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 520" width="1500" height="520" font-family="Helvetica, Arial, sans-serif">
+<title>pathlib: build paths with / instead of gluing text</title>
+<desc>pathlib: build paths with / instead of gluing text</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="520" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">pathlib: build paths with / instead of gluing text</text>
+<rect x="40" y="110" width="700" height="230" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="58" y="181.45" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">from pathlib import Path</text>
+<text x="58" y="216.54999999999998" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="58" y="251.64999999999998" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">base = Path("/var/log")</text>
+<text x="58" y="286.75" font-size="26" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">p = base / "gpu" / "node1.log"</text>
+<rect x="800" y="100" width="260" height="48" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="930.0" y="131.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">p.name</text>
+<text x="1080" y="132" font-size="22" fill="#26302b" text-anchor="start">node1.log</text>
+<rect x="800" y="160" width="260" height="48" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="930.0" y="191.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">p.stem</text>
+<text x="1080" y="192" font-size="22" fill="#26302b" text-anchor="start">node1</text>
+<rect x="800" y="220" width="260" height="48" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="930.0" y="251.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">p.suffix</text>
+<text x="1080" y="252" font-size="22" fill="#26302b" text-anchor="start">.log</text>
+<rect x="800" y="280" width="260" height="48" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="930.0" y="311.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">p.parent</text>
+<text x="1080" y="312" font-size="22" fill="#26302b" text-anchor="start">/var/log/gpu</text>
+<rect x="800" y="340" width="260" height="48" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="930.0" y="371.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">p.exists()</text>
+<text x="1080" y="372" font-size="22" fill="#26302b" text-anchor="start">True or False</text>
+<rect x="800" y="400" width="260" height="48" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="930.0" y="431.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">p.read_text()</text>
+<text x="1080" y="432" font-size="22" fill="#26302b" text-anchor="start">whole file as text</text>
+<text x="40" y="420" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Path objects work on Mac, Linux and Windows the same way.</text>
+</svg>
