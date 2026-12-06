@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>subprocess.run: Python starts another program</title>
+<desc>subprocess.run: Python starts another program</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">subprocess.run: Python starts another program</text>
+<rect x="40" y="110" width="440" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="58" y="151.5" font-size="20" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">your script</text>
+<text x="58" y="178.5" font-size="20" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">subprocess.run(</text>
+<text x="58" y="205.5" font-size="20" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">  ["df", "-h"],</text>
+<text x="58" y="232.5" font-size="20" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">  capture_output=True, text=True)</text>
+<line x1="480" y1="185" x2="580" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="580" y="110" width="280" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="720.0" y="161.0" font-size="24" fill="#26302b" text-anchor="middle">df -h</text>
+<text x="720.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle">runs as a</text>
+<text x="720.0" y="225.8" font-size="24" fill="#26302b" text-anchor="middle">separate process</text>
+<line x1="860" y1="185" x2="1000" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1000" y="60" width="440" height="100" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1220.0" y="102.85000000000001" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">result.stdout</text>
+<text x="1220.0" y="132.55" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">text it printed</text>
+<rect x="1000" y="170" width="440" height="90" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1220.0" y="207.85" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">result.returncode</text>
+<text x="1220.0" y="237.55" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">0 = success</text>
+<text x="40" y="330" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Pass the command as a LIST: ["df", "-h"]. Do not build a shell string from user input.</text>
+<text x="40" y="375" font-size="24" fill="#26302b" text-anchor="start">check=True raises an error if the command fails.   timeout=10 stops it hanging.</text>
+<text x="40" y="420" font-size="24" fill="#c53030" text-anchor="start">Never use shell=True with text you did not write yourself (injection risk).</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>Counter and defaultdict: counting without the if-test</title>
+<desc>Counter and defaultdict: counting without the if-test</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Counter and defaultdict: counting without the if-test</text>
+<rect x="40" y="100" width="680" height="150" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="58" y="151.0" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">counts = {}</text>
+<text x="58" y="183.4" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">for h in hosts:</text>
+<text x="58" y="215.8" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    counts[h] = counts.get(h, 0) + 1</text>
+<rect x="780" y="100" width="660" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1110.0" y="144.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">Counter(hosts)</text>
+<text x="780" y="215" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">.most_common(2) -&gt; the top two</text>
+<rect x="40" y="300" width="680" height="110" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="58" y="347.2" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">groups = defaultdict(list)</text>
+<text x="58" y="379.6" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">groups[rack].append(host)</text>
+<text x="780" y="330" font-size="24" fill="#26302b" text-anchor="start">defaultdict(list): a missing key starts as []</text>
+<text x="780" y="370" font-size="24" fill="#26302b" text-anchor="start">no "if key not in d" needed</text>
+<text x="40" y="480" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">from collections import Counter, defaultdict</text>
+</svg>

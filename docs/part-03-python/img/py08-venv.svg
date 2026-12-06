@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 540" width="1500" height="540" font-family="Helvetica, Arial, sans-serif">
+<title>Virtual environment: one project, one set of packages</title>
+<desc>Virtual environment: one project, one set of packages</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="540" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Virtual environment: one project, one set of packages</text>
+<rect x="40" y="100" width="360" height="160" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="220.0" y="171.54999999999998" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">Project A</text>
+<text x="220.0" y="206.64999999999998" font-size="26" fill="#26302b" text-anchor="middle">needs requests 2.31</text>
+<rect x="40" y="300" width="360" height="160" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="220.0" y="371.55" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">Project B</text>
+<text x="220.0" y="406.65000000000003" font-size="26" fill="#26302b" text-anchor="middle">needs requests 2.20</text>
+<line x1="400" y1="180" x2="520" y2="180" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="400" y1="380" x2="520" y2="380" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="520" y="100" width="420" height="160" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="730.0" y="171.54999999999998" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">.venv in A</text>
+<text x="730.0" y="206.64999999999998" font-size="26" fill="#26302b" text-anchor="middle">requests 2.31</text>
+<rect x="520" y="300" width="420" height="160" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="730.0" y="371.55" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">.venv in B</text>
+<text x="730.0" y="406.65000000000003" font-size="26" fill="#26302b" text-anchor="middle">requests 2.20</text>
+<rect x="1040" y="170" width="400" height="200" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1240.0" y="244.0" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">System Python</text>
+<text x="1240.0" y="279.1" font-size="26" fill="#26302b" text-anchor="middle">left alone</text>
+<text x="1240.0" y="314.2" font-size="26" fill="#26302b" text-anchor="middle">no conflicts</text>
+<text x="40" y="510" font-size="22" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">python3 -m venv .venv   then   source .venv/bin/activate   then   pip install requests</text>
+</svg>

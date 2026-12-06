@@ -1,0 +1,28 @@
+import sys; sys.path.insert(0,'planning/image_tools')
+from svgkit import Svg
+O='docs/part-03-python/img/'
+s=Svg(1500,600,'List comprehension: a loop written as one expression')
+s.box(40,100,640,150,['result = []','for t in temps:','    if t > 80:','        result.append(t * 2)'],'grey',size=24,mono=True,anchor='start')
+s.text(40,90,'the loop',size=22,fill='#4a5560')
+s.box(760,100,680,150,['result = [t * 2 for t in temps if t > 80]'],'green',size=24,mono=True)
+s.text(760,90,'the comprehension (same result)',size=22,fill='#207448')
+parts=[('t * 2','what to keep (the expression)','orange'),('for t in temps','where the items come from','blue'),('if t > 80','optional filter','purple')]
+for i,(a,b,c) in enumerate(parts):
+    s.box(40+i*480,320,440,70,a,c,size=26,mono=True);s.text(40+i*480+220,425,b,size=22,anchor='middle')
+s.text(40,500,'Same idea for dicts {k: v for ...} and sets {x for ...}.',size=26,bold=True)
+s.text(40,545,'If it needs more than one short line, write a normal loop instead.',size=24)
+s.save(O+'py10-comprehension.svg')
+s=Svg(1500,560,'List vs generator: all at once or one at a time')
+s.box(40,110,640,170,['squares_list = [n*n for n in range(1000000)]','','builds ALL one million numbers in memory first'],'red',size=22,mono=False,anchor='start')
+s.box(760,110,680,170,['squares_gen = (n*n for n in range(1000000))','','makes ONE number each time you ask for the next'],'green',size=22,anchor='start')
+s.text(40,340,'Use a generator when the data is large, or when you may stop early.',size=26,bold=True)
+s.text(40,390,'def read_big(path):',size=24,mono=True);s.text(40,425,'    for line in open(path):',size=24,mono=True);s.text(40,460,'        yield line.strip()      <- hands back one line, then pauses',size=24,mono=True)
+s.text(40,520,'A generator can be looped over only once.',size=24)
+s.save(O+'py10-generator.svg')
+s=Svg(1500,560,'Counter and defaultdict: counting without the if-test')
+s.box(40,100,680,150,['counts = {}','for h in hosts:','    counts[h] = counts.get(h, 0) + 1'],'grey',size=24,mono=True,anchor='start')
+s.box(780,100,660,70,'Counter(hosts)','green',size=28,mono=True);s.text(780,215,'.most_common(2) -> the top two',size=24,mono=True)
+s.box(40,300,680,110,['groups = defaultdict(list)','groups[rack].append(host)'],'grey',size=24,mono=True,anchor='start')
+s.text(780,330,'defaultdict(list): a missing key starts as []',size=24);s.text(780,370,'no "if key not in d" needed',size=24)
+s.text(40,480,'from collections import Counter, defaultdict',size=26,mono=True,bold=True)
+s.save(O+'py10-counter.svg')

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>List vs generator: all at once or one at a time</title>
+<desc>List vs generator: all at once or one at a time</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">List vs generator: all at once or one at a time</text>
+<rect x="40" y="110" width="640" height="170" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="58" y="173.0" font-size="22" fill="#26302b" text-anchor="start">squares_list = [n*n for n in range(1000000)]</text>
+<text x="58" y="202.7" font-size="22" fill="#26302b" text-anchor="start"></text>
+<text x="58" y="232.4" font-size="22" fill="#26302b" text-anchor="start">builds ALL one million numbers in memory first</text>
+<rect x="760" y="110" width="680" height="170" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="778" y="173.0" font-size="22" fill="#26302b" text-anchor="start">squares_gen = (n*n for n in range(1000000))</text>
+<text x="778" y="202.7" font-size="22" fill="#26302b" text-anchor="start"></text>
+<text x="778" y="232.4" font-size="22" fill="#26302b" text-anchor="start">makes ONE number each time you ask for the next</text>
+<text x="40" y="340" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">Use a generator when the data is large, or when you may stop early.</text>
+<text x="40" y="390" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">def read_big(path):</text>
+<text x="40" y="425" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    for line in open(path):</text>
+<text x="40" y="460" font-size="24" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">        yield line.strip()      &lt;- hands back one line, then pauses</text>
+<text x="40" y="520" font-size="24" fill="#26302b" text-anchor="start">A generator can be looped over only once.</text>
+</svg>

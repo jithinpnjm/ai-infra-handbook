@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>import: Python looks in a list of folders, in order</title>
+<desc>import: Python looks in a list of folders, in order</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">import: Python looks in a list of folders, in order</text>
+<rect x="40" y="100" width="380" height="90" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="230.0" y="154.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">import tempcheck</text>
+<line x1="420" y1="145" x2="520" y2="145" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="520" y="80" width="920" height="90" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="980.0" y="117.19999999999999" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">1. folder of your script</text>
+<text x="980.0" y="149.6" font-size="24" fill="#26302b" text-anchor="middle">tempcheck.py found here -&gt; use it</text>
+<rect x="520" y="190" width="920" height="90" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="980.0" y="227.20000000000002" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">2. standard library</text>
+<text x="980.0" y="259.6" font-size="24" fill="#26302b" text-anchor="middle">json, pathlib, csv ...</text>
+<rect x="520" y="300" width="920" height="90" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="980.0" y="337.2" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">3. installed packages</text>
+<text x="980.0" y="369.6" font-size="24" fill="#26302b" text-anchor="middle">site-packages (pip installs here)</text>
+<text x="40" y="440" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold">The first match wins. Never name your own file json.py or csv.py:</text>
+<text x="40" y="480" font-size="24" fill="#26302b" text-anchor="start">it hides the real module. Check where it came from with  print(module.__file__)</text>
+</svg>
