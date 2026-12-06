@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 520" width="1500" height="520" font-family="Helvetica, Arial, sans-serif">
+<title>Operators you will use every day</title>
+<desc>Operators you will use every day</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="520" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Operators you will use every day</text>
+<rect x="40" y="90" width="260" height="62" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="170.0" y="130.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">+  -  *</text>
+<rect x="320" y="90" width="560" height="62" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="600.0" y="129.4" font-size="24" fill="#26302b" text-anchor="middle">add, subtract, multiply</text>
+<rect x="900" y="90" width="560" height="62" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="130.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">7 * 3 = 21</text>
+<rect x="40" y="168" width="260" height="62" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="170.0" y="208.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">/</text>
+<rect x="320" y="168" width="560" height="62" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="600.0" y="207.4" font-size="24" fill="#26302b" text-anchor="middle">divide (always a float)</text>
+<rect x="900" y="168" width="560" height="62" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="208.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">7 / 2 = 3.5</text>
+<rect x="40" y="246" width="260" height="62" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="170.0" y="286.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">//</text>
+<rect x="320" y="246" width="560" height="62" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="600.0" y="285.4" font-size="24" fill="#26302b" text-anchor="middle">floor divide</text>
+<rect x="900" y="246" width="560" height="62" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="286.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">7 // 2 = 3</text>
+<rect x="40" y="324" width="260" height="62" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="170.0" y="364.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">%</text>
+<rect x="320" y="324" width="560" height="62" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="600.0" y="363.4" font-size="24" fill="#26302b" text-anchor="middle">remainder</text>
+<rect x="900" y="324" width="560" height="62" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="364.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">7 % 2 = 1</text>
+<rect x="40" y="402" width="260" height="62" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="170.0" y="442.8" font-size="28" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">**</text>
+<rect x="320" y="402" width="560" height="62" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="600.0" y="441.4" font-size="24" fill="#26302b" text-anchor="middle">power</text>
+<rect x="900" y="402" width="560" height="62" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="442.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">2 ** 10 = 1024</text>
+<text x="750" y="500" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">Use round(x, 2) for display. Never test floats with ==  (0.1 + 0.2 is not exactly 0.3).</text>
+</svg>

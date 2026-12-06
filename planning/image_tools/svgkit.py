@@ -20,6 +20,8 @@ class Svg:
             s.text(tx,y0+i*lh,l,size=size,bold=(bold_first and i==0),anchor=anchor,mono=mono)
     def arrow(s,x1,y1,x2,y2,label='',dy=-10):
         s.o.append('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>'%(x1,y1,x2,y2))
-        if label: s.text((x1+x2)/2,(y1+y2)/2+dy,label,size=20,anchor='middle',fill='#4a5560')
+        if label:
+            if x1==x2: s.text(x1+14,(y1+y2)/2+6,label,size=20,anchor='start',fill='#4a5560')
+            else: s.text((x1+x2)/2,(y1+y2)/2+dy,label,size=20,anchor='middle',fill='#4a5560')
     def save(s,path):
         open(path,'w').write(s.head+'\n'.join(s.o)+'\n</svg>\n')

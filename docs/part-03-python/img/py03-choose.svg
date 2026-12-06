@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 600" width="1500" height="600" font-family="Helvetica, Arial, sans-serif">
+<title>Which collection should I use?</title>
+<desc>Which collection should I use?</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="600" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Which collection should I use?</text>
+<rect x="560" y="90" width="380" height="80" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="750.0" y="139.8" font-size="28" fill="#26302b" text-anchor="middle" font-weight="bold">What do I have?</text>
+<line x1="750" y1="170" x2="200" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="40" y="230" width="320" height="90" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="200.0" y="286.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">list</text>
+<rect x="40" y="330" width="320" height="90" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="200.0" y="367.52500000000003" font-size="23" fill="#26302b" text-anchor="middle">ordered items</text>
+<text x="200.0" y="398.57500000000005" font-size="23" fill="#26302b" text-anchor="middle">that can change</text>
+<rect x="40" y="430" width="320" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="200.0" y="474.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">[1, 2, 3]</text>
+<line x1="750" y1="170" x2="560" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="400" y="230" width="320" height="90" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="560.0" y="286.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">tuple</text>
+<rect x="400" y="330" width="320" height="90" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="560.0" y="367.52500000000003" font-size="23" fill="#26302b" text-anchor="middle">a fixed group</text>
+<text x="560.0" y="398.57500000000005" font-size="23" fill="#26302b" text-anchor="middle">that never changes</text>
+<rect x="400" y="430" width="320" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="560.0" y="474.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">("gpu-01", 8)</text>
+<line x1="750" y1="170" x2="920" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="760" y="230" width="320" height="90" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="920.0" y="286.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">dict</text>
+<rect x="760" y="330" width="320" height="90" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="920.0" y="367.52500000000003" font-size="23" fill="#26302b" text-anchor="middle">name -&gt; value</text>
+<text x="920.0" y="398.57500000000005" font-size="23" fill="#26302b" text-anchor="middle">lookup</text>
+<rect x="760" y="430" width="320" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="920.0" y="474.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">{"a": 1}</text>
+<line x1="750" y1="170" x2="1280" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1120" y="230" width="320" height="90" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1280.0" y="286.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">set</text>
+<rect x="1120" y="330" width="320" height="90" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1280.0" y="367.52500000000003" font-size="23" fill="#26302b" text-anchor="middle">unique items,</text>
+<text x="1280.0" y="398.57500000000005" font-size="23" fill="#26302b" text-anchor="middle">fast "is it in?"</text>
+<rect x="1120" y="430" width="320" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1280.0" y="474.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">{1, 2, 3}</text>
+</svg>

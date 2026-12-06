@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>Indexing and slicing: text="gpu-node-07"</title>
+<desc>Indexing and slicing: text="gpu-node-07"</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Indexing and slicing: text="gpu-node-07"</text>
+<rect x="100" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="151.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">g</text>
+<text x="151.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">0</text>
+<text x="151.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-11</text>
+<rect x="210" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="261.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">p</text>
+<text x="261.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">1</text>
+<text x="261.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-10</text>
+<rect x="320" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="371.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">u</text>
+<text x="371.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">2</text>
+<text x="371.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-9</text>
+<rect x="430" y="130" width="102" height="80" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="481.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">-</text>
+<text x="481.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">3</text>
+<text x="481.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-8</text>
+<rect x="540" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="591.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">n</text>
+<text x="591.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">4</text>
+<text x="591.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-7</text>
+<rect x="650" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="701.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">o</text>
+<text x="701.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">5</text>
+<text x="701.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-6</text>
+<rect x="760" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="811.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">d</text>
+<text x="811.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">6</text>
+<text x="811.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-5</text>
+<rect x="870" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="921.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">e</text>
+<text x="921.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">7</text>
+<text x="921.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-4</text>
+<rect x="980" y="130" width="102" height="80" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="1031.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">-</text>
+<text x="1031.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">8</text>
+<text x="1031.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-3</text>
+<rect x="1090" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1141.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">0</text>
+<text x="1141.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">9</text>
+<text x="1141.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-2</text>
+<rect x="1200" y="130" width="102" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1251.0" y="181.9" font-size="34" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">7</text>
+<text x="1251.0" y="250" font-size="24" fill="#2b6cb0" text-anchor="middle">10</text>
+<text x="1251.0" y="105" font-size="20" fill="#c53030" text-anchor="middle">-1</text>
+<text x="40" y="255" font-size="20" fill="#2b6cb0" text-anchor="start">index</text>
+<text x="40" y="105" font-size="20" fill="#c53030" text-anchor="start">back</text>
+<text x="750" y="330" font-size="28" fill="#26302b" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">text[0]  -&gt;  "g"       text[-1]  -&gt;  "7"       text[4:8]  -&gt;  "node"</text>
+<text x="750" y="380" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">text[a:b] starts at a and stops BEFORE b.  text[:3] -&gt; "gpu"   text[-2:] -&gt; "07"</text>
+<text x="750" y="450" font-size="28" fill="#26302b" text-anchor="middle">Counting starts at 0. Negative numbers count from the end.</text>
+</svg>

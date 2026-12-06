@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>for loop: do the same thing for each item</title>
+<desc>for loop: do the same thing for each item</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">for loop: do the same thing for each item</text>
+<rect x="60" y="120" width="230" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="175.0" y="169.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-01</text>
+<rect x="310" y="120" width="230" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="425.0" y="169.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-02</text>
+<rect x="560" y="120" width="230" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="675.0" y="169.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">gpu-03</text>
+<text x="60" y="100" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">hosts</text>
+<rect x="900" y="100" width="540" height="200" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="918" y="190.9" font-size="28" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">for host in hosts:</text>
+<text x="918" y="228.70000000000002" font-size="28" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">    print("check", host)</text>
+<line x1="430" y1="200" x2="430" y2="270" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="450" y="250" font-size="22" fill="#4a5560" text-anchor="start">host = next item</text>
+<rect x="60" y="270" width="700" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="410.0" y="312.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">round 1: host = "gpu-01"  -&gt; prints check gpu-01</text>
+<rect x="60" y="350" width="700" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="410.0" y="392.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">round 2: host = "gpu-02"  -&gt; prints check gpu-02</text>
+<rect x="60" y="430" width="700" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="410.0" y="472.7" font-size="22" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">round 3: host = "gpu-03"  -&gt; prints check gpu-03</text>
+<text x="900" y="360" font-size="24" fill="#26302b" text-anchor="start">The loop ends by itself when</text>
+<text x="900" y="395" font-size="24" fill="#26302b" text-anchor="start">the items run out.</text>
+</svg>

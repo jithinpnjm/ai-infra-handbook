@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 640" width="1500" height="640" font-family="Helvetica, Arial, sans-serif">
+<title>Text methods: each one returns a NEW string</title>
+<desc>Text methods: each one returns a NEW string</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="640" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Text methods: each one returns a NEW string</text>
+<rect x="40" y="100" width="400" height="64" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="240.0" y="140.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">.strip()</text>
+<rect x="460" y="100" width="420" height="64" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="670.0" y="139.7" font-size="22" fill="#26302b" text-anchor="middle">remove spaces at both ends</text>
+<rect x="900" y="100" width="560" height="64" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="139.35" font-size="21" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"  ok  " -&gt; "ok"</text>
+<rect x="40" y="180" width="400" height="64" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="240.0" y="220.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">.lower() / .upper()</text>
+<rect x="460" y="180" width="420" height="64" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="670.0" y="219.7" font-size="22" fill="#26302b" text-anchor="middle">change case</text>
+<rect x="900" y="180" width="560" height="64" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="219.35" font-size="21" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"GPU" -&gt; "gpu"</text>
+<rect x="40" y="260" width="400" height="64" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="240.0" y="300.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">.split(",")</text>
+<rect x="460" y="260" width="420" height="64" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="670.0" y="299.7" font-size="22" fill="#26302b" text-anchor="middle">cut into a list</text>
+<rect x="900" y="260" width="560" height="64" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="299.35" font-size="21" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"a,b" -&gt; ["a","b"]</text>
+<rect x="40" y="340" width="400" height="64" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="240.0" y="380.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">",".join(list)</text>
+<rect x="460" y="340" width="420" height="64" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="670.0" y="379.7" font-size="22" fill="#26302b" text-anchor="middle">glue a list into text</text>
+<rect x="900" y="340" width="560" height="64" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="379.35" font-size="21" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">["a","b"] -&gt; "a,b"</text>
+<rect x="40" y="420" width="400" height="64" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="240.0" y="460.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">.replace(a,b)</text>
+<rect x="460" y="420" width="420" height="64" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="670.0" y="459.7" font-size="22" fill="#26302b" text-anchor="middle">swap pieces</text>
+<rect x="900" y="420" width="560" height="64" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="459.35" font-size="21" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"gpu-01".replace("-","_")</text>
+<rect x="40" y="500" width="400" height="64" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="240.0" y="540.4" font-size="24" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">.startswith(x)</text>
+<rect x="460" y="500" width="420" height="64" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="670.0" y="539.7" font-size="22" fill="#26302b" text-anchor="middle">yes/no test</text>
+<rect x="900" y="500" width="560" height="64" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1180.0" y="539.35" font-size="21" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"gpu-01".startswith("gpu") -&gt; True</text>
+<text x="750" y="610" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">The original text never changes. Save the result: name = name.strip()</text>
+</svg>

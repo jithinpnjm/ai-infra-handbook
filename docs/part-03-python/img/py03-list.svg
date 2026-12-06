@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 560" width="1500" height="560" font-family="Helvetica, Arial, sans-serif">
+<title>A list: ordered boxes you can change</title>
+<desc>A list: ordered boxes you can change</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="560" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">A list: ordered boxes you can change</text>
+<rect x="120" y="120" width="280" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="260.0" y="169.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"gpu-01"</text>
+<text x="260" y="235" font-size="26" fill="#2b6cb0" text-anchor="middle" font-family="Menlo, Consolas, monospace">[0]</text>
+<rect x="420" y="120" width="280" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="560.0" y="169.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"gpu-02"</text>
+<text x="560" y="235" font-size="26" fill="#2b6cb0" text-anchor="middle" font-family="Menlo, Consolas, monospace">[1]</text>
+<rect x="720" y="120" width="280" height="80" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="860.0" y="169.1" font-size="26" fill="#26302b" text-anchor="middle" font-family="Menlo, Consolas, monospace">"gpu-03"</text>
+<text x="860" y="235" font-size="26" fill="#2b6cb0" text-anchor="middle" font-family="Menlo, Consolas, monospace">[2]</text>
+<text x="60" y="170" font-size="26" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">hosts</text>
+<text x="60" y="290" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">hosts.append("gpu-04")</text>
+<text x="560" y="290" font-size="24" fill="#26302b" text-anchor="start">add to the end</text>
+<text x="60" y="340" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">hosts.remove("gpu-02")</text>
+<text x="560" y="340" font-size="24" fill="#26302b" text-anchor="start">remove by value</text>
+<text x="60" y="390" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">hosts.pop()</text>
+<text x="560" y="390" font-size="24" fill="#26302b" text-anchor="start">remove and return the last</text>
+<text x="60" y="440" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">hosts.sort()</text>
+<text x="560" y="440" font-size="24" fill="#26302b" text-anchor="start">sort in place</text>
+<text x="60" y="490" font-size="24" fill="#26302b" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">len(hosts)</text>
+<text x="560" y="490" font-size="24" fill="#26302b" text-anchor="start">how many items</text>
+</svg>
