@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Helvetica, Arial, sans-serif">
+<title>systemd: how a service is defined, started and observed</title>
+<desc>systemd: how a service is defined, started and observed</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="900" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">systemd: how a service is defined, started and observed</text>
+<rect x="30" y="90" width="640" height="340" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="123.14999999999998" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">/etc/systemd/system/myapp.service</text>
+<text x="48" y="142.04999999999998" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="48" y="160.95" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">[Unit]</text>
+<text x="48" y="179.84999999999997" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Description=My app</text>
+<text x="48" y="198.75" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">After=network-online.target</text>
+<text x="48" y="217.64999999999998" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Wants=network-online.target</text>
+<text x="48" y="236.54999999999998" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="48" y="255.45" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">[Service]</text>
+<text x="48" y="274.35" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">User=app</text>
+<text x="48" y="293.25" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ExecStart=/usr/bin/myapp --port 8080</text>
+<text x="48" y="312.15" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Restart=on-failure</text>
+<text x="48" y="331.05" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">RestartSec=5</text>
+<text x="48" y="349.95" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">LimitNOFILE=65536</text>
+<text x="48" y="368.85" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace"></text>
+<text x="48" y="387.75" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">[Install]</text>
+<text x="48" y="406.65000000000003" font-size="14" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">WantedBy=multi-user.target</text>
+<rect x="700" y="90" width="770" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="718" y="138.2" font-size="16" fill="#26302b" text-anchor="start" font-weight="bold">Sections</text>
+<text x="718" y="159.79999999999998" font-size="16" fill="#26302b" text-anchor="start">[Unit] what and in which order (After= sets order, Wants= soft dependency, Requires= hard)</text>
+<text x="718" y="181.39999999999998" font-size="16" fill="#26302b" text-anchor="start">[Service] how to run it (ExecStart, User, Restart, limits, environment)</text>
+<text x="718" y="203.0" font-size="16" fill="#26302b" text-anchor="start">[Install] which target pulls it in on boot (enable)</text>
+<rect x="700" y="260" width="770" height="160" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="718" y="302.40000000000003" font-size="16" fill="#26302b" text-anchor="start" font-weight="bold">Commands</text>
+<text x="718" y="324.00000000000006" font-size="16" fill="#26302b" text-anchor="start">systemctl daemon-reload     (after editing a unit file)</text>
+<text x="718" y="345.6" font-size="16" fill="#26302b" text-anchor="start">systemctl enable --now myapp     start now and at boot</text>
+<text x="718" y="367.20000000000005" font-size="16" fill="#26302b" text-anchor="start">systemctl status|restart|stop myapp     systemctl is-active|is-enabled</text>
+<text x="718" y="388.80000000000007" font-size="16" fill="#26302b" text-anchor="start">systemctl --failed     systemctl list-timers     systemctl edit myapp (drop-in)</text>
+<text x="40" y="465" font-size="24" fill="#c2701a" text-anchor="start" font-weight="bold">Where to read what happened</text>
+<rect x="30" y="490" width="720" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="48" y="538.2" font-size="16" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">journalctl -u myapp -f          follow the service</text>
+<text x="48" y="559.8000000000001" font-size="16" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">journalctl -u myapp --since "1 hour ago" -p err</text>
+<text x="48" y="581.4000000000001" font-size="16" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">journalctl -b -1          previous boot</text>
+<text x="48" y="603.0" font-size="16" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">dmesg -T | tail          kernel messages (OOM, disk, NIC)</text>
+<rect x="780" y="490" width="690" height="150" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="798" y="538.2" font-size="16" fill="#26302b" text-anchor="start" font-weight="bold">Logs live in the journal and /var/log (syslog, auth.log).</text>
+<text x="798" y="559.8000000000001" font-size="16" fill="#26302b" text-anchor="start">logrotate rotates files so disks do not fill.</text>
+<text x="798" y="581.4000000000001" font-size="16" fill="#26302b" text-anchor="start">Time matters: chrony / timedatectl keep clocks right;</text>
+<text x="798" y="603.0" font-size="16" fill="#26302b" text-anchor="start">wrong time breaks TLS, Kerberos, log correlation.</text>
+<rect x="30" y="670" width="1440" height="210" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="748.2" font-size="16" fill="#26302b" text-anchor="start">Service will not start: systemctl status (exit code) -&gt; journalctl -u (error text) -&gt; run the ExecStart command by hand as that user -&gt; check paths, permissions, ports in use (ss -tlnp), missing env.</text>
+<text x="48" y="769.8000000000001" font-size="16" fill="#26302b" text-anchor="start">Restart loop "start request repeated too quickly": fix the cause, then systemctl reset-failed.   Cron vs timer: timers are units with logs and Persistent=true; cron is simpler (crontab -e).</text>
+<text x="48" y="791.4000000000001" font-size="16" fill="#26302b" text-anchor="start">Users: useradd / usermod -aG / passwd; sudo -l shows what you may run; /etc/passwd, /etc/group, /etc/sudoers (edit with visudo).   SSH: keys in ~/.ssh, authorized_keys 600, ~/.ssh 700.</text>
+<text x="48" y="813.0" font-size="16" fill="#26302b" text-anchor="start">In simple words: systemd is the building manager: it starts every service in the right order, restarts the ones that fall over, and writes everything down in the journal.</text>
+</svg>

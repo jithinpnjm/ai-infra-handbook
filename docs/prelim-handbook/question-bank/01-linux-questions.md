@@ -26,6 +26,72 @@ description: "Interview questions and answers on Linux boot, processes, memory, 
 
 *Figure L4: boot stages and where each fails.*
 
+## Start here: Linux in simple words
+
+Say these first; they are the opening questions. Each has a plain one-line answer, then the detail.
+
+![Processes](./img/qb-linux-process.svg)
+
+*Figure L5: process lifecycle, states and signals.*
+
+![Memory](./img/qb-linux-memory.svg)
+
+*Figure L6: virtual memory, page cache, swap, OOM.*
+
+![Files](./img/qb-linux-files.svg)
+
+*Figure L7: path, inode, blocks, links, permissions.*
+
+![systemd](./img/qb-linux-systemd.svg)
+
+*Figure L8: a systemd service, the commands and the logs.*
+
+### S1. What is Linux, a kernel, a distribution and a shell?
+**Simple:** the **kernel** is the manager of the machine (CPU, memory, disks, network); a **distribution** (Ubuntu, RHEL, Debian) is the kernel plus tools and a package manager; the **shell** (bash) is the program where you type commands. Programs run in **user space** and ask the kernel for help through **system calls** (open, read, write, fork, connect). `uname -r` shows the kernel; `cat /etc/os-release` the distribution.
+
+### S2. Where do I look for things? (the directory map)
+`/etc` configuration, `/var/log` logs, `/home` users, `/tmp` temporary, `/usr/bin` programs, `/dev` devices, `/proc` live process and kernel info, `/sys` kernel/device settings, `/boot` kernel and GRUB, `/var/lib` application data, `/opt` add-on software. Everything is a file, including devices and sockets.
+
+### S3. What is a process, and what is fork/exec?
+**Simple:** a program is a recipe, a process is someone cooking it. The shell **forks** (clones itself), the clone **execs** (becomes the new program), and the parent **waits** for the exit code. See Figure L5. Inspect with `ps -ef`, `top`, `pstree`, `/proc/PID`.
+
+### S4. What are signals and how do I stop a program?
+**Simple:** a message to a process. `kill PID` sends SIGTERM (15, "please stop", can clean up). `kill -9 PID` sends SIGKILL (cannot be caught; last resort). `Ctrl-C` is SIGINT; SIGHUP often means reload. Try TERM first, wait, then KILL.
+
+### S5. How do file permissions work?
+**Simple:** three groups (owner, group, others) each with read (4), write (2), execute (1). `-rwxr-x---` = 750. `chmod 750 f`, `chown user:group f`. For a directory, x means you may enter it. If a service says "permission denied", check the file mode, the owner, the **parent directories** (need x) and, if enabled, SELinux/AppArmor. See Figure L7.
+
+### S6. What is an inode and the difference between hard and soft links?
+**Simple:** the inode is the file's ID card (owner, mode, size, where the data is); the directory maps names to ID cards. A **hard link** is a second name for the same ID card; a **symlink** is a small file that holds a path. `ls -li`, `stat file`. Out of inodes shows as "No space left" while `df -h` still has space: use `df -i`.
+
+### S7. What are stdin, stdout, stderr, pipes and redirects?
+Descriptors 0, 1, 2. `cmd > file` writes stdout; `cmd 2> err` stderr; `cmd > out 2>&1` both; `cmd1 | cmd2` feeds output to input; `cmd >> file` appends. Example: `grep ERROR app.log | sort | uniq -c | sort -rn | head`.
+
+### S8. Explain memory in simple words (`free -h`).
+**Simple:** virtual memory is a booking; real RAM is handed out when used. Linux fills spare RAM with file cache, which is good and is given back when needed. Read **available**, not free. Trouble signs: `available` near zero, swap activity (`vmstat` si/so), OOM kills in `dmesg`. See Figure L6.
+
+### S9. What is a systemd service and how do I manage it?
+**Simple:** systemd is the building manager: it starts services in the right order, restarts them if they fail and records their logs. A unit file has `[Unit]`, `[Service]`, `[Install]`. Commands: `systemctl status|start|stop|restart|enable --now svc`, `systemctl daemon-reload` after editing, logs with `journalctl -u svc -f`. See Figure L8.
+
+### S10. A service will not start. What do you do?
+`systemctl status svc` (exit code) → `journalctl -u svc -n 50` (the error text) → run the `ExecStart` command by hand as the same user → check config syntax, file permissions, port already used (`ss -tlnp`), missing environment, disk full. Fix, `daemon-reload`, restart.
+
+### S11. How do users, groups and sudo work?
+Users are in `/etc/passwd`, groups in `/etc/group`; `id` shows yours. `sudo` runs a command as root if `/etc/sudoers` allows it (`sudo -l`; edit with `visudo`). Add to a group with `usermod -aG group user` (log in again). Never share root; use keys for SSH and disable password login.
+
+### S12. How do I install software and see what is running?
+`apt install|remove|update` (Debian/Ubuntu) or `dnf install` (RHEL/Fedora); `dpkg -l` / `rpm -qa` list installed packages. Running: `ps`, `systemctl list-units --type=service`, `ss -tulpn` (listening ports). Which file belongs to which package: `dpkg -S /path` or `rpm -qf /path`.
+
+### S13. What is cron?
+A scheduler: `crontab -e` with five time fields (`minute hour day month weekday command`), e.g. `*/5 * * * * /usr/local/bin/check.sh` every five minutes. systemd timers do the same with logs and catch-up. Cron has a minimal environment: use full paths and log output.
+
+### S14. What is a load average of 4 on a 4-core box?
+**Simple:** on average four tasks wanted a CPU; with four cores that is fully busy but not queueing. Higher than the core count means waiting. High load with idle CPU means tasks wait for disk. See the Basics chapter.
+
+## Is this enough?
+
+The full Linux detail lives in **1. Linux** (10 chapters). This bank covers the parts interviewers ask most: boot, processes and signals, memory, disk and inodes, systemd and logs, the kernel packet path, containers (namespaces, cgroups), troubleshooting method, permissions and SSH. If you are asked something outside these (kernel modules, `sysctl` tuning, LVM/RAID, SELinux, `perf`/eBPF), answer from the principle: say what it is in one sentence, which tool shows it, and how you would check it.
+
 ## A. Packets in the Linux kernel
 
 ### 1. Walk me through what happens when a packet arrives at a Linux host.

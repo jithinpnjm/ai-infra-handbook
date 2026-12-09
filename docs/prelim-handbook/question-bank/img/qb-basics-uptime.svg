@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" width="1500" height="1000" font-family="Helvetica, Arial, sans-serif">
+<title>uptime and how to measure system performance</title>
+<desc>uptime and how to measure system performance</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="1000" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">uptime and how to measure system performance</text>
+<rect x="30" y="80" width="700" height="180" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="141.52499999999998" font-size="17" fill="#26302b" text-anchor="start" font-weight="bold">$ uptime</text>
+<text x="48" y="164.47499999999997" font-size="17" fill="#26302b" text-anchor="start">10:42:07 up 41 days, 3:12,  2 users,  load average: 6.20, 3.10, 1.40</text>
+<text x="48" y="187.42499999999998" font-size="17" fill="#26302b" text-anchor="start"></text>
+<text x="48" y="210.375" font-size="17" fill="#26302b" text-anchor="start">time | how long since boot | users | load: 1, 5, 15 minute averages</text>
+<rect x="760" y="80" width="710" height="180" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="778" y="132.4" font-size="16" fill="#26302b" text-anchor="start" font-weight="bold">Reading load average</text>
+<text x="778" y="154.0" font-size="16" fill="#26302b" text-anchor="start">Compare with the CPU count (nproc). Load 6 on 8 cores = fine; on 2 cores = queueing.</text>
+<text x="778" y="175.60000000000002" font-size="16" fill="#26302b" text-anchor="start">1 &gt; 5 &gt; 15 (rising): getting worse. 1 &lt; 15: recovering.</text>
+<text x="778" y="197.20000000000002" font-size="16" fill="#26302b" text-anchor="start">It counts runnable tasks AND tasks in uninterruptible I/O wait (state D),</text>
+<text x="778" y="218.8" font-size="16" fill="#26302b" text-anchor="start">so high load with idle CPU usually means a disk or NFS problem.</text>
+<text x="40" y="305" font-size="24" fill="#2b6cb0" text-anchor="start" font-weight="bold">Measure every resource with USE: Utilisation, Saturation, Errors</text>
+<rect x="30" y="330" width="350" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="205.0" y="365.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">CPU</text>
+<text x="38" y="420" font-size="17" fill="#26302b" text-anchor="start">U: top, mpstat (us sy idle)</text>
+<text x="38" y="454" font-size="17" fill="#26302b" text-anchor="start">S: load &gt; cores, vmstat r, PSI</text>
+<text x="38" y="488" font-size="17" fill="#26302b" text-anchor="start">E: rare; check throttling</text>
+<text x="38" y="522" font-size="17" fill="#26302b" text-anchor="start">cpu.stat nr_throttled</text>
+<rect x="395" y="330" width="350" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="570.0" y="365.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Memory</text>
+<text x="403" y="420" font-size="17" fill="#26302b" text-anchor="start">U: free -h (available)</text>
+<text x="403" y="454" font-size="17" fill="#26302b" text-anchor="start">S: vmstat si/so (swapping)</text>
+<text x="403" y="488" font-size="17" fill="#26302b" text-anchor="start">E: dmesg OOM kills</text>
+<text x="403" y="522" font-size="17" fill="#26302b" text-anchor="start">PSI memory</text>
+<rect x="760" y="330" width="350" height="56" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="935.0" y="365.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Disk</text>
+<text x="768" y="420" font-size="17" fill="#26302b" text-anchor="start">U: iostat -x %util</text>
+<text x="768" y="454" font-size="17" fill="#26302b" text-anchor="start">S: await, aqu-sz, PSI io</text>
+<text x="768" y="488" font-size="17" fill="#26302b" text-anchor="start">E: dmesg I/O errors, smartctl</text>
+<text x="768" y="522" font-size="17" fill="#26302b" text-anchor="start">df -h and df -i</text>
+<rect x="1125" y="330" width="350" height="56" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1300.0" y="365.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Network</text>
+<text x="1133" y="420" font-size="17" fill="#26302b" text-anchor="start">U: sar -n DEV, ip -s link</text>
+<text x="1133" y="454" font-size="17" fill="#26302b" text-anchor="start">S: drops, retransmits, ss -s</text>
+<text x="1133" y="488" font-size="17" fill="#26302b" text-anchor="start">E: ethtool -S errors</text>
+<text x="1133" y="522" font-size="17" fill="#26302b" text-anchor="start">nstat, conntrack -S</text>
+<text x="40" y="580" font-size="24" fill="#c2701a" text-anchor="start" font-weight="bold">Measure a service with the four golden signals (or RED)</text>
+<rect x="30" y="605" width="350" height="120" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="205.0" y="647.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Latency</text>
+<text x="205.0" y="671.3" font-size="18" fill="#26302b" text-anchor="middle">p50, p95, p99 (not the average);</text>
+<text x="205.0" y="695.6" font-size="18" fill="#26302b" text-anchor="middle">split success and error latency</text>
+<rect x="395" y="605" width="350" height="120" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="570.0" y="647.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Traffic</text>
+<text x="570.0" y="671.3" font-size="18" fill="#26302b" text-anchor="middle">requests per second,</text>
+<text x="570.0" y="695.6" font-size="18" fill="#26302b" text-anchor="middle">bytes per second</text>
+<rect x="760" y="605" width="350" height="120" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="935.0" y="647.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Errors</text>
+<text x="935.0" y="671.3" font-size="18" fill="#26302b" text-anchor="middle">5xx rate, failed jobs,</text>
+<text x="935.0" y="695.6" font-size="18" fill="#26302b" text-anchor="middle">timeouts</text>
+<rect x="1125" y="605" width="350" height="120" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1300.0" y="647.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Saturation</text>
+<text x="1300.0" y="671.3" font-size="18" fill="#26302b" text-anchor="middle">queue depth, CPU/memory</text>
+<text x="1300.0" y="695.6" font-size="18" fill="#26302b" text-anchor="middle">headroom, GPU utilisation</text>
+<rect x="30" y="760" width="1440" height="220" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="830.0500000000001" font-size="17" fill="#26302b" text-anchor="start">Quick order: uptime -&gt; dmesg -T | tail -&gt; vmstat 1 -&gt; mpstat -P ALL 1 -&gt; pidstat 1 -&gt; iostat -xz 1 -&gt; free -h -&gt; sar -n DEV 1 -&gt; top. Find the saturated resource, then the process.</text>
+<text x="48" y="853.0000000000001" font-size="17" fill="#26302b" text-anchor="start">Uptime facts: uptime -p (pretty), cat /proc/uptime (seconds), who -b or last reboot (when it booted). Uptime resetting means a reboot or crash.</text>
+<text x="48" y="875.95" font-size="17" fill="#26302b" text-anchor="start">Always compare with a baseline ("what is normal for this box?") and with the time something changed.</text>
+<text x="48" y="898.9000000000001" font-size="17" fill="#26302b" text-anchor="start">Availability maths: 99.9% = about 43 minutes downtime per month; 99.99% = about 4.4 minutes. SLI = what you measure, SLO = the target, SLA = the contract.</text>
+<text x="48" y="921.8500000000001" font-size="17" fill="#26302b" text-anchor="start">Latency numbers to remember: memory ~100 ns, SSD ~100 microseconds, same-datacentre round trip ~0.5 ms, cross-continent ~100 ms.</text>
+</svg>

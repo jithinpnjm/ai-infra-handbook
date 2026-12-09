@@ -54,5 +54,7 @@ Example: "Why is my pod being restarted?" Kubernetes: the container exited or wa
 | 4. Kubernetes | pod creation, internals, CRI/CNI/CSI, packet flows, troubleshooting |
 | 5. Python | what interviews ask, tricks, one-liners, tested snippets |
 | 6. Nebius, simplified | the long Nebius volume reduced to questions and short answers |
+| 7. Coding, 20 problems | HackerRank-style problems with how to think and tested solutions |
+| Basics: key flows and measuring | kubectl connection flow, uptime, performance, SSH, TLS, ports and numbers (read second) |
 
 Each question has a short answer and, where it helps, a figure. Answers end with a **Connects to** line that points to the other layers.

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 960" width="1500" height="960" font-family="Helvetica, Arial, sans-serif">
+<title>Files: path, inode, data blocks, links and permissions</title>
+<desc>Files: path, inode, data blocks, links and permissions</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="960" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Files: path, inode, data blocks, links and permissions</text>
+<rect x="30" y="90" width="300" height="110" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="180.0" y="138.82500000000002" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">/var/log/app.log</text>
+<text x="180.0" y="164.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">a path (a name)</text>
+<line x1="330" y1="145" x2="400" y2="145" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="400" y="90" width="330" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="565.0" y="127.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">inode 12345</text>
+<text x="565.0" y="151.3" font-size="18" fill="#26302b" text-anchor="middle">owner, group, mode,</text>
+<text x="565.0" y="175.6" font-size="18" fill="#26302b" text-anchor="middle">size, times, block pointers</text>
+<line x1="730" y1="145" x2="800" y2="145" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="800" y="90" width="330" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="965.0" y="138.82500000000002" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">data blocks</text>
+<text x="965.0" y="164.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">the actual bytes on disk</text>
+<rect x="1160" y="90" width="310" height="110" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1315.0" y="128.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">Note</text>
+<text x="1315.0" y="150.95" font-size="17" fill="#26302b" text-anchor="middle">the name is NOT in the inode:</text>
+<text x="1315.0" y="173.9" font-size="17" fill="#26302b" text-anchor="middle">it lives in the directory</text>
+<text x="40" y="245" font-size="24" fill="#2b6cb0" text-anchor="start" font-weight="bold">ls -l  and the mode bits</text>
+<rect x="30" y="270" width="720" height="150" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="316.525" font-size="17" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">-rwxr-x---  1  alice  ops  4096  Dec 9  deploy.sh</text>
+<text x="48" y="339.47499999999997" font-size="17" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">type | owner rwx | group r-x | others ---</text>
+<text x="48" y="362.42499999999995" font-size="17" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">rwx = 4+2+1.  rwxr-x--- = 750.  chmod 750 deploy.sh</text>
+<text x="48" y="385.375" font-size="17" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">chown alice:ops deploy.sh   (first char: - file, d dir, l symlink)</text>
+<rect x="780" y="270" width="690" height="150" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="798" y="305.05" font-size="17" fill="#26302b" text-anchor="start" font-weight="bold">Directory permissions</text>
+<text x="798" y="328.0" font-size="17" fill="#26302b" text-anchor="start">r = list names, w = create/delete entries, x = enter (cd, access files)</text>
+<text x="798" y="350.95000000000005" font-size="17" fill="#26302b" text-anchor="start">setuid = run as owner, setgid = inherit group,</text>
+<text x="798" y="373.90000000000003" font-size="17" fill="#26302b" text-anchor="start">sticky (/tmp) = only the owner may delete</text>
+<text x="798" y="396.85" font-size="17" fill="#26302b" text-anchor="start">umask 022 means new files are 644, new dirs 755</text>
+<text x="40" y="465" font-size="24" fill="#c2701a" text-anchor="start" font-weight="bold">Links</text>
+<rect x="30" y="490" width="720" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="48" y="538.0" font-size="17" fill="#26302b" text-anchor="start" font-weight="bold">Hard link: another name for the SAME inode</text>
+<text x="48" y="560.95" font-size="17" fill="#26302b" text-anchor="start">same filesystem only; file survives until every name is gone</text>
+<text x="48" y="583.9" font-size="17" fill="#26302b" text-anchor="start">ln file hard</text>
+<rect x="780" y="490" width="690" height="130" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="798" y="538.0" font-size="17" fill="#26302b" text-anchor="start" font-weight="bold">Symbolic link: a tiny file holding a path</text>
+<text x="798" y="560.95" font-size="17" fill="#26302b" text-anchor="start">can cross filesystems; breaks (dangles) if the target moves</text>
+<text x="798" y="583.9" font-size="17" fill="#26302b" text-anchor="start">ln -s /real/path link</text>
+<rect x="30" y="650" width="1440" height="280" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="730.8000000000001" font-size="16" fill="#26302b" text-anchor="start">"No space left" but df shows free space? Check inodes: df -i (millions of tiny files), deleted-but-open files: lsof +L1, quotas, a read-only remount (dmesg).</text>
+<text x="48" y="752.4000000000001" font-size="16" fill="#26302b" text-anchor="start">df -h = filesystem usage; du -sh * = what is large; lsblk / blkid = devices and UUIDs; findmnt, mount = what is mounted; /etc/fstab = mounts at boot (use nofail for optional disks).</text>
+<text x="48" y="774.0000000000001" font-size="16" fill="#26302b" text-anchor="start">Layers: disk -&gt; partition (GPT) -&gt; optional LVM/RAID -&gt; filesystem (mkfs ext4/xfs) -&gt; mount point.</text>
+<text x="48" y="795.6000000000001" font-size="16" fill="#26302b" text-anchor="start">Everything is a file: devices in /dev, process info in /proc, kernel settings in /sys; sockets and pipes are files too (descriptors).</text>
+<text x="48" y="817.2" font-size="16" fill="#26302b" text-anchor="start">Descriptors: 0 stdin, 1 stdout, 2 stderr.   cmd &gt; out 2&gt;&amp;1   redirects both.   cmd | cmd2 pipes output to input.   Open-file limit: ulimit -n, /proc/PID/limits.</text>
+<text x="48" y="838.8000000000001" font-size="16" fill="#26302b" text-anchor="start">In simple words: the inode is the file's ID card, the directory is a phone book that maps names to ID cards, and the data blocks are the storage room.</text>
+<text x="48" y="860.4000000000001" font-size="16" fill="#26302b" text-anchor="start">Find things: find / -name x -mtime -1;  grep -rn text dir;  locate;  ls -lh;  stat file;  file name.</text>
+</svg>

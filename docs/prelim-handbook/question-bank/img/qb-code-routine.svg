@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 820" width="1500" height="820" font-family="Helvetica, Arial, sans-serif">
+<title>The 30-minute coding round: a routine and a clock</title>
+<desc>The 30-minute coding round: a routine and a clock</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="820" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">The 30-minute coding round: a routine and a clock</text>
+<rect x="25" y="100" width="225" height="60" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="137.5" y="137.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">0-3 min</text>
+<rect x="25" y="170" width="225" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="137.5" y="228.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">Clarify</text>
+<text x="137.5" y="250.95" font-size="17" fill="#26302b" text-anchor="middle">size? empty?</text>
+<text x="137.5" y="273.9" font-size="17" fill="#26302b" text-anchor="middle">duplicates? sorted?</text>
+<line x1="250" y1="245" x2="265" y2="245" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="265" y="100" width="225" height="60" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="377.5" y="137.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">3-6</text>
+<rect x="265" y="170" width="225" height="150" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="377.5" y="228.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">Examples</text>
+<text x="377.5" y="250.95" font-size="17" fill="#26302b" text-anchor="middle">one normal, one edge;</text>
+<text x="377.5" y="273.9" font-size="17" fill="#26302b" text-anchor="middle">write the expected output</text>
+<line x1="490" y1="245" x2="505" y2="245" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="505" y="100" width="225" height="60" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="617.5" y="137.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">6-9</text>
+<rect x="505" y="170" width="225" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="617.5" y="239.475" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">Brute force</text>
+<text x="617.5" y="262.425" font-size="17" fill="#26302b" text-anchor="middle">say it aloud and its cost</text>
+<line x1="730" y1="245" x2="745" y2="245" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="745" y="100" width="225" height="60" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="857.5" y="137.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">9-14</text>
+<rect x="745" y="170" width="225" height="150" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="857.5" y="228.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">Improve</text>
+<text x="857.5" y="250.95" font-size="17" fill="#26302b" text-anchor="middle">which pattern removes</text>
+<text x="857.5" y="273.9" font-size="17" fill="#26302b" text-anchor="middle">the repeated work?</text>
+<line x1="970" y1="245" x2="985" y2="245" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="985" y="100" width="225" height="60" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1097.5" y="137.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">14-24</text>
+<rect x="985" y="170" width="225" height="150" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1097.5" y="228.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">Code</text>
+<text x="1097.5" y="250.95" font-size="17" fill="#26302b" text-anchor="middle">simple names,</text>
+<text x="1097.5" y="273.9" font-size="17" fill="#26302b" text-anchor="middle">talk while typing</text>
+<line x1="1210" y1="245" x2="1225" y2="245" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1225" y="100" width="225" height="60" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="1337.5" y="137.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">24-30</text>
+<rect x="1225" y="170" width="225" height="150" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="1337.5" y="228.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">Test + cost</text>
+<text x="1337.5" y="250.95" font-size="17" fill="#26302b" text-anchor="middle">trace your example,</text>
+<text x="1337.5" y="273.9" font-size="17" fill="#26302b" text-anchor="middle">state time and space</text>
+<rect x="30" y="360" width="1440" height="190" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="424.85" font-size="18" fill="#26302b" text-anchor="start">Rules that earn points: think aloud; give the brute force first; ask for a hint when stuck (say what you tried);</text>
+<text x="48" y="449.15000000000003" font-size="18" fill="#26302b" text-anchor="start">offer an alternative ("a heap also works, but sorting is simpler here"); review the code before saying done; adapt calmly if the input changes.</text>
+<text x="48" y="473.45000000000005" font-size="18" fill="#26302b" text-anchor="start">If stuck: trace the smallest example by hand, solve a smaller version, ask "does a sort or a hash map remove the repeated work?".</text>
+<text x="48" y="497.75" font-size="18" fill="#26302b" text-anchor="start">Never go silent. A correct slower solution that you explain well beats a silent clever one.</text>
+<rect x="30" y="590" width="1440" height="200" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="48" y="672.0" font-size="18" fill="#26302b" text-anchor="start">Always say at the end: "Time O(...) because ..., space O(...) because ..." and name the variables (n lines, k distinct IPs).</text>
+<text x="48" y="696.3" font-size="18" fill="#26302b" text-anchor="start">Edge cases to test every time: empty input, one element, all equal, already sorted, duplicates, very large input, negative numbers, off-by-one at the ends.</text>
+<text x="48" y="720.6" font-size="18" fill="#26302b" text-anchor="start">Python tools: Counter, defaultdict, deque, heapq, bisect, sorted(key=), set, enumerate, zip, "".join, sys.stdin for input.</text>
+</svg>

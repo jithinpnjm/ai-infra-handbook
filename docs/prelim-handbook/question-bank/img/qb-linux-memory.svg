@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 880" width="1500" height="880" font-family="Helvetica, Arial, sans-serif">
+<title>Memory: virtual addresses, RAM, page cache, swap and the OOM killer</title>
+<desc>Memory: virtual addresses, RAM, page cache, swap and the OOM killer</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="880" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Memory: virtual addresses, RAM, page cache, swap and the OOM killer</text>
+<rect x="30" y="90" width="330" height="130" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="195.0" y="136.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Process</text>
+<text x="195.0" y="161.65" font-size="19" fill="#26302b" text-anchor="middle">sees its own big private</text>
+<text x="195.0" y="187.3" font-size="19" fill="#26302b" text-anchor="middle">address space</text>
+<line x1="360" y1="155" x2="430" y2="155" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="430" y="90" width="330" height="130" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="595.0" y="136.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Kernel (MMU)</text>
+<text x="595.0" y="161.65" font-size="19" fill="#26302b" text-anchor="middle">maps virtual pages to</text>
+<text x="595.0" y="187.3" font-size="19" fill="#26302b" text-anchor="middle">physical RAM on demand</text>
+<line x1="760" y1="155" x2="830" y2="155" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="830" y="90" width="640" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1150.0" y="137.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Physical RAM is used for</text>
+<text x="1150.0" y="161.3" font-size="18" fill="#26302b" text-anchor="middle">1. process memory (anonymous: heap, stack)   2. page cache (file data)</text>
+<text x="1150.0" y="185.6" font-size="18" fill="#26302b" text-anchor="middle">3. kernel memory (slab, buffers)   4. free</text>
+<line x1="1150" y1="220" x2="1150" y2="280" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="1164" y="256.0" font-size="20" fill="#4a5560" text-anchor="start">memory short?</text>
+<rect x="830" y="280" width="310" height="120" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="985.0" y="322.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Reclaim first</text>
+<text x="985.0" y="346.3" font-size="18" fill="#26302b" text-anchor="middle">drop page cache (cheap),</text>
+<text x="985.0" y="370.6" font-size="18" fill="#26302b" text-anchor="middle">write back dirty pages</text>
+<rect x="1160" y="280" width="310" height="120" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1315.0" y="322.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Then swap</text>
+<text x="1315.0" y="346.3" font-size="18" fill="#26302b" text-anchor="middle">push idle anonymous pages</text>
+<text x="1315.0" y="370.6" font-size="18" fill="#26302b" text-anchor="middle">to disk (slow)</text>
+<line x1="985" y1="400" x2="985" y2="450" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="1315" y1="400" x2="1315" y2="450" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="830" y="450" width="640" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="1150.0" y="487.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Still no memory: OOM killer</text>
+<text x="1150.0" y="511.3" font-size="18" fill="#26302b" text-anchor="middle">picks a process by oom_score and sends SIGKILL</text>
+<text x="1150.0" y="535.6" font-size="18" fill="#26302b" text-anchor="middle">(exit 137; dmesg: "Out of memory: Killed process")</text>
+<rect x="30" y="280" width="760" height="280" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="341.25" font-size="18" fill="#26302b" text-anchor="start" font-weight="bold">Read free -h correctly</text>
+<text x="48" y="365.55" font-size="18" fill="#26302b" text-anchor="start">total: all RAM</text>
+<text x="48" y="389.85" font-size="18" fill="#26302b" text-anchor="start">used: process memory (not cache)</text>
+<text x="48" y="414.15" font-size="18" fill="#26302b" text-anchor="start">buff/cache: file cache, reclaimable: this is GOOD</text>
+<text x="48" y="438.45" font-size="18" fill="#26302b" text-anchor="start">available: what a new program can get without swapping</text>
+<text x="48" y="462.75" font-size="18" fill="#26302b" text-anchor="start">free: unused (small is normal on a healthy box)</text>
+<text x="48" y="487.05" font-size="18" fill="#26302b" text-anchor="start"></text>
+<text x="48" y="511.35" font-size="18" fill="#26302b" text-anchor="start">swap used + vmstat si/so &gt; 0 for long = real memory pressure</text>
+<rect x="30" y="600" width="1440" height="250" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="48" y="662.1" font-size="17" fill="#26302b" text-anchor="start">In simple words: virtual memory is a hotel booking; the kernel hands out real rooms (RAM) only when a guest arrives.</text>
+<text x="48" y="685.0500000000001" font-size="17" fill="#26302b" text-anchor="start">The page cache is the kernel using empty rooms to keep recently read files handy.</text>
+<text x="48" y="708.0" font-size="17" fill="#26302b" text-anchor="start">VSZ = reserved addresses, RSS = actually in RAM. Big VSZ alone is not a leak.</text>
+<text x="48" y="730.95" font-size="17" fill="#26302b" text-anchor="start">Containers: limits.memory becomes cgroup memory.max. Over it, the container gets OOM-killed (OOMKilled, exit 137) without the whole node being affected.</text>
+<text x="48" y="753.9000000000001" font-size="17" fill="#26302b" text-anchor="start">Tools: free -h, vmstat 1 (si/so), top (RES), ps aux --sort=-%mem, /proc/meminfo, /proc/PID/status (VmRSS), smem, dmesg -T | grep -i oom, slabtop.</text>
+<text x="48" y="776.85" font-size="17" fill="#26302b" text-anchor="start">Leak signs: RSS of one process grows without bound; check with pmap -x PID or heap profilers (valgrind, tracemalloc for Python).</text>
+<text x="48" y="799.8000000000001" font-size="17" fill="#26302b" text-anchor="start">NUMA: on 2-socket servers memory near the CPU is faster (numactl --hardware). Huge pages (2 MB) reduce page-table overhead for big databases and GPU workloads.</text>
+</svg>
