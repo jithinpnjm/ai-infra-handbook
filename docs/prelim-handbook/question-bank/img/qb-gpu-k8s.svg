@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 860" width="1500" height="860" font-family="Helvetica, Arial, sans-serif">
+<title>GPUs in Kubernetes: from node drivers to a running pod</title>
+<desc>GPUs in Kubernetes: from node drivers to a running pod</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="860" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">GPUs in Kubernetes: from node drivers to a running pod</text>
+<rect x="25" y="90" width="275" height="150" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="162.5" y="147.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">1  Node</text>
+<text x="162.5" y="171.3" font-size="18" fill="#26302b" text-anchor="middle">NVIDIA driver</text>
+<text x="162.5" y="195.6" font-size="18" fill="#26302b" text-anchor="middle">(nvidia-smi works)</text>
+<line x1="300" y1="165" x2="315" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="315" y="90" width="275" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="452.5" y="147.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">2  Container toolkit</text>
+<text x="452.5" y="171.3" font-size="18" fill="#26302b" text-anchor="middle">lets containers use</text>
+<text x="452.5" y="195.6" font-size="18" fill="#26302b" text-anchor="middle">the GPU devices</text>
+<line x1="590" y1="165" x2="605" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="605" y="90" width="275" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="742.5" y="147.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">3  Device plugin</text>
+<text x="742.5" y="171.3" font-size="18" fill="#26302b" text-anchor="middle">tells kubelet:</text>
+<text x="742.5" y="195.6" font-size="18" fill="#26302b" text-anchor="middle">nvidia.com/gpu: 8</text>
+<line x1="880" y1="165" x2="895" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="895" y="90" width="275" height="150" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1032.5" y="147.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">4  Scheduler</text>
+<text x="1032.5" y="171.3" font-size="18" fill="#26302b" text-anchor="middle">pod asks limits:</text>
+<text x="1032.5" y="195.6" font-size="18" fill="#26302b" text-anchor="middle">nvidia.com/gpu: 2</text>
+<line x1="1170" y1="165" x2="1185" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1185" y="90" width="275" height="150" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1322.5" y="147.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">5  kubelet + runtime</text>
+<text x="1322.5" y="171.3" font-size="18" fill="#26302b" text-anchor="middle">mounts /dev/nvidia*</text>
+<text x="1322.5" y="195.6" font-size="18" fill="#26302b" text-anchor="middle">and driver libraries</text>
+<rect x="30" y="280" width="720" height="260" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="48" y="343.40000000000003" font-size="18" fill="#26302b" text-anchor="start" font-weight="bold">GPU Operator (installs it all)</text>
+<text x="48" y="367.70000000000005" font-size="18" fill="#26302b" text-anchor="start">NVIDIA driver, container toolkit, device plugin,</text>
+<text x="48" y="392.00000000000006" font-size="18" fill="#26302b" text-anchor="start">DCGM exporter (GPU metrics for Prometheus),</text>
+<text x="48" y="416.30000000000007" font-size="18" fill="#26302b" text-anchor="start">GPU feature discovery (node labels), MIG manager.</text>
+<text x="48" y="440.6" font-size="18" fill="#26302b" text-anchor="start"></text>
+<text x="48" y="464.90000000000003" font-size="18" fill="#26302b" text-anchor="start">Simple rule: if kubectl describe node shows no</text>
+<text x="48" y="489.20000000000005" font-size="18" fill="#26302b" text-anchor="start">nvidia.com/gpu under Capacity, the plugin or driver is broken.</text>
+<rect x="780" y="280" width="690" height="260" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="798" y="355.55" font-size="18" fill="#26302b" text-anchor="start" font-weight="bold">Sharing a GPU</text>
+<text x="798" y="379.85" font-size="18" fill="#26302b" text-anchor="start">Whole GPU: limits nvidia.com/gpu: 1 (default, safest).</text>
+<text x="798" y="404.15000000000003" font-size="18" fill="#26302b" text-anchor="start">MIG: split an A100/H100 into hardware-isolated slices.</text>
+<text x="798" y="428.45000000000005" font-size="18" fill="#26302b" text-anchor="start">Time-slicing: pods take turns on one GPU (no memory isolation).</text>
+<text x="798" y="452.75" font-size="18" fill="#26302b" text-anchor="start">Request GPUs in limits only (a limit alone is used as the request).</text>
+<text x="798" y="477.05" font-size="18" fill="#26302b" text-anchor="start">Taint GPU nodes so only GPU jobs land there.</text>
+<rect x="30" y="570" width="1440" height="270" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="642.1" font-size="17" fill="#26302b" text-anchor="start" font-weight="bold">Common failures and the first command</text>
+<text x="48" y="665.0500000000001" font-size="17" fill="#26302b" text-anchor="start">Pod Pending: not enough free GPUs, or no toleration for the GPU taint -&gt; kubectl describe pod (FailedScheduling).</text>
+<text x="48" y="688.0" font-size="17" fill="#26302b" text-anchor="start">Node shows 0 GPUs: device plugin pod crashed or driver not loaded -&gt; kubectl -n gpu-operator get pods; nvidia-smi on the node.</text>
+<text x="48" y="710.95" font-size="17" fill="#26302b" text-anchor="start">nvidia-smi fails inside the pod: driver / toolkit version mismatch -&gt; check the runtime class and toolkit logs.</text>
+<text x="48" y="733.9000000000001" font-size="17" fill="#26302b" text-anchor="start">Xid errors in dmesg (GPU fell off the bus, ECC error): drain the node, run DCGM diagnostics (dcgmi diag -r 2), replace if it repeats.</text>
+<text x="48" y="756.85" font-size="17" fill="#26302b" text-anchor="start">GPU underused: data loading or CPU-bound input, small batch, network wait in NCCL -&gt; DCGM_FI_DEV_GPU_UTIL, nvidia-smi dmon.</text>
+<text x="48" y="779.8000000000001" font-size="17" fill="#26302b" text-anchor="start">Training job hangs after some steps: one rank died or a network path failed -&gt; check NCCL logs, restart the whole job (all ranks must be alive).</text>
+</svg>

@@ -26,6 +26,36 @@ description: "Interview questions and answers on layers, ARP, routing, TCP, DNS,
 
 *Figure N4: troubleshoot bottom up, one layer at a time.*
 
+## Start here: networking in simple words
+
+![Networking in simple words](./img/qb-net-simple.svg)
+
+*Figure N5: the postal system of a network.*
+
+### S1. Explain a network to a beginner.
+**Simple:** an IP address is the postal address of a machine; a port is the apartment number of a program; a MAC address is the house number on one street; the subnet is the street; the router (gateway) is the post office that forwards to other streets; DNS is the phone book. See Figure N5.
+
+### S2. What happens when two computers talk?
+Name → IP (DNS). Is the IP on my subnet? If yes, ask for its MAC (ARP) and send. If no, send to the gateway. Then TCP handshake, optional TLS, then the request and response.
+
+### S3. What is the difference between a switch, a router and a firewall?
+Switch: connects machines on one network by MAC (L2). Router: connects different networks by IP (L3). Firewall: allows or blocks traffic by rules (IP, port, state). Load balancer: spreads connections over servers.
+
+### S4. What is a subnet mask like /24?
+The first 24 bits are the network, the rest identify hosts: 256 addresses, 254 usable (`10.0.1.0/24` = 10.0.1.1 to 10.0.1.254). /16 = 65,534 hosts, /28 = 14 hosts. Two machines talk directly only if they are in the same subnet.
+
+### S5. What is a private IP and what is NAT?
+Private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) are not routed on the internet. NAT rewrites the source address to a public one on the way out and maps replies back (see question 17 below).
+
+### S6. TCP vs UDP in one line each?
+TCP: reliable, ordered, handshake first (web, SSH). UDP: fast, no guarantee (DNS, video, VXLAN).
+
+### S7. Which three commands do you run first when the network is broken?
+`ip -br a` and `ip route` (do I have an address and a default route?), `ping GATEWAY` then `ping 8.8.8.8` (local link, then internet), `dig name` (does DNS work?). Then `ss`, `curl -v`, `tcpdump`.
+
+### S8. What are the well-known ports?
+22 SSH, 53 DNS, 80 HTTP, 443 HTTPS, 3306 MySQL, 5432 PostgreSQL, 6379 Redis, 6443 Kubernetes API, 2379 etcd. Ephemeral (client) ports are about 32768 to 60999 on Linux.
+
 ## A. Layers and addressing
 
 ### 1. Explain the OSI/TCP-IP layers with something you can touch.
