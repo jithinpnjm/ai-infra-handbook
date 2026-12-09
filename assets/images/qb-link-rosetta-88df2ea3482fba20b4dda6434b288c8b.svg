@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1050" width="1500" height="1050" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1074" width="1500" height="1074" font-family="Helvetica, Arial, sans-serif">
 <title>Rosetta stone: every Kubernetes idea is a Linux feature plus a network mechanism</title>
 <desc>Rosetta stone: every Kubernetes idea is a Linux feature plus a network mechanism</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="1050" fill="#fbfcfb"/>
+<rect width="1500" height="1074" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Rosetta stone: every Kubernetes idea is a Linux feature plus a network mechanism</text>
 <rect x="30" y="80" width="430" height="60" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
 <text x="245.0" y="117.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Kubernetes says</text>
@@ -11,85 +11,85 @@
 <rect x="980" y="80" width="490" height="60" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
 <text x="1225.0" y="117.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Network / command to prove it</text>
 <rect x="30" y="155" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="189.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Pod</text>
+<text x="245.0" y="190.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Pod</text>
 <rect x="480" y="155" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="188.95" font-size="17" fill="#26302b" text-anchor="middle">shared network namespace + pause process</text>
+<text x="720.0" y="189.65" font-size="19" fill="#26302b" text-anchor="middle">shared network namespace + pause process</text>
 <rect x="980" y="155" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="188.6" font-size="16" fill="#26302b" text-anchor="middle">ip netns / lsns -t net;  one IP, localhost between containers</text>
 <rect x="30" y="215" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="249.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Container</text>
+<text x="245.0" y="250.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Container</text>
 <rect x="480" y="215" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
 <text x="720.0" y="248.95" font-size="17" fill="#26302b" text-anchor="middle">process with namespaces + cgroups + overlayfs</text>
 <rect x="980" y="215" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="248.6" font-size="16" fill="#26302b" text-anchor="middle">ps -ef on node;  cat /proc/PID/cgroup;  nsenter -t PID -a</text>
 <rect x="30" y="275" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="309.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">resources.limits cpu</text>
+<text x="245.0" y="310.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">resources.limits cpu</text>
 <rect x="480" y="275" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="308.95" font-size="17" fill="#26302b" text-anchor="middle">cgroup cpu.max (CFS quota) = throttling</text>
+<text x="720.0" y="310.0" font-size="20" fill="#26302b" text-anchor="middle">cgroup cpu.max (CFS quota) = throttling</text>
 <rect x="980" y="275" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="308.6" font-size="16" fill="#26302b" text-anchor="middle">cat cpu.stat: nr_throttled;  rising latency, not a kill</text>
 <rect x="30" y="335" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="369.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">resources.limits memory</text>
+<text x="245.0" y="370.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">resources.limits memory</text>
 <rect x="480" y="335" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="368.95" font-size="17" fill="#26302b" text-anchor="middle">cgroup memory.max = OOM killer</text>
+<text x="720.0" y="370.0" font-size="20" fill="#26302b" text-anchor="middle">cgroup memory.max = OOM killer</text>
 <rect x="980" y="335" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="1225.0" y="368.6" font-size="16" fill="#26302b" text-anchor="middle">exit 137, dmesg oom-kill, memory.events</text>
+<text x="1225.0" y="369.65" font-size="19" fill="#26302b" text-anchor="middle">exit 137, dmesg oom-kill, memory.events</text>
 <rect x="30" y="395" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="429.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">requests</text>
+<text x="245.0" y="430.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">requests</text>
 <rect x="480" y="395" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="428.95" font-size="17" fill="#26302b" text-anchor="middle">scheduler bookkeeping + cpu.weight</text>
+<text x="720.0" y="430.0" font-size="20" fill="#26302b" text-anchor="middle">scheduler bookkeeping + cpu.weight</text>
 <rect x="980" y="395" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="1225.0" y="428.6" font-size="16" fill="#26302b" text-anchor="middle">kubectl describe node: Allocated resources</text>
+<text x="1225.0" y="429.65" font-size="19" fill="#26302b" text-anchor="middle">kubectl describe node: Allocated resources</text>
 <rect x="30" y="455" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="489.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Pod IP / CNI</text>
+<text x="245.0" y="490.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Pod IP / CNI</text>
 <rect x="480" y="455" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="488.95" font-size="17" fill="#26302b" text-anchor="middle">veth pair + bridge or routes (+ VXLAN)</text>
+<text x="720.0" y="490.0" font-size="20" fill="#26302b" text-anchor="middle">veth pair + bridge or routes (+ VXLAN)</text>
 <rect x="980" y="455" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="1225.0" y="488.6" font-size="16" fill="#26302b" text-anchor="middle">ip route, bridge fdb, tcpdump -i any host PODIP</text>
+<text x="1225.0" y="488.95" font-size="17" fill="#26302b" text-anchor="middle">ip route, bridge fdb, tcpdump -i any host PODIP</text>
 <rect x="30" y="515" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="549.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Service ClusterIP</text>
+<text x="245.0" y="550.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Service ClusterIP</text>
 <rect x="480" y="515" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="548.95" font-size="17" fill="#26302b" text-anchor="middle">iptables DNAT chains (or IPVS / eBPF)</text>
+<text x="720.0" y="550.0" font-size="20" fill="#26302b" text-anchor="middle">iptables DNAT chains (or IPVS / eBPF)</text>
 <rect x="980" y="515" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="548.6" font-size="16" fill="#26302b" text-anchor="middle">iptables-save -t nat | grep KUBE-SVC;  conntrack -L</text>
 <rect x="30" y="575" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="609.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">NodePort / LoadBalancer</text>
+<text x="245.0" y="610.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">NodePort / LoadBalancer</text>
 <rect x="480" y="575" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="608.95" font-size="17" fill="#26302b" text-anchor="middle">same DNAT on every node, port 30000-32767</text>
+<text x="720.0" y="609.65" font-size="19" fill="#26302b" text-anchor="middle">same DNAT on every node, port 30000-32767</text>
 <rect x="980" y="575" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="1225.0" y="608.6" font-size="16" fill="#26302b" text-anchor="middle">ss -ltnp | grep 3xxxx;  cloud LB health check</text>
+<text x="1225.0" y="609.3" font-size="18" fill="#26302b" text-anchor="middle">ss -ltnp | grep 3xxxx;  cloud LB health check</text>
 <rect x="30" y="635" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="669.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Egress to internet</text>
+<text x="245.0" y="670.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Egress to internet</text>
 <rect x="480" y="635" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="668.95" font-size="17" fill="#26302b" text-anchor="middle">MASQUERADE (SNAT) + conntrack</text>
+<text x="720.0" y="670.0" font-size="20" fill="#26302b" text-anchor="middle">MASQUERADE (SNAT) + conntrack</text>
 <rect x="980" y="635" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="1225.0" y="668.6" font-size="16" fill="#26302b" text-anchor="middle">iptables -t nat -S POSTROUTING;  NAT gateway</text>
+<text x="1225.0" y="669.3" font-size="18" fill="#26302b" text-anchor="middle">iptables -t nat -S POSTROUTING;  NAT gateway</text>
 <rect x="30" y="695" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="729.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">CoreDNS / service name</text>
+<text x="245.0" y="730.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">CoreDNS / service name</text>
 <rect x="480" y="695" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="728.95" font-size="17" fill="#26302b" text-anchor="middle">/etc/resolv.conf in pod, UDP 53, ndots:5</text>
+<text x="720.0" y="729.65" font-size="19" fill="#26302b" text-anchor="middle">/etc/resolv.conf in pod, UDP 53, ndots:5</text>
 <rect x="980" y="695" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="728.6" font-size="16" fill="#26302b" text-anchor="middle">dig svc.ns.svc.cluster.local;  cat /etc/resolv.conf</text>
 <rect x="30" y="755" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="789.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">NetworkPolicy</text>
+<text x="245.0" y="790.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">NetworkPolicy</text>
 <rect x="480" y="755" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="788.95" font-size="17" fill="#26302b" text-anchor="middle">iptables / nftables / eBPF filter rules</text>
+<text x="720.0" y="790.0" font-size="20" fill="#26302b" text-anchor="middle">iptables / nftables / eBPF filter rules</text>
 <rect x="980" y="755" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="788.6" font-size="16" fill="#26302b" text-anchor="middle">iptables-save | grep KUBE-NWPLCY;  cilium monitor</text>
 <rect x="30" y="815" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="849.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Volume / PVC</text>
+<text x="245.0" y="850.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Volume / PVC</text>
 <rect x="480" y="815" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
 <text x="720.0" y="848.95" font-size="17" fill="#26302b" text-anchor="middle">block device, mkfs, mount; bind mount into pod</text>
 <rect x="980" y="815" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="848.6" font-size="16" fill="#26302b" text-anchor="middle">lsblk, mount | grep pods;  df -h; CSI NodePublish</text>
 <rect x="30" y="875" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="909.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Probe</text>
+<text x="245.0" y="910.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Probe</text>
 <rect x="480" y="875" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="720.0" y="908.95" font-size="17" fill="#26302b" text-anchor="middle">kubelet runs an HTTP / TCP / exec check</text>
+<text x="720.0" y="910.0" font-size="20" fill="#26302b" text-anchor="middle">kubelet runs an HTTP / TCP / exec check</text>
 <rect x="980" y="875" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1225.0" y="908.6" font-size="16" fill="#26302b" text-anchor="middle">curl PODIP:port/healthz;  failing = removed from endpoints</text>
 <rect x="30" y="935" width="430" height="56" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="245.0" y="969.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Node NotReady</text>
+<text x="245.0" y="970.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Node NotReady</text>
 <rect x="480" y="935" width="480" height="56" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
 <text x="720.0" y="968.95" font-size="17" fill="#26302b" text-anchor="middle">kubelet or runtime or CNI down, disk/mem pressure</text>
 <rect x="980" y="935" width="490" height="56" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
