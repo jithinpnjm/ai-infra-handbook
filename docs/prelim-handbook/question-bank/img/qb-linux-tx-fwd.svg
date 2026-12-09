@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 760" width="1500" height="760" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 744" width="1500" height="744" font-family="Helvetica, Arial, sans-serif">
 <title>Linux: sending a packet and forwarding a packet</title>
 <desc>Linux: sending a packet and forwarding a packet</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="760" fill="#fbfcfb"/>
+<rect width="1500" height="744" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Linux: sending a packet and forwarding a packet</text>
 <text x="60" y="95" font-size="26" fill="#207448" text-anchor="start" font-weight="bold">SEND (process -&gt; wire)</text>
 <rect x="30" y="120" width="215" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
@@ -16,9 +16,9 @@
 <text x="377.5" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">congestion window</text>
 <line x1="485" y1="185" x2="510" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="510" y="120" width="215" height="130" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="617.5" y="166.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">IP layer</text>
-<text x="617.5" y="191.65" font-size="19" fill="#26302b" text-anchor="middle">route lookup,</text>
-<text x="617.5" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">source address</text>
+<text x="617.5" y="163.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">IP layer</text>
+<text x="617.5" y="192.7" font-size="22" fill="#26302b" text-anchor="middle">route lookup,</text>
+<text x="617.5" y="222.4" font-size="22" fill="#26302b" text-anchor="middle">source address</text>
 <line x1="725" y1="185" x2="750" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="750" y="120" width="215" height="130" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
 <text x="857.5" y="166.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">netfilter OUTPUT</text>
@@ -26,26 +26,26 @@
 <text x="857.5" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">(SNAT/MASQUERADE)</text>
 <line x1="965" y1="185" x2="990" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="990" y="120" width="215" height="130" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="1097.5" y="166.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">qdisc (tc)</text>
-<text x="1097.5" y="191.65" font-size="19" fill="#26302b" text-anchor="middle">queue, shape,</text>
-<text x="1097.5" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">fq_codel</text>
+<text x="1097.5" y="163.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">qdisc (tc)</text>
+<text x="1097.5" y="192.7" font-size="22" fill="#26302b" text-anchor="middle">queue, shape,</text>
+<text x="1097.5" y="222.4" font-size="22" fill="#26302b" text-anchor="middle">fq_codel</text>
 <line x1="1205" y1="185" x2="1230" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="1230" y="120" width="215" height="130" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="1337.5" y="166.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">driver + NIC</text>
-<text x="1337.5" y="191.65" font-size="19" fill="#26302b" text-anchor="middle">DMA from ring,</text>
-<text x="1337.5" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">TSO/GSO offload</text>
+<text x="1337.5" y="164.0" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">driver + NIC</text>
+<text x="1337.5" y="192.35" font-size="21" fill="#26302b" text-anchor="middle">DMA from ring,</text>
+<text x="1337.5" y="220.7" font-size="21" fill="#26302b" text-anchor="middle">TSO/GSO offload</text>
 <text x="60" y="340" font-size="26" fill="#c2701a" text-anchor="start" font-weight="bold">FORWARD (router / Kubernetes node / NAT box)</text>
 <rect x="30" y="370" width="215" height="120" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="137.5" y="423.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">RX</text>
-<text x="137.5" y="449.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">NIC + NAPI + XDP</text>
+<text x="137.5" y="423.5" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">RX</text>
+<text x="137.5" y="450.5" font-size="20" fill="#26302b" text-anchor="middle">NIC + NAPI + XDP</text>
 <line x1="245" y1="430" x2="270" y2="430" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="270" y="370" width="215" height="120" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
-<text x="377.5" y="423.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">PREROUTING</text>
-<text x="377.5" y="449.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">conntrack, DNAT</text>
+<text x="377.5" y="423.175" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">PREROUTING</text>
+<text x="377.5" y="451.52500000000003" font-size="21" fill="#26302b" text-anchor="middle">conntrack, DNAT</text>
 <line x1="485" y1="430" x2="510" y2="430" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="510" y="370" width="215" height="120" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="617.5" y="423.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">route: not mine</text>
-<text x="617.5" y="449.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">ip_forward=1</text>
+<text x="617.5" y="423.175" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">route: not mine</text>
+<text x="617.5" y="451.52500000000003" font-size="21" fill="#26302b" text-anchor="middle">ip_forward=1</text>
 <line x1="725" y1="430" x2="750" y2="430" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="750" y="370" width="215" height="120" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
 <text x="857.5" y="411.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">FORWARD</text>
@@ -57,8 +57,8 @@
 <text x="1097.5" y="449.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">SNAT / MASQUERADE</text>
 <line x1="1205" y1="430" x2="1230" y2="430" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="1230" y="370" width="215" height="120" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="1337.5" y="423.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">TX</text>
-<text x="1337.5" y="449.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">qdisc + NIC</text>
+<text x="1337.5" y="422.84999999999997" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">TX</text>
+<text x="1337.5" y="452.54999999999995" font-size="22" fill="#26302b" text-anchor="middle">qdisc + NIC</text>
 <rect x="30" y="540" width="690" height="170" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
 <text x="48" y="589.825" font-size="21" fill="#26302b" text-anchor="start" font-weight="bold">Rules to remember</text>
 <text x="48" y="618.1750000000001" font-size="21" fill="#26302b" text-anchor="start">Same ethernet segment: ARP resolves next-hop MAC.</text>

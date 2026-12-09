@@ -16,29 +16,116 @@ Each answer says what Kubernetes does, which **Linux** feature does the real wor
 
 *Figure K1: from `kubectl apply` to a running container, including CRI, CNI, CSI and the kernel.*
 
+{/* notes:qb-k8s-pod-creation */}
+**Notes for this figure**
+
+- Who calls whom: kubelet -&gt; CRI -&gt; containerd -&gt; runc (OCI).  containerd/CRI-O -&gt; CNI plugin binary for networking.  kubelet -&gt; CSI node plugin for volumes.
+- kubelet reports status to the API server; kube-proxy / CNI program Service rules when the endpoint becomes ready.
+- Debug: kubectl describe pod (Events), kubectl get events --sort-by=.lastTimestamp, crictl ps/pods/logs, journalctl -u kubelet, /var/log/pods.
+
+{/* /notes */}
+
 ![Control plane internals](./img/qb-k8s-internals.svg)
 
 *Figure K2: components and how they talk. Everything watches the API server.*
+
+{/* notes:qb-k8s-internals */}
+**Notes for this figure**
+
+- The pattern to remember: everything is a RESOURCE stored in etcd; every component is a CONTROL LOOP that WATCHES the API server.
+- No component calls another directly: they change objects, and others react.  (reconciliation: observe, diff, act, repeat)
+- Control plane HA: 3 API servers behind a load balancer, 3 or 5 etcd members, one active scheduler and controller-manager (leader election via Lease).
+- API request path: authentication (certs, tokens, OIDC) -&gt; authorization (RBAC) -&gt; admission (mutate, validate, quota, PSA) -&gt; persist to etcd -&gt; notify watchers.
+- etcd: quorum = N/2+1.  Lose quorum: API becomes read-only/unavailable (running pods keep running). Back up with etcdctl snapshot save.
+- Node: kubelet registers the node and sends heartbeats (Lease).  Node not ready for ~40s -&gt; NodeLost; pods evicted after ~5 min (tolerations).
+- Extensions: CRDs + operators (custom resources and controllers), device plugins (GPUs), CSI/CNI/CRI (pluggable interfaces).
+
+{/* /notes */}
 
 ![CRI CNI CSI](./img/qb-k8s-cri-cni-csi.svg)
 
 *Figure K3: the three plug-in interfaces.*
 
+{/* notes:qb-k8s-cri-cni-csi */}
+**Notes for this figure**
+
+- Also: Device plugins (GPUs, NICs): kubelet gets nvidia.com/gpu from a plugin via gRPC, then the runtime injects the devices (NVIDIA container toolkit).
+- Mental model: CRI = run containers.  CNI = give the pod network.  CSI = give the pod storage.  OCI = the container image and runtime file formats.
+- Pluggable on purpose: Kubernetes never hardcodes a runtime, network, or storage vendor. Replace any of them without touching the others.
+- Node not ready? Often the CNI is missing or broken (no file in /etc/cni/net.d) or the runtime socket is down (systemctl status containerd).
+
+{/* /notes */}
+
 ![Pod networking](./img/qb-k8s-pod-network.svg)
 
 *Figure K4: pod to pod, same node and across nodes.*
+
+{/* notes:qb-k8s-pod-network */}
+**Notes for this figure**
+
+- Same node: Pod1 -&gt; veth -&gt; bridge -&gt; veth -&gt; Pod2. No NAT. Source IP preserved.
+- Different node: pod IP is routable cluster-wide (the Kubernetes rule: every pod can reach every pod without NAT).
+- How the CNI makes it routable: overlay (VXLAN/Geneve encapsulates pod packets in node UDP) | routed (BGP or cloud routes, e.g. Calico, cloud VPC CNI) | eBPF (Cilium).
+- MTU: overlay adds ~50 bytes, so pod MTU = node MTU - 50. Wrong MTU = small pings work, big transfers hang.
+- Debug: kubectl exec pod -- ip a / ip route;  on node: ip route, bridge fdb, ip -d link show vxlan.1;  tcpdump -i any host &lt;pod-ip&gt;;  cilium status / calicoctl node status.
+- Each pod has ONE IP shared by all its containers (they share the netns and talk via localhost).
+
+{/* /notes */}
 
 ![Ingress flow](./img/qb-k8s-ingress.svg)
 
 *Figure K5: client to pod through a load balancer and an ingress controller.*
 
+{/* notes:qb-k8s-ingress */}
+**Notes for this figure**
+
+- Objects: Ingress (or Gateway API HTTPRoute) = rules; Ingress controller = the pod that implements them; Service type LoadBalancer = its entry.
+- kube-proxy (iptables): KUBE-SERVICES -&gt; KUBE-SVC-xxx (random pick) -&gt; KUBE-SEP-xxx (DNAT to pod IP:port). IPVS mode: hash table, faster.
+- No endpoints = Service has no Ready pods (selector mismatch or readiness failing): kubectl get endpointslices; kubectl describe svc.
+- 502/503 from ingress: no ready backends, wrong targetPort, pod crashed.  504: backend too slow.  404: no matching host/path rule.
+- Debug path: curl -v from outside -&gt; LB health -&gt; kubectl get svc,ing -&gt; ingress controller logs -&gt;
+- endpointslices -&gt; debug pod, curl ClusterIP -&gt; iptables-save | grep &lt;svc&gt;.
+
+{/* /notes */}
+
 ![Service and egress flow](./img/qb-k8s-egress-service.svg)
 
 *Figure K6: a Service call (DNAT) and an internet call (SNAT).*
 
+{/* notes:qb-k8s-egress-service */}
+**Notes for this figure**
+
+**Remember**
+
+- Pod IPs are private. Without SNAT the internet cannot reply, so the node (or a NAT gateway) rewrites the source.  Check: iptables -t nat -S POSTROUTING | grep -i masq.
+- Egress is blocked by: NetworkPolicy (egress rules), cloud security groups / firewall, missing NAT gateway, private cluster with no route.
+- Fixed egress IP: route through a NAT gateway (cloud) or an egress gateway (Cilium/Istio) so allow-lists on the other side work.
+- DNS first: every external call starts with a CoreDNS lookup. ndots:5 makes short names try the search domains first (extra queries). Use FQDNs with a trailing dot to avoid it.
+- NetworkPolicy: default allow; once any policy selects a pod, only listed traffic is allowed. Needs a CNI that enforces it (Calico, Cilium); flannel alone does not.
+- conntrack: SNAT and Service DNAT are stateful. Table full (nf_conntrack: table full, dropping packet) = random timeouts; raise nf_conntrack_max.
+- Debug: kubectl run dbg --rm -it --image=nicolaka/netshoot -- bash;  nslookup, curl -v, traceroute;  on node: conntrack -L | grep &lt;pod-ip&gt;, iptables-save -t nat | grep &lt;svc&gt;.
+
+{/* /notes */}
+
 ![Troubleshooting](./img/qb-k8s-troubleshoot.svg)
 
 *Figure K7: status to cause to command.*
+
+{/* notes:qb-k8s-troubleshoot */}
+**Notes for this figure**
+
+**Command set to memorise**
+
+- kubectl logs POD -c CONTAINER --previous      kubectl exec -it POD -- sh      kubectl debug -it POD --image=busybox --target=CONTAINER
+- kubectl get events -A --sort-by=.lastTimestamp      kubectl top pod / node      kubectl get pod X -o yaml (status, ownerReferences)
+- kubectl describe node N  (Conditions, Allocatable, Taints)      kubectl cordon / drain N --ignore-daemonsets --delete-emptydir-data
+- kubectl rollout status|history|undo deployment/X      kubectl auth can-i VERB RESOURCE --as USER
+- Node NotReady: systemctl status kubelet containerd; journalctl -u kubelet; df -h; free -h; CNI config present?
+- Exit codes: 137 = SIGKILL (OOM or kill), 143 = SIGTERM, 139 = segfault, 1 = app error.  OOMKilled shows under Last State -&gt; Reason.
+- Terminating forever: finalizers, a volume still mounted, or kubelet down. Last resort: kubectl delete pod --grace-period=0 --force.
+- Order of thought: scheduling -&gt; image -&gt; container start -&gt; probes -&gt; service/endpoints -&gt; network policy -&gt; DNS -&gt; app.
+
+{/* /notes */}
 
 ## A. Architecture and internals
 

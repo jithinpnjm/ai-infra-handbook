@@ -1,58 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 960" width="1500" height="960" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 519" width="1500" height="519" font-family="Helvetica, Arial, sans-serif">
 <title>Packet flow: service call and egress to the internet (outbound)</title>
 <desc>Packet flow: service call and egress to the internet (outbound)</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="960" fill="#fbfcfb"/>
+<rect width="1500" height="519" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Packet flow: service call and egress to the internet (outbound)</text>
 <text x="40" y="95" font-size="23" fill="#2b6cb0" text-anchor="start" font-weight="bold">A) Pod calls a Service (ClusterIP is virtual, never on any interface)</text>
 <rect x="30" y="120" width="330" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="195.0" y="166.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Pod A</text>
-<text x="195.0" y="191.65" font-size="19" fill="#26302b" text-anchor="middle">curl my-svc:80</text>
-<text x="195.0" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">DNS -&gt; 10.96.0.20</text>
+<text x="195.0" y="163.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Pod A</text>
+<text x="195.0" y="192.7" font-size="22" fill="#26302b" text-anchor="middle">curl my-svc:80</text>
+<text x="195.0" y="222.4" font-size="22" fill="#26302b" text-anchor="middle">DNS -&gt; 10.96.0.20</text>
 <line x1="360" y1="185" x2="390" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="390" y="120" width="330" height="130" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
-<text x="555.0" y="153.175" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Node iptables</text>
-<text x="555.0" y="178.82500000000002" font-size="19" fill="#26302b" text-anchor="middle">KUBE-SERVICES:</text>
-<text x="555.0" y="204.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">DNAT 10.96.0.20:80</text>
-<text x="555.0" y="230.125" font-size="19" fill="#26302b" text-anchor="middle">-&gt; 10.244.2.7:8080</text>
+<text x="555.0" y="148.14999999999998" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Node iptables</text>
+<text x="555.0" y="177.84999999999997" font-size="22" fill="#26302b" text-anchor="middle">KUBE-SERVICES:</text>
+<text x="555.0" y="207.54999999999998" font-size="22" fill="#26302b" text-anchor="middle">DNAT 10.96.0.20:80</text>
+<text x="555.0" y="237.25" font-size="22" fill="#26302b" text-anchor="middle">-&gt; 10.244.2.7:8080</text>
 <line x1="720" y1="185" x2="750" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="750" y="120" width="330" height="130" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="915.0" y="166.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">CNI routing</text>
-<text x="915.0" y="191.65" font-size="19" fill="#26302b" text-anchor="middle">route/tunnel to</text>
-<text x="915.0" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">the node of the pod</text>
+<text x="915.0" y="163.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">CNI routing</text>
+<text x="915.0" y="192.7" font-size="22" fill="#26302b" text-anchor="middle">route/tunnel to</text>
+<text x="915.0" y="222.4" font-size="22" fill="#26302b" text-anchor="middle">the node of the pod</text>
 <line x1="1080" y1="185" x2="1110" y2="185" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="1110" y="120" width="330" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="1275.0" y="166.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Pod B</text>
-<text x="1275.0" y="191.65" font-size="19" fill="#26302b" text-anchor="middle">replies; conntrack</text>
-<text x="1275.0" y="217.3" font-size="19" fill="#26302b" text-anchor="middle">un-NATs the reply</text>
+<text x="1275.0" y="163.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Pod B</text>
+<text x="1275.0" y="192.7" font-size="22" fill="#26302b" text-anchor="middle">replies; conntrack</text>
+<text x="1275.0" y="222.4" font-size="22" fill="#26302b" text-anchor="middle">un-NATs the reply</text>
 <text x="40" y="320" font-size="23" fill="#c2701a" text-anchor="start" font-weight="bold">B) Pod calls the internet (egress)</text>
 <rect x="30" y="345" width="330" height="140" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="195.0" y="396.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Pod</text>
-<text x="195.0" y="421.65" font-size="19" fill="#26302b" text-anchor="middle">src 10.244.1.5</text>
-<text x="195.0" y="447.3" font-size="19" fill="#26302b" text-anchor="middle">dst 142.250.x.x</text>
+<text x="195.0" y="393.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Pod</text>
+<text x="195.0" y="422.7" font-size="22" fill="#26302b" text-anchor="middle">src 10.244.1.5</text>
+<text x="195.0" y="452.4" font-size="22" fill="#26302b" text-anchor="middle">dst 142.250.x.x</text>
 <line x1="360" y1="415" x2="390" y2="415" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="390" y="345" width="330" height="140" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
-<text x="555.0" y="383.17499999999995" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Node</text>
-<text x="555.0" y="408.82499999999993" font-size="19" fill="#26302b" text-anchor="middle">default route;</text>
-<text x="555.0" y="434.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">iptables POSTROUTING</text>
-<text x="555.0" y="460.12499999999994" font-size="19" fill="#26302b" text-anchor="middle">MASQUERADE (SNAT)</text>
+<text x="555.0" y="378.15" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Node</text>
+<text x="555.0" y="407.84999999999997" font-size="22" fill="#26302b" text-anchor="middle">default route;</text>
+<text x="555.0" y="437.54999999999995" font-size="22" fill="#26302b" text-anchor="middle">iptables POSTROUTING</text>
+<text x="555.0" y="467.25" font-size="22" fill="#26302b" text-anchor="middle">MASQUERADE (SNAT)</text>
 <line x1="720" y1="415" x2="750" y2="415" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="750" y="345" width="330" height="140" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="915.0" y="396.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">NAT gateway / IGW</text>
-<text x="915.0" y="421.65" font-size="19" fill="#26302b" text-anchor="middle">src becomes the</text>
-<text x="915.0" y="447.3" font-size="19" fill="#26302b" text-anchor="middle">node or NAT public IP</text>
+<text x="915.0" y="393.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">NAT gateway / IGW</text>
+<text x="915.0" y="422.7" font-size="22" fill="#26302b" text-anchor="middle">src becomes the</text>
+<text x="915.0" y="452.4" font-size="22" fill="#26302b" text-anchor="middle">node or NAT public IP</text>
 <line x1="1080" y1="415" x2="1110" y2="415" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="1110" y="345" width="330" height="140" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="1275.0" y="396.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Internet</text>
-<text x="1275.0" y="421.65" font-size="19" fill="#26302b" text-anchor="middle">reply to public IP;</text>
-<text x="1275.0" y="447.3" font-size="19" fill="#26302b" text-anchor="middle">conntrack maps it back</text>
-<rect x="30" y="530" width="1440" height="300" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="48" y="601.25" font-size="18" fill="#26302b" text-anchor="start" font-weight="bold">Remember</text>
-<text x="48" y="625.55" font-size="18" fill="#26302b" text-anchor="start">Pod IPs are private. Without SNAT the internet cannot reply, so the node (or a NAT gateway) rewrites the source.  Check: iptables -t nat -S POSTROUTING | grep -i masq.</text>
-<text x="48" y="649.85" font-size="18" fill="#26302b" text-anchor="start">Egress is blocked by: NetworkPolicy (egress rules), cloud security groups / firewall, missing NAT gateway, private cluster with no route.</text>
-<text x="48" y="674.15" font-size="18" fill="#26302b" text-anchor="start">Fixed egress IP: route through a NAT gateway (cloud) or an egress gateway (Cilium/Istio) so allow-lists on the other side work.</text>
-<text x="48" y="698.45" font-size="18" fill="#26302b" text-anchor="start">DNS first: every external call starts with a CoreDNS lookup. ndots:5 makes short names try the search domains first (extra queries). Use FQDNs with a trailing dot to avoid it.</text>
-<text x="48" y="722.75" font-size="18" fill="#26302b" text-anchor="start">NetworkPolicy: default allow; once any policy selects a pod, only listed traffic is allowed. Needs a CNI that enforces it (Calico, Cilium); flannel alone does not.</text>
-<text x="48" y="747.05" font-size="18" fill="#26302b" text-anchor="start">conntrack: SNAT and Service DNAT are stateful. Table full (nf_conntrack: table full, dropping packet) = random timeouts; raise nf_conntrack_max.</text>
-<text x="48" y="771.35" font-size="18" fill="#26302b" text-anchor="start">Debug: kubectl run dbg --rm -it --image=nicolaka/netshoot -- bash;  nslookup, curl -v, traceroute;  on node: conntrack -L | grep &lt;pod-ip&gt;, iptables-save -t nat | grep &lt;svc&gt;.</text>
+<text x="1275.0" y="393.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Internet</text>
+<text x="1275.0" y="422.7" font-size="22" fill="#26302b" text-anchor="middle">reply to public IP;</text>
+<text x="1275.0" y="452.4" font-size="22" fill="#26302b" text-anchor="middle">conntrack maps it back</text>
 </svg>

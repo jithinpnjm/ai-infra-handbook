@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 683" width="1500" height="683" font-family="Helvetica, Arial, sans-serif">
 <title>Linux troubleshooting: 60 seconds, then follow the resource</title>
 <desc>Linux troubleshooting: 60 seconds, then follow the resource</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="900" fill="#fbfcfb"/>
+<rect width="1500" height="683" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Linux troubleshooting: 60 seconds, then follow the resource</text>
 <rect x="500" y="80" width="500" height="90" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
 <text x="750.0" y="118.175" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Symptom: slow, hung, or failing</text>
@@ -45,8 +45,4 @@
 <text x="1135" y="639" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">tcpdump -nn -i any host X</text>
 <line x1="750" y1="170" x2="750" y2="215" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <text x="780" y="200" font-size="20" fill="#4a5560" text-anchor="start">which resource is saturated?</text>
-<rect x="30" y="720" width="1440" height="140" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="48" y="771.0" font-size="19" fill="#26302b" text-anchor="start">Method: Utilisation, Saturation, Errors for every resource (USE).  Then find the process (ps, pidstat, lsof, strace -p PID -f).</text>
-<text x="48" y="796.65" font-size="19" fill="#26302b" text-anchor="start">Then read the logs (journalctl -u svc -S "10 min ago", dmesg -T). Change one thing at a time. Write down what you saw.</text>
-<text x="48" y="822.3" font-size="19" fill="#26302b" text-anchor="start">Exit codes: 1 generic, 2 misuse, 126 not executable, 127 not found, 128+N killed by signal N (137 = SIGKILL, 143 = SIGTERM, 139 = SIGSEGV).</text>
 </svg>

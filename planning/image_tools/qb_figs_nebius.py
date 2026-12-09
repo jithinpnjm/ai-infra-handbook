@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 s=Svg(1500,760,'The Nebius SRE loop and what to prepare for each stage')
 st=[('CV review','reply in about\n3 business days','grey'),('Recruiter call','background, role fit,\nwhat you have run','blue'),('3 technical\ninterviews','60 to 90 min each,\ndifferent teams','orange'),('Team leader','1 hour: ownership,\nproject deep dive','purple'),('Offer','discussion','green')]

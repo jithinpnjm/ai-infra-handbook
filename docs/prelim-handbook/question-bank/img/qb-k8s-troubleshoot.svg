@@ -1,42 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 960" width="1500" height="960" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 515" width="1500" height="515" font-family="Helvetica, Arial, sans-serif">
 <title>Kubernetes troubleshooting: read the pod status, then the events</title>
 <desc>Kubernetes troubleshooting: read the pod status, then the events</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="960" fill="#fbfcfb"/>
+<rect width="1500" height="515" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Kubernetes troubleshooting: read the pod status, then the events</text>
 <rect x="480" y="80" width="540" height="80" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
 <text x="750.0" y="113.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">kubectl get pods -o wide</text>
 <text x="750.0" y="139.475" font-size="19" fill="#26302b" text-anchor="middle">then kubectl describe pod X (read Events last)</text>
 <rect x="30" y="230" width="275" height="70" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="167.5" y="271.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Pending</text>
+<text x="167.5" y="272.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Pending</text>
 <text x="38" y="335" font-size="17" fill="#26302b" text-anchor="start">no node fits:</text>
 <text x="38" y="369" font-size="17" fill="#26302b" text-anchor="start">insufficient cpu/mem/gpu,</text>
 <text x="38" y="403" font-size="17" fill="#26302b" text-anchor="start">taints, nodeSelector, affinity,</text>
 <text x="38" y="437" font-size="17" fill="#26302b" text-anchor="start">PVC not bound, quota</text>
 <text x="38" y="471" font-size="17" fill="#26302b" text-anchor="start">-&gt; describe: FailedScheduling</text>
 <rect x="318" y="230" width="275" height="70" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="455.5" y="271.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">ImagePullBackOff</text>
+<text x="455.5" y="272.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">ImagePullBackOff</text>
 <text x="326" y="335" font-size="17" fill="#26302b" text-anchor="start">wrong name/tag,</text>
 <text x="326" y="369" font-size="17" fill="#26302b" text-anchor="start">private registry needs</text>
 <text x="326" y="403" font-size="17" fill="#26302b" text-anchor="start">imagePullSecret,</text>
 <text x="326" y="437" font-size="17" fill="#26302b" text-anchor="start">network/DNS to registry</text>
 <text x="326" y="471" font-size="17" fill="#26302b" text-anchor="start">-&gt; describe: Failed to pull</text>
 <rect x="606" y="230" width="275" height="70" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="743.5" y="271.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">CrashLoopBackOff</text>
+<text x="743.5" y="272.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">CrashLoopBackOff</text>
 <text x="614" y="335" font-size="17" fill="#26302b" text-anchor="start">app exits: kubectl logs</text>
 <text x="614" y="369" font-size="17" fill="#26302b" text-anchor="start">--previous, bad config/env,</text>
 <text x="614" y="403" font-size="17" fill="#26302b" text-anchor="start">missing secret, OOMKilled</text>
 <text x="614" y="437" font-size="17" fill="#26302b" text-anchor="start">(exit 137), failing probe</text>
 <text x="614" y="471" font-size="17" fill="#26302b" text-anchor="start">-&gt; describe: Last State</text>
 <rect x="894" y="230" width="275" height="70" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
-<text x="1031.5" y="271.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Running, not Ready</text>
+<text x="1031.5" y="272.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Running, not Ready</text>
 <text x="902" y="335" font-size="17" fill="#26302b" text-anchor="start">readiness probe failing,</text>
 <text x="902" y="369" font-size="17" fill="#26302b" text-anchor="start">wrong port/path,</text>
 <text x="902" y="403" font-size="17" fill="#26302b" text-anchor="start">app slow to start</text>
 <text x="902" y="437" font-size="17" fill="#26302b" text-anchor="start">-&gt; not in endpoints,</text>
 <text x="902" y="471" font-size="17" fill="#26302b" text-anchor="start">kubectl get endpointslices</text>
 <rect x="1182" y="230" width="275" height="70" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
-<text x="1319.5" y="271.65" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Service unreachable</text>
+<text x="1319.5" y="272.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Service unreachable</text>
 <text x="1190" y="335" font-size="17" fill="#26302b" text-anchor="start">selector mismatch (no</text>
 <text x="1190" y="369" font-size="17" fill="#26302b" text-anchor="start">endpoints), wrong targetPort,</text>
 <text x="1190" y="403" font-size="17" fill="#26302b" text-anchor="start">NetworkPolicy, DNS, kube-proxy</text>
@@ -47,14 +47,4 @@
 <line x1="750" y1="160" x2="743" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <line x1="750" y1="160" x2="1031" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <line x1="750" y1="160" x2="1319" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
-<rect x="30" y="540" width="1440" height="310" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="48" y="604.0999999999999" font-size="18" fill="#26302b" text-anchor="start" font-weight="bold">Command set to memorise</text>
-<text x="48" y="628.3999999999999" font-size="18" fill="#26302b" text-anchor="start">kubectl logs POD -c CONTAINER --previous      kubectl exec -it POD -- sh      kubectl debug -it POD --image=busybox --target=CONTAINER</text>
-<text x="48" y="652.6999999999999" font-size="18" fill="#26302b" text-anchor="start">kubectl get events -A --sort-by=.lastTimestamp      kubectl top pod / node      kubectl get pod X -o yaml (status, ownerReferences)</text>
-<text x="48" y="676.9999999999999" font-size="18" fill="#26302b" text-anchor="start">kubectl describe node N  (Conditions, Allocatable, Taints)      kubectl cordon / drain N --ignore-daemonsets --delete-emptydir-data</text>
-<text x="48" y="701.3" font-size="18" fill="#26302b" text-anchor="start">kubectl rollout status|history|undo deployment/X      kubectl auth can-i VERB RESOURCE --as USER</text>
-<text x="48" y="725.5999999999999" font-size="18" fill="#26302b" text-anchor="start">Node NotReady: systemctl status kubelet containerd; journalctl -u kubelet; df -h; free -h; CNI config present?</text>
-<text x="48" y="749.8999999999999" font-size="18" fill="#26302b" text-anchor="start">Exit codes: 137 = SIGKILL (OOM or kill), 143 = SIGTERM, 139 = segfault, 1 = app error.  OOMKilled shows under Last State -&gt; Reason.</text>
-<text x="48" y="774.1999999999999" font-size="18" fill="#26302b" text-anchor="start">Terminating forever: finalizers, a volume still mounted, or kubelet down. Last resort: kubectl delete pod --grace-period=0 --force.</text>
-<text x="48" y="798.4999999999999" font-size="18" fill="#26302b" text-anchor="start">Order of thought: scheduling -&gt; image -&gt; container start -&gt; probes -&gt; service/endpoints -&gt; network policy -&gt; DNS -&gt; app.</text>
 </svg>

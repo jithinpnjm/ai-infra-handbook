@@ -1,0 +1,1 @@
+[["Rules: MAC addresses change at every hop; IP addresses stay end to end (unless NAT rewrites them).", "A host sends to its default gateway MAC when the destination is off-subnet (ARP for the gateway IP).", "Router: lookup longest-prefix match, decrement TTL, ARP for next hop, send. TTL 0 -> ICMP Time Exceeded (this is how traceroute works)."]]

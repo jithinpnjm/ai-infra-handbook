@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 # process lifecycle
 s=Svg(1500,900,'Processes: how they start, run, wait and die')

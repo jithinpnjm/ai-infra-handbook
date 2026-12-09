@@ -54,6 +54,17 @@ Same connection steps 1 to 5, then a `GET /api/v1/namespaces/NS/pods` and format
 
 *Figure B3: reading uptime, then measuring each resource (USE) and each service (golden signals).*
 
+{/* notes:qb-basics-uptime */}
+**Notes for this figure**
+
+- Quick order: uptime -&gt; dmesg -T | tail -&gt; vmstat 1 -&gt; mpstat -P ALL 1 -&gt; pidstat 1 -&gt; iostat -xz 1 -&gt; free -h -&gt; sar -n DEV 1 -&gt; top. Find the saturated resource, then the process.
+- Uptime facts: uptime -p (pretty), cat /proc/uptime (seconds), who -b or last reboot (when it booted). Uptime resetting means a reboot or crash.
+- Always compare with a baseline ("what is normal for this box?") and with the time something changed.
+- Availability maths: 99.9% = about 43 minutes downtime per month; 99.99% = about 4.4 minutes. SLI = what you measure, SLO = the target, SLA = the contract.
+- Latency numbers to remember: memory ~100 ns, SSD ~100 microseconds, same-datacentre round trip ~0.5 ms, cross-continent ~100 ms.
+
+{/* /notes */}
+
 ### What does `uptime` show?
 Current time, how long the machine has been up, number of logged-in users, and the **load average** over the last 1, 5 and 15 minutes. Example: `up 41 days, 3:12, 2 users, load average: 6.20, 3.10, 1.40`.
 Other ways: `uptime -p` (pretty), `cat /proc/uptime` (seconds), `who -b` and `last reboot` (when it booted). A small uptime means a recent reboot or crash.

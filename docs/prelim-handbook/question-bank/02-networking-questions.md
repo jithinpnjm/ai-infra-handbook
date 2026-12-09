@@ -14,13 +14,42 @@ description: "Interview questions and answers on layers, ARP, routing, TCP, DNS,
 
 *Figure N1: MAC addresses change at every hop, IP addresses do not.*
 
+{/* notes:qb-net-hops */}
+**Notes for this figure**
+
+- Rules: MAC addresses change at every hop; IP addresses stay end to end (unless NAT rewrites them).
+- A host sends to its default gateway MAC when the destination is off-subnet (ARP for the gateway IP).
+- Router: lookup longest-prefix match, decrement TTL, ARP for next hop, send. TTL 0 -&gt; ICMP Time Exceeded (this is how traceroute works).
+
+{/* /notes */}
+
 ![TCP handshake and states](./img/qb-net-tcp.svg)
 
 *Figure N2: TCP setup, close and the states you see in `ss`.*
 
+{/* notes:qb-net-tcp */}
+**Notes for this figure**
+
+- Symptoms: SYN_SENT forever = no answer (firewall drop / wrong IP).  Connection refused = host up, nothing listening (RST).
+- Many SYN_RECV = SYN flood or backlog full.  Retransmits (nstat TcpRetransSegs) = loss or congestion.  Resets = app crash or middlebox.
+- Tools: ss -tan state established | wc -l,  ss -ti (rtt, cwnd),  tcpdump -nn "tcp[tcpflags] & (tcp-syn|tcp-rst) != 0"
+
+{/* /notes */}
+
 ![DNS resolution](./img/qb-net-dns.svg)
 
 *Figure N3: DNS resolution path and the debugging ladder.*
+
+{/* notes:qb-net-dns */}
+**Notes for this figure**
+
+- Debug ladder:  getent hosts name (what the app sees)  -&gt;  dig name (what DNS says)  -&gt;  dig @8.8.8.8 name (bypass local resolver)
+- dig +trace name (walk from the root)   resolvectl status   cat /etc/resolv.conf
+- NXDOMAIN = name does not exist.  SERVFAIL = upstream broken.  Timeout = resolver unreachable (UDP/TCP 53 blocked).
+- Kubernetes: pods use CoreDNS at the kube-dns ClusterIP;  search path svc.cluster.local with ndots:5 causes extra lookups.
+- Common bug: wrong search domain, stale TTL cache, IPv6 AAAA answer slow, /etc/resolv.conf overwritten.
+
+{/* /notes */}
 
 ![Network troubleshooting ladder](./img/qb-net-ladder.svg)
 

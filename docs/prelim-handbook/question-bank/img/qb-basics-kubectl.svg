@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1215" width="1500" height="1215" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1244" width="1500" height="1244" font-family="Helvetica, Arial, sans-serif">
 <title>What happens when you run kubectl apply: the connection flow</title>
 <desc>What happens when you run kubectl apply: the connection flow</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="1215" fill="#fbfcfb"/>
+<rect width="1500" height="1244" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">What happens when you run kubectl apply: the connection flow</text>
 <rect x="30" y="80" width="70" height="110" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
 <text x="65.0" y="145.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">1</text>
@@ -13,27 +13,27 @@
 <text x="700.0" y="140.25" font-size="15" fill="#26302b" text-anchor="middle">clusters = server URL + CA data;  users = cert, token or exec plugin</text>
 <text x="700.0" y="160.5" font-size="15" fill="#26302b" text-anchor="middle">contexts = cluster + user + namespace;  current-context picks one</text>
 <rect x="1030" y="80" width="440" height="110" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="1250.0" y="129.8" font-size="16" fill="#26302b" text-anchor="middle" font-weight="bold">No network call yet</text>
-<text x="1250.0" y="151.4" font-size="16" fill="#26302b" text-anchor="middle">local file read</text>
+<text x="1250.0" y="128.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">No network call yet</text>
+<text x="1250.0" y="154.475" font-size="19" fill="#26302b" text-anchor="middle">local file read</text>
 <line x1="65" y1="190" x2="65" y2="215" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="30" y="217" width="70" height="110" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
 <text x="65.0" y="282.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">2</text>
 <rect x="110" y="217" width="260" height="110" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
 <text x="240.0" y="279.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">DNS</text>
 <rect x="380" y="217" width="640" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="700.0" y="267.125" font-size="15" fill="#26302b" text-anchor="middle">resolve the API server name (skipped if the URL is an IP)</text>
-<text x="700.0" y="287.375" font-size="15" fill="#26302b" text-anchor="middle">getent hosts api.example.com</text>
+<text x="700.0" y="266.15000000000003" font-size="18" fill="#26302b" text-anchor="middle">resolve the API server name (skipped if the URL is an IP)</text>
+<text x="700.0" y="290.45000000000005" font-size="18" fill="#26302b" text-anchor="middle">getent hosts api.example.com</text>
 <rect x="1030" y="217" width="440" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="1250.0" y="266.8" font-size="16" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
-<text x="1250.0" y="288.40000000000003" font-size="16" fill="#26302b" text-anchor="middle">no such host</text>
+<text x="1250.0" y="265.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
+<text x="1250.0" y="291.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">no such host</text>
 <line x1="65" y1="327" x2="65" y2="352" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="30" y="354" width="70" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
 <text x="65.0" y="419.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">3</text>
 <rect x="110" y="354" width="260" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
 <text x="240.0" y="416.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">TCP</text>
 <rect x="380" y="354" width="640" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="700.0" y="404.125" font-size="15" fill="#26302b" text-anchor="middle">connect to port 6443 (or 443 on a load balancer)</text>
-<text x="700.0" y="424.375" font-size="15" fill="#26302b" text-anchor="middle">SYN, SYN-ACK, ACK; route, firewall, security group</text>
+<text x="700.0" y="403.15000000000003" font-size="18" fill="#26302b" text-anchor="middle">connect to port 6443 (or 443 on a load balancer)</text>
+<text x="700.0" y="427.45000000000005" font-size="18" fill="#26302b" text-anchor="middle">SYN, SYN-ACK, ACK; route, firewall, security group</text>
 <rect x="1030" y="354" width="440" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
 <text x="1250.0" y="403.8" font-size="16" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
 <text x="1250.0" y="425.40000000000003" font-size="16" fill="#26302b" text-anchor="middle">i/o timeout = dropped; refused = nothing listening</text>
@@ -57,41 +57,41 @@
 <text x="700.0" y="678.125" font-size="15" fill="#26302b" text-anchor="middle">who are you? client certificate (CN=user, O=group), bearer token or OIDC/exec token</text>
 <text x="700.0" y="698.375" font-size="15" fill="#26302b" text-anchor="middle">sent inside the encrypted HTTP/2 request</text>
 <rect x="1030" y="628" width="440" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="1250.0" y="677.8000000000001" font-size="16" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
-<text x="1250.0" y="699.4000000000001" font-size="16" fill="#26302b" text-anchor="middle">401 Unauthorized</text>
+<text x="1250.0" y="676.8249999999999" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
+<text x="1250.0" y="702.4749999999999" font-size="19" fill="#26302b" text-anchor="middle">401 Unauthorized</text>
 <line x1="65" y1="738" x2="65" y2="763" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="30" y="765" width="70" height="110" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
 <text x="65.0" y="830.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">6</text>
 <rect x="110" y="765" width="260" height="110" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
 <text x="240.0" y="827.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">Discovery + request</text>
 <rect x="380" y="765" width="640" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="700.0" y="815.125" font-size="15" fill="#26302b" text-anchor="middle">GET /api, /apis (cached in ~/.kube/cache), then PATCH or POST</text>
-<text x="700.0" y="835.375" font-size="15" fill="#26302b" text-anchor="middle">/apis/apps/v1/namespaces/NS/deployments</text>
+<text x="700.0" y="814.475" font-size="17" fill="#26302b" text-anchor="middle">GET /api, /apis (cached in ~/.kube/cache), then PATCH or POST</text>
+<text x="700.0" y="837.4250000000001" font-size="17" fill="#26302b" text-anchor="middle">/apis/apps/v1/namespaces/NS/deployments</text>
 <rect x="1030" y="765" width="440" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="1250.0" y="814.8000000000001" font-size="16" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
-<text x="1250.0" y="836.4000000000001" font-size="16" fill="#26302b" text-anchor="middle">404 = wrong kind or version</text>
+<text x="1250.0" y="813.8249999999999" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
+<text x="1250.0" y="839.4749999999999" font-size="19" fill="#26302b" text-anchor="middle">404 = wrong kind or version</text>
 <line x1="65" y1="875" x2="65" y2="900" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="30" y="902" width="70" height="110" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
 <text x="65.0" y="967.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">7</text>
 <rect x="110" y="902" width="260" height="110" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
 <text x="240.0" y="964.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">API server pipeline</text>
 <rect x="380" y="902" width="640" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="700.0" y="952.125" font-size="15" fill="#26302b" text-anchor="middle">RBAC -&gt; mutating admission -&gt; validation -&gt; validating admission</text>
-<text x="700.0" y="972.375" font-size="15" fill="#26302b" text-anchor="middle">can this user do this verb on this resource?</text>
+<text x="700.0" y="951.8000000000001" font-size="16" fill="#26302b" text-anchor="middle">RBAC -&gt; mutating admission -&gt; validation -&gt; validating admission</text>
+<text x="700.0" y="973.4000000000001" font-size="16" fill="#26302b" text-anchor="middle">can this user do this verb on this resource?</text>
 <rect x="1030" y="902" width="440" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="1250.0" y="951.8000000000001" font-size="16" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
-<text x="1250.0" y="973.4000000000001" font-size="16" fill="#26302b" text-anchor="middle">403 Forbidden / admission denied</text>
+<text x="1250.0" y="950.8249999999999" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
+<text x="1250.0" y="976.4749999999999" font-size="19" fill="#26302b" text-anchor="middle">403 Forbidden / admission denied</text>
 <line x1="65" y1="1012" x2="65" y2="1037" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="30" y="1039" width="70" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
 <text x="65.0" y="1104.5" font-size="30" fill="#26302b" text-anchor="middle" font-weight="bold">8</text>
 <rect x="110" y="1039" width="260" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
 <text x="240.0" y="1101.7" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">etcd + response</text>
 <rect x="380" y="1039" width="640" height="110" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="700.0" y="1089.125" font-size="15" fill="#26302b" text-anchor="middle">object written to etcd, API returns 200/201</text>
-<text x="700.0" y="1109.375" font-size="15" fill="#26302b" text-anchor="middle">controllers, scheduler and kubelets react by watching</text>
+<text x="700.0" y="1088.1499999999999" font-size="18" fill="#26302b" text-anchor="middle">object written to etcd, API returns 200/201</text>
+<text x="700.0" y="1112.4499999999998" font-size="18" fill="#26302b" text-anchor="middle">controllers, scheduler and kubelets react by watching</text>
 <rect x="1030" y="1039" width="440" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="1250.0" y="1088.8" font-size="16" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
-<text x="1250.0" y="1110.3999999999999" font-size="16" fill="#26302b" text-anchor="middle">etcd slow or full: timeouts</text>
+<text x="1250.0" y="1087.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">If it fails:</text>
+<text x="1250.0" y="1113.4750000000001" font-size="19" fill="#26302b" text-anchor="middle">etcd slow or full: timeouts</text>
 <text x="40" y="1175" font-size="16" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Debug: kubectl config view --minify;  kubectl -v=8 get pods;  openssl s_client -connect HOST:6443 -showcerts</text>
 <text x="40" y="1200" font-size="16" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">kubectl auth can-i create deployments;  curl -k https://HOST:6443/readyz</text>
 </svg>

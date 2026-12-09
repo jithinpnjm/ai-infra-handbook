@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 s=Svg(1500,820,'The 30-minute coding round: a routine and a clock')
 st=[('0-3 min','Clarify','size? empty?\nduplicates? sorted?','blue'),('3-6','Examples','one normal, one edge;\nwrite the expected output','green'),('6-9','Brute force','say it aloud and its cost','orange'),('9-14','Improve','which pattern removes\nthe repeated work?','purple'),('14-24','Code','simple names,\ntalk while typing','grey'),('24-30','Test + cost','trace your example,\nstate time and space','red')]

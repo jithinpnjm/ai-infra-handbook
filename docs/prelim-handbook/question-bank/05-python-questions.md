@@ -10,6 +10,21 @@ description: "Python interview questions, tricks and one-liners an SRE should re
 
 Every snippet was run; the output shown is real. Interviews test whether you can read, write and reason about small programs, usually over logs, files, commands and data.
 
+## The ten things to remember
+
+1. **Mutable default arguments are shared** between calls: use `None` and create the list inside.
+2. **`is` compares identity, `==` compares values**; `b = a` is not a copy; `a.copy()` is shallow, `deepcopy` is deep.
+3. **Truthiness:** `0`, `""`, `[]`, `{}`, `None` are false; test `is None` when 0 is valid.
+4. **Dict and set lookups are O(1)**, list `in` is O(n): use a set or dict when you check membership often.
+5. **Counter / defaultdict / sorted(key=)** solve most counting and grouping questions.
+6. **Generators are lazy** and one-use: use them for big files and streams.
+7. **Always use `with open(...)`**, a timeout on network calls, and the narrowest `except`.
+8. **Threads for waiting (I/O), processes for computing (CPU)**, because of the GIL; asyncio for very many connections.
+9. **Run commands with a list and `check=True`/`capture_output=True`**; never `shell=True` with untrusted text.
+10. **Say the complexity** with the variables named; say the brute force first.
+
+For the HackerRank-style problems with walk-throughs, see **7. Coding: 30 problems**.
+
 ## A. Language basics that get asked
 
 ### 1. Mutable vs immutable, and the mutable default trap?

@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 # L1 receive path
 s=Svg(1500,980,'Linux: how a received packet travels through the host and kernel')

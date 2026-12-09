@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 # K1 pod creation
 s=Svg(1500,1180,'Kubernetes: how a pod is created, end to end')
@@ -55,7 +55,7 @@ s.box(1230,160,210,100,['kube-proxy','Service rules'],'orange',size=19,bold_firs
 s.box(1000,300,210,100,['containerd','CRI runtime'],'purple',size=19,bold_first=True)
 s.box(1230,300,210,100,['CNI plugin','pod networking'],'blue',size=19,bold_first=True)
 s.arrow(1105,260,1105,300);s.box(1000,430,440,70,'pods (containers)','red',size=20,bold_first=True);s.arrow(1105,400,1105,430)
-s.text(1170,125,'kubelet and kube-proxy watch the API server',size=17,fill='#4a5560')
+s.text(1000,150,'kubelet and kube-proxy watch the API server',size=16,fill='#4a5560')
 s.box(40,560,1420,280,['The pattern to remember: everything is a RESOURCE stored in etcd; every component is a CONTROL LOOP that WATCHES the API server.','No component calls another directly: they change objects, and others react.  (reconciliation: observe, diff, act, repeat)','Control plane HA: 3 API servers behind a load balancer, 3 or 5 etcd members, one active scheduler and controller-manager (leader election via Lease).','API request path: authentication (certs, tokens, OIDC) -> authorization (RBAC) -> admission (mutate, validate, quota, PSA) -> persist to etcd -> notify watchers.','etcd: quorum = N/2+1.  Lose quorum: API becomes read-only/unavailable (running pods keep running). Back up with etcdctl snapshot save.','Node: kubelet registers the node and sends heartbeats (Lease).  Node not ready for ~40s -> NodeLost; pods evicted after ~5 min (tolerations).','Extensions: CRDs + operators (custom resources and controllers), device plugins (GPUs), CSI/CNI/CRI (pluggable interfaces).'],'grey',size=18,anchor='start')
 s.save(O+'qb-k8s-internals.svg')
 # K3 pod to pod

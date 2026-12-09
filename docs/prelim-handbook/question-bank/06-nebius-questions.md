@@ -14,6 +14,17 @@ This is the long Nebius volume (7 chapters, about 120,000 words) cut down to que
 
 *Figure B1: the loop, and the kind of task inside the technical interviews.*
 
+{/* notes:qb-nebius-loop */}
+**Notes for this figure**
+
+- Behaviour they ask for (from the official page): say your thought process aloud, ask for a hint when needed,
+- offer alternative solutions, review your code before submitting, adjust gracefully if the problem changes.
+- Method for every question: clarify -&gt; hypothesis -&gt; cheapest check -&gt; evidence -&gt; fix -&gt; prevent.
+- Order of attack on any broken system: what changed? -&gt; is it user-visible? -&gt; which resource or dependency? -&gt; logs and metrics -&gt; mitigate first, root-cause after.
+- Nebius publishes no scoring rubric; reports from candidates vary from about 4 to 7 rounds and one week to three months.
+
+{/* /notes */}
+
 ## The one routine for every question
 
 1. **Clarify**: what is broken, since when, who is affected, what changed?

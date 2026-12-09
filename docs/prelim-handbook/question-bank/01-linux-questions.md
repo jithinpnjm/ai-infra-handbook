@@ -22,6 +22,15 @@ description: "Interview questions and answers on Linux boot, processes, memory, 
 
 *Figure L3: troubleshooting by resource (CPU, memory, disk, network).*
 
+{/* notes:qb-linux-troubleshoot */}
+**Notes for this figure**
+
+- Method: Utilisation, Saturation, Errors for every resource (USE).  Then find the process (ps, pidstat, lsof, strace -p PID -f).
+- Then read the logs (journalctl -u svc -S "10 min ago", dmesg -T). Change one thing at a time. Write down what you saw.
+- Exit codes: 1 generic, 2 misuse, 126 not executable, 127 not found, 128+N killed by signal N (137 = SIGKILL, 143 = SIGTERM, 139 = SIGSEGV).
+
+{/* /notes */}
+
 ![Linux boot stages and failures](./img/qb-linux-boot.svg)
 
 *Figure L4: boot stages and where each fails.*
@@ -34,17 +43,65 @@ Say these first; they are the opening questions. Each has a plain one-line answe
 
 *Figure L5: process lifecycle, states and signals.*
 
+{/* notes:qb-linux-process */}
+**Notes for this figure**
+
+- In simple words: a program is a recipe; a process is someone cooking it. fork() clones the cook, exec() hands the clone a different recipe, wait() is the parent checking the dish is finished.
+- Exit code = 128 + signal number when killed: 137 = SIGKILL, 143 = SIGTERM, 139 = segfault.
+- Everything about a process lives in /proc/PID: status, cmdline, fd/ (open files), limits, maps, cgroup, ns/.
+- Tools: ps -ef, ps aux --sort=-%mem, top / htop, pstree -p, lsof -p PID, strace -p PID, kill -TERM PID, pkill name, nice / renice (priority), jobs / bg / fg.
+- Zombie cleanup: fix or restart the PARENT. In containers PID 1 must reap children (tini / --init).
+- Orphan: parent died; PID 1 adopts it.   Daemon: long-running background service, usually managed by systemd.
+
+{/* /notes */}
+
 ![Memory](./img/qb-linux-memory.svg)
 
 *Figure L6: virtual memory, page cache, swap, OOM.*
+
+{/* notes:qb-linux-memory */}
+**Notes for this figure**
+
+- In simple words: virtual memory is a hotel booking; the kernel hands out real rooms (RAM) only when a guest arrives.
+- The page cache is the kernel using empty rooms to keep recently read files handy.
+- VSZ = reserved addresses, RSS = actually in RAM. Big VSZ alone is not a leak.
+- Containers: limits.memory becomes cgroup memory.max. Over it, the container gets OOM-killed (OOMKilled, exit 137) without the whole node being affected.
+- Tools: free -h, vmstat 1 (si/so), top (RES), ps aux --sort=-%mem, /proc/meminfo, /proc/PID/status (VmRSS), smem, dmesg -T | grep -i oom, slabtop.
+- Leak signs: RSS of one process grows without bound; check with pmap -x PID or heap profilers (valgrind, tracemalloc for Python).
+- NUMA: on 2-socket servers memory near the CPU is faster (numactl --hardware). Huge pages (2 MB) reduce page-table overhead for big databases and GPU workloads.
+
+{/* /notes */}
 
 ![Files](./img/qb-linux-files.svg)
 
 *Figure L7: path, inode, blocks, links, permissions.*
 
+{/* notes:qb-linux-files */}
+**Notes for this figure**
+
+- "No space left" but df shows free space? Check inodes: df -i (millions of tiny files), deleted-but-open files: lsof +L1, quotas, a read-only remount (dmesg).
+- df -h = filesystem usage; du -sh * = what is large; lsblk / blkid = devices and UUIDs; findmnt, mount = what is mounted; /etc/fstab = mounts at boot (use nofail for optional disks).
+- Layers: disk -&gt; partition (GPT) -&gt; optional LVM/RAID -&gt; filesystem (mkfs ext4/xfs) -&gt; mount point.
+- Everything is a file: devices in /dev, process info in /proc, kernel settings in /sys; sockets and pipes are files too (descriptors).
+- Descriptors: 0 stdin, 1 stdout, 2 stderr.   cmd &gt; out 2&gt;&1   redirects both.   cmd | cmd2 pipes output to input.   Open-file limit: ulimit -n, /proc/PID/limits.
+- In simple words: the inode is the file's ID card, the directory is a phone book that maps names to ID cards, and the data blocks are the storage room.
+- Find things: find / -name x -mtime -1;  grep -rn text dir;  locate;  ls -lh;  stat file;  file name.
+
+{/* /notes */}
+
 ![systemd](./img/qb-linux-systemd.svg)
 
 *Figure L8: a systemd service, the commands and the logs.*
+
+{/* notes:qb-linux-systemd */}
+**Notes for this figure**
+
+- Service will not start: systemctl status (exit code) -&gt; journalctl -u (error text) -&gt; run the ExecStart command by hand as that user -&gt; check paths, permissions, ports in use (ss -tlnp), missing env.
+- Restart loop "start request repeated too quickly": fix the cause, then systemctl reset-failed.   Cron vs timer: timers are units with logs and Persistent=true; cron is simpler (crontab -e).
+- Users: useradd / usermod -aG / passwd; sudo -l shows what you may run; /etc/passwd, /etc/group, /etc/sudoers (edit with visudo).   SSH: keys in ~/.ssh, authorized_keys 600, ~/.ssh 700.
+- In simple words: systemd is the building manager: it starts every service in the right order, restarts the ones that fall over, and writes everything down in the journal.
+
+{/* /notes */}
 
 ### S1. What is Linux, a kernel, a distribution and a shell?
 **Simple:** the **kernel** is the manager of the machine (CPU, memory, disks, network); a **distribution** (Ubuntu, RHEL, Debian) is the kernel plus tools and a package manager; the **shell** (bash) is the program where you type commands. Programs run in **user space** and ask the kernel for help through **system calls** (open, read, write, fork, connect). `uname -r` shows the kernel; `cat /etc/os-release` the distribution.

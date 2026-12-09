@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 # kubectl connection flow
 s=Svg(1500,1215,'What happens when you run kubectl apply: the connection flow')

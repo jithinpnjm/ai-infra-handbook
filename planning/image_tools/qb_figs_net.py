@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 # N1 packet across subnets
 s=Svg(1500,640,'What changes and what stays the same as a packet crosses a router')

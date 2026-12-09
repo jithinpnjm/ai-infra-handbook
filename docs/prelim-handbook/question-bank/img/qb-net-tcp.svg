@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 860" width="1500" height="860" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 694" width="1500" height="694" font-family="Helvetica, Arial, sans-serif">
 <title>TCP: connection setup, teardown and the states you see in ss</title>
 <desc>TCP: connection setup, teardown and the states you see in ss</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="860" fill="#fbfcfb"/>
+<rect width="1500" height="694" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">TCP: connection setup, teardown and the states you see in ss</text>
 <text x="180" y="110" font-size="28" fill="#26302b" text-anchor="start" font-weight="bold">Client</text>
 <text x="1120" y="110" font-size="28" fill="#26302b" text-anchor="start" font-weight="bold">Server</text>
@@ -18,21 +18,17 @@
 <text x="1180" y="410" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ESTABLISHED</text>
 <text x="60" y="500" font-size="21" fill="#26302b" text-anchor="start">Close:  FIN -&gt; ACK, then FIN -&gt; ACK (each side closes its own half).</text>
 <rect x="40" y="540" width="345" height="120" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="212.5" y="593.8249999999999" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">FIN_WAIT_1/2</text>
-<text x="212.5" y="619.4749999999999" font-size="19" fill="#26302b" text-anchor="middle">closer, waiting</text>
+<text x="212.5" y="592.85" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">FIN_WAIT_1/2</text>
+<text x="212.5" y="622.5500000000001" font-size="22" fill="#26302b" text-anchor="middle">closer, waiting</text>
 <rect x="398" y="540" width="345" height="120" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
 <text x="570.5" y="581.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">TIME_WAIT</text>
 <text x="570.5" y="606.65" font-size="19" fill="#26302b" text-anchor="middle">closer waits 2xMSL (60s);</text>
 <text x="570.5" y="632.3" font-size="19" fill="#26302b" text-anchor="middle">many = short connections, normal</text>
 <rect x="756" y="540" width="345" height="120" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="928.5" y="581.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">CLOSE_WAIT</text>
-<text x="928.5" y="606.65" font-size="19" fill="#26302b" text-anchor="middle">peer closed, WE did not</text>
-<text x="928.5" y="632.3" font-size="19" fill="#26302b" text-anchor="middle">close(): application bug</text>
+<text x="928.5" y="578.0" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">CLOSE_WAIT</text>
+<text x="928.5" y="607.7" font-size="22" fill="#26302b" text-anchor="middle">peer closed, WE did not</text>
+<text x="928.5" y="637.4" font-size="22" fill="#26302b" text-anchor="middle">close(): application bug</text>
 <rect x="1114" y="540" width="345" height="120" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="1286.5" y="593.8249999999999" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">LISTEN</text>
-<text x="1286.5" y="619.4749999999999" font-size="19" fill="#26302b" text-anchor="middle">server socket ready</text>
-<rect x="40" y="700" width="1420" height="130" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="58" y="746.0" font-size="19" fill="#26302b" text-anchor="start">Symptoms: SYN_SENT forever = no answer (firewall drop / wrong IP).  Connection refused = host up, nothing listening (RST).</text>
-<text x="58" y="771.65" font-size="19" fill="#26302b" text-anchor="start">Many SYN_RECV = SYN flood or backlog full.  Retransmits (nstat TcpRetransSegs) = loss or congestion.  Resets = app crash or middlebox.</text>
-<text x="58" y="797.3" font-size="19" fill="#26302b" text-anchor="start">Tools: ss -tan state established | wc -l,  ss -ti (rtt, cwnd),  tcpdump -nn "tcp[tcpflags] &amp; (tcp-syn|tcp-rst) != 0"</text>
+<text x="1286.5" y="592.85" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">LISTEN</text>
+<text x="1286.5" y="622.5500000000001" font-size="22" fill="#26302b" text-anchor="middle">server socket ready</text>
 </svg>

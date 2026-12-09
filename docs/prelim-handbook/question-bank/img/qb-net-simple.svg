@@ -1,63 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 860" width="1500" height="860" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 879" width="1500" height="879" font-family="Helvetica, Arial, sans-serif">
 <title>Networking in simple words: the postal system of a network</title>
 <desc>Networking in simple words: the postal system of a network</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="860" fill="#fbfcfb"/>
+<rect width="1500" height="879" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Networking in simple words: the postal system of a network</text>
 <rect x="30" y="85" width="250" height="66" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
-<text x="155.0" y="125.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Port</text>
+<text x="155.0" y="126.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">Port</text>
 <rect x="290" y="85" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="124.65" font-size="19" fill="#26302b" text-anchor="middle">apartment number</text>
+<text x="455.0" y="125.7" font-size="22" fill="#26302b" text-anchor="middle">apartment number</text>
 <rect x="630" y="85" width="840" height="66" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
-<text x="1050.0" y="124.3" font-size="18" fill="#26302b" text-anchor="middle">which program on the machine (443 = web, 22 = SSH, 53 = DNS)</text>
+<text x="1050.0" y="125.35" font-size="21" fill="#26302b" text-anchor="middle">which program on the machine (443 = web, 22 = SSH, 53 = DNS)</text>
 <rect x="30" y="161" width="250" height="66" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="155.0" y="201.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">IP address</text>
+<text x="155.0" y="202.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">IP address</text>
 <rect x="290" y="161" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="200.65" font-size="19" fill="#26302b" text-anchor="middle">postal address</text>
+<text x="455.0" y="201.7" font-size="22" fill="#26302b" text-anchor="middle">postal address</text>
 <rect x="630" y="161" width="840" height="66" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="1050.0" y="200.3" font-size="18" fill="#26302b" text-anchor="middle">which machine on the network (10.0.1.20)</text>
+<text x="1050.0" y="201.35" font-size="21" fill="#26302b" text-anchor="middle">which machine on the network (10.0.1.20)</text>
 <rect x="30" y="237" width="250" height="66" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="155.0" y="277.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">MAC address</text>
+<text x="155.0" y="278.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">MAC address</text>
 <rect x="290" y="237" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="276.65" font-size="19" fill="#26302b" text-anchor="middle">house number on one street</text>
+<text x="455.0" y="277.0" font-size="20" fill="#26302b" text-anchor="middle">house number on one street</text>
 <rect x="630" y="237" width="840" height="66" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="1050.0" y="276.3" font-size="18" fill="#26302b" text-anchor="middle">which network card on the local link (aa:bb:cc...)</text>
+<text x="1050.0" y="277.35" font-size="21" fill="#26302b" text-anchor="middle">which network card on the local link (aa:bb:cc...)</text>
 <rect x="30" y="313" width="250" height="66" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="155.0" y="353.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Subnet / mask</text>
+<text x="155.0" y="354.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">Subnet / mask</text>
 <rect x="290" y="313" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="352.65" font-size="19" fill="#26302b" text-anchor="middle">the street</text>
+<text x="455.0" y="353.7" font-size="22" fill="#26302b" text-anchor="middle">the street</text>
 <rect x="630" y="313" width="840" height="66" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
-<text x="1050.0" y="352.3" font-size="18" fill="#26302b" text-anchor="middle">machines that can talk directly (/24 = 254 hosts)</text>
+<text x="1050.0" y="353.35" font-size="21" fill="#26302b" text-anchor="middle">machines that can talk directly (/24 = 254 hosts)</text>
 <rect x="30" y="389" width="250" height="66" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="155.0" y="429.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Gateway / router</text>
+<text x="155.0" y="430.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">Gateway / router</text>
 <rect x="290" y="389" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="428.65" font-size="19" fill="#26302b" text-anchor="middle">the post office</text>
+<text x="455.0" y="429.7" font-size="22" fill="#26302b" text-anchor="middle">the post office</text>
 <rect x="630" y="389" width="840" height="66" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
-<text x="1050.0" y="428.3" font-size="18" fill="#26302b" text-anchor="middle">forwards traffic to other streets</text>
+<text x="1050.0" y="429.35" font-size="21" fill="#26302b" text-anchor="middle">forwards traffic to other streets</text>
 <rect x="30" y="465" width="250" height="66" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
-<text x="155.0" y="505.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">DNS</text>
+<text x="155.0" y="506.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">DNS</text>
 <rect x="290" y="465" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="504.65" font-size="19" fill="#26302b" text-anchor="middle">the phone book</text>
+<text x="455.0" y="505.7" font-size="22" fill="#26302b" text-anchor="middle">the phone book</text>
 <rect x="630" y="465" width="840" height="66" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
-<text x="1050.0" y="504.3" font-size="18" fill="#26302b" text-anchor="middle">turns names into IP addresses</text>
+<text x="1050.0" y="505.35" font-size="21" fill="#26302b" text-anchor="middle">turns names into IP addresses</text>
 <rect x="30" y="541" width="250" height="66" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="155.0" y="581.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">NAT</text>
+<text x="155.0" y="582.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">NAT</text>
 <rect x="290" y="541" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="580.65" font-size="19" fill="#26302b" text-anchor="middle">a company reception desk</text>
+<text x="455.0" y="581.7" font-size="22" fill="#26302b" text-anchor="middle">a company reception desk</text>
 <rect x="630" y="541" width="840" height="66" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="1050.0" y="580.3" font-size="18" fill="#26302b" text-anchor="middle">many private addresses share one public address</text>
+<text x="1050.0" y="581.35" font-size="21" fill="#26302b" text-anchor="middle">many private addresses share one public address</text>
 <rect x="30" y="617" width="250" height="66" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="155.0" y="657.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">TCP</text>
+<text x="155.0" y="658.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">TCP</text>
 <rect x="290" y="617" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="656.65" font-size="19" fill="#26302b" text-anchor="middle">registered mail</text>
+<text x="455.0" y="657.7" font-size="22" fill="#26302b" text-anchor="middle">registered mail</text>
 <rect x="630" y="617" width="840" height="66" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="1050.0" y="656.3" font-size="18" fill="#26302b" text-anchor="middle">reliable, ordered, handshake first</text>
+<text x="1050.0" y="657.35" font-size="21" fill="#26302b" text-anchor="middle">reliable, ordered, handshake first</text>
 <rect x="30" y="693" width="250" height="66" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="155.0" y="733.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">UDP</text>
+<text x="155.0" y="734.75" font-size="25" fill="#26302b" text-anchor="middle" font-weight="bold">UDP</text>
 <rect x="290" y="693" width="330" height="66" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
-<text x="455.0" y="732.65" font-size="19" fill="#26302b" text-anchor="middle">a postcard</text>
+<text x="455.0" y="733.7" font-size="22" fill="#26302b" text-anchor="middle">a postcard</text>
 <rect x="630" y="693" width="840" height="66" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="1050.0" y="732.3" font-size="18" fill="#26302b" text-anchor="middle">fast, no guarantee (DNS, video)</text>
+<text x="1050.0" y="733.35" font-size="21" fill="#26302b" text-anchor="middle">fast, no guarantee (DNS, video)</text>
 <rect x="30" y="775" width="1440" height="70" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
 <text x="750.0" y="816.3" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Order of events for any connection: DNS (name to IP) -&gt; route (is it my street? else gateway) -&gt; ARP (MAC of next hop) -&gt; TCP handshake -&gt; TLS -&gt; request.</text>
 </svg>

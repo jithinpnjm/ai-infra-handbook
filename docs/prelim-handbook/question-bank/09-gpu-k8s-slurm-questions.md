@@ -16,6 +16,20 @@ Short and simple. Learn the one-line answers first; the detail is there if you a
 
 *Figure G1: from node driver to running pod, with the common failures.*
 
+{/* notes:qb-gpu-k8s */}
+**Notes for this figure**
+
+**Common failures and the first command**
+
+- Pod Pending: not enough free GPUs, or no toleration for the GPU taint -&gt; kubectl describe pod (FailedScheduling).
+- Node shows 0 GPUs: device plugin pod crashed or driver not loaded -&gt; kubectl -n gpu-operator get pods; nvidia-smi on the node.
+- nvidia-smi fails inside the pod: driver / toolkit version mismatch -&gt; check the runtime class and toolkit logs.
+- Xid errors in dmesg (GPU fell off the bus, ECC error): drain the node, run DCGM diagnostics (dcgmi diag -r 2), replace if it repeats.
+- GPU underused: data loading or CPU-bound input, small batch, network wait in NCCL -&gt; DCGM_FI_DEV_GPU_UTIL, nvidia-smi dmon.
+- Training job hangs after some steps: one rank died or a network path failed -&gt; check NCCL logs, restart the whole job (all ranks must be alive).
+
+{/* /notes */}
+
 ### 1. How does a pod get a GPU?
 The node has the **NVIDIA driver** and the **container toolkit**. A **device plugin** tells the kubelet how many GPUs exist (`nvidia.com/gpu: 8`). A pod asks for them under `resources.limits` (`nvidia.com/gpu: 2`). The scheduler places the pod on a node with that many free GPUs; the kubelet and runtime then mount `/dev/nvidia*` and the driver libraries into the container. The **GPU Operator** installs and manages all of this (driver, toolkit, device plugin, DCGM exporter, node labels).
 ```yaml
@@ -54,6 +68,22 @@ Usually the GPU is waiting: slow data loading or CPU preprocessing, a small batc
 
 *Figure G2: GPUs inside a server (NVLink/NVSwitch) and between servers (InfiniBand or RoCE).*
 
+{/* notes:qb-gpu-network */}
+**Notes for this figure**
+
+**In simple words**
+
+- Training splits work over many GPUs; they must constantly exchange results (all-reduce). Slow links make GPUs wait, so the network decides training speed.
+- NVLink/NVSwitch: fast links between GPUs in one server.  InfiniBand or RoCE: fast, low-latency links between servers.
+- NCCL: the library that does GPU collectives (all-reduce); it chooses NVLink inside a node and the network between nodes.
+- GPUDirect RDMA: the NIC reads and writes GPU memory directly, skipping the CPU and system memory.
+- RoCE needs a lossless Ethernet (PFC, ECN, correct MTU); InfiniBand is lossless by design. A single bad cable or wrong setting slows the whole job.
+- Check: nvidia-smi topo -m (how GPUs and NICs connect)   nvidia-smi nvlink -s   ibstat / ibv_devinfo (port state, rate)   rdma link   ethtool
+- Test: nccl-tests all_reduce_perf (compare bandwidth with the expected value)   ib_write_bw between two nodes   NCCL_DEBUG=INFO for which path it chose.
+- Symptoms: low all-reduce bandwidth, one slow node ("straggler"), job hangs, NCCL timeout. Look for link flaps, errors counters, wrong MTU, a NIC running at lower speed.
+
+{/* /notes */}
+
 ### 10. Why does the network matter so much for training?
 Training spreads work over many GPUs, and they must constantly exchange results (all-reduce). If the links are slow, GPUs wait. The slowest link or the slowest node (a "straggler") sets the speed of the whole job.
 
@@ -74,6 +104,18 @@ Normal pod traffic uses the CNI over Ethernet. High-speed GPU traffic often uses
 ![Slurm](./img/qb-slurm.svg)
 
 *Figure G3: how a Slurm job runs, the commands and common reasons for pending.*
+
+{/* notes:qb-slurm */}
+**Notes for this figure**
+
+- Why is my job pending? squeue -j JOBID -o "%R" shows the reason; scontrol show job; sinfo to see free GPUs.
+- Node in drain or down: scontrol show node NAME shows the Reason (bad GPU, ECC, NHC check failed). Fix, then scontrol update nodename=NAME state=resume.
+- GPUs are scheduled as GRES (gres=gpu:8). cgroups give each job only its GPUs, CPUs and memory.
+- Slurm vs Kubernetes: Slurm = batch queue for HPC and training (fixed nodes, gang start, fair share). Kubernetes = long-running services and flexible workloads.
+- Same Linux underneath: both use cgroups, namespaces (optional in Slurm), the same GPU drivers and the same InfiniBand network.
+- Multi-node training in Slurm: srun starts one process per GPU on every node; they find each other through MASTER_ADDR / rank variables, then NCCL connects them.
+
+{/* /notes */}
 
 ### 15. What is Slurm and how does it differ from Kubernetes?
 Slurm is a **batch scheduler** for HPC and training clusters: you submit a job, it waits in a queue, starts when the requested nodes and GPUs are free, runs and ends. Kubernetes is built for long-running services and flexible workloads. Both use the same Linux underneath: cgroups, GPU drivers, InfiniBand.

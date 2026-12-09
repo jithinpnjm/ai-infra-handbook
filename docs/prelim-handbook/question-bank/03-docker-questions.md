@@ -12,6 +12,21 @@ description: "Dockerfile instructions, images and layers, docker commands, and h
 
 *Figure D1: a Dockerfile builds layers; running it adds a writable layer, namespaces and cgroups.*
 
+{/* notes:qb-docker */}
+**Notes for this figure**
+
+- Commands: docker build -t app:1.0 .   docker run -d --name app -p 8080:8080 -e KEY=v -v data:/data --memory 512m --cpus 1 app:1.0
+- docker ps -a   docker logs -f app   docker exec -it app sh   docker inspect app   docker stats   docker stop / rm   docker images   docker history app:1.0
+- docker push registry/app:1.0   docker pull   docker network ls   docker volume ls   docker system prune   docker compose up -d
+- Layer cache: put rarely changing steps first (deps before code) so rebuilds reuse cache.   .dockerignore keeps junk and secrets out of the context.
+- ENTRYPOINT = fixed program;  CMD = default arguments (replaceable at docker run).  Use the exec form ["a","b"] so signals reach your app (PID 1 gets SIGTERM).
+- COPY vs ADD: prefer COPY (ADD also unpacks tar and fetches URLs).  RUN executes at build time; CMD at run time.  ENV lives in the image; ARG only at build.
+- Small and safe: multi-stage build (build stage, then COPY --from=build into slim/distroless), non-root USER, pin versions, scan images, no secrets in layers.
+- Docker vs Kubernetes: Docker is one engine on one host (containerd + runc underneath). Kubernetes schedules containers across many hosts through CRI.
+- Port mapping -p HOST:CONTAINER = iptables DNAT + docker0 bridge (same mechanism as a Kubernetes NodePort).   PID 1 in the container must reap zombies (tini / --init).
+
+{/* /notes */}
+
 ![What a container really is](./img/qb-linux-container.svg)
 
 *Figure D2: a container is one Linux process with namespaces, cgroups, an overlay root and security filters.*

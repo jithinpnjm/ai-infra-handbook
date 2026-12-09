@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'planning/image_tools')
-from svgkit import Svg
+from qbkit import Svg
 O='docs/prelim-handbook/question-bank/img/'
 # X1 rosetta
 s=Svg(1500,1050,'Rosetta stone: every Kubernetes idea is a Linux feature plus a network mechanism')

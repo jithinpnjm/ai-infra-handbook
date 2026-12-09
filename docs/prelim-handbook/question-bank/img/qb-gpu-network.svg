@@ -1,30 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 860" width="1500" height="860" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 454" width="1500" height="454" font-family="Helvetica, Arial, sans-serif">
 <title>GPU networking: inside a node and between nodes</title>
 <desc>GPU networking: inside a node and between nodes</desc>
 <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
-<rect width="1500" height="860" fill="#fbfcfb"/>
+<rect width="1500" height="454" fill="#fbfcfb"/>
 <text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">GPU networking: inside a node and between nodes</text>
 <rect x="30" y="90" width="700" height="330" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="380.0" y="263.4" font-size="24" fill="#26302b" text-anchor="middle"></text>
 <text x="50" y="125" font-size="22" fill="#2b6cb0" text-anchor="start" font-weight="bold">Inside one server (8 GPUs)</text>
 <rect x="60" y="150" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="135.0" y="192.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 0</text>
+<text x="135.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 0</text>
 <rect x="225" y="150" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="300.0" y="192.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 1</text>
+<text x="300.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 1</text>
 <rect x="390" y="150" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="465.0" y="192.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 2</text>
+<text x="465.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 2</text>
 <rect x="555" y="150" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="630.0" y="192.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 3</text>
+<text x="630.0" y="193.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 3</text>
 <rect x="60" y="245" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="135.0" y="287.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 4</text>
+<text x="135.0" y="288.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 4</text>
 <rect x="225" y="245" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="300.0" y="287.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 5</text>
+<text x="300.0" y="288.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 5</text>
 <rect x="390" y="245" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="465.0" y="287.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 6</text>
+<text x="465.0" y="288.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 6</text>
 <rect x="555" y="245" width="150" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
-<text x="630.0" y="287.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 7</text>
+<text x="630.0" y="288.4" font-size="24" fill="#26302b" text-anchor="middle" font-weight="bold">GPU 7</text>
 <rect x="60" y="350" width="640" height="55" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
-<text x="380.0" y="383.8" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">NVSwitch / NVLink: GPU-to-GPU at very high bandwidth</text>
+<text x="380.0" y="384.5" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">NVSwitch / NVLink: GPU-to-GPU at very high bandwidth</text>
 <rect x="770" y="90" width="700" height="330" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
 <text x="1120.0" y="263.4" font-size="24" fill="#26302b" text-anchor="middle"></text>
 <text x="790" y="125" font-size="22" fill="#6b46c1" text-anchor="start" font-weight="bold">Between servers</text>
@@ -35,18 +35,7 @@
 <line x1="940" y1="220" x2="940" y2="285" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <line x1="1300" y1="220" x2="1300" y2="285" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
 <rect x="790" y="285" width="660" height="60" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
-<text x="1120.0" y="321.3" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Leaf / spine switches: InfiniBand or RoCE Ethernet</text>
+<text x="1120.0" y="322.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Leaf / spine switches: InfiniBand or RoCE Ethernet</text>
 <rect x="790" y="355" width="660" height="50" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="1120.0" y="385.95" font-size="17" fill="#26302b" text-anchor="middle">One NIC per GPU ("rails") so traffic stays parallel</text>
-<rect x="30" y="450" width="1440" height="390" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
-<text x="48" y="547.6750000000001" font-size="17" fill="#26302b" text-anchor="start">In simple words</text>
-<text x="48" y="570.6250000000001" font-size="17" fill="#26302b" text-anchor="start">Training splits work over many GPUs; they must constantly exchange results (all-reduce). Slow links make GPUs wait, so the network decides training speed.</text>
-<text x="48" y="593.575" font-size="17" fill="#26302b" text-anchor="start">NVLink/NVSwitch: fast links between GPUs in one server.  InfiniBand or RoCE: fast, low-latency links between servers.</text>
-<text x="48" y="616.5250000000001" font-size="17" fill="#26302b" text-anchor="start">NCCL: the library that does GPU collectives (all-reduce); it chooses NVLink inside a node and the network between nodes.</text>
-<text x="48" y="639.4750000000001" font-size="17" fill="#26302b" text-anchor="start">GPUDirect RDMA: the NIC reads and writes GPU memory directly, skipping the CPU and system memory.</text>
-<text x="48" y="662.4250000000001" font-size="17" fill="#26302b" text-anchor="start">RoCE needs a lossless Ethernet (PFC, ECN, correct MTU); InfiniBand is lossless by design. A single bad cable or wrong setting slows the whole job.</text>
-<text x="48" y="685.3750000000001" font-size="17" fill="#26302b" text-anchor="start"></text>
-<text x="48" y="708.325" font-size="17" fill="#26302b" text-anchor="start">Check: nvidia-smi topo -m (how GPUs and NICs connect)   nvidia-smi nvlink -s   ibstat / ibv_devinfo (port state, rate)   rdma link   ethtool</text>
-<text x="48" y="731.2750000000001" font-size="17" fill="#26302b" text-anchor="start">Test: nccl-tests all_reduce_perf (compare bandwidth with the expected value)   ib_write_bw between two nodes   NCCL_DEBUG=INFO for which path it chose.</text>
-<text x="48" y="754.2250000000001" font-size="17" fill="#26302b" text-anchor="start">Symptoms: low all-reduce bandwidth, one slow node ("straggler"), job hangs, NCCL timeout. Look for link flaps, errors counters, wrong MTU, a NIC running at lower speed.</text>
+<text x="1120.0" y="387.0" font-size="20" fill="#26302b" text-anchor="middle">One NIC per GPU ("rails") so traffic stays parallel</text>
 </svg>
