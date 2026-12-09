@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 820" width="1500" height="820" font-family="Helvetica, Arial, sans-serif">
+<title>What a container really is: namespaces + cgroups + a root filesystem</title>
+<desc>What a container really is: namespaces + cgroups + a root filesystem</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="820" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">What a container really is: namespaces + cgroups + a root filesystem</text>
+<rect x="520" y="80" width="460" height="90" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="750.0" y="117.85000000000001" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">One normal Linux process</text>
+<text x="750.0" y="147.55" font-size="22" fill="#26302b" text-anchor="middle">started by runc with isolation turned on</text>
+<text x="40" y="230" font-size="26" fill="#6b46c1" text-anchor="start" font-weight="bold">NAMESPACES = what the process can SEE</text>
+<rect x="30" y="255" width="200" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="130.0" y="291.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">pid</text>
+<text x="130.0" y="316.65" font-size="19" fill="#26302b" text-anchor="middle">own PID 1,</text>
+<text x="130.0" y="342.3" font-size="19" fill="#26302b" text-anchor="middle">sees only its tree</text>
+<rect x="235" y="255" width="200" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="335.0" y="291.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">net</text>
+<text x="335.0" y="316.65" font-size="19" fill="#26302b" text-anchor="middle">own interfaces,</text>
+<text x="335.0" y="342.3" font-size="19" fill="#26302b" text-anchor="middle">routes, iptables</text>
+<rect x="440" y="255" width="200" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="540.0" y="291.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">mnt</text>
+<text x="540.0" y="316.65" font-size="19" fill="#26302b" text-anchor="middle">own mounts and</text>
+<text x="540.0" y="342.3" font-size="19" fill="#26302b" text-anchor="middle">root filesystem</text>
+<rect x="645" y="255" width="200" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="745.0" y="303.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">uts</text>
+<text x="745.0" y="329.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">own hostname</text>
+<rect x="850" y="255" width="200" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="950.0" y="303.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">ipc</text>
+<text x="950.0" y="329.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">own shm / queues</text>
+<rect x="1055" y="255" width="200" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1155.0" y="291.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">user</text>
+<text x="1155.0" y="316.65" font-size="19" fill="#26302b" text-anchor="middle">root inside =</text>
+<text x="1155.0" y="342.3" font-size="19" fill="#26302b" text-anchor="middle">unprivileged outside</text>
+<rect x="1260" y="255" width="200" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1360.0" y="303.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">cgroup</text>
+<text x="1360.0" y="329.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">own cgroup view</text>
+<text x="40" y="420" font-size="26" fill="#c2701a" text-anchor="start" font-weight="bold">CGROUPS v2 = what the process can USE</text>
+<rect x="30" y="445" width="235" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="147.5" y="481.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">cpu.max</text>
+<text x="147.5" y="506.65" font-size="19" fill="#26302b" text-anchor="middle">quota/period</text>
+<text x="147.5" y="532.3" font-size="19" fill="#26302b" text-anchor="middle">throttling</text>
+<rect x="272" y="445" width="235" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="389.5" y="493.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">cpu.weight</text>
+<text x="389.5" y="519.475" font-size="19" fill="#26302b" text-anchor="middle">relative share</text>
+<rect x="514" y="445" width="235" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="631.5" y="481.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">memory.max</text>
+<text x="631.5" y="506.65" font-size="19" fill="#26302b" text-anchor="middle">hard limit,</text>
+<text x="631.5" y="532.3" font-size="19" fill="#26302b" text-anchor="middle">OOM kill</text>
+<rect x="756" y="445" width="235" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="873.5" y="481.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">memory.high</text>
+<text x="873.5" y="506.65" font-size="19" fill="#26302b" text-anchor="middle">soft limit,</text>
+<text x="873.5" y="532.3" font-size="19" fill="#26302b" text-anchor="middle">reclaim</text>
+<rect x="998" y="445" width="235" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1115.5" y="493.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">io.max</text>
+<text x="1115.5" y="519.475" font-size="19" fill="#26302b" text-anchor="middle">disk bandwidth</text>
+<rect x="1240" y="445" width="235" height="110" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1357.5" y="493.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">pids.max</text>
+<text x="1357.5" y="519.475" font-size="19" fill="#26302b" text-anchor="middle">fork-bomb guard</text>
+<text x="40" y="610" font-size="26" fill="#207448" text-anchor="start" font-weight="bold">ROOTFS + SECURITY</text>
+<rect x="30" y="635" width="355" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="207.5" y="671.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">OverlayFS</text>
+<text x="207.5" y="696.65" font-size="19" fill="#26302b" text-anchor="middle">read-only image layers +</text>
+<text x="207.5" y="722.3" font-size="19" fill="#26302b" text-anchor="middle">writable layer on top</text>
+<rect x="392" y="635" width="355" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="569.5" y="671.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">capabilities</text>
+<text x="569.5" y="696.65" font-size="19" fill="#26302b" text-anchor="middle">drop root powers</text>
+<text x="569.5" y="722.3" font-size="19" fill="#26302b" text-anchor="middle">(NET_ADMIN etc.)</text>
+<rect x="754" y="635" width="355" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="931.5" y="683.8249999999999" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">seccomp</text>
+<text x="931.5" y="709.4749999999999" font-size="19" fill="#26302b" text-anchor="middle">allow-list of syscalls</text>
+<rect x="1116" y="635" width="355" height="110" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1293.5" y="683.8249999999999" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">AppArmor / SELinux</text>
+<text x="1293.5" y="709.4749999999999" font-size="19" fill="#26302b" text-anchor="middle">mandatory access control</text>
+<text x="40" y="790" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">Inspect: lsns, ls -l /proc/PID/ns, nsenter -t PID -n ip a, systemd-cgls, cat /sys/fs/cgroup/&lt;path&gt;/memory.max</text>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" width="1500" height="1000" font-family="Helvetica, Arial, sans-serif">
+<title>Docker: Dockerfile -&gt; image layers -&gt; container</title>
+<desc>Docker: Dockerfile -&gt; image layers -&gt; container</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="1000" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Docker: Dockerfile -&gt; image layers -&gt; container</text>
+<rect x="30" y="80" width="470" height="430" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="265.0" y="303.4" font-size="24" fill="#26302b" text-anchor="middle"></text>
+<text x="40" y="125" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">FROM python:3.12-slim</text>
+<text x="40" y="167" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">WORKDIR /app</text>
+<text x="40" y="209" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">COPY requirements.txt .</text>
+<text x="40" y="251" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">RUN pip install -r requirements.txt</text>
+<text x="40" y="293" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">COPY . .</text>
+<text x="40" y="335" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ENV PORT=8080</text>
+<text x="40" y="377" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">EXPOSE 8080</text>
+<text x="40" y="419" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">USER 1000</text>
+<text x="40" y="461" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ENTRYPOINT ["python"]</text>
+<text x="40" y="503" font-size="18" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">CMD ["app.py"]</text>
+<text x="50" y="555" font-size="19" fill="#4a5560" text-anchor="start">Dockerfile (instructions run top to bottom)</text>
+<line x1="500" y1="300" x2="560" y2="300" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="530.0" y="290.0" font-size="20" fill="#4a5560" text-anchor="middle">build</text>
+<rect x="560" y="90" width="390" height="75" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="755.0" y="121.97500000000001" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">CMD / ENTRYPOINT</text>
+<text x="755.0" y="144.925" font-size="17" fill="#26302b" text-anchor="middle">metadata only (no layer)</text>
+<rect x="560" y="172" width="390" height="75" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="755.0" y="203.975" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">COPY . .</text>
+<text x="755.0" y="226.925" font-size="17" fill="#26302b" text-anchor="middle">your code (changes often)</text>
+<rect x="560" y="254" width="390" height="75" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="755.0" y="285.97499999999997" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">RUN pip install</text>
+<text x="755.0" y="308.92499999999995" font-size="17" fill="#26302b" text-anchor="middle">dependencies layer</text>
+<rect x="560" y="336" width="390" height="75" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="755.0" y="367.97499999999997" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">COPY requirements.txt</text>
+<text x="755.0" y="390.92499999999995" font-size="17" fill="#26302b" text-anchor="middle">changes rarely</text>
+<rect x="560" y="418" width="390" height="75" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="755.0" y="449.97499999999997" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">FROM base image</text>
+<text x="755.0" y="472.92499999999995" font-size="17" fill="#26302b" text-anchor="middle">OS + Python layers</text>
+<text x="560" y="525" font-size="19" fill="#4a5560" text-anchor="start">Image = stacked read-only layers</text>
+<line x1="950" y1="300" x2="1010" y2="300" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="980.0" y="290.0" font-size="20" fill="#4a5560" text-anchor="middle">run</text>
+<rect x="1010" y="90" width="460" height="160" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1240.0" y="151.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Container</text>
+<text x="1240.0" y="176.65" font-size="19" fill="#26302b" text-anchor="middle">read-only image layers (overlayfs)</text>
+<text x="1240.0" y="202.3" font-size="19" fill="#26302b" text-anchor="middle">+ thin writable layer on top</text>
+<rect x="1010" y="270" width="460" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1240.0" y="319.15000000000003" font-size="18" fill="#26302b" text-anchor="middle">namespaces: pid, net, mnt, uts, ipc</text>
+<text x="1240.0" y="343.45000000000005" font-size="18" fill="#26302b" text-anchor="middle">cgroups: memory, cpu, pids</text>
+<rect x="1010" y="400" width="460" height="110" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="1240.0" y="449.15000000000003" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">Volumes / bind mounts</text>
+<text x="1240.0" y="473.45000000000005" font-size="18" fill="#26302b" text-anchor="middle">persist data outside the layer</text>
+<rect x="30" y="590" width="1440" height="380" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="699.2" font-size="16" fill="#26302b" text-anchor="start">Commands: docker build -t app:1.0 .   docker run -d --name app -p 8080:8080 -e KEY=v -v data:/data --memory 512m --cpus 1 app:1.0</text>
+<text x="48" y="720.8000000000001" font-size="16" fill="#26302b" text-anchor="start">docker ps -a   docker logs -f app   docker exec -it app sh   docker inspect app   docker stats   docker stop / rm   docker images   docker history app:1.0</text>
+<text x="48" y="742.4000000000001" font-size="16" fill="#26302b" text-anchor="start">docker push registry/app:1.0   docker pull   docker network ls   docker volume ls   docker system prune   docker compose up -d</text>
+<text x="48" y="764.0" font-size="16" fill="#26302b" text-anchor="start">Layer cache: put rarely changing steps first (deps before code) so rebuilds reuse cache.   .dockerignore keeps junk and secrets out of the context.</text>
+<text x="48" y="785.6" font-size="16" fill="#26302b" text-anchor="start">ENTRYPOINT = fixed program;  CMD = default arguments (replaceable at docker run).  Use the exec form ["a","b"] so signals reach your app (PID 1 gets SIGTERM).</text>
+<text x="48" y="807.2" font-size="16" fill="#26302b" text-anchor="start">COPY vs ADD: prefer COPY (ADD also unpacks tar and fetches URLs).  RUN executes at build time; CMD at run time.  ENV lives in the image; ARG only at build.</text>
+<text x="48" y="828.8000000000001" font-size="16" fill="#26302b" text-anchor="start">Small and safe: multi-stage build (build stage, then COPY --from=build into slim/distroless), non-root USER, pin versions, scan images, no secrets in layers.</text>
+<text x="48" y="850.4000000000001" font-size="16" fill="#26302b" text-anchor="start">Docker vs Kubernetes: Docker is one engine on one host (containerd + runc underneath). Kubernetes schedules containers across many hosts through CRI.</text>
+<text x="48" y="872.0" font-size="16" fill="#26302b" text-anchor="start">Port mapping -p HOST:CONTAINER = iptables DNAT + docker0 bridge (same mechanism as a Kubernetes NodePort).   PID 1 in the container must reap zombies (tini / --init).</text>
+</svg>

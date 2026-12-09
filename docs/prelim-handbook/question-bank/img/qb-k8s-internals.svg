@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 860" width="1500" height="860" font-family="Helvetica, Arial, sans-serif">
+<title>Kubernetes internals: components and how they talk</title>
+<desc>Kubernetes internals: components and how they talk</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="860" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Kubernetes internals: components and how they talk</text>
+<rect x="40" y="90" width="900" height="430" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="490.0" y="313.4" font-size="24" fill="#26302b" text-anchor="middle"></text>
+<text x="60" y="125" font-size="24" fill="#2b6cb0" text-anchor="start" font-weight="bold">Control plane</text>
+<rect x="330" y="160" width="320" height="110" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="490.0" y="196.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">kube-apiserver</text>
+<text x="490.0" y="221.65" font-size="19" fill="#26302b" text-anchor="middle">only door to etcd</text>
+<text x="490.0" y="247.3" font-size="19" fill="#26302b" text-anchor="middle">REST + watch, stateless</text>
+<rect x="60" y="160" width="230" height="110" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="175.0" y="196.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">etcd</text>
+<text x="175.0" y="221.65" font-size="19" fill="#26302b" text-anchor="middle">Raft key-value store</text>
+<text x="175.0" y="247.3" font-size="19" fill="#26302b" text-anchor="middle">odd members: 3 or 5</text>
+<line x1="330" y1="215" x2="290" y2="215" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="60" y="340" width="260" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="190.0" y="396.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">scheduler</text>
+<text x="190.0" y="421.65" font-size="19" fill="#26302b" text-anchor="middle">picks a node</text>
+<text x="190.0" y="447.3" font-size="19" fill="#26302b" text-anchor="middle">filter then score</text>
+<rect x="350" y="340" width="300" height="150" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="500.0" y="396.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">controller-manager</text>
+<text x="500.0" y="421.65" font-size="19" fill="#26302b" text-anchor="middle">loops: desired state</text>
+<text x="500.0" y="447.3" font-size="19" fill="#26302b" text-anchor="middle">vs actual state</text>
+<rect x="680" y="340" width="240" height="150" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="800.0" y="396.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">cloud-controller</text>
+<text x="800.0" y="421.65" font-size="19" fill="#26302b" text-anchor="middle">LB, routes, nodes</text>
+<text x="800.0" y="447.3" font-size="19" fill="#26302b" text-anchor="middle">(cloud only)</text>
+<line x1="190" y1="340" x2="420" y2="270" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="305.0" y="295.0" font-size="20" fill="#4a5560" text-anchor="middle">watch</text>
+<line x1="500" y1="340" x2="490" y2="270" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="700" y="160" width="220" height="110" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="810.0" y="197.0" font-size="18" fill="#26302b" text-anchor="middle" font-weight="bold">admission</text>
+<text x="810.0" y="221.3" font-size="18" fill="#26302b" text-anchor="middle">mutating, then validating</text>
+<text x="810.0" y="245.6" font-size="18" fill="#26302b" text-anchor="middle">webhooks</text>
+<line x1="700" y1="215" x2="650" y2="215" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="980" y="90" width="480" height="430" rx="12" fill="#ffffff" stroke="#4a5560" stroke-width="3"/>
+<text x="1220.0" y="313.4" font-size="24" fill="#26302b" text-anchor="middle"></text>
+<text x="1000" y="125" font-size="24" fill="#207448" text-anchor="start" font-weight="bold">Worker node</text>
+<rect x="1000" y="160" width="210" height="100" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1105.0" y="203.82500000000002" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">kubelet</text>
+<text x="1105.0" y="229.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">runs pods, probes</text>
+<rect x="1230" y="160" width="210" height="100" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="1335.0" y="203.82500000000002" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">kube-proxy</text>
+<text x="1335.0" y="229.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">Service rules</text>
+<rect x="1000" y="300" width="210" height="100" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1105.0" y="343.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">containerd</text>
+<text x="1105.0" y="369.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">CRI runtime</text>
+<rect x="1230" y="300" width="210" height="100" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1335.0" y="343.825" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">CNI plugin</text>
+<text x="1335.0" y="369.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">pod networking</text>
+<line x1="1105" y1="260" x2="1105" y2="300" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1000" y="430" width="440" height="70" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="1220.0" y="472.0" font-size="20" fill="#26302b" text-anchor="middle" font-weight="bold">pods (containers)</text>
+<line x1="1105" y1="400" x2="1105" y2="430" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="1170" y="125" font-size="17" fill="#4a5560" text-anchor="start">kubelet and kube-proxy watch the API server</text>
+<rect x="40" y="560" width="1420" height="280" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="58" y="633.4" font-size="18" fill="#26302b" text-anchor="start">The pattern to remember: everything is a RESOURCE stored in etcd; every component is a CONTROL LOOP that WATCHES the API server.</text>
+<text x="58" y="657.6999999999999" font-size="18" fill="#26302b" text-anchor="start">No component calls another directly: they change objects, and others react.  (reconciliation: observe, diff, act, repeat)</text>
+<text x="58" y="682.0" font-size="18" fill="#26302b" text-anchor="start">Control plane HA: 3 API servers behind a load balancer, 3 or 5 etcd members, one active scheduler and controller-manager (leader election via Lease).</text>
+<text x="58" y="706.3" font-size="18" fill="#26302b" text-anchor="start">API request path: authentication (certs, tokens, OIDC) -&gt; authorization (RBAC) -&gt; admission (mutate, validate, quota, PSA) -&gt; persist to etcd -&gt; notify watchers.</text>
+<text x="58" y="730.6" font-size="18" fill="#26302b" text-anchor="start">etcd: quorum = N/2+1.  Lose quorum: API becomes read-only/unavailable (running pods keep running). Back up with etcdctl snapshot save.</text>
+<text x="58" y="754.9" font-size="18" fill="#26302b" text-anchor="start">Node: kubelet registers the node and sends heartbeats (Lease).  Node not ready for ~40s -&gt; NodeLost; pods evicted after ~5 min (tolerations).</text>
+<text x="58" y="779.2" font-size="18" fill="#26302b" text-anchor="start">Extensions: CRDs + operators (custom resources and controllers), device plugins (GPUs), CSI/CNI/CRI (pluggable interfaces).</text>
+</svg>

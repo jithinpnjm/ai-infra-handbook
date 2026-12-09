@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 760" width="1500" height="760" font-family="Helvetica, Arial, sans-serif">
+<title>The Nebius SRE loop and what to prepare for each stage</title>
+<desc>The Nebius SRE loop and what to prepare for each stage</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="760" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">The Nebius SRE loop and what to prepare for each stage</text>
+<rect x="30" y="90" width="262" height="150" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="161.0" y="146.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">CV review</text>
+<text x="161.0" y="171.65" font-size="19" fill="#26302b" text-anchor="middle">reply in about</text>
+<text x="161.0" y="197.3" font-size="19" fill="#26302b" text-anchor="middle">3 business days</text>
+<line x1="292" y1="165" x2="322" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="322" y="90" width="262" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="453.0" y="146.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Recruiter call</text>
+<text x="453.0" y="171.65" font-size="19" fill="#26302b" text-anchor="middle">background, role fit,</text>
+<text x="453.0" y="197.3" font-size="19" fill="#26302b" text-anchor="middle">what you have run</text>
+<line x1="584" y1="165" x2="614" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="614" y="90" width="262" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="745.0" y="133.175" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">3 technical</text>
+<text x="745.0" y="158.82500000000002" font-size="19" fill="#26302b" text-anchor="middle">interviews</text>
+<text x="745.0" y="184.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">60 to 90 min each,</text>
+<text x="745.0" y="210.125" font-size="19" fill="#26302b" text-anchor="middle">different teams</text>
+<line x1="876" y1="165" x2="906" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="906" y="90" width="262" height="150" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1037.0" y="146.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Team leader</text>
+<text x="1037.0" y="171.65" font-size="19" fill="#26302b" text-anchor="middle">1 hour: ownership,</text>
+<text x="1037.0" y="197.3" font-size="19" fill="#26302b" text-anchor="middle">project deep dive</text>
+<line x1="1168" y1="165" x2="1198" y2="165" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1198" y="90" width="262" height="150" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1329.0" y="158.82500000000002" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Offer</text>
+<text x="1329.0" y="184.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">discussion</text>
+<text x="40" y="300" font-size="24" fill="#2b6cb0" text-anchor="start" font-weight="bold">Inside the technical interviews (one or more of):</text>
+<rect x="30" y="330" width="350" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="205.0" y="376.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Linux console</text>
+<text x="205.0" y="401.65" font-size="19" fill="#26302b" text-anchor="middle">slow box triage, logs, files,</text>
+<text x="205.0" y="427.3" font-size="19" fill="#26302b" text-anchor="middle">systemd, network from a shell</text>
+<rect x="392" y="330" width="350" height="130" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="567.0" y="376.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Coding</text>
+<text x="567.0" y="401.65" font-size="19" fill="#26302b" text-anchor="middle">classic algorithms,</text>
+<text x="567.0" y="427.3" font-size="19" fill="#26302b" text-anchor="middle">log parsing, say it aloud</text>
+<rect x="754" y="330" width="350" height="130" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="929.0" y="376.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Kubernetes / IaC</text>
+<text x="929.0" y="401.65" font-size="19" fill="#26302b" text-anchor="middle">pending pods, GPU nodes,</text>
+<text x="929.0" y="427.3" font-size="19" fill="#26302b" text-anchor="middle">Terraform plan, PromQL</text>
+<rect x="1116" y="330" width="350" height="130" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="1291.0" y="376.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Incident / stress</text>
+<text x="1291.0" y="401.65" font-size="19" fill="#26302b" text-anchor="middle">30 min production incident:</text>
+<text x="1291.0" y="427.3" font-size="19" fill="#26302b" text-anchor="middle">think aloud, stay calm</text>
+<rect x="30" y="500" width="1440" height="230" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="570.35" font-size="19" fill="#26302b" text-anchor="start">Behaviour they ask for (from the official page): say your thought process aloud, ask for a hint when needed,</text>
+<text x="48" y="596.0" font-size="19" fill="#26302b" text-anchor="start">offer alternative solutions, review your code before submitting, adjust gracefully if the problem changes.</text>
+<text x="48" y="621.65" font-size="19" fill="#26302b" text-anchor="start">Method for every question: clarify -&gt; hypothesis -&gt; cheapest check -&gt; evidence -&gt; fix -&gt; prevent.</text>
+<text x="48" y="647.3000000000001" font-size="19" fill="#26302b" text-anchor="start">Order of attack on any broken system: what changed? -&gt; is it user-visible? -&gt; which resource or dependency? -&gt; logs and metrics -&gt; mitigate first, root-cause after.</text>
+<text x="48" y="672.95" font-size="19" fill="#26302b" text-anchor="start">Nebius publishes no scoring rubric; reports from candidates vary from about 4 to 7 rounds and one week to three months.</text>
+</svg>

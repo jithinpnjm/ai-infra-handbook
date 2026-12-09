@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Helvetica, Arial, sans-serif">
+<title>Linux troubleshooting: 60 seconds, then follow the resource</title>
+<desc>Linux troubleshooting: 60 seconds, then follow the resource</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="900" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Linux troubleshooting: 60 seconds, then follow the resource</text>
+<rect x="500" y="80" width="500" height="90" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="750.0" y="118.175" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">Symptom: slow, hung, or failing</text>
+<text x="750.0" y="146.525" font-size="21" fill="#26302b" text-anchor="middle">Start with uptime, dmesg -T | tail, journalctl -p err -b</text>
+<rect x="30" y="260" width="350" height="70" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="205.0" y="304.1" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">CPU</text>
+<text x="40" y="375" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">top / htop  (us sy wa st)</text>
+<text x="40" y="419" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">mpstat -P ALL 1</text>
+<text x="40" y="463" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">pidstat 1</text>
+<text x="40" y="507" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">load &gt; cores = CPU bound</text>
+<text x="40" y="551" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">high sy = kernel / syscalls</text>
+<text x="40" y="595" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">high st = noisy neighbour (VM)</text>
+<text x="40" y="639" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">cpu.stat nr_throttled</text>
+<rect x="395" y="260" width="350" height="70" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="570.0" y="304.1" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">MEMORY</text>
+<text x="405" y="375" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">free -h  (look at available)</text>
+<text x="405" y="419" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">vmstat 1  (si/so = swapping)</text>
+<text x="405" y="463" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">dmesg | grep -i oom</text>
+<text x="405" y="507" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ps aux --sort=-%mem | head</text>
+<text x="405" y="551" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">/proc/PID/status  VmRSS</text>
+<text x="405" y="595" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">OOM kill = exit code 137</text>
+<text x="405" y="639" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">memory.events (cgroup)</text>
+<rect x="760" y="260" width="350" height="70" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="935.0" y="304.1" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">DISK</text>
+<text x="770" y="375" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">df -h   df -i  (inodes!)</text>
+<text x="770" y="419" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">iostat -x 1  (await, %util)</text>
+<text x="770" y="463" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">iotop / pidstat -d</text>
+<text x="770" y="507" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">lsof +L1  (deleted but open)</text>
+<text x="770" y="551" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">dmesg  (I/O errors, ext4/xfs)</text>
+<text x="770" y="595" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">mount: read-only after errors</text>
+<text x="770" y="639" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">smartctl -a /dev/sdX</text>
+<rect x="1125" y="260" width="350" height="70" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1300.0" y="304.1" font-size="26" fill="#26302b" text-anchor="middle" font-weight="bold">NETWORK</text>
+<text x="1135" y="375" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ip -br a   ip r   ip neigh</text>
+<text x="1135" y="419" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ss -tulpn   ss -s</text>
+<text x="1135" y="463" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ping, then curl -v, then mtr</text>
+<text x="1135" y="507" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">dig / getent hosts  (DNS)</text>
+<text x="1135" y="551" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">ethtool -S, ip -s link</text>
+<text x="1135" y="595" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">nstat -az  (retransmits)</text>
+<text x="1135" y="639" font-size="19" fill="#26302b" text-anchor="start" font-family="Menlo, Consolas, monospace">tcpdump -nn -i any host X</text>
+<line x1="750" y1="170" x2="750" y2="215" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<text x="780" y="200" font-size="20" fill="#4a5560" text-anchor="start">which resource is saturated?</text>
+<rect x="30" y="720" width="1440" height="140" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="771.0" font-size="19" fill="#26302b" text-anchor="start">Method: Utilisation, Saturation, Errors for every resource (USE).  Then find the process (ps, pidstat, lsof, strace -p PID -f).</text>
+<text x="48" y="796.65" font-size="19" fill="#26302b" text-anchor="start">Then read the logs (journalctl -u svc -S "10 min ago", dmesg -T). Change one thing at a time. Write down what you saw.</text>
+<text x="48" y="822.3" font-size="19" fill="#26302b" text-anchor="start">Exit codes: 1 generic, 2 misuse, 126 not executable, 127 not found, 128+N killed by signal N (137 = SIGKILL, 143 = SIGTERM, 139 = SIGSEGV).</text>
+</svg>

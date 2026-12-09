@@ -14,6 +14,8 @@ This is not a summary. Every chapter here is the original text from the full vol
 
 ## Study order
 
+0. **Question bank** (start here if you are short of time): Linux, networking, Docker, Kubernetes, Python and a simplified Nebius chapter as questions and answers, with flow figures that connect all the layers.
+
 1. **Linux** (10 chapters): boot and processes, memory and CPU, files and storage, devices and syscalls, systemd and logs, security, namespaces, performance, modules and sysctl, shell and SSH.
 2. **Networking** (7 chapters): packet journey and layers, Ethernet and IP, TCP and tools, DNS, DHCP, NAT and TLS, fabric and load balancing, Linux networking, troubleshooting method.
 3. **Kubernetes** (6 chapters): control plane, pods and kubelet, services and networking, config and storage, scheduling, operations and troubleshooting.

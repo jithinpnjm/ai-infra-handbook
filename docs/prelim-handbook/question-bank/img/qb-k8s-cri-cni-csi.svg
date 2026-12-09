@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 800" width="1500" height="800" font-family="Helvetica, Arial, sans-serif">
+<title>CRI, CNI, CSI: three plug-in interfaces between Kubernetes and the node</title>
+<desc>CRI, CNI, CSI: three plug-in interfaces between Kubernetes and the node</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="800" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">CRI, CNI, CSI: three plug-in interfaces between Kubernetes and the node</text>
+<rect x="560" y="80" width="380" height="90" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="750.0" y="117.85000000000001" font-size="22" fill="#26302b" text-anchor="middle" font-weight="bold">kubelet</text>
+<text x="750.0" y="147.55" font-size="22" fill="#26302b" text-anchor="middle">talks to all three</text>
+<rect x="30" y="230" width="470" height="70" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="265.0" y="272.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">CRI  Container Runtime Interface</text>
+<text x="45" y="340" font-size="18" fill="#26302b" text-anchor="start">gRPC: RuntimeService + ImageService</text>
+<text x="45" y="380" font-size="18" fill="#26302b" text-anchor="start">RunPodSandbox, CreateContainer,</text>
+<text x="45" y="420" font-size="18" fill="#26302b" text-anchor="start">StartContainer, PullImage, Exec</text>
+<text x="45" y="460" font-size="18" fill="#26302b" text-anchor="start">Implementations: containerd, CRI-O</text>
+<text x="45" y="500" font-size="18" fill="#26302b" text-anchor="start">Low level: runc (OCI), crun, Kata, gVisor</text>
+<text x="45" y="540" font-size="18" fill="#26302b" text-anchor="start">Tool: crictl ps / pods / logs / images</text>
+<rect x="520" y="230" width="470" height="70" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="755.0" y="272.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">CNI  Container Network Interface</text>
+<text x="535" y="340" font-size="18" fill="#26302b" text-anchor="start">Executable plugin + JSON config</text>
+<text x="535" y="380" font-size="18" fill="#26302b" text-anchor="start">in /etc/cni/net.d, binaries /opt/cni/bin</text>
+<text x="535" y="420" font-size="18" fill="#26302b" text-anchor="start">Runtime calls ADD / DEL / CHECK</text>
+<text x="535" y="460" font-size="18" fill="#26302b" text-anchor="start">Creates veth, assigns IP (IPAM), routes</text>
+<text x="535" y="500" font-size="18" fill="#26302b" text-anchor="start">Implementations: Calico, Cilium, Flannel,</text>
+<text x="535" y="540" font-size="18" fill="#26302b" text-anchor="start">cloud VPC CNIs, Multus (many NICs)</text>
+<rect x="1010" y="230" width="470" height="70" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="1245.0" y="272.35" font-size="21" fill="#26302b" text-anchor="middle" font-weight="bold">CSI  Container Storage Interface</text>
+<text x="1025" y="340" font-size="18" fill="#26302b" text-anchor="start">gRPC: Controller + Node + Identity</text>
+<text x="1025" y="380" font-size="18" fill="#26302b" text-anchor="start">CreateVolume, ControllerPublish (attach),</text>
+<text x="1025" y="420" font-size="18" fill="#26302b" text-anchor="start">NodeStage / NodePublish (mount)</text>
+<text x="1025" y="460" font-size="18" fill="#26302b" text-anchor="start">Sidecars: external-provisioner, -attacher,</text>
+<text x="1025" y="500" font-size="18" fill="#26302b" text-anchor="start">-resizer, -snapshotter, node-driver-registrar</text>
+<text x="1025" y="540" font-size="18" fill="#26302b" text-anchor="start">Objects: StorageClass, PVC, PV, VolumeAttachment</text>
+<line x1="750" y1="170" x2="265" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="750" y1="170" x2="750" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<line x1="750" y1="170" x2="1235" y2="230" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="30" y="600" width="1440" height="170" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="654.8499999999999" font-size="18" fill="#26302b" text-anchor="start">Also: Device plugins (GPUs, NICs): kubelet gets nvidia.com/gpu from a plugin via gRPC, then the runtime injects the devices (NVIDIA container toolkit).</text>
+<text x="48" y="679.1499999999999" font-size="18" fill="#26302b" text-anchor="start">Mental model: CRI = run containers.  CNI = give the pod network.  CSI = give the pod storage.  OCI = the container image and runtime file formats.</text>
+<text x="48" y="703.4499999999999" font-size="18" fill="#26302b" text-anchor="start">Pluggable on purpose: Kubernetes never hardcodes a runtime, network, or storage vendor. Replace any of them without touching the others.</text>
+<text x="48" y="727.7499999999999" font-size="18" fill="#26302b" text-anchor="start">Node not ready? Often the CNI is missing or broken (no file in /etc/cni/net.d) or the runtime socket is down (systemctl status containerd).</text>
+</svg>

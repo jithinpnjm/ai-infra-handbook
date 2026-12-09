@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 960" width="1500" height="960" font-family="Helvetica, Arial, sans-serif">
+<title>Packet flow: client to pod through ingress (north-south, inbound)</title>
+<desc>Packet flow: client to pod through ingress (north-south, inbound)</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="960" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Packet flow: client to pod through ingress (north-south, inbound)</text>
+<rect x="30" y="100" width="350" height="150" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="205.0" y="156.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">1  Client</text>
+<text x="205.0" y="181.65" font-size="19" fill="#26302b" text-anchor="middle">DNS: app.example.com</text>
+<text x="205.0" y="207.3" font-size="19" fill="#26302b" text-anchor="middle">-&gt; LB public IP</text>
+<line x1="380" y1="175" x2="420" y2="175" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="420" y="100" width="350" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="595.0" y="156.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">2  Cloud LB</text>
+<text x="595.0" y="181.65" font-size="19" fill="#26302b" text-anchor="middle">L4 (or L7); health checks;</text>
+<text x="595.0" y="207.3" font-size="19" fill="#26302b" text-anchor="middle">picks a node:NodePort</text>
+<line x1="770" y1="175" x2="810" y2="175" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="810" y="100" width="350" height="150" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="985.0" y="143.175" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">3  Node</text>
+<text x="985.0" y="168.82500000000002" font-size="19" fill="#26302b" text-anchor="middle">iptables/IPVS: NodePort</text>
+<text x="985.0" y="194.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">-&gt; Ingress controller pod</text>
+<text x="985.0" y="220.125" font-size="19" fill="#26302b" text-anchor="middle">(DNAT, maybe SNAT)</text>
+<line x1="1160" y1="175" x2="1200" y2="175" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1200" y="100" width="270" height="150" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1335.0" y="168.82500000000002" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">4  Ingress controller</text>
+<text x="1335.0" y="194.47500000000002" font-size="19" fill="#26302b" text-anchor="middle">nginx / Envoy pod</text>
+<line x1="1335" y1="250" x2="1335" y2="300" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1030" y="300" width="440" height="130" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1250.0" y="346.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">Ingress controller logic</text>
+<text x="1250.0" y="371.65" font-size="19" fill="#26302b" text-anchor="middle">TLS terminate, match Host + path</text>
+<text x="1250.0" y="397.3" font-size="19" fill="#26302b" text-anchor="middle">rules -&gt; pick Service, read its endpoints</text>
+<line x1="1030" y1="365" x2="880" y2="365" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="520" y="300" width="360" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="700.0" y="346.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">5  Pod IP chosen</text>
+<text x="700.0" y="371.65" font-size="19" fill="#26302b" text-anchor="middle">nginx proxies straight to a pod IP</text>
+<text x="700.0" y="397.3" font-size="19" fill="#26302b" text-anchor="middle">(from EndpointSlice) or via ClusterIP</text>
+<line x1="520" y1="365" x2="360" y2="365" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="30" y="300" width="330" height="130" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="195.0" y="333.17499999999995" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">6  Pod</text>
+<text x="195.0" y="358.82499999999993" font-size="19" fill="#26302b" text-anchor="middle">receives the request;</text>
+<text x="195.0" y="384.47499999999997" font-size="19" fill="#26302b" text-anchor="middle">reply returns the same path</text>
+<text x="195.0" y="410.12499999999994" font-size="19" fill="#26302b" text-anchor="middle">(conntrack reverses the NAT)</text>
+<text x="40" y="480" font-size="24" fill="#c2701a" text-anchor="start" font-weight="bold">Where the source IP goes (client IP preservation)</text>
+<rect x="30" y="500" width="700" height="150" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="380.0" y="556.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">externalTrafficPolicy: Cluster (default)</text>
+<text x="380.0" y="581.65" font-size="19" fill="#26302b" text-anchor="middle">any node accepts, may forward to a pod on another node</text>
+<text x="380.0" y="607.3" font-size="19" fill="#26302b" text-anchor="middle">extra hop + SNAT: pod sees the node IP, client IP lost</text>
+<rect x="770" y="500" width="700" height="150" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1120.0" y="556.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">externalTrafficPolicy: Local</text>
+<text x="1120.0" y="581.65" font-size="19" fill="#26302b" text-anchor="middle">only nodes that host a pod pass health checks</text>
+<text x="1120.0" y="607.3" font-size="19" fill="#26302b" text-anchor="middle">no extra hop, client IP preserved, uneven spread possible</text>
+<rect x="30" y="690" width="1440" height="240" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="755.55" font-size="18" fill="#26302b" text-anchor="start">Objects: Ingress (or Gateway API HTTPRoute) = rules; Ingress controller = the pod that implements them; Service type LoadBalancer = its entry.</text>
+<text x="48" y="779.8499999999999" font-size="18" fill="#26302b" text-anchor="start">kube-proxy (iptables): KUBE-SERVICES -&gt; KUBE-SVC-xxx (random pick) -&gt; KUBE-SEP-xxx (DNAT to pod IP:port). IPVS mode: hash table, faster.</text>
+<text x="48" y="804.15" font-size="18" fill="#26302b" text-anchor="start">No endpoints = Service has no Ready pods (selector mismatch or readiness failing): kubectl get endpointslices; kubectl describe svc.</text>
+<text x="48" y="828.4499999999999" font-size="18" fill="#26302b" text-anchor="start">502/503 from ingress: no ready backends, wrong targetPort, pod crashed.  504: backend too slow.  404: no matching host/path rule.</text>
+<text x="48" y="852.75" font-size="18" fill="#26302b" text-anchor="start">Debug path: curl -v from outside -&gt; LB health -&gt; kubectl get svc,ing -&gt; ingress controller logs -&gt;</text>
+<text x="48" y="877.05" font-size="18" fill="#26302b" text-anchor="start">endpointslices -&gt; debug pod, curl ClusterIP -&gt; iptables-save | grep &lt;svc&gt;.</text>
+</svg>
