@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1180" width="1500" height="1180" font-family="Helvetica, Arial, sans-serif">
+<title>Kubernetes: how a pod is created, end to end</title>
+<desc>Kubernetes: how a pod is created, end to end</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="1180" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Kubernetes: how a pod is created, end to end</text>
+<text x="40" y="95" font-size="24" fill="#2b6cb0" text-anchor="start" font-weight="bold">CONTROL PLANE</text>
+<rect x="30" y="115" width="350" height="120" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="205.0" y="156.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">1  kubectl apply</text>
+<text x="205.0" y="181.65" font-size="19" fill="#26302b" text-anchor="middle">sends YAML (REST) to the</text>
+<text x="205.0" y="207.3" font-size="19" fill="#26302b" text-anchor="middle">API server over TLS</text>
+<line x1="380" y1="175" x2="420" y2="175" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="420" y="115" width="350" height="120" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="595.0" y="156.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">2  API server</text>
+<text x="595.0" y="181.65" font-size="19" fill="#26302b" text-anchor="middle">authenticate, authorize (RBAC),</text>
+<text x="595.0" y="207.3" font-size="19" fill="#26302b" text-anchor="middle">admission, validate</text>
+<line x1="770" y1="175" x2="810" y2="175" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="810" y="115" width="300" height="120" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="960.0" y="156.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">3  etcd</text>
+<text x="960.0" y="181.65" font-size="19" fill="#26302b" text-anchor="middle">stores Deployment</text>
+<text x="960.0" y="207.3" font-size="19" fill="#26302b" text-anchor="middle">(source of truth)</text>
+<line x1="960" y1="235" x2="960" y2="275" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="810" y="275" width="300" height="120" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="960.0" y="316.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">4  Controllers</text>
+<text x="960.0" y="341.65" font-size="19" fill="#26302b" text-anchor="middle">Deployment -&gt; ReplicaSet</text>
+<text x="960.0" y="367.3" font-size="19" fill="#26302b" text-anchor="middle">-&gt; creates Pod object</text>
+<line x1="810" y1="335" x2="770" y2="335" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="420" y="275" width="350" height="120" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="595.0" y="316.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">5  Scheduler</text>
+<text x="595.0" y="341.65" font-size="19" fill="#26302b" text-anchor="middle">filter nodes, score nodes,</text>
+<text x="595.0" y="367.3" font-size="19" fill="#26302b" text-anchor="middle">bind: sets spec.nodeName</text>
+<text x="40" y="430" font-size="24" fill="#207448" text-anchor="start" font-weight="bold">WORKER NODE</text>
+<rect x="30" y="450" width="350" height="120" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="205.0" y="491.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">6  kubelet</text>
+<text x="205.0" y="516.65" font-size="19" fill="#26302b" text-anchor="middle">sees a pod bound to its node</text>
+<text x="205.0" y="542.3" font-size="19" fill="#26302b" text-anchor="middle">(watch), starts the pod</text>
+<line x1="380" y1="510" x2="420" y2="510" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="420" y="450" width="350" height="120" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="595.0" y="491.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">7  CRI (gRPC)</text>
+<text x="595.0" y="516.65" font-size="19" fill="#26302b" text-anchor="middle">RunPodSandbox, PullImage,</text>
+<text x="595.0" y="542.3" font-size="19" fill="#26302b" text-anchor="middle">CreateContainer, StartContainer</text>
+<line x1="770" y1="510" x2="810" y2="510" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="810" y="450" width="300" height="120" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="960.0" y="491.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">8  containerd</text>
+<text x="960.0" y="516.65" font-size="19" fill="#26302b" text-anchor="middle">pulls image layers,</text>
+<text x="960.0" y="542.3" font-size="19" fill="#26302b" text-anchor="middle">makes the sandbox</text>
+<line x1="1110" y1="510" x2="1150" y2="510" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1150" y="450" width="320" height="120" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="1310.0" y="491.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">9  runc</text>
+<text x="1310.0" y="516.65" font-size="19" fill="#26302b" text-anchor="middle">clone() with namespaces,</text>
+<text x="1310.0" y="542.3" font-size="19" fill="#26302b" text-anchor="middle">cgroups, then exec()</text>
+<text x="40" y="625" font-size="24" fill="#c2701a" text-anchor="start" font-weight="bold">WHAT HAPPENS INSIDE STEPS 7-9 (order matters)</text>
+<rect x="30" y="650" width="225" height="140" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="142.5" y="703.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">a)</text>
+<text x="142.5" y="725.95" font-size="17" fill="#26302b" text-anchor="middle">pause (sandbox) container</text>
+<text x="142.5" y="748.9" font-size="17" fill="#26302b" text-anchor="middle">creates the pod network ns</text>
+<line x1="255" y1="720" x2="270" y2="720" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="270" y="650" width="225" height="140" rx="12" fill="#fdeedc" stroke="#c2701a" stroke-width="3"/>
+<text x="382.5" y="703.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">b)</text>
+<text x="382.5" y="725.95" font-size="17" fill="#26302b" text-anchor="middle">CNI plugin ADD</text>
+<text x="382.5" y="748.9" font-size="17" fill="#26302b" text-anchor="middle">veth pair, IP from IPAM, routes</text>
+<line x1="495" y1="720" x2="510" y2="720" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="510" y="650" width="225" height="140" rx="12" fill="#efe8fa" stroke="#6b46c1" stroke-width="3"/>
+<text x="622.5" y="703.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">c)</text>
+<text x="622.5" y="725.95" font-size="17" fill="#26302b" text-anchor="middle">CSI: volume attach + mount</text>
+<text x="622.5" y="748.9" font-size="17" fill="#26302b" text-anchor="middle">(NodeStage / NodePublish)</text>
+<line x1="735" y1="720" x2="750" y2="720" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="750" y="650" width="225" height="140" rx="12" fill="#fff7d6" stroke="#b7791f" stroke-width="3"/>
+<text x="862.5" y="703.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">d)</text>
+<text x="862.5" y="725.95" font-size="17" fill="#26302b" text-anchor="middle">init containers run</text>
+<text x="862.5" y="748.9" font-size="17" fill="#26302b" text-anchor="middle">one by one, must succeed</text>
+<line x1="975" y1="720" x2="990" y2="720" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="990" y="650" width="225" height="140" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="1102.5" y="703.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">e)</text>
+<text x="1102.5" y="725.95" font-size="17" fill="#26302b" text-anchor="middle">app containers start</text>
+<text x="1102.5" y="748.9" font-size="17" fill="#26302b" text-anchor="middle">(own pid, mnt, cgroup)</text>
+<line x1="1215" y1="720" x2="1230" y2="720" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="1230" y="650" width="225" height="140" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1342.5" y="703.0" font-size="17" fill="#26302b" text-anchor="middle" font-weight="bold">f)</text>
+<text x="1342.5" y="725.95" font-size="17" fill="#26302b" text-anchor="middle">probes pass -&gt; Ready</text>
+<text x="1342.5" y="748.9" font-size="17" fill="#26302b" text-anchor="middle">EndpointSlice updated</text>
+<text x="40" y="845" font-size="24" fill="#c53030" text-anchor="start" font-weight="bold">KERNEL (what really exists on the node after step 9)</text>
+<rect x="30" y="870" width="350" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="205.0" y="906.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">namespaces</text>
+<text x="205.0" y="931.65" font-size="19" fill="#26302b" text-anchor="middle">pid, net, mnt, uts, ipc</text>
+<text x="205.0" y="957.3" font-size="19" fill="#26302b" text-anchor="middle">(net ns shared by the pod)</text>
+<rect x="395" y="870" width="350" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="570.0" y="906.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">cgroups</text>
+<text x="570.0" y="931.65" font-size="19" fill="#26302b" text-anchor="middle">cpu.max, memory.max</text>
+<text x="570.0" y="957.3" font-size="19" fill="#26302b" text-anchor="middle">from resource limits</text>
+<rect x="760" y="870" width="350" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="935.0" y="906.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">veth + routes</text>
+<text x="935.0" y="931.65" font-size="19" fill="#26302b" text-anchor="middle">one end in the pod,</text>
+<text x="935.0" y="957.3" font-size="19" fill="#26302b" text-anchor="middle">one end on the host</text>
+<rect x="1125" y="870" width="350" height="110" rx="12" fill="#fde8e8" stroke="#c53030" stroke-width="3"/>
+<text x="1300.0" y="906.0" font-size="19" fill="#26302b" text-anchor="middle" font-weight="bold">mounts</text>
+<text x="1300.0" y="931.65" font-size="19" fill="#26302b" text-anchor="middle">overlayfs rootfs,</text>
+<text x="1300.0" y="957.3" font-size="19" fill="#26302b" text-anchor="middle">volume bind mounts</text>
+<rect x="30" y="1010" width="1440" height="140" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="48" y="1062.0" font-size="18" fill="#26302b" text-anchor="start">Who calls whom: kubelet -&gt; CRI -&gt; containerd -&gt; runc (OCI).  containerd/CRI-O -&gt; CNI plugin binary for networking.  kubelet -&gt; CSI node plugin for volumes.</text>
+<text x="48" y="1086.3" font-size="18" fill="#26302b" text-anchor="start">kubelet reports status to the API server; kube-proxy / CNI program Service rules when the endpoint becomes ready.</text>
+<text x="48" y="1110.6" font-size="18" fill="#26302b" text-anchor="start">Debug: kubectl describe pod (Events), kubectl get events --sort-by=.lastTimestamp, crictl ps/pods/logs, journalctl -u kubelet, /var/log/pods.</text>
+</svg>
