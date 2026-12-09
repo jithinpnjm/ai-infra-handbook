@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Helvetica, Arial, sans-serif">
+<title>Pattern picker: what the problem says tells you which tool to use</title>
+<desc>Pattern picker: what the problem says tells you which tool to use</desc>
+<defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="16" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#4a5560"/></marker></defs>
+<rect width="1500" height="900" fill="#fbfcfb"/>
+<text x="750.0" y="46" font-size="34" fill="#26302b" text-anchor="middle" font-weight="bold">Pattern picker: what the problem says tells you which tool to use</text>
+<rect x="30" y="80" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="112.6" font-size="16" fill="#26302b" text-anchor="middle">"how many of each", "most frequent", "top K"</text>
+<line x1="590" y1="107" x2="625" y2="107" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="80" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="112.6" font-size="16" fill="#26302b" text-anchor="middle">hash map / Counter, then sort or heap</text>
+<rect x="1195" y="80" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="112.25" font-size="15" fill="#26302b" text-anchor="middle">Problems 1, 2, 16</text>
+<rect x="30" y="142" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="174.6" font-size="16" fill="#26302b" text-anchor="middle">"find a pair / has this been seen"</text>
+<line x1="590" y1="169" x2="625" y2="169" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="142" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="174.6" font-size="16" fill="#26302b" text-anchor="middle">hash map or set (O(1) lookup)</text>
+<rect x="1195" y="142" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="174.25" font-size="15" fill="#26302b" text-anchor="middle">Problems 3, 6</text>
+<rect x="30" y="204" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="236.6" font-size="16" fill="#26302b" text-anchor="middle">"matching brackets", "undo", "nested"</text>
+<line x1="590" y1="231" x2="625" y2="231" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="204" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="236.6" font-size="16" fill="#26302b" text-anchor="middle">stack</text>
+<rect x="1195" y="204" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="236.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 4</text>
+<rect x="30" y="266" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="298.6" font-size="16" fill="#26302b" text-anchor="middle">"group by something"</text>
+<line x1="590" y1="293" x2="625" y2="293" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="266" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="298.6" font-size="16" fill="#26302b" text-anchor="middle">dict key = canonical form (sorted letters)</text>
+<rect x="1195" y="266" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="298.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 5</text>
+<rect x="30" y="328" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="360.6" font-size="16" fill="#26302b" text-anchor="middle">"overlapping ranges", "merge"</text>
+<line x1="590" y1="355" x2="625" y2="355" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="328" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="360.6" font-size="16" fill="#26302b" text-anchor="middle">sort by start, then sweep</text>
+<rect x="1195" y="328" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="360.25" font-size="15" fill="#26302b" text-anchor="middle">Problems 8, 9</text>
+<rect x="30" y="390" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="422.6" font-size="16" fill="#26302b" text-anchor="middle">"longest/shortest substring or window"</text>
+<line x1="590" y1="417" x2="625" y2="417" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="390" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="422.6" font-size="16" fill="#26302b" text-anchor="middle">two pointers / sliding window</text>
+<rect x="1195" y="390" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="422.25" font-size="15" fill="#26302b" text-anchor="middle">Problems 10, 11, 12, 13</text>
+<rect x="30" y="452" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="484.6" font-size="16" fill="#26302b" text-anchor="middle">"last N", "per minute", "rate limit"</text>
+<line x1="590" y1="479" x2="625" y2="479" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="452" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="484.6" font-size="16" fill="#26302b" text-anchor="middle">deque of timestamps</text>
+<rect x="1195" y="452" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="484.25" font-size="15" fill="#26302b" text-anchor="middle">Problems 12, 14</text>
+<rect x="30" y="514" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="546.6" font-size="16" fill="#26302b" text-anchor="middle">"least recently used"</text>
+<line x1="590" y1="541" x2="625" y2="541" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="514" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="546.6" font-size="16" fill="#26302b" text-anchor="middle">OrderedDict (hash map + linked list)</text>
+<rect x="1195" y="514" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="546.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 15</text>
+<rect x="30" y="576" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="608.6" font-size="16" fill="#26302b" text-anchor="middle">"first bad", "sorted, search"</text>
+<line x1="590" y1="603" x2="625" y2="603" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="576" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="608.6" font-size="16" fill="#26302b" text-anchor="middle">binary search on the answer</text>
+<rect x="1195" y="576" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="608.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 17</text>
+<rect x="30" y="638" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="670.6" font-size="16" fill="#26302b" text-anchor="middle">"dependencies", "order", "cycle"</text>
+<line x1="590" y1="665" x2="625" y2="665" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="638" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="670.6" font-size="16" fill="#26302b" text-anchor="middle">graph: topological sort (Kahn) or DFS</text>
+<rect x="1195" y="638" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="670.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 18</text>
+<rect x="30" y="700" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="732.6" font-size="16" fill="#26302b" text-anchor="middle">"fewest hops", "shortest path unweighted"</text>
+<line x1="590" y1="727" x2="625" y2="727" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="700" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="732.6" font-size="16" fill="#26302b" text-anchor="middle">BFS with a queue</text>
+<rect x="1195" y="700" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="732.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 19</text>
+<rect x="30" y="762" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="794.6" font-size="16" fill="#26302b" text-anchor="middle">"count subarrays with sum K"</text>
+<line x1="590" y1="789" x2="625" y2="789" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="762" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="794.6" font-size="16" fill="#26302b" text-anchor="middle">prefix sums + hash map</text>
+<rect x="1195" y="762" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="794.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 20</text>
+<rect x="30" y="824" width="560" height="54" rx="12" fill="#e3eefc" stroke="#2b6cb0" stroke-width="3"/>
+<text x="310.0" y="856.6" font-size="16" fill="#26302b" text-anchor="middle">"percentile", "median"</text>
+<line x1="590" y1="851" x2="625" y2="851" stroke="#4a5560" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="625" y="824" width="560" height="54" rx="12" fill="#e3f4e8" stroke="#207448" stroke-width="3"/>
+<text x="905.0" y="856.6" font-size="16" fill="#26302b" text-anchor="middle">sort (or heap / two heaps for streams)</text>
+<rect x="1195" y="824" width="275" height="54" rx="12" fill="#f1f3f2" stroke="#4a5560" stroke-width="3"/>
+<text x="1332.5" y="856.25" font-size="15" fill="#26302b" text-anchor="middle">Problem 7</text>
+</svg>
