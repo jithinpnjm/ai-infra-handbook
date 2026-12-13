@@ -114,6 +114,10 @@ TCP is a byte stream with no message boundaries. One `send(100)` can arrive as t
 
 ### 3. The handshake, data transfer and teardown
 
+![Handshake](/img/tr/net-03/01-handshake.jpg)
+
+*Figure 2.6.1. The three-way handshake, the four-step teardown and the states on each side.*
+
 #### Why three messages
 
 Three packets let each side prove it can both send and receive, and agree on its starting sequence number. They are `SYN x`, then `SYN y, ACK x+1`, then `ACK y+1`.
@@ -172,6 +176,10 @@ The active closer then waits in `TIME_WAIT` for 2 × MSL. On Linux, MSL is set s
 `CLOSE_WAIT` piling up on a server is a bug in your application. The peer has closed, and your side has ACKed the FIN, but your code never called `close()`. A `RST` ends a connection at once and discards any unsent data, so a reset is not a clean close.
 
 #### TCP states in the field
+
+![TCP states](/img/tr/net-03/02-states.jpg)
+
+*Figure 2.6.2. What a pile of each TCP state means in ss output.*
 
 Count sockets with `ss -tan state <state>`. The state names in `ss` are lowercase, such as `syn-sent` and `close-wait`. The table lists the states you will meet.
 
@@ -246,6 +254,10 @@ Fixes are to set `TCP_NODELAY` in latency-sensitive services (gRPC, Redis client
 Parallel paths, multi-queue NICs and ECMP flaps can deliver packets out of order. Out-of-order packets produce duplicate ACKs, and those cause spurious retransmits. Linux adapts its reordering threshold, but heavy reordering still lowers throughput. Check `nstat | grep -i reorder` and `TcpExtTCPSACKReorder` before you assume the path is losing packets.
 
 ### 5. Flow control: the sliding window
+
+![Flow and congestion control](/img/tr/net-03/03-flow-congestion.jpg)
+
+*Figure 2.6.3. Receive window, congestion window and how to inspect them.*
 
 The receiver advertises `rwnd`, which is how many more bytes it can buffer. The sender may have at most the smaller of `rwnd` and `cwnd` in flight. In flight means sent but not yet acknowledged. The congestion window `cwnd` is explained in the congestion section below. As ACKs arrive, the window slides forward. This keeps many segments on the wire, instead of one at a time.
 
@@ -439,6 +451,10 @@ One line reads like this: `IP 10.0.0.2.51234 > 10.0.0.5.443: Flags [S], seq 1000
 The flags are `S` for SYN, `.` for ACK, `P` for PSH, `F` for FIN and `R` for RST. A combined flag such as `S.` means SYN-ACK, and `P.` means data with ACK. A retransmitted segment shows the same sequence number twice. Watch for duplicate ACKs, RSTs and a window that shrinks to 0. A `[S]` with no `[S.]` reply means the SYN was blocked or dropped. Check that MSS and wscale appear in both SYNs, and add `-ttt` to see time gaps.
 
 #### Reading a capture for the common patterns
+
+![TCP capture patterns](/img/tr/net-03/04-capture.jpg)
+
+*Figure 2.6.4. Four capture patterns and what each one means.*
 
 The table lists the patterns you will meet most often in a capture.
 
@@ -840,6 +856,10 @@ On a cluster, sweep nodes with `fping -a -g 10.0.0.0/24` or `fping -f hosts`. Pr
 
 ### 4. traceroute, tracepath and mtr
 
+![ping traceroute mtr](/img/tr/net-03/05-ping-mtr.jpg)
+
+*Figure 2.7.1. How ping, traceroute and mtr work and how to read them.*
+
 In simple words, these tools draw the path from your host to a destination, one router at a time. They also show where the packets are lost or slowed.
 
 #### How traceroute works
@@ -883,6 +903,10 @@ Read the last rows most closely, because the destination's line is the one that 
 - Probes are small, about 60 bytes. So problems that affect only large packets, such as an MTU problem, will not show. Use `tracepath` or `ping -M do -s`.
 
 ### 5. MTU, MSS, fragmentation and Path MTU Discovery
+
+![MTU black hole](/img/tr/net-03/06-mtu.jpg)
+
+*Figure 2.7.2. The MTU black hole, how to find it and how to fix it.*
 
 In simple words, every link has a size limit. When a big transfer stalls while small requests work, a size limit on the path is the first suspect.
 

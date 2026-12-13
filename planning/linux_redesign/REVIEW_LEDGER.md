@@ -46,3 +46,4 @@ Rule from the owner: do NOT trim now. Build everything in full. Record here, per
 - net-02: 2.4 checkpoint 1 wording changed ("nine valid mask octet values"); checkpoints 2.5 #8 and #13 still cite other books ("Networking and Kubernetes ch.2", "How Linux Works ch.9"); unverified: ICMP type 3 code 13, Netplan bond parameter names, rdisc6, dadfailed flag, arping -D exit code.
 - net-03: new ss/tcpdump/nstat/conntrack/iperf3 commands written from memory, untested; checkpoint 2 cites a book chapter text replaced with plain wording; kept source numbers (2xMSL 60s, syn retries ~127s).
 - net-01 fig 04 shows 100 B example payload vs chapter's 37 B example (labelled example).
+- net-05 fig 02 shows 'GPU 6' twice on server B (label typo).

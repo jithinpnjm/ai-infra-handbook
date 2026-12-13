@@ -48,6 +48,10 @@ A primary holds the editable zone, and secondaries copy it by **zone transfer** 
 
 ### 2. How a lookup actually works
 
+![DNS lookup](/img/tr/net-04/01-dns-lookup.jpg)
+
+*Figure 2.8.1. The DNS resolution path from application to authoritative server.*
+
 The diagram follows one lookup from the application to the authoritative server.
 
 ```mermaid
@@ -92,6 +96,10 @@ DNS uses UDP/53 by default and TCP/53 for large answers (signalled by the `TC` t
 `NOERROR` means the query succeeded, with or without data. `NXDOMAIN` means the name does not exist. `SERVFAIL` means the resolver could not get an answer, because of an upstream timeout, a DNSSEC failure or a lame delegation. `REFUSED` means policy, and `FORMERR` means a malformed query.
 
 #### NXDOMAIN, SERVFAIL or timeout
+
+![DNS failures](/img/tr/net-04/02-dns-failures.jpg)
+
+*Figure 2.8.2. What each DNS result means, the Linux resolution path and the first commands.*
 
 These three results look alike to an application ("the name does not work"), but each one points to a different layer.
 
@@ -481,6 +489,10 @@ The Dynamic Host Configuration Protocol (DHCP, RFC 2131 for IPv4) is how a new n
 
 #### DORA
 
+![DHCP](/img/tr/net-04/03-dhcp.jpg)
+
+*Figure 2.9.1. DHCP DORA, the lease timers and what to check when no lease arrives.*
+
 The exchange has four messages: Discover, Offer, Request and Acknowledge. The first two are broadcasts, because the client has no address and does not know where the server is. The messages travel over UDP. The client uses port 68 and the server uses port 67. The client identifies itself by its MAC address (chaddr) and optionally by a client identifier (option 61). A server that sees the same client ID again can give the same address, which is how a static reservation works.
 
 In simple words, the new node says "I need an address" to everyone. A server answers "you can have this one, for this long". The node replies "I will take that one". This request is again a broadcast, so other servers whose offers were ignored withdraw them. Finally the server confirms. Only after the ACK does the node configure the address. It may run an ARP probe to check for conflicts, and it sends a decline if it finds one.
@@ -606,6 +618,10 @@ Consequences to plan for:
 With IPv6 there are enough addresses for end-to-end addressing again, so use a stateful firewall for policy instead of NAT. Before you put a NAT gateway in front of a service, decide which inbound paths it needs and how many ports the destination will use.
 
 ### 4. NAT on Linux
+
+![NAT and PAT](/img/tr/net-04/04-nat.jpg)
+
+*Figure 2.9.2. SNAT, DNAT, conntrack and hairpin NAT on Linux.*
 
 NAT is done by netfilter, and conntrack tracks each flow. Netfilter has tables (filter, nat, mangle) and chains that are hooked at fixed points in the packet path. DNAT happens at PREROUTING, before the routing decision. SNAT and masquerade happen at POSTROUTING, after it. Only the first packet of a flow walks the NAT chains. Later packets are translated by the conntrack entry.
 
@@ -858,6 +874,10 @@ Read the first line of each message first. That is the method and target in a re
 
 #### Status codes point to the layer
 
+![HTTP status codes](/img/tr/net-04/05-http.jpg)
+
+*Figure 2.10.1. Status codes by family, HTTP versions and curl options.*
+
 Status codes show where a failure happened. A 502, 503 or 504 from a load balancer or ingress points to the upstream, not to the client. A 504 is an upstream timeout, which means the model server may be slow, or the proxy timeout is shorter than the inference time. A 499 from nginx means the client went away first. A 429 is rate limiting. A 413 means the body is bigger than a proxy limit, which is common with big prompts or uploads. A 401 means the request is unauthenticated, and a 403 means it is authenticated but not allowed.
 
 #### Connections and versions
@@ -956,6 +976,10 @@ Even encrypted traffic leaks metadata: who talks to whom, when, how much, and de
 TLS sits between the application and TCP, or inside QUIC, and gives an authenticated, encrypted, integrity-protected byte stream. SSL is its obsolete predecessor. TLS has three parts. The handshake protocol negotiates parameters, authenticates the peer and derives keys. The record protocol fragments and protects each record. Alerts report errors. HTTPS is HTTP over TLS on port 443. Other protocols use STARTTLS upgrades (SMTP, IMAP) or implicit TLS on a different port.
 
 #### The handshake (TLS 1.3)
+
+![TLS](/img/tr/net-04/06-tls.jpg)
+
+*Figure 2.10.2. The TLS 1.3 handshake and how to check a certificate.*
 
 The steps below follow the handshake from the first client message to the first request. After the `ServerHello`, both sides hold handshake keys, so everything else is encrypted, including the certificate.
 

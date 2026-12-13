@@ -50,6 +50,10 @@ Terms: *converged* (all resources in one server), *disaggregated* (storage, memo
 
 ### 2. Leaf-spine (folded Clos)
 
+![Leaf-spine](/img/tr/net-05/01-leaf-spine.jpg)
+
+*Figure 2.18.1. Leaf-spine fabric, oversubscription math and capacity under failure.*
+
 Two rules make leaf-spine easy: every leaf reaches every spine, and no spine talks to another spine. A Clos network (Charles Clos, 1953, for telephone switching) builds one large non-blocking switch out of stages of smaller switches. A data-center leaf-spine is a *folded* Clos: the same leaf switches serve as input and output stage.
 
 Leaves (ToR switches) are where servers and other devices attach, and all external connectivity enters through them. Spines connect leaves to each other. Spines never connect to other spines and no devices attach to spines, because cross-links add complexity.
@@ -105,6 +109,10 @@ Always size for the failure case, because a 1:1 design has no slack. With S spin
 The concrete question: what fraction of leaf-to-leaf bandwidth survives losing a spine, a leaf, a link, a whole rail group or a power domain? Work this out for one spine, one leaf and one rail group before committing to 1:1.
 
 ### 3. Rails and GPU-cluster fabric design
+
+![Rail-optimised fabric](/img/tr/net-05/02-rails.jpg)
+
+*Figure 2.18.2. Rail-optimised GPU fabric, the three server networks and cabling checks.*
 
 A training server with 8 GPUs usually has 8 NICs, one per GPU, at 400G or 800G each. That is about 3.2 to 6.4 Tb/s of network capacity per server. How those NICs are cabled decides how the cluster behaves under load and under failure.
 
@@ -196,6 +204,10 @@ The egress leaf's credit scheduler grants bandwidth before anything is sent. The
 
 ### 6. ECMP, flow polarisation and BGP in the fabric
 
+![ECMP and BGP](/img/tr/net-05/04-ecmp-bgp.jpg)
+
+*Figure 2.18.3. ECMP hashing, flow polarisation, elephant flows and BGP in the fabric.*
+
 #### How ECMP spreads flows
 
 ECMP hashes each flow's 5-tuple (source address, destination address, source port, destination port and protocol) and uses the result to pick one of the equal-cost uplinks. Every packet of a flow takes the same path, so packets stay in order. The spread is good for many small flows, and poor for a few large ones. An elephant flow is one that carries a large share of the bytes. ECMP cannot split a single flow, so two elephant flows can land on the same uplink even when the others sit idle.
@@ -246,6 +258,10 @@ A large fabric has many links, and each link change makes the routers recompute 
 
 ### 7. RoCEv2 and lossless Ethernet
 
+![RoCEv2](/img/tr/net-05/03-rocev2.jpg)
+
+*Figure 2.18.4. RoCEv2, PFC and ECN with the counters to read.*
+
 #### Why RoCE needs a lossless network
 
 RoCEv2 carries RDMA traffic in UDP packets on destination port 4791. The NIC runs the RDMA transport in hardware, so it handles retransmission itself. That recovery is expensive. When a packet is lost, the usual RoCE recovery resends everything from the lost packet onward. One drop can cost far more time than the packet's own transfer. A RoCE fabric is therefore built so that the switches do not drop packets in normal operation.
@@ -290,6 +306,10 @@ saquery                # queries the SM database for records
 Port states go Down, Init, Armed and Active. Physical states include LinkUp, Polling and Disabled. A link that has LinkUp but is not Active is waiting for the SM.
 
 ### 9. NCCL traffic over the fabric
+
+![NCCL bad link](/img/tr/net-05/05-nccl.jpg)
+
+*Figure 2.18.5. Ring and tree all-reduce and how one bad link slows every step.*
 
 NCCL is the library that runs GPU collectives. Its main operations are all-reduce (every GPU ends with the sum of all GPUs' data), all-gather, reduce-scatter and all-to-all (used by mixture-of-experts models).
 
@@ -896,6 +916,10 @@ In simple words, a load balancer takes one address that clients know and spreads
 A tiny example. Clients call `api.example.com`, which resolves to the VIP 203.0.113.10. The LB picks backend 10.0.1.7 for each new connection. If 10.0.1.7 fails its health check, the LB stops sending it new connections.
 
 ### 1. What a load balancer does
+
+![Load balancing](/img/tr/net-05/06-load-balancing.jpg)
+
+*Figure 2.20.1. L4 versus L7, algorithms, health checks, draining and 502 versus 504.*
 
 A **load balancer (LB)** presents one stable address (a virtual IP, VIP, or a name) and spreads incoming work across a pool of backends. Clients never change the address they use, and adding or removing a server is invisible to them. It gives you scale (more capacity than one server), availability (health checks remove failed backends), maintainability (drain a backend, upgrade, return it), and often security and policy (TLS termination, rate limiting, WAF, authentication).
 
