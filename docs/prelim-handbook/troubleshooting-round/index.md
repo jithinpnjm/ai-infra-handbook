@@ -53,7 +53,7 @@ Build order: Linux, Networking, Kubernetes, GPU workloads, Nebius preliminaries,
 6. Linux networking
 7. Troubleshooting method
 
-**Kubernetes** (6 chapters, in progress)
+**Kubernetes** (7 chapters)
 
 1. Architecture and control plane
 2. Pods, workloads and the node
@@ -61,5 +61,34 @@ Build order: Linux, Networking, Kubernetes, GPU workloads, Nebius preliminaries,
 4. Config, secrets, RBAC and storage
 5. Scheduling and autoscaling
 6. Operations, security and troubleshooting
+7. Bare-metal Kubernetes
 
-**GPU workloads**, **Nebius preliminaries** and **Python**: to follow, in the same way.
+**GPU workloads** (11 chapters)
+
+1. Operating GPU nodes and the NVIDIA stack
+2. NVLink, Fabric Manager and GPU health
+3. GPU troubleshooting scenarios, training and inference basics
+4. GPUs in Kubernetes
+5. Slurm for GPU clusters
+6. Multi-node jobs and batch scheduling
+7. GPU end to end: flow and triage
+8. RDMA fundamentals
+9. NCCL, GPUDirect and pod networking
+10. RoCEv2, PFC, ECN and DCQCN
+11. InfiniBand and fabric diagnostics
+
+**Nebius interview** (6 chapters)
+
+1. The loop and the role
+2. Linux triage, files and syscalls
+3. CPU, memory, disk and network
+4. The console round
+5. Kubernetes, Terraform and PromQL
+6. Post-mortems and on-call
+
+**Observability** (2 chapters)
+
+1. Metrics, logs, traces and alerting
+2. Reliability, incidents and on-call
+
+**Python**: to follow, after the trim.
