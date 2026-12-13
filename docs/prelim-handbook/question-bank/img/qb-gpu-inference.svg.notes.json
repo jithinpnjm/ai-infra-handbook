@@ -1,0 +1,1 @@
+[["Typical failures", "Slow first token: long queue or large prompts. Slow tokens: batch too big or GPU throttled. Out-of-memory: KV cache or model too large for the GPU.", "Errors under load: queue full, no autoscaling, one bad replica. Fix with p95/p99 alerts, queue-depth autoscaling, canary rollouts and quick rollback."]]
