@@ -55,6 +55,7 @@ Example: "Why is my pod being restarted?" Kubernetes: the container exited or wa
 | 5. Python | what interviews ask, tricks, one-liners, tested snippets |
 | 6. Nebius, simplified | the long Nebius volume reduced to questions and short answers |
 | 7. Coding, 20 problems | HackerRank-style problems with how to think and tested solutions |
+| 9. Linux: chapter to video map | Which free video or course matches each Linux section |
 | 8. GPU, GPU networking, Slurm | GPUs in Kubernetes, NVLink/InfiniBand/RoCE/NCCL, Slurm basics |
 | Basics: key flows and measuring | kubectl connection flow, uptime, performance, SSH, TLS, ports and numbers (read second) |
 
