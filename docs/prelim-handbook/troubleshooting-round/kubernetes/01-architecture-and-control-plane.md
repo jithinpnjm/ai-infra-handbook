@@ -28,6 +28,10 @@ A tiny example makes this concrete. You ask for three copies of a web app. The c
 
 ### 1. The big picture
 
+![Kubernetes architecture](/img/tr/k8s-01/01-architecture.jpg)
+
+*Figure 5.3.1. Control plane and worker node components, and what talks to what.*
+
 "kubectl is timing out, so the cluster is down" hides several possible failures: an overloaded API server, slow etcd, a broken network path. Only a map of the whole cluster splits that sentence into separate questions. Two rules explain most of the architecture, and almost every failure breaks one of them.
 
 1. **The API server is the only component that reads and writes etcd.** The scheduler, controllers, kubelets, kube-proxy, operators and `kubectl` all talk to the API server instead. That gives one place for authentication, authorization, admission, validation, defaulting, versioning and auditing.
@@ -80,6 +84,10 @@ Find the controller that owns the object you are debugging. A Deployment that ne
 Separates out cloud-provider logic: the node controller deletes nodes whose VM is gone, the route controller handles routes, the service controller creates cloud load balancers for `Service type=LoadBalancer`, plus volume integrations. On bare metal or GPU clouds it may be absent; MetalLB, kube-vip or a provider controller may replace it. Check before planning load balancing, or a `Service type=LoadBalancer` stays pending forever.
 
 #### Static pods and manifests on a kubeadm node
+
+![kubeadm node](/img/tr/k8s-01/06-kubeadm-node.jpg)
+
+*Figure 5.3.3. Files on a kubeadm control-plane node and how to read logs without the API.*
 
 A static pod is a pod that the kubelet starts from a YAML file on its own disk, not from the API. The control plane pods on a kubeadm cluster are static pods. This is how the cluster can start before its own API server exists, because the kubelet does not need the API to start them.
 
@@ -212,6 +220,10 @@ A Deployment shows 3 desired and 2 ready. The Deployment controller finds the Re
 When an object misbehaves, compare its `spec` with its `status`; the gap shows what controllers have not done yet.
 
 ### 5. From `kubectl apply` to a running container
+
+![From apply to container](/img/tr/k8s-01/02-apply-to-container.jpg)
+
+*Figure 5.3.2. Eight steps from kubectl apply to a running container, with a first check at each.*
 
 Where does a pod actually come from? A relay of components, none of which calls another directly. Each picks up work from the API server and writes its result back. The arrows always point at the API server, never between two workers: the kubelet does not hear from the scheduler, it hears from the API server that a pod now has its node name. So you debug a stuck pod by looking at object state.
 
@@ -583,6 +595,10 @@ Owner references and finalizers are covered in the controllers section. Both are
 
 ### 2. The request pipeline
 
+![API server request pipeline](/img/tr/k8s-01/03-request-pipeline.jpg)
+
+*Figure 5.5.1. The API server request pipeline and the error each stage returns.*
+
 A request can be rejected at several points; knowing the order tells you where to look when a call fails.
 
 1. **Authentication** decides who is calling and produces a user, groups and extras. Options: client certificates (kubeadm admin, kubelet, controller-manager), ServiceAccount tokens (projected, audience-bound, short-lived JWTs verified with the SA signing key), OIDC id tokens, webhook token review, authenticating proxy headers. An anonymous request becomes `system:anonymous` unless disabled.
@@ -658,6 +674,10 @@ Field managers matter when Argo CD, Terraform, the HPA and operators touch one o
 `DELETE` takes a `propagationPolicy` (`Foreground`: dependents first then owner; `Background`: owner first, garbage collector cleans up; `Orphan`: dependents left ownerless) and `gracePeriodSeconds`. An object with finalizers gets a `deletionTimestamp` and stays until controllers remove them, a common cause of namespaces, PVCs and custom resources stuck in Terminating. `kubectl delete --force --grace-period=0` skips graceful termination and is dangerous for StatefulSets and shared storage: a second copy can start while the first still writes to the same disk.
 
 ### 5. etcd internals
+
+![etcd](/img/tr/k8s-01/04-etcd.jpg)
+
+*Figure 5.5.2. etcd quorum, size limits and health commands.*
 
 #### Data model and Raft
 
@@ -965,6 +985,10 @@ In simple words, a controller is a small program that watches one kind of object
 A tiny example: you delete one pod that belongs to a Deployment. Within seconds a new pod appears. The ReplicaSet controller saw that the count was one short, so it made one more pod.
 
 ### 1. The controller pattern
+
+![Reconcile loop](/img/tr/k8s-01/05-reconcile-loop.jpg)
+
+*Figure 5.6.1. The controller reconcile loop.*
 
 You delete a pod that belongs to a Deployment and a replacement appears. Nobody typed a command. That is the controller pattern.
 

@@ -43,7 +43,7 @@ Build order: Linux, Networking, Kubernetes, GPU workloads, Nebius preliminaries,
 12. Shell scripting that survives production (new)
 13. Linux troubleshooting playbook (new)
 
-**Networking** (7 chapters, in progress)
+**Networking** (7 chapters)
 
 1. How networks work
 2. Ethernet, IP and routing
@@ -53,4 +53,13 @@ Build order: Linux, Networking, Kubernetes, GPU workloads, Nebius preliminaries,
 6. Linux networking
 7. Troubleshooting method
 
-**Kubernetes**, **GPU workloads**, **Nebius preliminaries** and **Python**: to follow, in the same way.
+**Kubernetes** (6 chapters, in progress)
+
+1. Architecture and control plane
+2. Pods, workloads and the node
+3. Services, DNS, ingress and pod networking
+4. Config, secrets, RBAC and storage
+5. Scheduling and autoscaling
+6. Operations, security and troubleshooting
+
+**GPU workloads**, **Nebius preliminaries** and **Python**: to follow, in the same way.

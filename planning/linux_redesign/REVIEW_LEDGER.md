@@ -47,3 +47,8 @@ Rule from the owner: do NOT trim now. Build everything in full. Record here, per
 - net-03: new ss/tcpdump/nstat/conntrack/iperf3 commands written from memory, untested; checkpoint 2 cites a book chapter text replaced with plain wording; kept source numbers (2xMSL 60s, syn retries ~127s).
 - net-01 fig 04 shows 100 B example payload vs chapter's 37 B example (labelled example).
 - net-05 fig 02 shows 'GPU 6' twice on server B (label typo).
+
+## 2026-12-13 additions
+- k8s-01 fig 02: "kubectl get pods ~w" shows tilde instead of -w (image artefact).
+- net-04..07 and K8s 1-6 agent uncertainties: new commands (etcdutl restore flags, kubeadm certs renew, crictl socket, tshark field names, nstat counters, resolvectl syntax, dig/delv DNSSEC) were written from memory and not run on a live system; version facts (resync 10h, node-monitor-grace-period, kube-proxy hash jumps, kernel 5.x notes, CVE ids) kept from source unverified; K8s-04 uses `--subresource=log` in new text but `logs` in checkpoint 17, make consistent; k8s-03 GPU networking/Flannel/Calico sections have no checkpoints; `nc -zvu` unreliable for UDP.
+- k8s-02 fig 02 typo "untlerated" (should be tolerated); fig 05 typo "Endpoislice" (EndpointSlice). Regenerate if time.

@@ -36,6 +36,10 @@ A tiny example makes this concrete. A Deployment asks for three copies of a web 
 
 ### 1. The pod
 
+![Anatomy of a Pod](/img/tr/k8s-02/01-pod-anatomy.jpg)
+
+*Figure 5.7.1. Pod anatomy: init containers, sidecars, app containers, shared network and volumes.*
+
 When a node disappears at 2 a.m., its pods disappear with it. Nothing carries them to a healthy machine. A controller can create replacements, but the original does not come back. Almost every decision about pods is a decision about what happens after that.
 
 A pod is the smallest unit Kubernetes schedules. It holds one or more containers that share a network namespace (one IP, one port space), optionally IPC and PID namespaces, plus volumes and a cgroup parent. Its containers are scheduled together onto one node and talk over `localhost` and shared volumes. Put together what must live and die on the same machine; separate what can live anywhere.
@@ -250,6 +254,10 @@ Checks on a GPU node: `kubectl describe node <node>` shows `nvidia.com/gpu` unde
 
 ### 3. Workload controllers: choosing
 
+![Workload controllers](/img/tr/k8s-02/03-controllers.jpg)
+
+*Figure 5.7.3. Which workload controller to choose.*
+
 #### Why a bare Pod is not enough
 
 A Pod scheduled to a node stays there; if the node fails nothing reschedules it, and running several copies means creating each by hand. Controllers automate this (*Kubernetes: Up and Running* introduces ReplicaSets, which create multiple identical Pods and re-create them after a node failure).
@@ -451,6 +459,10 @@ func main() {
 Handle `SIGTERM` even with nothing to clean up: the process stops sooner and frees node resources. The `preStop` hook buys time for load balancers to learn the pod is leaving, and the signal handler makes sure the server finishes what it already accepted.
 
 ### 4. Operating pods
+
+![Pod failure states](/img/tr/k8s-02/02-failure-states.jpg)
+
+*Figure 5.7.2. Common pod failure states and the first check for each.*
 
 Ask the pod in order: what state is it in, what did the cluster do to it and when, what did the app say before it stopped? The early commands are cheapest.
 
@@ -724,6 +736,10 @@ In simple words, this part follows one pod from the moment you apply it to the m
 A tiny example: you run `kubectl apply -f pod.yaml`. The API server saves the pod as Pending with no node. The scheduler writes a node name into it. The kubelet on that node creates the sandbox, pulls the image and starts the container. Each step can fail, and each failure leaves a trace in the pod events.
 
 ### 1. Timeline overview
+
+![Life of a pod](/img/tr/k8s-02/05-pod-life.jpg)
+
+*Figure 5.8.1. The life of a pod, with failure and debug command per stage.*
 
 When a pod stalls, the first question is which hand-off failed. Each arrow in the diagram is one hand-off, so a stalled pod is stuck at one of them. Solid arrows are requests (the sender often waits for an answer); dashed lines are notifications and watches flowing back. When debugging, look for the component waiting on something it does not control, such as a registry or storage backend; that is usually where the time goes.
 
