@@ -1016,6 +1016,10 @@ Mark secondary interfaces so they never provide a default route. Check `ip route
 
 ### Scenario 20: DNS lookups take five seconds, then fail
 
+![Slow DNS lookups: where the five seconds go](/img/tr/linux-13/07-slow-dns.jpg)
+
+*Figure 1.30.1. Why a stale nameserver causes a five-second pause, how to diagnose it and the durable fix.*
+
 #### Task statement
 
 Every package install on the node pauses for about five seconds before it fails to resolve `mirror.internal`. The corporate DNS server is `10.0.0.2`. Make lookups answer quickly, and do not change the corporate DNS server.

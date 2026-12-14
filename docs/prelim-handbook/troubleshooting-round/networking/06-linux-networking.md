@@ -566,6 +566,10 @@ Also set `rp_filter` to 2 (loose) or 0, and `arp_ignore=1` with `arp_announce=2`
 
 ### 3. MTU design
 
+![MTU: why big packets stall](/img/tr/net-06/08-mtu.jpg)
+
+*Figure 2.24.1. Path MTU, tunnel overhead, the MTU black hole, how to test it and where to fix it.*
+
 Every device on a layer-2 segment must agree on the MTU: hosts, switch ports, VLAN interfaces, bonds, bridges, virtual switches and overlays. One device with a smaller value is enough to cause "small works, large hangs", because the large packet is dropped or split.
 
 | Network | Typical MTU | Notes |
@@ -897,6 +901,10 @@ sudo tcpdump -d 'tcp port 22'                     # show the compiled BPF byteco
 `-n`/`-nn` stop name lookups (which slow output), `-w` writes to a file (safer than live reading), `-C`/`-W` make a ring buffer, `-G` rotates on a timer. Read `sudo tcpdump -nni eth0 -s 96 -w /tmp/c.pcap 'host 10.0.0.5 and tcp'` piece by piece: `sudo` allows a raw socket, `-nni eth0` is no lookups on eth0, `-s 96` keeps 96 bytes per packet, `-w` writes to a file, and the single-quoted filter stops the shell reading spaces and `&`.
 
 ### 4. A capture-driven troubleshooting workflow
+
+![Packet capture: from question to answer](/img/tr/net-06/07-packet-capture.jpg)
+
+*Figure 2.26.1. Where to capture, tcpdump flags and filters, reading a handshake, and the capture workflow.*
 
 A capture of everything answers nothing, while one aimed at a precise question often answers it in a minute. For an intermittent reset, put a ring buffer on both client and server that stops when a reset appears, so both files hold the moments before it, then open them together to see whether the reset started on the client, the server or a middlebox.
 

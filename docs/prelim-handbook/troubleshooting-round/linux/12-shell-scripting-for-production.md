@@ -178,6 +178,10 @@ Some programs use a non-zero code for normal conditions. `grep` returns 1 when i
 
 ### 4. Conditionals
 
+![Shell control flow and exit codes](/img/tr/linux-12/02-control-flow.jpg)
+
+*Figure 1.9.2. Exit codes, special parameters, tests, chaining, loops and common traps.*
+
 In simple words, a conditional lets a script choose between two paths, such as "if the GPU count is right, go on, otherwise stop".
 
 Every script you write will have branches: if the GPU count matches, if the mount point exists, if the package is already installed. Shell gives you a small set of tools for those decisions, and they do not behave like the conditionals in other languages.

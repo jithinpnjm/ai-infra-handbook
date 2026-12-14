@@ -278,6 +278,10 @@ With VRFs (a separate routing table on the same router), the first lookup happen
 
 ### 2. VXLAN
 
+![VXLAN overlay: encapsulation and EVPN](/img/tr/net-05/07-vxlan-evpn.jpg)
+
+*Figure 2.17.1. How VXLAN wraps a frame between two VTEPs, the MTU cost, and EVPN as the control plane.*
+
 Virtual machines on hypervisors across a routed network must sit on the same Layer-2 segment and keep their address and neighbours when they move between racks. VXLAN (Virtual eXtensible LAN) carries Ethernet frames over UDP so a routed L3 network can provide L2 segments to hosts and VMs.
 
 ```text

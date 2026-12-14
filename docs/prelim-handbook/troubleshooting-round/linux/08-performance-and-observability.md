@@ -658,6 +658,10 @@ For RDMA, the `perftest` suite gives the same kind of test. Commands such as `ib
 
 ### 7. How to benchmark correctly
 
+![Benchmarking correctly: fio and iperf3](/img/tr/linux-08/07-benchmarking.jpg)
+
+*Figure 1.25.1. fio and iperf3 basics and the eight-step method for a trustworthy benchmark.*
+
 #### The rules
 
 Warm up, and discard the first part of the run. Repeat the run, and report the median and the spread. Measure steady state, not the first burst. Name the cache state, because a warm cache and a cold cache give different numbers. Check the limiter with a monitoring tool while the test runs. Compare the result with its theoretical maximum, and treat vendor numbers as upper bounds. Benchmark the benchmark too. If the load generator is at 100% of a core, the number describes the generator, not the server.
