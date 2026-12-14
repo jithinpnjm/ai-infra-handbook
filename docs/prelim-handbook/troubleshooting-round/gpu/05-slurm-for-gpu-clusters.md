@@ -125,6 +125,10 @@ Suppose the controller crashes in the middle of a run. Already-running jobs keep
 
 ## 6.14 Slurm GPU scheduling: GRES, NVML autodetect, MIG and device constraints
 
+![Slurm and GPUs: GRES and isolation](/img/tr/gpu-05/10-slurm-gres.jpg)
+
+*Figure 6.14.1. slurm.conf, gres.conf, requesting GPUs and cgroup device isolation.*
+
 ### Basics before you start
 
 In simple words, Slurm does not know a GPU by itself. It knows only what you tell it. A generic resource, called a GRES, is any countable item that a job can ask for. GPUs are the most common GRES. You list GPUs in two places. The `slurm.conf` file names the type of resource and how many a node has. The `gres.conf` file says where each GPU lives on the device side, such as `/dev/nvidia0`.
@@ -477,6 +481,10 @@ By default, a job step claims the CPUs and GPUs allocated on its nodes exclusive
 </details>
 
 ## 6.16 Multi-node training on Slurm: PMIx, torchrun, NCCL environment, binding
+
+![Multi-node training on Slurm](/img/tr/gpu-05/11-multinode-slurm.jpg)
+
+*Figure 6.16.1. sbatch, srun or torchrun launch, rendezvous, NCCL settings and failures.*
 
 ### Basics before you start
 

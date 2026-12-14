@@ -112,6 +112,10 @@ If `nvidia-fabricmanager` fails to start after a reboot, or an NVLink fails to i
 
 ## 6.29 nccl-tests and fabric benchmarking
 
+![nccl-tests and NCCL debugging](/img/tr/gpu-09/10-nccl-tests-debug.jpg)
+
+*Figure 6.29.1. Benchmark flow, reading all_reduce_perf, transport logs and first checks.*
+
 ### Basics before you start
 
 In simple words, a fabric is the network that joins the GPU servers. On an AI cluster the fabric is high-speed InfiniBand or RoCE (RDMA over Converged Ethernet). Its links are rated in gigabits per second (Gbps) or gigabytes per second (GB/s). One byte is eight bits, so 400 Gbps is about 50 GB/s.
@@ -381,6 +385,10 @@ Comparing {seq_id, op_type, tensor_bytes, state} across all W ranks at target se
 
 ## 6.31 GPUDirect RDMA
 
+![GPUDirect RDMA and the AI network playbook](/img/tr/gpu-09/11-gpudirect-playbook.jpg)
+
+*Figure 6.31.1. GPUDirect RDMA data path, requirements and the bottom-up network playbook.*
+
 ### Basics before you start
 
 In simple words, GPUDirect is a set of NVIDIA features that let other devices talk to GPU memory without a detour through the CPU's memory. Normally a network card or a disk hands its data to host RAM first, and the GPU copies it again from there. A copy through host RAM costs time and memory bandwidth. GPUDirect removes that copy.
@@ -543,6 +551,10 @@ Look at where each rank stops. In a starved or straggler failure, most ranks rea
 </details>
 
 ## 6.33 Secondary networks: Multus, SR-IOV device plugin and RDMA device plugin
+
+![Secondary networks: Multus and SR-IOV](/img/tr/k8s-11/01-multus-sriov.jpg)
+
+*Figure 6.33.1. Multus, SR-IOV and RDMA device plugins giving a pod a second interface.*
 
 ### Basics before you start
 

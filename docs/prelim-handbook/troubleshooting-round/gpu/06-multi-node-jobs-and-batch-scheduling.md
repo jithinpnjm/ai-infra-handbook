@@ -113,6 +113,10 @@ Without gang scheduling, kube-scheduler binds pods from both jobs as capacity ap
 
 ## 6.20 Kueue, Volcano and scheduler plugins
 
+![Kueue: queues, quota and admission](/img/tr/k8s-09/01-kueue.jpg)
+
+*Figure 6.20.1. Kueue admission flow, ClusterQueue quota, cohorts and preemption.*
+
 ### Basics before you start
 
 In simple words, a shared GPU cluster has many teams and many jobs. Something must decide which job runs now, which waits, and how much of the cluster each team may use. Scheduling is that decision. This part explains the tools that make it work, and where each one sits in the flow.
@@ -196,6 +200,10 @@ Quota accounting in `cluster-queue-h100` counts admitted requests against `nomin
 </details>
 
 ## 6.21 JobSet, LeaderWorkerSet, PyTorchJob and the MPI operator
+
+![Multi-node controllers: which one and why](/img/tr/k8s-09/02-multinode-controllers.jpg)
+
+*Figure 6.21.1. PyTorchJob, JobSet, LeaderWorkerSet and MPIJob, and the partial-start trap.*
 
 ### Basics before you start
 

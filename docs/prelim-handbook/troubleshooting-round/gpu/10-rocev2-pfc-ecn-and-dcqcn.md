@@ -14,6 +14,10 @@ The chapter has three parts. Part 6.24 covers the transport itself: the packet h
 
 ## 6.24 RoCEv2 transport and congestion management
 
+![RoCEv2: ECN, DCQCN and PFC](/img/tr/gpu-10/10-roce-ecn-pfc.jpg)
+
+*Figure 6.24.1. ECN marking, CNP, DCQCN rate cuts, PFC as the safety net, and checks.*
+
 ### Basics before you start
 
 In simple words, this part explains how two GPU servers send data to each other over an Ethernet network, using RDMA. Each word below is used in the rest of the part.

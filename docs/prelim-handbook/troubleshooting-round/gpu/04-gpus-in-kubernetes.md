@@ -16,6 +16,10 @@ Scheduling basics and day-to-day GPU node operations are covered in the Kubernet
 
 ## 6.7 Device plugin, container toolkit, CDI and runtime classes
 
+![Container runtime path to a GPU](/img/tr/k8s-08/03-runtime-path-gpu.jpg)
+
+*Figure 6.7.1. Device plugin, container toolkit, RuntimeClass and CDI giving a container access to a GPU.*
+
 ### Basics before you start
 
 In simple words, this part explains how a GPU goes from a card in a server to a device that a container can use. Three software contracts sit between a pod manifest and a working CUDA program.
@@ -219,6 +223,10 @@ The root cause is the host driver and hardware initialization layer. It shows up
 </details>
 
 ## 6.8 Node feature discovery and GPU feature discovery
+
+![Node and GPU feature discovery](/img/tr/k8s-08/01-nfd-gfd.jpg)
+
+*Figure 6.8.1. How NFD and GFD label a GPU node and how pods use those labels.*
 
 ### Basics before you start
 
@@ -481,6 +489,10 @@ Picture an engineer on call, with a GPU node that will not join the pool. Try ea
 </details>
 
 ## 6.11 Scheduling GPUs: requests, Topology Manager, CPU and NUMA alignment
+
+![NUMA-aware GPU scheduling](/img/tr/k8s-08/02-numa-scheduling.jpg)
+
+*Figure 6.11.1. NUMA nodes, the static CPU Manager, Topology Manager policies and TopologyAffinityError.*
 
 Decide early whether you are looking at a scheduler problem or a node-local problem. A scheduler problem leaves the pod Pending with a `FailedScheduling` event. A node-local problem happens after binding, inside kubelet, and shows up as `TopologyAffinityError` or a container creation error.
 

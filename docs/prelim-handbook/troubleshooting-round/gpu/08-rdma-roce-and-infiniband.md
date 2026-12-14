@@ -16,6 +16,10 @@ The study order is simple. First learn why RDMA exists. Then learn how the softw
 
 ## 6.23 RDMA fundamentals: verbs, queue pairs and memory registration
 
+![RDMA: verbs, queue pairs and memory registration](/img/tr/gpu-08/10-rdma-verbs.jpg)
+
+*Figure 6.23.1. TCP kernel path versus RDMA, the verbs objects, QP states and operations.*
+
 ### Basics before you start
 
 In simple words, RDMA lets one computer place data straight into another computer's memory. The normal network path asks the operating system to handle every packet. RDMA skips most of that work. The network card does the work in hardware.

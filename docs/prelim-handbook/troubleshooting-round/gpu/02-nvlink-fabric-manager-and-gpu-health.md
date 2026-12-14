@@ -12,6 +12,10 @@ A GPU node can pass every basic check and still run slowly, or fail a large job.
 
 ## 6.3 Fabric Manager, NVSM and NVLink domains
 
+![NVLink, NVSwitch and Fabric Manager](/img/tr/gpu-02/10-fabric-manager.jpg)
+
+*Figure 6.3.1. NVSwitch fabric, what Fabric Manager does and how a stopped service shows up.*
+
 ### Basics before you start
 
 In simple words, a GPU server holds several GPUs that must talk to each other fast. NVLink is NVIDIA's fast link between GPUs. An NVSwitch is a chip that connects many NVLink ports, so any GPU can reach any other GPU through it. Fabric Manager is the background program that sets up those switches before any work can use them.

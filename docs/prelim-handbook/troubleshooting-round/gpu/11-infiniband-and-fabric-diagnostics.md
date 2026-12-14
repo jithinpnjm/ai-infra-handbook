@@ -18,6 +18,10 @@ The rule for the whole chapter is simple. Start with the lowest layer, check por
 
 ## 6.27 InfiniBand fundamentals and addressing
 
+![InfiniBand fabric basics](/img/tr/gpu-11/10-ib-basics.jpg)
+
+*Figure 6.27.1. Subnet manager, addresses, port states, links and partitions.*
+
 ### Basics before you start
 
 In simple words, InfiniBand is a high-speed network built for data centers and clusters. It is not Ethernet. It has its own cables, its own switches, and its own addresses. Each machine plugs into the fabric with a network card. On InfiniBand, that card is called a Host Channel Adapter, or HCA.
@@ -414,6 +418,10 @@ Port 2 : Base lid 1361 (decimal in ibstat) == 0x551 (hex in ibstatus) | SM lid 6
 ---
 
 ## 6.28 InfiniBand diagnostics, UFM and operations
+
+![InfiniBand diagnostics and UFM](/img/tr/gpu-11/11-ib-diagnostics-ufm.jpg)
+
+*Figure 6.28.1. Seven-gate InfiniBand method with tools, counter trends and UFM.*
 
 ### Basics before you start
 

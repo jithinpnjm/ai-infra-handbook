@@ -16,6 +16,10 @@ The numbers in this chapter come from constructed incident examples. They teach 
 
 ## 6.5 GPU troubleshooting scenarios
 
+![GPU job slow, OOM or hung: triage](/img/tr/gpu-03/10-slow-oom-hang.jpg)
+
+*Figure 6.5.1. Classify a slow, out-of-memory or hung GPU job and pick the evidence.*
+
 ### Basics before you start
 
 In simple words, a troubleshooting scenario is one failure told as a story. It starts with what someone reports. It ends with a fix and a check that the problem is gone.
@@ -187,6 +191,10 @@ Rebalance the dataset shards so each rank gets a similar size. Free space on the
 Put per-rank iteration timers after `torch.cuda.synchronize()` and before `dist.all_reduce`. A timer placed after the collective includes the time that fast ranks spent waiting for the slow one.
 
 ### 5. GPU missing
+
+![GPU missing, throttled, errors, invisible in a container](/img/tr/gpu-03/11-missing-throttle-xid-container.jpg)
+
+*Figure 6.5.2. Four common GPU problems: symptom, first checks and cause.*
 
 #### Basics before you start
 
@@ -476,6 +484,10 @@ Both nvidia-smi and the PyTorch utilization query report the share of sampling i
 </details>
 
 ## 6.6 Training, inference and monitoring for the console round
+
+![GPU metrics and alerts](/img/tr/gpu-03/12-metrics-alerts.jpg)
+
+*Figure 6.6.1. Training and inference on the GPU, key metrics, DCGM to Prometheus and alerts.*
 
 This part explains the workloads that run on a GPU node, and the views that tell you whether they are healthy. The first sections cover training. The next sections cover inference, which is how a trained model answers users. The last sections cover metrics and alerts. Each topic is covered in full here, so you do not need another book.
 

@@ -58,3 +58,4 @@ Rule from the owner: do NOT trim now. Build everything in full. Record here, per
 - linux-13 fig 08 fstab: stray quote in 'fixed and tolerant')' label
 - obs-01 fig 04 alertmanager: typo 'soneone' (someone)
 - neb-05 fig 03 promql: minor garbled text in panel 7 right box
+- k8s-08 fig 01 nfd-gfd: 'Silent misplacement' label slightly garbled (accepted)
