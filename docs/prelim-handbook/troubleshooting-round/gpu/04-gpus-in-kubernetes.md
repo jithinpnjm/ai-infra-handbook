@@ -80,6 +80,10 @@ When a pod fails at sandbox creation, check the handler stanza in the containerd
 
 ### 3. Advanced: the Kubernetes device plugin contract and the resource model
 
+![How a pod gets a GPU](/img/tr/gpu-04/01-pod-gets-gpu.jpg)
+
+*Figure 6.7.1. Device plugin registration, node capacity and allocatable, scheduling, Allocate and device injection, with the three failure points.*
+
 Once the host driver and the container runtime are set up on a worker node, the control plane still does not know that the machine owns eight healthy GPUs. Until a device plugin reports those devices to kubelet, the scheduler leaves every GPU pod in Pending. Pending means the pod is waiting and has not started.
 
 Kubernetes closes this gap through the device plugin framework. Every major accelerator vendor implements the same four-function gRPC contract. gRPC is a remote-call framework that uses protocol buffers. The contract covers device discovery, resource allocation, health monitoring, and scheduler integration. Because every vendor uses the same contract, kubelet does not need special code for NVIDIA, AMD or Google hardware. It only needs the plugin to speak the contract.
@@ -359,6 +363,10 @@ flowchart TD
 Read the diagram from the top. Nothing downstream of the driver check starts until that check passes. The driver check is the single gate that most other gates depend on. It is the first place to look when a node stays quiet.
 
 ### 2. Intermediate: operand dependency ordering, init containers and the operator validator
+
+![GPU Operator: what runs on a node](/img/tr/gpu-04/02-gpu-operator.jpg)
+
+*Figure 6.9.1. GPU Operator operands, start order and the validator init sequence.*
 
 The operator enforces order on each node in two ways. It places gating init containers inside each DaemonSet pod. It also runs a dedicated validator pod with four stages. Think of the init containers as a lock on each door. The validator is the final inspection before the building opens to tenants.
 

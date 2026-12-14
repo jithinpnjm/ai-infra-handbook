@@ -45,6 +45,10 @@ In this part you learn how the physical layer works, how each port gets its addr
 
 ### 2.2 Physical state versus logical link-layer port state machine
 
+![InfiniBand: link states and checks](/img/tr/gpu-11/01-ib-link-states.jpg)
+
+*Figure 6.27.1. InfiniBand port states, subnet manager, key commands, error counters and common failures.*
+
 A common trap starts with a solid green link light. Picture a technician walking a row of racks. The technician sees the green light on a switch port and assumes the server is ready for jobs. On InfiniBand, though, a green light only means the physical transceivers have locked onto each other's signal. A transceiver is the small module that turns electrical signals into light, or back again. If the logical link state has not reached the active stage, every application Queue Pair on that port fails to send data.
 
 A green light is still useful. It tells you the cable and the transceivers work at the physical layer. The mistake is treating it as the whole story. Treat the light as the first of several checks. The logical state, the Base LID and the lane width are the rest of the checks.

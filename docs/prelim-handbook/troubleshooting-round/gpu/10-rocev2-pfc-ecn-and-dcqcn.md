@@ -45,6 +45,10 @@ The four things that go wrong most often are a straggler that stalls a collectiv
 
 ### 3. Six Clos congestion points, ECN and PFC
 
+![RoCEv2: PFC, ECN and DCQCN](/img/tr/gpu-10/01-pfc-ecn-dcqcn.jpg)
+
+*Figure 6.24.1. How PFC, ECN and DCQCN work together, and the three failure patterns.*
+
 If you design a non-blocking, 1:1 non-oversubscribed Clos fabric with 400 Gbps or 800 Gbps links, you may expect congestion to disappear. During distributed training, however, synchronized GPUs burst elephant flows at line rate, and only a few flows are involved. Those bursts cause hash collisions and endpoint incast bottlenecks at six distinct locations across 3-stage and 5-stage Clos fabrics. Incast means many senders converge on one receiver at once. A non-oversubscribed design guarantees enough total capacity, but it does not guarantee that the capacity is spread evenly across the links that a burst happens to use.
 
 #### 3.2 Explicit Congestion Notification and Congestion Notification Packets

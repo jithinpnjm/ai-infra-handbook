@@ -188,6 +188,10 @@ Rehearse on staging. Write down the expected output of each check before you sta
 
 ### 4. Backing up and restoring etcd
 
+![etcd backup, restore and safe upgrades](/img/tr/k8s-06/02-etcd-upgrades.jpg)
+
+*Figure 5.20.1. etcd snapshot and restore, and the safe upgrade order for control plane and workers.*
+
 #### Basics before you start
 
 In simple words, etcd is the database that holds every object in the cluster, such as pods, Secrets and deployments. A snapshot is a copy of that database at one moment. A restore builds a new etcd data directory from a snapshot. A cluster's recovery speed depends on how good your last snapshot is.
@@ -360,6 +364,10 @@ When `/etc/kubernetes/pki/{apiserver,apiserver-kubelet-client,front-proxy-client
 
 ### 1. The Kubernetes PKI
 
+![Kubernetes certificates and expiry](/img/tr/k8s-06/03-certificates.jpg)
+
+*Figure 5.21.1. Cluster, etcd and front-proxy CAs, leaf certificates, renewal flow and what expiry looks like.*
+
 #### Basics before you start
 
 In simple words, a certificate is a signed file that proves who a server or a client is. A certificate authority (CA) is the trusted signer that creates those files. A private key is the secret half of the pair, and it must never leave the machine that owns it. PKI (public key infrastructure) is the whole set of CAs, certificates and keys. A kubeadm cluster keeps its PKI in `/etc/kubernetes/pki`.
@@ -460,6 +468,10 @@ In simple words, these are the failures seen most often in this section. Each it
 ## 5.22 Troubleshooting Kubernetes from the node: crictl, nsenter, tcpdump and ip
 
 ### 1. Method
+
+![Node NotReady: what to check](/img/tr/k8s-06/01-node-notready.jpg)
+
+*Figure 5.22.1. Node NotReady checklist: conditions, kubelet, runtime, CNI, pressure, certificates, clock and API path.*
 
 #### Basics before you start
 

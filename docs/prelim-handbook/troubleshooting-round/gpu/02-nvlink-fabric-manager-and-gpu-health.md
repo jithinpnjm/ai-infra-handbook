@@ -317,6 +317,10 @@ Page retirement deserves a note of its own, because it looks similar from the ou
 
 ### 3. The 15-code Xid reference and the 3-tier triage framework
 
+![GPU health: Xid, ECC and what to do](/img/tr/gpu-02/01-gpu-health-xid-ecc.jpg)
+
+*Figure 6.4.1. Xid codes, ECC and row remapping, the dcgmi diag ladder, and the watch, drain or RMA decision.*
+
 #### 3.1 The 15-code Xid reference table
 
 A job dies at 3 AM, and the only clue is one line in the kernel log. The line says `NVRM: Xid` followed by a number. When a GPU encounters a hardware or driver exception, the kernel module writes an `NVRM: Xid` line to `dmesg` and `journalctl -k`. Xid is NVIDIA's name for these error reports, and each one carries a numeric code. NVRM is the name of the NVIDIA kernel module. Treating every Xid as a fatal hardware crash drains healthy nodes for user pointer bugs, while ignoring Xids allows corrupted HBM to poison model checkpoints. The skill is to read the code, look up its tier, and then decide whether to restart a pod or take a node out of service. Every on-call engineer and automated node-problem-detector rule should classify Xids using the 15-code, 3-tier framework below. A node-problem-detector is a Kubernetes add-on that reads node logs and reports problems back to the cluster.

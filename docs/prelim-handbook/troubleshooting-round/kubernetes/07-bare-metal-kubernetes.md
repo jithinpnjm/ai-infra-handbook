@@ -293,6 +293,10 @@ One version note matters here. The `v1beta4` format of the kubeadm configuration
 
 ### 4.2 Run kubeadm init
 
+![Bare metal bring-up with kubeadm](/img/tr/k8s-07/01-kubeadm-bringup.jpg)
+
+*Figure 7.4.1. Node prerequisites, kubeadm init, installing a CNI, kubeadm join, and what NotReady means at each step.*
+
 Pull the control-plane images first, then run `kubeadm init` against the file and log its output. Pulling first means the init step does not stall on a slow download halfway through. The logged output is the record of what happened if something fails later. The last lines copy the admin kubeconfig into your home directory, so `kubectl` can reach the cluster as your user.
 
 ```bash
@@ -471,6 +475,10 @@ This chapter builds the stacked topology, because kubeadm handles it and it teac
 
 ### 6.2 The API VIP with kube-vip
 
+![HA control plane on bare metal](/img/tr/k8s-07/02-ha-control-plane.jpg)
+
+*Figure 7.6.1. Stacked etcd, kube-vip API VIP, quorum behaviour and replacing a dead control-plane node.*
+
 A VIP is one address that moves between machines. kube-vip is a small program that holds that address. It runs as a static pod on each control-plane node, and the nodes elect one owner for the address at a time. The owner answers for the VIP. If the owner fails, another node takes over. The commands below generate the manifest on the first node.
 
 ```bash
@@ -556,6 +564,10 @@ kubectl get svc web -n team-a -o wide
 If you see `<pending>` under EXTERNAL-IP on a bare-metal cluster, the cause is almost always a missing load balancer tool, not a broken Service.
 
 ### 7.2 MetalLB in Layer 2 mode
+
+![MetalLB on bare metal](/img/tr/k8s-07/03-metallb.jpg)
+
+*Figure 7.7.1. Why a LoadBalancer Service stays Pending, how MetalLB assigns and announces an IP, and failover.*
 
 MetalLB is an open source load balancer for bare metal. It has two modes. In Layer 2 mode, one node answers ARP for the external IP, and it sends traffic to the Service's pods. If that node fails, another node takes over. Layer 2 is simple, and it needs no router configuration. Its limit is that one node carries the traffic for each address at a time.
 

@@ -248,6 +248,10 @@ A physical state of LinkUp means the optical transceiver, laser and cable have l
 
 ### Basics before you start
 
+![Debugging NCCL: what to read](/img/tr/gpu-09/01-debug-nccl.jpg)
+
+*Figure 6.30.1. NCCL_DEBUG output, transport choice, key environment variables and the usual causes of hang, timeout and slow bandwidth.*
+
 In simple words, a hang is a job that stops moving without crashing. A timeout is a timer that gives up and reports an error after a set wait. On a GPU cluster, a timeout is often the only message you get, and it is often misleading.
 
 Most distributed training uses collectives. A collective is a step where every GPU must take part before any GPU can continue. The main ones are AllReduce, ReduceScatter, AllGather, Broadcast, Reduce and AllToAll. Because each one waits for everyone, one late GPU slows down all the others.

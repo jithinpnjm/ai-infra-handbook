@@ -32,6 +32,10 @@ Some words in this part come up again and again. A cgroup is a Linux feature tha
 
 ### 2. The daemons
 
+![Slurm and GPUs: how a job gets its GPUs](/img/tr/gpu-05/01-slurm-gpus.jpg)
+
+*Figure 6.13.1. Slurm daemons, gres.conf with AutoDetect, srun --gres and cgroup device isolation.*
+
 When a job is stuck, the first question is which daemon is involved. Slurm is a small set of cooperating daemons, which are background services that each do one job. Learn their names and responsibilities, because every later part assumes you know them. The diagram below shows where each one sits and which ones talk to which.
 
 `slurmctld`, the controller. This is the single brain of the cluster, listening on port 6817 by default. It holds the authoritative in-memory state of every node, partition, job and reservation. It runs the scheduling algorithms, decides allocations, tells compute nodes what to launch, and notices when nodes stop responding. Think of it as the API server, scheduler and controller-manager of Kubernetes combined in one process. Because so much state sits in one process, much of its work is serialised behind internal locks. That is the root cause of the "controller overloaded" failures in the failure list below. You can run more than one `slurmctld` for high availability, but only one is active at a time (section 5).
@@ -729,6 +733,10 @@ A failed node follows a replacement flow. Drain it with a ticket reference, and 
 Resume a node only after it passes burn-in and acceptance tests, not as soon as the repair is done.
 
 ### 6. Troubleshooting playbook
+
+![Slurm: drained nodes and pending jobs](/img/tr/gpu-05/02-slurm-drain.jpg)
+
+*Figure 6.17.1. Node states, the Reason field, drain and resume, and common pending reasons.*
 
 Picture a channel full of messages that say the cluster feels slow. Some jobs are pending, some nodes are down, and nobody agrees on the cause. The fastest way out is a method you follow every time, starting from the symptom. When something breaks, start by finding the symptom in this table. You will see what to check and the usual fix for each row.
 

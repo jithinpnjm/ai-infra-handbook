@@ -262,6 +262,10 @@ The commands in step 4 for a PCIe remove and rescan are not given in the source 
 
 ### 3. Decision tree B: a pod is not getting a GPU
 
+![GPU node or pod missing a GPU: triage](/img/tr/gpu-07/01-triage-tree.jpg)
+
+*Figure 6.22.1. Triage tree for a missing GPU node or a pod without a GPU: one command and one fix per branch.*
+
 In simple words, this tree is for a pod that asks for a GPU and does not get one. There are two main cases. The pod is Pending and never starts, or the pod is Running and sees no GPU.
 
 ```mermaid

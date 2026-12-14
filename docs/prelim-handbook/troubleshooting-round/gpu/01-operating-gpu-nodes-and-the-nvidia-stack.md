@@ -113,6 +113,10 @@ Alerting when `nvidia-smi` memory crosses 80 percent produces constant false ala
 
 ### 3. Clocks, power caps and throttle reasons
 
+![Reading nvidia-smi](/img/tr/gpu-01/02-reading-nvidia-smi.jpg)
+
+*Figure 6.1.1. How to read nvidia-smi: header, utilization, memory, temperature, power, throttle reasons and ECC.*
+
 When a GPU slows down, guessing between a hot room, a power cap and an idle workload wastes recovery time. A hot room needs facilities work. A power cap needs someone to find the setting. An idle workload needs a change in the code. Each fix is different, so the diagnosis has to come first. The GPU records the cause of every clock reduction in a bitmask register that you can read. That register is the fastest way to skip the guesswork.
 
 #### 3.1 Decoding the throttle bitmask
@@ -345,6 +349,10 @@ A few more terms come up in this part.
 A tiny example makes the layers clear. `import torch` and `torch.cuda.is_available()` both print success on a broken container. The first tensor allocation then crashes. The import only checks that the device is listed. The crash shows that the GPU could not run the code. The fault sits in the layer that was not tested yet.
 
 ### 1. The seven-layer NVIDIA software stack: from Python to `nvidia.ko`
+
+![The NVIDIA stack on a node](/img/tr/gpu-01/01-nvidia-stack.jpg)
+
+*Figure 6.2.1. The NVIDIA software stack from GPU silicon to the container, with version-mismatch symptoms.*
 
 When a researcher runs a single line of PyTorch code on a GPU, that call crosses seven distinct software and hardware layers. Each layer does one job and hands the work to the next. When any one of those layers is missing or mismatched, the job fails with an opaque runtime error. Knowing which boundary sits inside the container image and which sits on the host is the foundation of GPU troubleshooting. It tells you which team and which image to look at first.
 

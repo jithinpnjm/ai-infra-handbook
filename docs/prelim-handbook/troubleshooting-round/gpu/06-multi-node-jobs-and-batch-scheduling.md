@@ -62,6 +62,10 @@ The problem gets worse on a shared cluster. Suppose a cluster has 12 nodes, whic
 
 ### 2. Gang scheduling
 
+![Gang scheduling and Kueue](/img/tr/gpu-06/01-gang-kueue.jpg)
+
+*Figure 6.19.1. The partial-start deadlock and Kueue all-or-nothing admission.*
+
 #### Gang scheduling and the PodGroup contract
 
 Gang scheduling, also called coscheduling, enforces an all-or-nothing rule for a group of pods. A gang is like a team that boards a bus together or waits at the stop. The scheduler holds every pod in the group in a pending or reserved state. It binds the pods only when the whole minimum group fits at the same time, within a set timeout.
