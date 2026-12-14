@@ -589,6 +589,10 @@ Every service that writes a log needs a rotation rule with a size or time limit.
 
 ### Scenario 10: inodes full from tiny cache files
 
+![Disk full but du disagrees](/img/tr/linux-13/10-disk-du-disagrees.jpg)
+
+*Figure 1.30.4. Inode exhaustion versus a deleted file still held open: two causes of a full disk.*
+
 #### Task statement
 
 The thumbnail service fails with `No space left on device`, but `/var` has free space. Make the service write new thumbnails again, and do not delete any original images.
@@ -834,6 +838,10 @@ Check the config file in `ExecStartPre` with a small validation command, so a ba
 
 ### Scenario 16: a fstab typo sends the node to emergency mode
 
+![Emergency mode from a bad fstab](/img/tr/linux-13/08-fstab-emergency.jpg)
+
+*Figure 1.30.2. How a failed required mount stops boot, how to read the failure, and the fix with nofail.*
+
 #### Task statement
 
 The node stopped at boot, and the console shows emergency mode. The new scratch disk is in `/etc/fstab`. Make the node boot to multi-user mode, and keep the scratch disk mounted.
@@ -897,6 +905,10 @@ The system must report `running`, or `degraded` only for a unit that is not part
 Mount data disks by UUID, and put `nofail` on every non-root line. Run `findmnt --verify` and `mount -a` before each reboot. Keep the console session open when you edit fstab on a remote node.
 
 ### Scenario 18: a stale NFS mount hangs the job
+
+![Stale NFS mount: hung processes](/img/tr/linux-13/09-stale-nfs.jpg)
+
+*Figure 1.30.3. Why a hard NFS mount leaves D-state processes, how to diagnose it and the safe recovery order.*
 
 #### Task statement
 
@@ -1144,6 +1156,10 @@ The new limit must show 65536. The count must stop rising over ten minutes. A co
 Set `LimitNOFILE` in every data service that opens many shards or sockets. Alert on the open-file count, and close files with a context manager or an explicit close. Note the difference between `Too many open files`, which is per process, and `Too many open files in system`, which means the system-wide `fs.file-max` is reached.
 
 ### Scenario 25: the host killed the data loader for memory
+
+![OOM kills: host versus container limit](/img/tr/linux-13/11-oom-kills.jpg)
+
+*Figure 1.30.5. Host-wide OOM versus a container memory-limit kill, exit code 137 and the evidence to read.*
 
 #### Task statement
 

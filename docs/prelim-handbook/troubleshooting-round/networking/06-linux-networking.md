@@ -306,6 +306,10 @@ A tiny example. A server should accept SSH only from the office subnet 10.20.0.0
 
 ### 1. Netfilter architecture
 
+![NAT on Linux: SNAT, DNAT and conntrack](/img/tr/net-06/10-nat-conntrack.jpg)
+
+*Figure 2.23.1. SNAT, DNAT and masquerade at the netfilter hooks, conntrack state and common NAT failures.*
+
 ![Netfilter hooks](/img/tr/net-06/03-netfilter.jpg)
 
 *Figure 2.23.1. Netfilter hooks, tables and rule evaluation.*
@@ -535,6 +539,10 @@ In simple words, this part covers how the kernel chooses where a packet goes, ho
 A tiny example. A server has `eth0` on the office network with default gateway 10.0.0.1, and `eth1` on the storage network with gateway 192.168.1.1. A storage client sends a request to 192.168.1.5 on `eth1`. Without policy routing, the reply leaves through the default route on `eth0`, which is the wrong interface. A rule that says "traffic from 192.168.1.5 uses the storage table" sends the reply back out `eth1`. That is the whole idea of this part in small form.
 
 ### 1. Policy routing
+
+![Policy routing: how Linux picks a route](/img/tr/net-06/09-policy-routing.jpg)
+
+*Figure 2.24.2. ip rule priority, routing tables, longest-prefix match and the multi-homed asymmetric routing fix.*
 
 Normal routing looks only at the destination. A server with two NICs often needs more: a reply should leave by the NIC the request arrived on. **Policy-based routing (PBR)** adds selectors. The kernel first checks a prioritised list of **rules** (`ip rule`), each choosing a routing table by source address, destination, input interface, TOS/DSCP, fwmark, UID/GID range, IP protocol and ports. Then it does the longest-prefix lookup in that table.
 
