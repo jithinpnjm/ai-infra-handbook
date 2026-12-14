@@ -270,6 +270,10 @@ Set a smaller `--max-model-len` that matches your real traffic, or give the cach
 
 ## 5.29 KServe and model-serving platforms
 
+![KServe: from InferenceService to pods](/img/tr/k8s-12/02-kserve.jpg)
+
+*Figure 5.29.1. InferenceService to predictor pods, the two deployment modes, canary split and key failures.*
+
 ### Basics before you start
 
 In simple words, KServe lets you declare "serve this model" as one Kubernetes object, and it builds the Deployment, Service, autoscaling and traffic routing for you. Think of vLLM as the engine and KServe as the car around it.
@@ -319,6 +323,10 @@ A cold start loads gigabytes of weights, which can take minutes. Requests during
 
 ## 5.30 Kubeflow: notebooks, pipelines, training and Katib
 
+![Kubeflow: components on Kubernetes](/img/tr/k8s-12/03-kubeflow.jpg)
+
+*Figure 5.30.1. Kubeflow components mapped to Kubernetes objects and where each fails.*
+
 ### Basics before you start
 
 Kubeflow is a set of separate tools on Kubernetes for the machine learning workflow. You will rarely meet all of it. Know what each piece is and where it breaks.
@@ -359,6 +367,10 @@ Distributed training waits for every worker. The Pending pod needs a GPU or othe
 
 ## 5.31 MLflow on Kubernetes
 
+![MLflow: tracking, artifacts and registry](/img/tr/k8s-12/04-mlflow.jpg)
+
+*Figure 5.31.1. MLflow tracking server, backend store, artifact store, registry and common failures.*
+
 ### Basics before you start
 
 MLflow records experiments and stores models. It has three parts, and each is a place to fail.
@@ -390,6 +402,10 @@ The artifact store path. The metadata goes to the database through the server, b
 </details>
 
 ## 5.32 Run:ai, GPU sharing and queueing
+
+![Sharing GPUs and queueing jobs](/img/tr/k8s-12/05-gpu-sharing-queueing.jpg)
+
+*Figure 5.32.1. GPU sharing modes, Run:ai quotas and fairness, Kueue and Volcano, and a queued-job checklist.*
 
 ### Basics before you start
 
@@ -469,6 +485,10 @@ The node has no copy of the large image and possibly an empty model cache. Pre-p
 </details>
 
 ## 5.34 Triage tree: inference pod is slow or unhealthy
+
+![Inference pod slow or unhealthy: triage tree](/img/tr/k8s-12/06-inference-triage.jpg)
+
+*Figure 5.34.1. Outside-in triage tree for a slow or unhealthy inference pod.*
 
 Work from the outside in and stop at the first layer that is wrong.
 

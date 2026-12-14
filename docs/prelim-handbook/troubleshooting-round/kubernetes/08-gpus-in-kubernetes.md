@@ -16,6 +16,10 @@ Scheduling basics and day-to-day GPU node operations are covered in the Kubernet
 
 ## 6.7 Device plugin, container toolkit, CDI and runtime classes
 
+![Container runtime path to a GPU](/img/tr/k8s-08/03-runtime-path-gpu.jpg)
+
+*Figure 6.7.1. Device plugin, container toolkit, RuntimeClass and CDI giving a container access to a GPU.*
+
 ### Basics before you start
 
 In simple words, this part explains how a GPU goes from a card in a server to a device that a container can use. Three software contracts sit between a pod manifest and a working CUDA program.
