@@ -16,6 +16,10 @@ A word on honesty. These projects change quickly. Flag names, metric names and f
 
 ## 5.28 LLM inference on Kubernetes with vLLM
 
+![A vLLM pod on Kubernetes](/img/tr/k8s-12/01-vllm-pod.jpg)
+
+*Figure 5.28.1. GPU request, shared memory, model cache, key flags, probes, metrics and the common failures of a vLLM pod.*
+
 ### Basics before you start
 
 In simple words, a vLLM pod is a web server that holds a very large model in GPU memory and answers text requests. It looks like an ordinary Deployment. It behaves very differently from a normal web service, because it starts slowly, uses almost all of its GPU memory on purpose, and needs a few special settings that a normal container never needs.

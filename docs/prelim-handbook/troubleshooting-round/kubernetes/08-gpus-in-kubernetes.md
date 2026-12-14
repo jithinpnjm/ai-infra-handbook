@@ -220,6 +220,10 @@ The root cause is the host driver and hardware initialization layer. It shows up
 
 ## 6.8 Node feature discovery and GPU feature discovery
 
+![Node and GPU feature discovery](/img/tr/k8s-08/01-nfd-gfd.jpg)
+
+*Figure 6.8.1. How NFD and GFD label a GPU node and how pods use those labels.*
+
 ### Basics before you start
 
 In simple words, a label is a short tag on a node, such as `nvidia.com/gpu.product=NVIDIA-H100-80GB-HBM3`. The scheduler reads labels when it places a pod. A label is only as good as the process that wrote it.
@@ -481,6 +485,10 @@ Picture an engineer on call, with a GPU node that will not join the pool. Try ea
 </details>
 
 ## 6.11 Scheduling GPUs: requests, Topology Manager, CPU and NUMA alignment
+
+![NUMA-aware GPU scheduling](/img/tr/k8s-08/02-numa-scheduling.jpg)
+
+*Figure 6.11.1. NUMA nodes, the static CPU Manager, Topology Manager policies and TopologyAffinityError.*
 
 Decide early whether you are looking at a scheduler problem or a node-local problem. A scheduler problem leaves the pod Pending with a `FailedScheduling` event. A node-local problem happens after binding, inside kubelet, and shows up as `TopologyAffinityError` or a container creation error.
 

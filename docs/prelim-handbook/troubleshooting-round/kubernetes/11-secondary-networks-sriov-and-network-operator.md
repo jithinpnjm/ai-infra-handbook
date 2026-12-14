@@ -12,6 +12,10 @@ This chapter is a copy of the Kubernetes networking parts of the GPU volume. Pod
 
 ## 6.33 Secondary networks: Multus, SR-IOV device plugin and RDMA device plugin
 
+![Secondary networks: Multus and SR-IOV](/img/tr/k8s-11/01-multus-sriov.jpg)
+
+*Figure 6.33.1. Multus, NetworkAttachmentDefinition, SR-IOV and RDMA device plugins giving a pod a second interface.*
+
 ### Basics before you start
 
 In simple words, a secondary network is a second network interface that you attach to a container, next to its normal one. GPU training needs this because the normal cluster network is too slow and too shared for gradient traffic. A Pod is the smallest unit that Kubernetes runs, and it can hold one or more containers that share network settings.
