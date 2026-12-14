@@ -8,7 +8,7 @@ description: "Interview practice for incidents and on-call: running an incident,
 
 # Post-mortems, on-call and incident leadership
 
-This chapter is the interview-practice version of incident leadership for the Nebius Token Factory SRE loop. Part 1 covers how you run an incident and write a blameless post-mortem. Part 2 covers the work that comes after: toil, runbooks, on-call load and error budgets. This chapter keeps all of the source material, adds the basics for each part, a table of common failures and five practice cases at the end.
+This chapter is the interview-practice version of incident leadership for the Nebius Token Factory SRE loop. Part 1 covers how you run an incident and write a blameless post-mortem. Part 2 covers the work that comes after: toil, runbooks, on-call load and error budgets. It adds the basics for each part, a table of common failures and five practice cases at the end.
 
 ## Part 1. Running an incident and writing the post-mortem
 
@@ -27,20 +27,6 @@ Some terms come up again and again in this part.
 - Action item. A task from the review, with one owner, a due date and a way to check that it is done.
 
 A tiny example: at 03:10 a page says that chat replies are slow. You name yourself the commander. You send traffic away from the bad group first. You write the post-mortem later, once users are fine.
-
-### What the interviewer is testing
-
-Picture the end of a long interview day. The interviewer leans back and asks about the worst night you have had on call, and you have a short time to answer before the next question.
-
-The interviewer says: "Tell me about an incident you led." You have about three minutes. They are listening for numbers, for decisions you made under pressure, and for what you changed afterwards. Many strong engineers fail here because they tell a story about the system and forget to tell a story about themselves. The system matters, but the interviewer is deciding about you, so your part of the story has to be clear.
-
-This part serves two stages of the loop. It sharpens the production-incident stress round, and it prepares the behavioural questions that follow your project deep dive. The job posting asks you to "detect, isolate and remediate incidents quickly using automation and runbooks, then lead post-mortems to prevent recurrence". It also asks you to "work with software engineers to make reliability a built-in feature". Each phrase maps to a section below. The first covers the incident itself, and the second covers what you do with the team afterwards.
-
-Nebius has not published its on-call setup, its severity levels or its post-mortem template. Everything here about how a team could work comes from the Google SRE book and workbook, and from other reference books. Treat the severity table and the post-mortem template as examples to adapt, and say so in the interview. Saying that out loud is a sign of judgement, not weakness.
-
-A realistic question in the interviewer's voice: "Tell me about the worst incident you have led. What was the impact, what did you decide, and what is different now because of it?"
-
-A good answer to that question has a fixed order, and the order is what keeps you calm. Start with the impact, move to your role, then the decisions, the result and the change. Practise in that order every time, so that under pressure your voice follows the shape without you having to remember it.
 
 ### The core ideas
 
@@ -86,32 +72,13 @@ In an interview, name the roles you filled. If you did everything yourself, say 
 
 A useful test is whether someone else could tell, from your answer alone, who did what. If the answer leaves that open, add one sentence that names the role and the person.
 
-#### 3. Severity definitions: tie them to customer impact and to a response
-
-Picture two engineers arguing on a call about whether to wake a manager at night. The argument is not really about the bug. It is about how much the outage matters, and nobody agreed on that in advance. Severity answers two questions fast. How quickly must someone move, and who must be woken up? Without agreed levels, every incident gets argued about at the worst moment.
-
-The table below is an example to adapt, not a standard. Nebius has not published its levels. The idea is to define each level by customer impact, then attach a response time and a communication cadence. The workbook chapter On-Call makes the same point with a table of response times: a revenue-impacting outage needs a response in 5 minutes, a stuck batch system 30 minutes, and a failing pre-launch backup only a ticket. Notice that the response time comes from the impact, not from how alarming the failure looks.
-
-| Level | Customer impact, in plain words | Example for a token API | First response | Update cadence |
-|---|---|---|---|---|
-| SEV1 | Most users cannot use the service | Gateway returns errors for most chat requests | 5 minutes, page the commander | Every 15 minutes |
-| SEV2 | A real share of users see a worse service | One replica group slow, 25 percent of requests affected | 15 minutes | Every 30 minutes |
-| SEV3 | Few users affected or a workaround exists | One tenant on a rarely used model sees errors | Within working hours | Daily |
-| Ticket | No user effect yet | Certificate expires in 20 days | Next planning round | None |
-
-Pick the level from impact, not from how hard the bug looks. A small bug that breaks checkout can be a higher level than a loud failure that only hits an internal dashboard. Say in the interview that you can raise the level later and that raising it early is cheap.
-
-A level is a setting, not a verdict. You can raise it when the impact grows and lower it when the damage is contained, and each change should be written in the incident record with its reason. Treating the level as a setting keeps people from arguing about a label when the real question is what the users are feeling now.
-
-When an interviewer gives you an incident, declare a level within the first two minutes and say why. That is the habit the production-incident stress round drills. Saying the reason is what turns a declared level into a judgement the interviewer can follow.
-
 #### 4. A blameless post-mortem has a fixed structure and measured impact
 
 Picture a post-mortem meeting where the first question is who pressed the button. The room goes quiet, and the next person who makes a mistake learns to stay quiet too. An incident ends and someone must write it up. If the writing hunts for the person who pushed the button, the next engineer hides their mistake. The Google SRE book chapter Postmortem Culture says blame discourages escalation and can lead to incidents being hidden. A blameless post-mortem identifies contributing causes without blaming any individual or team. It assumes people acted in good faith with the information they had. Blameless does not mean nobody did anything. It means the review looks for the conditions that let the action happen.
 
 The same chapter lists what triggers a post-mortem: user-visible downtime beyond a threshold, any data loss, an on-call intervention such as a rollback or traffic reroute, a long resolution time, and a monitoring failure. Define triggers before the incident, not after. A trigger agreed in advance is easy to apply on a bad day. A trigger invented afterwards looks like a judgement about the people involved.
 
-The workbook chapter Postmortem Culture gives an example structure. This chapter uses a shorter version that the linter below checks. The shorter version keeps only the sections the linter needs, so you can see at a glance what a complete write-up contains.
+The workbook chapter Postmortem Culture gives an example structure. This chapter uses a shorter version. It keeps only the key sections, so you can see at a glance what a complete write-up contains.
 
 | Section | What it must contain |
 |---|---|
@@ -126,7 +93,7 @@ The workbook chapter Postmortem Culture gives an example structure. This chapter
 
 The workbook says to quantify impact even when you must estimate, because unmeasured impact is hard to fix. An estimate with its method written beside it is more useful than a blank field. It also says to publish while details are fresh, ideally within about a week of the incident closing. And it asks leaders to model blameless language, steering discussion back to system improvements when someone slips.
 
-Below is a complete worked example. It is fictional. The company, the people, the dates and the numbers are invented to show the shape. It is the input to the linter that follows, and the timeline section inside it was produced by the timeline builder. Read it the way you would read a colleague's draft, looking for what is missing and what is already clear.
+Below is a complete worked example. It is fictional. The company, the people, the dates and the numbers are invented to show the shape. Read it the way you would read a colleague's draft, looking for what is missing and what is already clear.
 
 ```markdown
 # Post-mortem: slow first token on chat-large (FICTIONAL EXAMPLE)
@@ -195,176 +162,6 @@ When you write a post-mortem, write the impact and the action table first, becau
 
 Write the timeline as it happened, not as you wish it had happened. A timeline that shows a fast detection the team did not really have will fall apart the first time someone checks the alert history. Use the timestamps from the systems you watched, and mark any gap as a gap.
 
-#### 5. Action items are where most post-mortems fail
-
-Picture the review meeting ending with a long list of actions and nobody assigned to check on them. Three weeks after the review, nobody can say what happened to the action items. The usual reasons are vague wording, shared ownership and no way to tell when an item is done. The workbook says to prefer changing automation and processes over asking people to behave differently, since human vigilance is unreliable. It says each item needs a single owner, a priority and a tracking reference, and a verifiable end state. Words like "improve" are hard to measure.
-
-Classify every action by what it does. A **prevent** action stops the same failure from happening again, for example a canary gate. A **detect** action finds the failure sooner, for example a per-group alert. A **mitigate** action makes the response faster or safer, for example a runbook step. A prevent item is the one that changes tomorrow. A detect item makes the next outage shorter, and a mitigate item makes it less painful. The workbook says to include preventive fixes, not just mitigations. If all your items are detect and mitigate, you have described how to live with the failure.
-
-| Weak action | Why it fails | Strong version |
-|---|---|---|
-| Improve monitoring | No end state, no owner | Add a per-group TTFT p99 alert with a 2 minute window, owned by one person, due on a date |
-| Be more careful with config pushes | Relies on vigilance | Block promotion in the rollout tool when TTFT p99 exceeds the gate |
-| Investigate cache sizing | Ends when someone gets bored | Replay the failing change in staging and show it is blocked |
-| Team to add runbook | No single owner | One named owner, a drill time as the measure |
-
-The workbook's example error budget policy adds a rule you can borrow. If a single incident consumes more than 20 percent of the error budget over four weeks, the team must hold a post-mortem with at least one P0 action item that addresses the root cause. P0 is the top priority label in that policy. The fictional example above used 18 percent, just under that line, and still produced a prevent item. The rule is a reason to take action items seriously, because a large incident triggers the policy rather than a vote.
-
-The linter below enforces these rules: one named owner, an ISO due date, no vague opening verb, a measure that contains a number or the word zero, a known type, and at least one prevent item. ISO means the international date format, year first, such as 2026-04-11. It is crude on purpose. A linter cannot judge whether an action is wise, only whether it is checkable. Read the list of rules as the minimum that a checkable action needs.
-
-```python
-#!/usr/bin/env python3
-"""Lint a markdown post-mortem against the structure and action-item rules.
-
-Rules (each finding has a code):
-  S1 a required section is missing
-  M1 owner, status or incident date line is missing
-  I1 the Impact section has no number
-  A1 no action items table, or it lacks required columns
-  A2 an action has no single named owner
-  A3 an action has no ISO due date
-  A4 an action starts with a vague verb
-  A5 an action has no measurable end state
-  A6 an action has an unknown type
-  A7 there is no item of type prevent
-  B1 blame language found
-Usage: python3 c27_postmortem_lint.py postmortem.md   (exit 1 on any error)
-"""
-import re
-import sys
-
-REQUIRED_SECTIONS = [
-    "summary",
-    "impact",
-    "detection",
-    "timeline",
-    "root cause and trigger",
-    "what went well",
-    "what went poorly",
-    "where we got lucky",
-    "action items",
-]
-ACTION_COLUMNS = ["action", "type", "owner", "due", "measure"]
-ACTION_TYPES = {"prevent", "detect", "mitigate"}
-VAGUE_STARTS = (
-    "improve", "investigate", "look into", "consider", "review", "be more",
-    "make better", "monitor better", "ensure", "try to", "think about",
-)
-NOT_AN_OWNER = {"", "tbd", "team", "everyone", "sre", "sre team", "all", "none", "?"}
-BLAME_PHRASES = (
-    "human error", "careless", "carelessness", "negligen", "was at fault",
-    "fault of", "should have known", "forgot to", "failed to notice",
-    "incompetent", "sloppy",
-)
-DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-HEADING = re.compile(r"^#{2,3}\s+(.*?)\s*$")
-
-class Finding:
-    def __init__(self, level, code, message):
-        self.level = level
-        self.code = code
-        self.message = message
-
-    def __str__(self):
-        return f"{self.level} {self.code} {self.message}"
-
-def split_sections(text):
-    """Return {lower-case heading: body text}. Level 2 and 3 headings count."""
-    sections, current, body = {}, None, []
-    for line in text.splitlines():
-        m = HEADING.match(line)
-        if m:
-            if current is not None:
-                sections[current] = "\n".join(body)
-            current, body = m.group(1).strip().lower(), []
-        elif current is not None:
-            body.append(line)
-    if current is not None:
-        sections[current] = "\n".join(body)
-    return sections
-
-def parse_table(body):
-    """Return (header list, list of row dicts) for the first table in body."""
-    rows = [l.strip() for l in body.splitlines() if l.strip().startswith("|")]
-    if len(rows) < 2:
-        return [], []
-    cells = lambda l: [c.strip() for c in l.strip().strip("|").split("|")]
-    header = [h.lower() for h in cells(rows[0])]
-    out = []
-    for line in rows[1:]:
-        values = cells(line)
-        if all(set(v) <= set("-: ") for v in values):
-            continue
-        out.append(dict(zip(header, values)))
-    return header, out
-
-def check_actions(body):
-    findings = []
-    header, rows = parse_table(body)
-    missing = [c for c in ACTION_COLUMNS if c not in header]
-    if not rows or missing:
-        why = f"missing columns {missing}" if rows else "no table rows"
-        return [Finding("error", "A1", f"action items table: {why}")]
-    kinds = set()
-    for n, row in enumerate(rows, start=1):
-        label = f"action {n}"
-        action = row["action"].lower()
-        owner = row["owner"].strip().lower()
-        if owner in NOT_AN_OWNER or " and " in owner or "," in owner or "/" in owner:
-            findings.append(Finding("error", "A2", f"{label}: owner must be one named person"))
-        if not DATE.match(row["due"]):
-            findings.append(Finding("error", "A3", f"{label}: due must be YYYY-MM-DD"))
-        if action.startswith(VAGUE_STARTS):
-            findings.append(Finding("error", "A4", f"{label}: vague verb at the start"))
-        measure = row["measure"]
-        if not re.search(r"\d", measure) and "zero" not in measure.lower():
-            findings.append(Finding("error", "A5", f"{label}: measure needs a number or zero"))
-        kind = row["type"].strip().lower()
-        if kind not in ACTION_TYPES:
-            findings.append(Finding("error", "A6", f"{label}: type must be one of {sorted(ACTION_TYPES)}"))
-        kinds.add(kind)
-    if "prevent" not in kinds:
-        findings.append(Finding("error", "A7", "no action of type prevent"))
-    return findings
-
-def lint(text):
-    findings = []
-    sections = split_sections(text)
-    for name in REQUIRED_SECTIONS:
-        if name not in sections:
-            findings.append(Finding("error", "S1", f"missing section: {name}"))
-    for field in ("owner", "status", "incident date"):
-        if not re.search(rf"^\s*[-*]?\s*\**{field}\**\s*:\s*\S", text, re.I | re.M):
-            findings.append(Finding("error", "M1", f"missing metadata line: {field}"))
-    if "impact" in sections and not re.search(r"\d", sections["impact"]):
-        findings.append(Finding("error", "I1", "impact has no number"))
-    if "action items" in sections:
-        findings.extend(check_actions(sections["action items"]))
-    lowered = text.lower()
-    for phrase in BLAME_PHRASES:
-        if phrase in lowered:
-            findings.append(Finding("error", "B1", f"blame language: {phrase!r}"))
-    return findings
-
-def main(argv):
-    if len(argv) != 2:
-        print(__doc__)
-        return 2
-    with open(argv[1], encoding="utf-8") as handle:
-        findings = lint(handle.read())
-    for f in findings:
-        print(f)
-    print(f"{len(findings)} finding(s)")
-    return 1 if findings else 0
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))
-```
-
-Before you close a post-mortem, run every action through the question: could a stranger tell, in one minute, whether this is done? If the answer is no, rewrite the action until it passes, because a vague action is a promise nobody will keep.
-
-Owners matter for a practical reason. When an action has several names on it, each name assumes another name will do it, and nothing ships. One person can ask for help, but one person is answerable for the result.
-
 ### How it fails
 
 In simple words, these are the incident and post-mortem failures that come up most often. Each row gives the symptom that you or the interviewer would see, the evidence that shows the cause, and the fix. Read each row from left to right.
@@ -403,20 +200,6 @@ A tiny example: a 99.9 percent SLO over 30 days leaves 0.1 percent of 43,200 min
 ### The core ideas
 
 Picture a team that talks about on-call and reliability in feelings. Each idea below replaces a feeling with a count or a rule that both sides can check.
-
-#### 6. Toil is the work that tells you what to automate
-
-An on-call engineer restarts the same pod for the fifth time this week. Each restart takes four minutes, and it never gets better. That is toil. The restart is quick, which is why nobody complains about it. Toil is the sum of many quick things that wear people down over a quarter.
-
-The Google SRE book chapter Eliminating Toil defines toil as operational work that is manual, repetitive, automatable, tactical, without enduring value, and scaling linearly with the service. Read the definition as a checklist. A task that fails one of the tests is not toil, and a task that passes all of them is a strong candidate for automation. Overhead such as meetings is not toil. Grungy work that leaves lasting improvement is not toil either. The chapter sets a goal of keeping toil below half of each SRE's time, because toil expands to fill all available time if left alone. It names burnout, slower feature delivery and talent leaving as harms.
-
-The line that matters most is the difference between toil and overhead. Overhead is the work that keeps a team running, such as meetings and planning, and it does not shrink with automation in the same way. Toil is the repetitive work that a computer could do, and it is the work that deserves a ticket to remove it.
-
-To prioritise, measure. For each recurring task, count how often it happens and how long it takes, and add the cost of mistakes. Then compare with the cost to automate. The workbook gives a break-even example. A fix that takes 120 working hours pays for itself after about 30 pages if each page costs about 4 hours to handle. The break-even point is the number to say in an interview, because it turns "this is annoying" into a decision.
-
-Here is the arithmetic for a made-up task. A restart is needed 15 times a month at 20 minutes each. That is 300 minutes, or 5 hours a month. Automation that takes 40 hours pays back in 8 months. Compare that with a weekly certificate rotation of 90 minutes that has caused one outage. The rotation costs about 6 hours a month, but each failure is expensive, so it moves up the list. The repetition is what adds up, and the arithmetic makes that visible.
-
-**Rank toil by hours per month and by the cost of getting it wrong, then automate the top of the list first.** In the interview, say how you would measure toil, not just that you want less of it.
 
 #### 7. A runbook is for the engineer who is half asleep
 
@@ -493,228 +276,6 @@ In simple words, these are the on-call and reliability failures that come up mos
 | 9 | Release argued by seniority | Product and SRE argue, and the senior person wins | The minutes of error budget were never said aloud | Say the budget in minutes, offer options, and let the policy decide |
 | 10 | Policy with no tie-breaker | The budget is over, but releases continue because nobody can enforce the freeze | The policy names no senior person who can stop launches | Name the freeze rule and the senior person who settles disputes in the written policy |
 
-## How to answer out loud
-
-Picture a panel of two interviewers with a timer on the table, asking for an incident story and then a follow-up question about it. Use the same shape for every answer: impact, role, decisions, result, change. The eight prompts below are practice. Each outline is an order to speak in. Use your own real incident for the details.
-
-1. **"Tell me about an incident you led."** Start with the impact line, because the interviewer needs the size before the story. Say "About a quarter of requests were slow for forty minutes." Then say whether you were commander and operator, or commander only. Name the decisions in order: mitigate with traffic weight first, delay root cause, communicate every 15 minutes. Close with the result in minutes, then one gate and one alert, each with a number. Expect "what would you do differently?" and answer with something concrete, not a general promise to be careful.
-2. **"Tell me about a time you made a mistake in production."** Own the mistake in your first sentence, because hedging in the opening sounds like blame. Give the impact, then how you noticed and how you reverted. Then say what the system lacked that let one person cause it, and what you added so the next person is protected. Never blame a colleague, even when the colleague was involved. Expect "was anyone blamed?" and answer that the review asked what the system allowed, not who acted.
-3. **"Tell me about a post-mortem you wrote or led."** Start by naming the structure, so the interviewer knows you have a method: summary, impact, timeline, cause and trigger, lessons, actions. Give one action with its owner, its date and its measure. Say how you ran the review so people spoke freely, for example by asking about the system first. Expect "what happened to the action items?" and have a closure rate ready, even if it is a rough one.
-4. **"How do you decide an incident's severity?"** Lead with customer impact, because that is what the level is for. Then add SLO risk, which tells you how fast the budget is burning, and then the response time each level carries. Say that levels can be raised, and that you declare early. Mention the three signs from Managing Incidents, since they are a published reference point. Expect a scenario to classify, and say the level out loud before you give the reason.
-5. **"Tell me about a time you reduced toil or on-call load."** Begin with the baseline, because a reduction without a starting number sounds like a feeling. Say the pages per shift or the hours a month. Then say how you measured it, what you automated, and the new number. Include one thing you chose not to automate and why, since it shows you can say no to a tempting project. Expect "how did you know it was worth it?" and give the break-even arithmetic from core idea 6.
-6. **"Tell me about a time you pushed back on a release for reliability."** Lead with the budget, not with your opinion of the release. Give the SLO, the minutes consumed and the options you offered. Say that you looked for a way to ship safely, such as a flag or a smaller canary, because that shows you were trying to help the release happen. Expect "what if the VP overrides you?" and say you would record the risk and escalate through the agreed policy, not around it.
-7. **"Tell me about a time an incident was handed over, or you took over one."** Describe the briefing first, then the explicit line "You're now the incident commander" and the moment the outgoing person stayed on the call until you acknowledged. Say what you wrote in the state document. Say what you checked on taking over: the current mitigation, the open hypotheses, and who holds each role. Expect "what if the handover is unclear?" and answer that you would ask for those three facts again before touching anything.
-8. **"Tell me about a time you worked with developers to make a service more reliable."** Pick one concrete change, such as a readiness check that tests generation, a retry budget, or a load-shedding path. Show how you made it the developers' problem too, and use data to do it. State the measurable result, then say how the developers owned it afterwards, since ownership is what keeps the change alive. Expect "what did they resist?" and be honest about the answer, because a little resistance is normal.
-
-Rehearse each answer aloud and time it. Three minutes is enough, and a shorter answer with a clear number beats a longer one without one.
-
-## Worked scenarios
-
-Picture a Monday review where a colleague hands you a draft post-mortem that has already caused trouble, and asks you to fix it before it goes out.
-
-### Scenario 1: repair a weak post-mortem
-
-A teammate hands you the bad fixture. The Summary says "Human error during a config push broke the endpoint". The action table says "Improve monitoring" owned by everyone, and "Be more careful with config pushes". Read the draft as its reader will. The person is the story, and nothing in the action table can be checked.
-
-Run the linter first, so the list of problems comes from a rule and not from your mood. It reports fifteen findings, from missing sections to blame language. Take them in order of value, not in the order the linter prints them. First, rewrite the summary without a person in it: "A config change reduced the cache budget and the rollout tool promoted it." Second, add the impact numbers. Third, replace each action using the table in core idea 5.
-
-The actions become: add a canary latency gate (prevent), add a per-group alert with a 2 minute window (detect), add a gateway weight step to the runbook (mitigate). Each has one owner, a date, and a measure such as "replay of the failing change is blocked in staging". The good fixture is the result, and the linter reports zero findings on it. Each new action passes the same checks the linter applies, which is why the zero result is worth showing.
-
-A good post-mortem reads as a plan. The reader should finish it knowing what changed, who will check it, and how they will know it worked.
-
-### Scenario 2: timeline and time-to-resolve from messy notes
-
-Picture the notes after the call, written in a hurry and out of order. You were commander. At the end of the incident you have seven lines of notes. The builder parses them, sorts them and computes three figures from the start tag. The fixture notes give detect at 19 minutes, mitigate at 40, resolve at 113.
-
-Read each number on its own before you add them up. Detect at 19 minutes is slow for a tail-latency fault: the alert needed five bad minutes and looked at the global p99. Mitigate at 40 minutes shows 21 minutes between page and mitigation, which was acceptable for a first response of this kind. Resolve at 113 minutes is long because the rollback was verified slowly. Each number points to a different action: alert design, runbook, rollout speed.
-
-The builder measures from the moment impact started, not from the page. If you measure from the page, your detection delay disappears and your numbers look better than the users' experience. Use this definition in interviews and say it aloud, because it is the honest starting point.
-
-```python
-#!/usr/bin/env python3
-"""Turn timestamped incident notes into a timeline table and compute
-time-to-detect, time-to-mitigate and time-to-resolve.
-
-Note format, one per line:
-    2026-03-14 09:12 UTC - Replica set 2 rolled out [started]
-    2026-03-14 09:31 UTC - Pager fires on TTFT p99 [detected]
-Optional tags: started, detected, mitigated, resolved. Lines starting with
-# and blank lines are ignored. All times are measured from the "started" tag.
-
-Usage: python3 c27_timeline_builder.py notes.txt
-"""
-import re
-import sys
-from datetime import datetime, timezone
-
-TAGS = ("started", "detected", "mitigated", "resolved")
-LINE = re.compile(
-    r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::\d{2})?\s*(?:Z|UTC)?\s*[-|]\s*"
-    r"(.+?)(?:\s*\[(\w+)\])?\s*$"
-)
-
-class NoteError(ValueError):
-    pass
-
-def parse_notes(text):
-    """Return a list of (datetime, text, tag-or-None) sorted by time."""
-    events = []
-    for number, raw in enumerate(text.splitlines(), start=1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        m = LINE.match(line)
-        if not m:
-            raise NoteError(f"line {number}: cannot parse {line!r}")
-        day, clock, what, tag = m.groups()
-        if tag is not None:
-            tag = tag.lower()
-            if tag not in TAGS:
-                raise NoteError(f"line {number}: unknown tag [{tag}]")
-        when = datetime.strptime(f"{day} {clock}", "%Y-%m-%d %H:%M")
-        events.append((when.replace(tzinfo=timezone.utc), what.strip(), tag))
-    events.sort(key=lambda e: e[0])
-    return events
-
-def tag_times(events):
-    """Map each tag to its first time. A repeated tag is an error."""
-    found = {}
-    for when, _what, tag in events:
-        if tag is None:
-            continue
-        if tag in found:
-            raise NoteError(f"tag [{tag}] used twice")
-        found[tag] = when
-    return found
-
-def compute_metrics(events):
-    """Return minutes for time_to_detect, time_to_mitigate, time_to_resolve.
-
-    A metric is None when its tag is missing. Order must be
-    started <= detected <= mitigated <= resolved.
-    """
-    found = tag_times(events)
-    if "started" not in found:
-        raise NoteError("no [started] tag: cannot measure from impact start")
-    order = [t for t in TAGS if t in found]
-    for a, b in zip(order, order[1:]):
-        if found[b] < found[a]:
-            raise NoteError(f"[{b}] happens before [{a}]")
-    start = found["started"]
-
-    def minutes(tag):
-        return None if tag not in found else (found[tag] - start).total_seconds() / 60
-
-    return {
-        "time_to_detect": minutes("detected"),
-        "time_to_mitigate": minutes("mitigated"),
-        "time_to_resolve": minutes("resolved"),
-    }
-
-def format_minutes(value):
-    if value is None:
-        return "not recorded"
-    return f"{value:g} min"
-
-def build_timeline(text):
-    """Return the markdown timeline section for the given notes."""
-    events = parse_notes(text)
-    metrics = compute_metrics(events)
-    lines = ["## Timeline", "", "| Time (UTC) | Event | Marker |", "|---|---|---|"]
-    for when, what, tag in events:
-        lines.append(f"| {when:%Y-%m-%d %H:%M} | {what} | {tag or ''} |")
-    lines += [
-        "",
-        f"- Time to detect: {format_minutes(metrics['time_to_detect'])}",
-        f"- Time to mitigate: {format_minutes(metrics['time_to_mitigate'])}",
-        f"- Time to resolve: {format_minutes(metrics['time_to_resolve'])}",
-        "",
-    ]
-    return "\n".join(lines)
-
-def main(argv):
-    if len(argv) != 2:
-        print(__doc__)
-        return 2
-    try:
-        with open(argv[1], encoding="utf-8") as handle:
-            print(build_timeline(handle.read()))
-    except (OSError, NoteError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    return 0
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))
-```
-
-Here is the notes file that produced the timeline in the example. Each line is one event, and a tag at the end marks a milestone.
-
-```text
-# Fictional incident notes: slow chat endpoint after a config change
-2026-03-14 09:12 UTC - Rollout of config v42 to replica group B begins [started]
-2026-03-14 09:31 UTC - Pager fires: TTFT p99 above 4 s for 5 minutes [detected]
-2026-03-14 09:35 UTC - On-call declares SEV2, takes commander role
-2026-03-14 09:44 UTC - Preemption counter rising only on group B pods
-2026-03-14 09:52 UTC - Group B set to weight 0 at the gateway, p99 recovers [mitigated]
-2026-03-14 10:40 UTC - Config v41 restored on group B, traffic ramped back
-2026-03-14 11:05 UTC - SLO burn back to normal, incident closed [resolved]
-```
-
-### Scenario 3: negotiate a Friday release with a budget in hand
-
-Picture a Friday afternoon request arriving in the team channel. A product engineer wants to ship a new model version on Friday at 16:00. The SLO is 99.9 percent monthly availability. Earlier this month a 40-minute partial outage affected all traffic. The budget is 43.2 minutes, so 3.2 minutes remain.
-
-Say it plainly first, because the number is the neutral party in the room. "We have 3.2 minutes of budget left this month. A bad canary on this release could cost more than that in five minutes." Do not say no. Offer three options. Ship Monday with a 5 percent canary and a latency gate. Ship Friday behind a flag with a one-line rollback. Or ship Friday with a smaller scope. Ask which option the product engineer prefers.
-
-If the engineer insists on a full Friday rollout, follow the policy. The policy decides here, not your persuasion. The workbook's policy freezes changes except P0 and security fixes when the budget is exceeded, but the budget here is not yet exceeded. So record the risk, set a rollback owner, and agree on the trigger for rolling back. Then report at the Monday review what it cost.
-
-Keep the Monday review short. Name the risk, the owner, the trigger and the cost, in that order, and let the policy and the numbers carry the argument.
-
-## Drill questions
-
-Picture the interviewer asking the questions below in a row, with no notes allowed. Answer each one aloud before you open it.
-
-<details><summary>1. What are the four incident roles in the Google SRE book, and which one may change the system?</summary>
-Incident command, operations, communication and planning. Only operations should modify the system. The commander holds any role not delegated.
-</details>
-
-<details><summary>2. State three conditions for declaring an incident.</summary>
-A second team is needed, the outage is customer-visible, or the problem is unsolved after an hour of focused analysis.
-</details>
-
-<details><summary>3. What is the handover line, and what must the outgoing commander do after saying it?</summary>
-"You're now the incident commander, okay?" They stay on the call until the successor firmly acknowledges, then tell everyone else who is in charge.
-</details>
-
-<details><summary>4. Name three things that should trigger a post-mortem.</summary>
-User-visible downtime beyond a threshold, any data loss, an on-call intervention such as a rollback, a long resolution time, or a monitoring failure. Any three.
-</details>
-
-<details><summary>5. What are the three action types in this chapter and why must one be prevent?</summary>
-Prevent, detect and mitigate. Without a prevent item you have only described how to live with the failure.
-</details>
-
-<details><summary>6. Rewrite "Improve monitoring" as a good action.</summary>
-"Add a per-group TTFT p99 alert with a 2 minute window", one named owner, a due date, and a measure such as detection of a synthetic fault under 5 minutes.
-</details>
-
-<details><summary>7. What is toil, and what is the Google goal for it?</summary>
-Manual, repetitive, automatable, tactical work with no enduring value that scales with the service. The goal is to keep it below half of each SRE's time.
-</details>
-
-<details><summary>8. A fix costs 120 hours and each page costs 4 hours. When does it pay off?</summary>
-After about 30 pages, since 120 divided by 4 is 30. This is the workbook's example.
-</details>
-
-<details><summary>9. What on-call limits does the Google SRE book give?</summary>
-No more than 25 percent of time on-call, at least 50 percent on engineering, at most two incidents per 12-hour shift, and 8 engineers for a single-site rotation.
-</details>
-
-<details><summary>10. A 99.9 percent monthly SLO has how many minutes of budget in 30 days?</summary>
-0.1 percent of 43,200 minutes, which is 43.2 minutes.
-</details>
-
 ## Common mistakes and weak answers
 
 Picture the interviewer's notes at the end of the round. Each weak answer leaves the same few marks, and each mark has a one-line fix you can rehearse.
@@ -732,7 +293,7 @@ Picture the interviewer's notes at the end of the round. Each weak answer leaves
 
 In simple words, each case gives you a situation, the checks in order, what the output means, and a fix. Work through the checks before you change anything. Start with the symptom, look at the wide picture first, get evidence, then fix the smallest thing you can, and finally check that the symptom is gone. Say each step out loud, as you would in the round.
 
-The first case is a story you tell, not a command you run. The other four use the console. Commands that were not run in the source material are marked `(not verified here)`. Check their flags on your own system before you run them. The full list is at the end of this chapter.
+The first case is a story you tell, not a command you run. The other four use the console. Commands that were not run in the source material are marked `(not verified here)`. Check their flags on your own system before you run them.
 
 #### Case 1: the three-minute story for an outage you owned
 
@@ -834,16 +395,3 @@ The fix: open the ticket with the impact in numbers, the severity you declared a
 <details><summary>Checkpoint: what must the vendor ticket contain before you escalate?</summary>
 The impact in numbers, the severity and the reason for it, the error lines with timestamps, the versions, what you ruled out, the specific ask, and the time of the next update. One internal owner keeps the thread.
 </details>
-
-## Not verified here
-
-- The Google SRE figures in this chapter (25 percent on-call, 50 percent engineering, two incidents per shift, 8 engineers, the 43.2 minute budget) are quoted from the source. They were not checked against the book text in this rewrite.
-- The workbook figures (the 5 and 30 minute response times, the 20 percent budget policy, the 120 hour break-even example, the 21-day trend and the 12-hour shift limit) come from the source and were not checked against the workbook.
-- Nebius has not published its on-call setup, severity levels, post-mortem template or rotation size. Everything about Nebius in this chapter is the source's statement, not a verified fact.
-- The job posting phrases quoted in "What the interviewer is testing" come from the source and were not checked against the live posting.
-- The worked examples, the notes file and the post-mortem example are fictional, as the source states.
-- The GPU and Kubernetes commands in Cases 2, 4 and 5 (`kubectl`, `nvidia-smi`, `journalctl`, `dmesg` Xid lines) were not run in the source material. The Xid description is general background and was not checked on a GPU node.
-- The reasoning readings of the output in Cases 2 and 5 are not verified against real logs or a real vendor.
-- The "six-section" runbook template mentioned in core idea 7 is named in the source but its section names are not included in this chapter.
-- The source cites "other reference books" for some points. The source did not list which books, so this chapter uses that plain wording.
-- The source's review of the linter and the timeline builder was not run again in this rewrite. The code is copied from the source and was not executed here.

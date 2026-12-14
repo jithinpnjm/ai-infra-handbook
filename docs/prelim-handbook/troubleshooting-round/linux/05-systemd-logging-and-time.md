@@ -126,49 +126,6 @@ Specifiers start with `%`: `%n` is the full unit name, `%i` and `%I` are the ins
 
 A service does not inherit your shell environment, which explains the classic "works in my shell, fails as a service" complaint. `PATH` is reset to system directories, and `HOME`, `USER`, `LOGNAME` and `SHELL` come from `User=`. Check it with `systemctl show -p Environment NAME` and `systemd-run --pty env`.
 
-#### Service types: how systemd knows a service is started
-
-In simple words, `Type=` tells systemd when a service counts as started, and units that wait for it begin at that moment.
-
-`Type=` tells systemd what the main process does at start-up and when to consider the unit started. Units ordered `After=` this one wait for exactly that moment.
-
-| `Type=` | Behaviour | Typical use |
-|---|---|---|
-| `simple` (default with `ExecStart=`) | The `ExecStart` process is the service and stays in the foreground; started immediately after fork | Modern foreground daemons, scripts |
-| `exec` | Like simple, but started only after `exec()` succeeded (catches missing binaries) | Preferable to `simple` where available |
-| `forking` | The process forks and the parent exits; systemd treats the exit as "ready" and tracks the child (`PIDFile=` if it writes one) | Traditional daemons that daemonise themselves |
-| `oneshot` | Runs to completion; "started" when it exits. Usually with `RemainAfterExit=yes` so the unit stays active | Setup tasks, `modprobe`, health gates |
-| `notify` | The service calls `sd_notify("READY=1")` when ready | Systemd-aware daemons with explicit readiness |
-| `dbus` | Ready when the service acquires a D-Bus name | Desktop-style services |
-
-Because systemd tracks processes with cgroups, it knows every process of the service however often they fork. You only have to say whether the main process forks.
-
-#### Common `[Service]` options
-
-In simple words, these options control how a service is started, stopped, restarted and limited.
-
-`Restart=` defaults to `no`, so a daemon that must stay up needs `on-failure` or `always`.
-
-| Option | Meaning |
-|---|---|
-| `ExecStart=`, `ExecStartPre=`, `ExecStartPost=` | Main command; commands before and after it (a failing `Pre` fails the start) |
-| `ExecReload=`, `ExecStop=`, `ExecStopPost=` | Reload command; custom stop (otherwise `SIGTERM`); cleanup after stop |
-| `Restart=` | `no` (default), `on-success`, `on-failure`, `on-abnormal`, `on-watchdog`, `always` |
-| `RestartSec=` | Delay between restarts (default 100 ms) |
-| `StartLimitIntervalSec=`, `StartLimitBurst=` (in `[Unit]`) | Rate limit: too many starts in the interval puts the unit into `failed (start-limit-hit)`; clear with `systemctl reset-failed` |
-| `TimeoutStartSec=`, `TimeoutStopSec=` | Wait for start or stop; at the stop timeout systemd sends `SIGTERM`, then `SIGKILL` |
-| `KillMode=` (`control-group` default, `process`, `mixed`) | What gets signalled at stop; the default kills every process in the cgroup |
-| `User=`, `Group=`, `DynamicUser=yes` | Identity; `DynamicUser` allocates a transient UID |
-| `WorkingDirectory=`, `Umask=`, `Nice=` | Execution context |
-| `Environment=`, `EnvironmentFile=` | Environment |
-| `StandardOutput=` / `StandardError=` (`journal` default, `null`, `file:/path`, `append:/path`, `journal+console`) | Output goes to the journal by default |
-| `LimitNOFILE=`, `LimitNPROC=`, `LimitMEMLOCK=`, `LimitCORE=` and the other `Limit*=` | Per-unit `rlimit` ceilings (systemd services ignore `/etc/security/limits.conf`; the boot and processes chapter of this book covers `ulimit`) |
-| `RuntimeDirectory=`, `StateDirectory=`, `CacheDirectory=`, `LogsDirectory=` | Directories created and owned by the service user under `/run`, `/var/lib`, `/var/cache`, `/var/log` |
-| `RemainAfterExit=yes` | Keep the unit active after the process exits (for `oneshot`) |
-| `WatchdogSec=` | Service must ping the watchdog (`sd_notify WATCHDOG=1`) or it is restarted |
-
-Before you write a service, pick its `Type=` and its `Restart=` policy. Those two choices decide most of its behaviour.
-
 ### 3. Operating systemd: `systemctl`
 
 ![Operating systemd with systemctl](/img/tr/linux-05/03-systemctl.jpg)
@@ -295,10 +252,6 @@ ExecStart=/usr/bin/containerd --config /etc/containerd/gpu-config.toml
 
 Verify with `systemctl cat NAME` (the file plus every drop-in) or `systemctl show NAME -p ExecStart`. Check syntax with `systemd-analyze verify /etc/systemd/system/NAME.service`.
 
-#### Transient units and runtime changes
-
-Transient units from `systemd-run` leave nothing behind. Three examples: `sudo systemd-run --unit=backup --on-active=10m /usr/local/bin/backup.sh` (a one-off timer), `systemd-run --scope -p MemoryMax=2G ./job` (a limited scope), and `systemd-run --pty --wait -p ProtectSystem=strict /bin/bash` (a test of a sandbox). Runtime changes use `systemctl set-property NAME MemoryMax=4G CPUQuota=200%`. This applies at once and persists as a drop-in under `/etc/systemd/system.control/`. Add `--runtime` to make the change temporary.
-
 ### 6. Targets
 
 In simple words, a target is a checkpoint that groups units, such as "networking is up" or "the machine accepts logins".
@@ -393,24 +346,6 @@ A runaway training job can consume every byte of memory on a shared node, and th
 
 Inspect and set limits with `systemd-cgls`, `systemd-cgtop` (live per-cgroup CPU, memory and I/O), `systemctl set-property NAME MemoryMax=8G`, and `systemctl show NAME -p MemoryCurrent,CPUUsageNSec,TasksCurrent`.
 
-#### Per-user limits
-
-Each login runs under `user-UID.slice`. A template drop-in `/etc/systemd/system/user-.slice.d/10-defaults.conf` (the trailing `-` applies it to all user slices) sets defaults for every user. For one user, use their UID, as in `user-1007.slice.d/20-limits.conf`:
-
-```ini
-[Slice]
-TasksAccounting=yes
-CPUAccounting=yes
-MemoryAccounting=yes
-TasksMax=1250
-CPUQuota=800%
-MemoryMax=64G
-```
-
-On a shared login node this caps CPU, memory and tasks per user, however many shells they open. `nice` does not limit memory, and `ulimit` applies per process.
-
-Session behaviour lives in `/etc/systemd/logind.conf` (or `logind.conf.d/`). Set `KillUserProcesses=no`, because `yes` kills `tmux`, `screen` and `nohup` jobs at logout. `RemoveIPC=` frees shared memory and semaphores at last logout, which can surprise MPI users, so set it to `no` on compute hosts if needed.
-
 #### Protecting the host from GPU workloads
 
 The usual failure is short and brutal. A job exhausts memory or saturates I/O, OOM and reclaim storms stall `sshd`, `journald` and `kubelet`, and the node goes `NotReady` and cannot even be reached over SSH. A leaked process holding `/dev/nvidiactl` can also block a GPU reset. Defences:
@@ -462,56 +397,6 @@ systemctl show nvidia-fabricmanager -p ActiveState,SubState,Result,ExecMainStatu
 
 `ActiveState` and `SubState` show the state. `Result` explains a failure, and `ExecMainStatus` holds the exit code of the main process.
 
-#### Ordering the inference stack
-
-An inference server needs the GPUs initialised and, on NVSwitch boards, the fabric up. Put that order in a drop-in, not in the vendor unit:
-
-```ini
-# sudo systemctl edit inference-server.service
-[Unit]
-After=nvidia-persistenced.service nvidia-fabricmanager.service
-Wants=nvidia-persistenced.service nvidia-fabricmanager.service
-```
-
-`After=` sets the order. `Wants=` pulls the units in. Use `Requires=` only when the server is useless without the fabric. That choice has a price. A fabric restart then also stops the server, which is correct for safety but turns a short fabric blip into an endpoint outage.
-
-`After=` only orders the start. It does not mean the GPUs are ready for work. For readiness, add a health gate: a oneshot unit that waits until the expected number of GPUs is visible, and fails after a timeout.
-
-```ini
-# /etc/systemd/system/gpu-gate.service
-[Unit]
-Description=Wait until every expected GPU is visible
-After=nvidia-persistenced.service nvidia-fabricmanager.service
-Wants=nvidia-persistenced.service nvidia-fabricmanager.service
-
-[Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/usr/local/sbin/wait-for-gpus.sh 8
-TimeoutStartSec=150
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-#!/bin/bash
-# /usr/local/sbin/wait-for-gpus.sh EXPECTED
-# Poll nvidia-smi for up to 120 seconds. Exit 0 when the count matches.
-expected="$1"
-for i in $(seq 1 60); do
-  n=$(nvidia-smi -L 2>/dev/null | wc -l)
-  if [ "$n" -eq "$expected" ]; then
-    exit 0
-  fi
-  sleep 2
-done
-echo "expected $expected GPUs, saw $n" >&2
-exit 1
-```
-
-Then make the inference server start after the gate, with `After=gpu-gate.service` in its drop-in. A failed gate shows up in `systemctl status gpu-gate.service`, with the message from the script in the journal.
-
 #### Restart policies for GPU services
 
 `Restart=` decides when systemd starts the unit again. Pick the value by the exit that should trigger a restart.
@@ -560,30 +445,6 @@ Use `Condition` for "this node may not have a GPU", and `AssertPathExists` for "
 
 First look at boot failures with `systemctl list-units --failed` and `journalctl -b -u nvidia-fabricmanager`. Then check the order with `systemd-analyze critical-chain inference-server.service`.
 
-#### Drop-ins for GPU nodes
-
-Drop-ins are the safe way to adjust GPU and RDMA services. For example, an RDMA agent that pins memory needs a higher memlock limit:
-
-```ini
-# /etc/systemd/system/rdma-agent.service.d/10-memlock.conf
-[Service]
-LimitMEMLOCK=infinity
-```
-
-Name drop-ins with numbers so the order is clear (`10-memlock.conf` is read before `50-gpu.conf`). After any change, run `systemctl cat NAME` to see the merged result, and `systemctl daemon-reload` before you restart.
-
-#### Boot timing: blame and critical-chain
-
-When a GPU node boots slowly, measure first. Three commands cover most cases:
-
-```bash
-systemd-analyze                              # total boot time, split into firmware, loader, kernel and userspace
-systemd-analyze blame | head -15             # slowest units, by their own start-up time
-systemd-analyze critical-chain multi-user.target
-```
-
-`blame` lists units by their own start time. A long line at the top is a slow unit, but it may not delay anything. `critical-chain` shows the chain of units that actually held up the target, with the time each one took after its dependency was ready. If a unit appears in the critical chain, it sets the boot time, and speeding up anything else does not help. When a unit appears in `blame` but not in the chain, it runs in parallel and does not matter for boot time.
-
 ### 10. Journald and `journalctl`
 
 ![journald and journalctl](/img/tr/linux-05/09-journald.jpg)
@@ -623,49 +484,6 @@ journalctl -b -1 -p err --no-pager      # errors from the boot before the last o
 ```
 
 Use `-p` with a range such as `-p warning..err` when you want only the middle levels.
-
-#### Persistence and limits
-
-In simple words, a journal that lives only in memory disappears at reboot, so a crash leaves nothing to read.
-
-The default `Storage=auto` writes to `/var/log/journal` only if that directory exists. Otherwise the journal lives in `/run/log/journal` (memory) and is lost at reboot, so `journalctl -b -1` fails after a crash. Where post-mortems matter, set persistence explicitly:
-
-```ini
-# /etc/systemd/journald.conf.d/50-persistent.conf
-[Journal]
-Storage=persistent
-Compress=yes
-SystemMaxUse=10G
-SystemKeepFree=2G
-SystemMaxFileSize=500M
-MaxRetentionSec=1month
-RateLimitIntervalSec=30s
-RateLimitBurst=10000
-ForwardToSyslog=no
-```
-
-Apply with `sudo systemctl restart systemd-journald`. Create `/var/log/journal` first with `sudo systemd-tmpfiles --create --prefix /var/log/journal`.
-
-#### Disk usage and vacuum
-
-In simple words, the journal grows until a limit stops it, and vacuum is how you shrink it by hand.
-
-Check the size first with `journalctl --disk-usage`. Then free space with a vacuum command:
-
-```bash
-journalctl --disk-usage
-sudo journalctl --vacuum-size=2G       # delete archived files until the total is under 2 GB
-sudo journalctl --vacuum-time=14d      # delete archived entries older than 14 days
-sudo journalctl --vacuum-files=5       # keep at most five archived files
-```
-
-A vacuum removes archived journal files only. It does not touch the active journal file, so a vacuum may free less than you expect on a node where one file is huge. The lasting fix is `SystemMaxUse=` and `SystemKeepFree=`, which make journald enforce the limit on its own. `SystemKeepFree=` keeps free space on the filesystem for other programs, and that protects a root partition that also holds the operating system.
-
-#### Rate limiting
-
-Rate limiting drops messages from a service that logs faster than its burst allows, and the journal reports "Suppressed N messages from X". That can hide the very errors you need. Raise the limits for chatty GPU and kubelet logs, globally in `journald.conf`, or per unit with `LogRateLimitIntervalSec=` and `LogRateLimitBurst=` in the unit's `[Service]` section. Search for the warning with `journalctl | grep Suppressed` to see whether any unit lost lines.
-
-On large GPU nodes, size the journal explicitly and ship logs off the node. Options include rsyslog `imjournal`, `systemd-journal-remote`, Fluent Bit, Vector, Promtail with Loki, and an OpenTelemetry collector. Treat the on-node journal as a short buffer. Before you rely on a node's logs after a reboot, confirm `Storage` is `persistent`.
 
 ### 11. Debugging and analysing
 
@@ -719,37 +537,7 @@ In simple words, these are the systemd and journal failures seen most often, wit
 22. **The journal fills the disk.** `journalctl --disk-usage` shows the size, and the partition shows the fill. Vacuum the archives, then set `SystemMaxUse=` and `SystemKeepFree=`. Check that no other service is writing huge logs through the journal.
 23. **A `systemctl edit --full` copy goes stale.** The full copy keeps the old settings after a package update, and the fix you wanted never arrives. Prefer a drop-in, which keeps the vendor unit under control of the package.
 
-### Checkpoint questions (22)
-
-<details>
-<summary>1. What limitations of System V `init` did `systemd` solve, and how do you identify which `init` system is running as `PID 1`?</summary>
-
-SysV `init` ran shell scripts one after another and tracked daemons through fragile PID files and `ps` grepping. It had no dependency-based parallelism, no process supervision and no resource control. `systemd` starts units in parallel across a dependency graph, tracks every process of a service in its own `cgroup`, activates services on demand from sockets, timers, paths and devices, and captures stdout and stderr in `journald`. Check PID 1 with `ps -p 1 -o comm=` or `readlink -f /sbin/init`.
-</details>
-
-<details>
-<summary>2. Name ten `systemd` unit types and the role of each.</summary>
-
-`.service` runs daemons and one-shot commands. `.target` groups units into milestones. `.socket` handles socket activation. `.mount` and `.automount` manage mounts. `.timer` covers calendar and monotonic schedules. `.path` watches files with `inotify`. `.slice` is a node in the `cgroup` hierarchy. `.scope` groups processes created outside systemd, such as sessions and containers. `.device` represents hardware nodes from `udev`. `.swap` represents swap space.
-</details>
-
-<details>
-<summary>3. In what order does `systemd` search unit directories, and why must you never edit files in `/usr/lib/systemd/system`?</summary>
-
-From highest to lowest priority: `/etc/systemd/system.control` (`systemctl set-property`), `/run/systemd/transient` (`systemd-run`), `/etc/systemd/system` (administrator units and drop-ins), `/run/systemd/system` and `/run/systemd/generator`, and finally `/usr/lib/systemd/system` (vendor defaults). Package upgrades overwrite `/usr/lib/systemd/system`, so put custom units and `.d/*.conf` drop-ins in `/etc/systemd/system`.
-</details>
-
-<details>
-<summary>4. Contrast `Type=simple`, `Type=exec`, `Type=forking`, `Type=oneshot`, and `Type=notify`.</summary>
-
-`simple` counts as started as soon as systemd forks. `exec` waits until `execve()` succeeds. `forking` waits for the parent to exit after daemonising. `oneshot` waits for the command to finish, often with `RemainAfterExit=yes`. `notify` waits for the daemon to send `READY=1` through `sd_notify`.
-</details>
-
-<details>
-<summary>5. Distinguish `Wants=`, `Requires=`, `Requisite=`, `BindsTo=`, `PartOf=`, and `Conflicts=`.</summary>
-
-`Wants=` pulls in the other unit but ignores its failure (the recommended default). `Requires=` stops this unit if the dependency fails. `Requisite=` fails at once unless the dependency is already active. `BindsTo=` works like `Requires=` and also stops this unit if the dependency disappears at runtime. `PartOf=` passes stops and restarts from the parent. `Conflicts=` stops the other unit when this one starts.
-</details>
+### Checkpoint questions
 
 <details>
 <summary>6. Why is `Requires=B.service` alone insufficient to make `A.service` start after `B.service`?</summary>
@@ -770,90 +558,15 @@ From highest to lowest priority: `/etc/systemd/system.control` (`systemctl set-p
 </details>
 
 <details>
-<summary>9. How do you safely override a vendor unit's `ExecStart=` using a drop-in file?</summary>
-
-Run `sudo systemctl edit NAME`, which creates `/etc/systemd/system/NAME.service.d/override.conf`. Write an empty `ExecStart=` line before the new one so the list is cleared first:
-`[Service]`
-`ExecStart=`
-`ExecStart=/usr/bin/my-daemon --new-flag`
-</details>
-
-<details>
-<summary>10. Why do pipes (`|`), redirects (`>`), and `&&` fail inside `ExecStart=`, and how do specifiers `%i`, `%I`, `%n`, and `%H` work?</summary>
-
-`systemd` runs `ExecStart=` directly through `execve()`, not through a shell, so shell operators become literal arguments unless you wrap the command in `/bin/sh -c '...'`. In a template unit (`name@.service`), `%i` is the escaped instance string, `%I` the unescaped one, `%n` the full unit name, and `%H` the hostname. Use `$$` for a literal `$`.
-</details>
-
-<details>
-<summary>11. How do `systemd` targets differ from SysV runlevels, and what is the difference between `network.target` and `network-online.target`?</summary>
-
-Several targets can be active at once, and they form a dependency graph. `network.target` only means the low-level network stack started, so interfaces may not have addresses yet. `network-online.target` waits until `systemd-networkd-wait-online` or `NetworkManager-wait-online` confirms interfaces are configured and routable.
-</details>
-
-<details>
-<summary>12. What are the three advantages of socket activation (`.socket`), and how does `Accept=true` differ from `Accept=false`?</summary>
-
-It starts rarely used daemons on demand. It allows parallel boot without explicit `After=` ordering, because PID 1 opens the listening socket at once and queues connections while the daemon starts. And it allows restarts without dropping the listening socket. `Accept=true` starts a separate `name@<conn>.service` instance per connection (like `inetd`). `Accept=false` passes the listening socket (`$LISTEN_FDS`) to one persistent daemon.
-</details>
-
-<details>
-<summary>13. How do `OnCalendar=` and monotonic timers (`OnBootSec=`, `OnUnitActiveSec=`) work, and what do `Persistent=true` and `RandomizedDelaySec=` do?</summary>
-
-`OnCalendar=` fires on wall-clock schedules such as `Mon..Fri *-*-* 02:30:00` (validate with `systemd-analyze calendar`). Monotonic timers fire relative to boot or to the last run. `Persistent=true` saves the last trigger time so a missed run executes at once when the machine boots. `RandomizedDelaySec=` adds jitter to prevent a thundering herd across a fleet.
-</details>
-
-<details>
-<summary>14. Contrast `CPUWeight=`, `CPUQuota=`, `MemoryLow=`, `MemoryHigh=`, `MemoryMax=`, and `TasksMax=`.</summary>
-
-`CPUWeight=` (`1` to `10000`, default `100`) sets a proportional share under contention. `CPUQuota=` (for example `200%`, two cores) sets a hard CPU ceiling. `MemoryLow=` protects memory from reclaim on a best-effort basis. `MemoryHigh=` throttles the cgroup and forces aggressive reclaim when exceeded. `MemoryMax=` triggers the cgroup OOM killer when exceeded. `TasksMax=` caps processes and threads.
-</details>
-
-<details>
 <summary>15. Why must you never set `MemoryMax=` on `system.slice`, and how do you protect `sshd` and `kubelet` from GPU job OOM storms?</summary>
 
 `system.slice` holds critical host services (`sshd`, `kubelet`, `containerd`, `slurmd`, `journald`), and a `MemoryMax=` there makes the kernel throttle or OOM-kill them. Set `CPUWeight=200` and `MemoryLow=2G` on `system.slice` instead, and `OOMScoreAdjust=-900` on `sshd` and `kubelet`. Enforce `MemoryMax=` on workload slices (`kubepods.slice`, `user-.slice`, Slurm job cgroups).
 </details>
 
 <details>
-<summary>16. How do you enforce aggregate CPU, memory, and process limits per login user on a shared cluster login node, and why set `KillUserProcesses=no`?</summary>
-
-Create `/etc/systemd/system/user-.slice.d/10-defaults.conf` with `TasksMax=1250`, `CPUQuota=800%` and `MemoryMax=64G`. These apply to every user's `user-UID.slice` across all their SSH sessions, and you can override one user with `user-1007.slice.d/`. Set `KillUserProcesses=no` in `/etc/systemd/logind.conf` so logging out does not kill detached `tmux`, `screen` or `nohup` jobs.
-</details>
-
-<details>
-<summary>17. What does `Delegate=yes` do in a service unit, and which AI infrastructure daemons require it?</summary>
-
-It gives the service ownership of its own `cgroup v2` subtree, so it can create and manage child cgroups without conflicting with PID 1. `containerd`, `dockerd`, `kubelet` and `slurmd` require it.
-</details>
-
-<details>
-<summary>18. How do you make `systemd-journald` persistent across reboots, and what is the danger of default rate limiting on GPU nodes?</summary>
-
-Create `/var/log/journal` (so `Storage=auto` persists), or set `Storage=persistent` in `/etc/systemd/journald.conf.d/50-persistent.conf` with `SystemMaxUse=10G` and `SystemKeepFree=2G`, then restart `systemd-journald`. Default rate limiting drops lines during a burst and writes "Suppressed N messages", which can discard critical Xid or NCCL crash tracebacks unless you raise the limits.
-</details>
-
-<details>
-<summary>19. What do `systemd-analyze blame`, `critical-chain`, `verify`, and `security` do?</summary>
-
-`blame` lists units by initialisation time. `critical-chain` prints the tree of time-critical dependencies that delayed the target. `verify` checks unit files for syntax errors, missing executables and dependency cycles. `security` audits a service's sandboxing (`ProtectSystem=strict`, `PrivateTmp=yes`, `NoNewPrivileges=yes`, `DeviceAllow=`) and scores its exposure from `0` to `10`.
-</details>
-
-<details>
 <summary>20. What do the `systemd` exit status codes `203/EXEC`, `200/CHDIR`, `217/USER`, and `226/NAMESPACE` mean?</summary>
 
 `203/EXEC`: the `ExecStart=` binary could not run (missing, not executable, `noexec` mount, missing `#!` interpreter, wrong architecture). `200/CHDIR`: `WorkingDirectory=` does not exist. `217/USER`: the `User=` or `Group=` account does not exist. `226/NAMESPACE`: a sandboxing mount-namespace directive such as `ReadWritePaths=` or `PrivateTmp=` failed.
-</details>
-
-<details>
-<summary>21. Why is `ConditionPathExists=/dev/nvidiactl` safer on a shared image than `AssertPathExists=`, and how does a skipped unit show in `systemctl status`?</summary>
-
-A condition skips the unit when the device is missing. That suits an image that runs on both GPU and CPU-only nodes, because the unit is simply not needed on the CPU-only ones. An assertion makes the unit fail, which is right only where the device must exist. A skipped unit shows as `inactive (dead)` with the failed condition noted, not as `failed`, so do not read it as a crash.
-</details>
-
-<details>
-<summary>22. Where does the journal live when `Storage=auto`, and why does a vacuum sometimes free less space than you expect?</summary>
-
-With `Storage=auto` the journal lives in `/var/log/journal` when that directory exists, and in `/run/log/journal` (memory) when it does not. A vacuum deletes archived journal files only, and it leaves the active file untouched. A single large active file can hold a lot of space until it rotates, so the lasting fix is `SystemMaxUse=` and `SystemKeepFree=`.
 </details>
 
 ## 1.16 Logging, time synchronisation, cron and batch jobs
@@ -906,30 +619,6 @@ Behind the text, each message also carries a facility (the category of the sende
 | 7 | `debug` | Debug detail |
 
 The facility list is fixed: `kern`, `user`, `mail`, `daemon`, `auth` and `authpriv`, `syslog`, `cron` and others, plus `local0` to `local7` for your own applications. In the journal, severity is called priority (`PRIORITY=`, `journalctl -p`). The protocol is described in RFC 3164 (the original) and RFC 5424 (the current one, with structured data).
-
-#### Checking what your machine runs
-
-```bash
-ps -p 1 -o comm=                         # systemd?
-systemctl is-active systemd-journald rsyslog syslog-ng 2>/dev/null
-ls /etc/rsyslog.conf /etc/rsyslog.d 2>/dev/null
-ls -l /var/log | head -30                # syslog/messages, auth.log/secure, kern.log, cron, dmesg, wtmp, btmp, lastlog
-ls -ld /var/log/journal                  # does the journal persist?
-journalctl --disk-usage
-```
-
-`syslog` or `messages` holds general messages. `auth.log` or `secure` holds logins and `sudo`. Service subdirectories (`nginx/`, `slurm/`) hold their own logs. `wtmp` (read with `last`), `btmp` (`lastb`, failed logins) and `lastlog` are binary, so do not `cat` them.
-
-#### Journal versus syslog
-
-| | journald | rsyslog / syslog-ng |
-|---|---|---|
-| Storage | Binary, indexed, structured fields, per-boot | Plain text files |
-| Scope | One machine, rich queries (`journalctl`) | Strong at aggregation across machines and many outputs (files, databases, Kafka, Elasticsearch) |
-| Captures | Service stdout and stderr, syslog, kernel, audit | Syslog protocol sources (plus the journal through `imjournal`) |
-| Rotation | Self-managed by size and age | `logrotate` |
-
-Most hosts run journald as the collector. Either query it with `journalctl` and ship logs with an agent, or forward to rsyslog when you need text files and network forwarding (`ForwardToSyslog=yes` or `imjournal`). Pick one forwarding path only, or every message appears twice.
 
 ### 2. Searching and monitoring logs
 
@@ -1000,15 +689,7 @@ The subtle part is open files. A process that holds a log open keeps writing to 
 
 The journal needs no logrotate. It trims itself with `SystemMaxUse=`, `SystemKeepFree=` and `MaxRetentionSec=`, or you can run `journalctl --vacuum-size=2G` by hand. Container runtimes rotate separately. Docker uses `max-size` and `max-file`, and the kubelet uses `containerLogMaxSize` and `containerLogMaxFiles`. Unrotated container JSON logs are a classic reason a node's `/var` fills up.
 
-### 4. Final notes on logging
-
-In simple words, a log line is useful only if someone can read it later without asking what it means.
-
-A log line is only useful if someone, or something, can read it later without asking you what it means. Treat logging as a pipeline, not a file. Use JSON lines with a consistent schema, keep time in UTC, and put a request or job ID in every message. Avoid multi-line stack traces, because they break line-based shippers. Never rely on a human tailing a file.
-
-Remember the trust model too. The original syslog authenticated nothing and travelled unencrypted. Modern servers add per-message encryption and sender authentication, but an application's claim about who it is can still be false.
-
-### 5. Time
+### 4. Time
 
 ![Time synchronisation](/img/tr/linux-05/12-time-sync.jpg)
 
@@ -1017,25 +698,6 @@ Remember the trust model too. The original syslog authenticated nothing and trav
 In simple words, every security check that compares two timestamps depends on the clocks agreeing. When the clocks disagree, the checks fail in ways that look like network or key problems.
 
 Two nodes disagree about the time by a few minutes, and jobs that land on the wrong one are rejected by authentication. Nothing looks broken and nothing points at the clock. More depends on time than most people expect. Munge, Kerberos, JWT and TLS compare timestamps, and so do `make`, `rsync`, backups, logs, distributed databases and schedulers.
-
-#### The clocks
-
-The system clock is kept by the kernel. It counts seconds and nanoseconds since 1970-01-01 00:00:00 UTC, which is called the epoch. Check it with `date +%s`. It has no time zones and no daylight saving, which is why servers should run in UTC. The hardware clock (the RTC, or real-time clock) is a battery-backed chip that keeps time while the machine is off. The kernel reads it at boot. `hwclock --systohc` copies system time to the RTC, `--hctosys` does the reverse, and `timedatectl set-local-rtc 0` keeps the RTC in UTC.
-
-Both clocks drift, so a machine running for months must be disciplined by a time protocol. Do not keep fixing drift by hand with `date -s`, because a clock that jumps backward can mangle time-based events. A network time daemon slews the clock for small errors, which means it speeds up or slows down slightly. It steps the clock only for large errors.
-
-Three clocks matter to a programmer. `CLOCK_REALTIME` is wall time, and it jumps when someone sets it. `CLOCK_MONOTONIC` never jumps back, so use it to measure durations. `CLOCK_TAI` is the third. Leap seconds are handled either by smearing (spreading the extra second over a day, as Google and many clouds do) or by stepping. A fleet should not mix the two.
-
-#### Time zones
-
-The zone comes from `/etc/localtime`, which is a link to a binary file under `/usr/share/zoneinfo/`. That directory holds the IANA tz database, with names such as `UTC` and `Asia/Kolkata`. Set it with `timedatectl set-timezone UTC`, and list names with `timedatectl list-timezones`. For one command or shell, set `TZ`, as in `TZ=Asia/Kolkata date`. Daylight-saving changes can make cron jobs run twice or not at all, which is one more reason to run servers in UTC.
-
-```bash
-date; date -u; date +%s; date -d @1700000000
-timedatectl                       # local time, UTC, RTC time, zone, "System clock synchronized: yes", "NTP service: active"
-timedatectl set-timezone UTC; timedatectl set-ntp true
-sudo hwclock --show; sudo hwclock --systohc --utc
-```
 
 #### Network time: NTP
 
@@ -1088,43 +750,6 @@ openssl s_client -connect registry.internal:443 -servername registry.internal </
 
 A curl error such as `SSL certificate problem: certificate is not yet valid` or `SSL certificate problem: certificate has expired` on a node that has a fresh certificate is a clock question first. Check `chronyc tracking` before you renew anything.
 
-#### Kerberos
-
-In simple words, Kerberos tickets are valid for a short window, and the ticket system refuses to work if the clocks are too far apart.
-
-Kerberos tolerates a clock skew of five minutes by default. A larger skew fails with a message such as `Clock skew too great`. Check the ticket state with `klist` and try to get a ticket with `kinit`. If `kinit` works on a node with a good clock and fails on one with a bad clock, the clock is the cause.
-
-#### Distributed training logs
-
-Multi-node training writes a log from every rank, and you read those logs side by side. A hang in one rank shows as a timeout in another, and the order of events only makes sense if the timestamps agree.
-
-The same goes for NCCL timeouts and collective operations. If one node is a few seconds behind, its log lines seem to arrive after the peers have already moved on, and the cause of the hang looks like the wrong node. Sub-second agreement is needed to trace a stuck job across 64 nodes. A quick skew check across nodes:
-
-```bash
-for h in node01 node02 node03; do echo -n "$h "; ssh "$h" 'date +%s.%N'; done
-```
-
-Differences of a few milliseconds are fine for most jobs. For microsecond traces, such as GPU profiler timelines from Nsight, use PTP, because NTP is not accurate enough at that scale.
-
-#### Prometheus and clock offset
-
-Prometheus records a sample with the timestamp of the scrape, which comes from the Prometheus server's clock. The target's clock matters for two things. Metrics that carry their own timestamp inherit the target's clock error. And events compared across hosts, such as an alert firing on one node and a log line on another, only line up when the clocks agree.
-
-node_exporter has a timex collector that reports the kernel's clock state. The metric `node_timex_offset_seconds` is the estimated offset from the reference clock. `node_timex_sync_status` is `1` when the kernel reports a synchronised clock. `node_timex_maxerror_seconds` is the upper bound of the error. An alert rule for drift looks like this:
-
-```yaml
-# alert rule (Prometheus)
-- alert: NodeClockOffsetHigh
-  expr: abs(node_timex_offset_seconds) > 0.05
-  for: 10m
-  labels:
-    severity: warning
-  annotations:
-    summary: "Clock on {{ $labels.instance }} is more than 50 ms off"
-```
-
-Also alert on `node_timex_sync_status == 0` for a node that should be synchronised. A node that is not synchronised can still show a small offset for a short time, so the sync status is the earlier signal.
-
 #### Cluster symptoms of time problems
 
 - Munge credentials live five minutes by default. A node whose clock differs by more than that rejects them, and Slurm reports "Invalid credential" or "Credential expired". That looks like a network or key problem. Check `date` and `chronyc tracking` on both ends before you touch anything.
@@ -1137,7 +762,7 @@ Also alert on `node_timex_sync_status == 0` for a node that should be synchronis
 
 Before you debug a Slurm or authentication failure, check the clock on both ends.
 
-### 6. Scheduling recurring tasks: cron
+### 5. Scheduling recurring tasks: cron
 
 ![Cron in practice](/img/tr/linux-05/13-cron.jpg)
 
@@ -1164,14 +789,6 @@ cron is the classic periodic scheduler, present on almost every Unix system. The
 
 The classic trap: if both day of month and day of week are restricted (neither is `*`), the job runs when either field matches. That is a logical OR, so the schedule fires more often than people expect.
 
-#### Where crontabs live
-
-User crontabs are in `/var/spool/cron/crontabs/` on Debian, or `/var/spool/cron/` on RHEL. Edit them only with `crontab -e`, which checks the syntax, and list them with `crontab -l`. Be careful with `crontab -r`, which deletes the crontab with no confirmation and sits next to `-e`. These files have no user field.
-
-System crontabs are `/etc/crontab` and `/etc/cron.d/`, and they have an extra sixth field, the user: `42 6 * * * root /usr/local/bin/cleansystem >/dev/null 2>&1`. Scripts in `/etc/cron.hourly`, `.daily`, `.weekly` and `.monthly` run through `run-parts`. On Debian, names must not contain dots, and scripts must be executable. `anacron` catches up on jobs missed while a machine was off.
-
-Access control uses `/etc/cron.allow` and `/etc/cron.deny`.
-
 #### Cron's environment: the cause of most "works in my shell" failures
 
 Cron runs commands with a minimal environment: only `HOME`, `LOGNAME`, `SHELL=/bin/sh` and `PATH=/usr/bin:/bin`. It runs no login startup files and has no terminal, and the working directory is the user's home. Work around it with absolute paths. Set `PATH=` and `SHELL=/bin/bash` at the top of the crontab if you need them. Source what you need explicitly, avoid `~` and aliases, and escape `%` as `\%`, as in `date +\%F`.
@@ -1179,28 +796,6 @@ Cron runs commands with a minimal environment: only `HOME`, `LOGNAME`, `SHELL=/b
 Proxy and registry variables are a common gap. If your proxy is set in `~/.bashrc`, cron never sees it, so the job reaches the network directly and fails. Put the variables in the crontab or in the script itself.
 
 Output goes to the owner by mail if a mailer exists, and is otherwise discarded. Redirect it yourself with `>> /var/log/job.log 2>&1` or `| logger -t myjob`. Set `MAILTO=` to redirect or silence mail. Cron logs each job start to syslog or the journal (`journalctl -u cron`, or `/var/log/cron` on RHEL).
-
-#### Making cron jobs safe
-
-```bash
-# /etc/cron.d/gpu-health
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-MAILTO=""
-*/5 * * * * root flock -n /run/lock/gpu-health.lock timeout 120 /usr/local/bin/gpu-health.sh 2>&1 | logger -t gpu-health
-```
-
-`flock -n` prevents overlapping runs. It tries to take a lock file, and if another run holds the lock it exits at once instead of waiting. Without that, a slow run and the next scheduled run pile up.
-
-`timeout` kills a hang. A script stuck on a dead NFS mount accumulates processes until the node falls over.
-
-Randomise the start on a fleet (`sleep $((RANDOM % 300))`, or `RandomizedDelaySec` in timers), so hundreds of nodes do not hit the same API at `:00`.
-
-Log to the journal or a file, and alert on failure. A heartbeat helps too. A curl call at the end of a successful run, such as `curl -fsS https://healthcheck/ping`, catches jobs that silently stopped. Make jobs idempotent, which means a job that can run twice without harm, so they tolerate re-runs and missed runs.
-
-#### Missed runs
-
-Plain cron does not run a job that was due while the machine was off. Only `anacron` catches up on daily, weekly and monthly jobs, and `@reboot` runs at each boot. A systemd timer with `Persistent=true` runs a missed job at the next start, which is why the fleet maintenance jobs in section 7 are timers. If a job must not be skipped, make it a timer, or keep a heartbeat so a missing run is visible.
 
 #### When a cron job does not run
 
@@ -1213,23 +808,6 @@ env -i HOME=$HOME SHELL=/bin/sh PATH=/usr/bin:/bin sh -c 'command'
 ```
 
 If the command works here and fails in your shell, the environment is the cause. Finally, check whether the account is locked (`pam_nologin`, an expired password, or `/etc/cron.deny`).
-
-### 7. Cron versus systemd timers
-
-In simple words, cron is the simple tool that runs everywhere, and a systemd timer is the stronger tool on a systemd host.
-
-| | cron | systemd timers |
-|---|---|---|
-| Configuration | One line; universal, simple | Two unit files (timer and service) |
-| Tracking | Child of `crond`; output by mail or redirect | Own cgroup; `journalctl -u`; resource limits and sandboxing |
-| Dependencies | None | Full systemd ordering (`After=network-online`, mount checks) |
-| Missed runs | `anacron` | `Persistent=true` |
-| Spreading load | Manual `sleep` | `RandomizedDelaySec=`, `AccuracySec=` |
-| Overlap | Manual `flock` | A running `oneshot` service is not started twice |
-| Times | Five-field syntax | `OnCalendar` plus monotonic (`OnBootSec`, `OnUnitActiveSec`) |
-| Portability | Everywhere | systemd systems only |
-
-A practical rule: use timers for fleet maintenance shipped in an image or by configuration management (trimming, health snapshots, cleaning, certificates). Use cron for quick user jobs, third-party jobs and compatibility. Whichever you choose, know where jobs live: `crontab -l -u root`, `/etc/cron*`, `systemctl list-timers --all`, and `ls /etc/systemd/system/*.timer`.
 
 ### How it fails
 
@@ -1322,31 +900,7 @@ What the output tells you: a `command not found` line in the cron output means `
 The fix: use absolute paths in the script, and set `PATH` and any proxy variables at the top of the cron file. Escape every `%` as `\%`. Redirect output to a log with `2>&1 | logger -t gpu-health`, and wrap the job with `flock -n` and `timeout 120` so a hang cannot pile up. Run the cron line again with `sudo run-parts` or wait one interval, and check the journal once more.
 
 
-### Checkpoint questions (22)
-
-<details>
-<summary>1. What are syslog facility and severity, and what are the eight severity levels from `0` to `7`?</summary>
-
-The facility names the subsystem that produced the message (`kern`, `user`, `mail`, `daemon`, `auth`/`authpriv`, `cron`, `local0`–`local7`). The severity shows urgency, from `0` highest to `7` lowest: `0` `emerg`, `1` `alert`, `2` `crit`, `3` `err`, `4` `warning`, `5` `notice`, `6` `info`, `7` `debug`.
-</details>
-
-<details>
-<summary>2. How do processes submit messages to the local system logger, and how do you test logging from a shell script?</summary>
-
-A program calls the C library's `syslog()`, which writes datagrams to the Unix socket `/dev/log`. `systemd-journald` listens there, and rsyslog can pick messages up through `imuxsock` or `imjournal`. From a shell: `logger -p local3.warning -t gpu-health "XID 79 on GPU 3"`.
-</details>
-
-<details>
-<summary>3. In `/etc/rsyslog.conf`, what do `mail.err`, `*.*;auth,authpriv.none`, `-/var/log/syslog`, and `@@logs.example.com:514` mean?</summary>
-
-`mail.err` matches `mail` messages at `err` (`3`) and more severe. `*.*;auth,authpriv.none` matches every facility except `auth` and `authpriv`. The leading `-` turns off the synchronous `fsync()` after every line. `@@` forwards over TCP to port `514`, while a single `@` uses UDP, which can lose messages.
-</details>
-
-<details>
-<summary>4. What is the difference between trusted (`_PID`, `_UID`, `_SYSTEMD_UNIT`) and untrusted (`MESSAGE`, `SYSLOG_IDENTIFIER`) fields in `systemd-journald`?</summary>
-
-Trusted fields begin with an underscore (`_PID`, `_UID`, `_GID`, `_COMM`, `_EXE`, `_SYSTEMD_UNIT`). `journald` attaches them from kernel-verified socket credentials (`SO_PEERCRED`), so the logging process cannot forge them. Untrusted fields (`MESSAGE`, `SYSLOG_IDENTIFIER`) are supplied by the client.
-</details>
+### Checkpoint questions
 
 <details>
 <summary>5. Give `journalctl` commands for: (a) the last 4 hours of `slurmd`, (b) errors from the previous boot, (c) kernel messages matching `xid|nvrm`, and (d) binary login records (`wtmp`, `btmp`, `lastlog`).</summary>
@@ -1355,51 +909,9 @@ Trusted fields begin with an underscore (`_PID`, `_UID`, `_GID`, `_COMM`, `_EXE`
 </details>
 
 <details>
-<summary>6. How does `logrotate` rotate a log file, and why does a daemon keep writing into `app.log.1` unless signaled or configured with `copytruncate`?</summary>
-
-`logrotate` shifts the old numbered files up, renames `app.log` to `app.log.1`, and creates a fresh `app.log` with a new inode. Open file descriptors point to the inode, not the name, so the daemon keeps writing to `app.log.1` until `postrotate` sends `SIGHUP`. The alternative is `copytruncate`, which copies `app.log` and truncates the original inode in place.
-</details>
-
-<details>
-<summary>7. What do `delaycompress`, `missingok`, `notifempty`, and `sharedscripts` do in a `/etc/logrotate.d/` config?</summary>
-
-`delaycompress` waits to compress `.1` until the next rotation, giving processes time to close the old file. `missingok` ignores a missing log without error. `notifempty` skips rotation when the file is empty. `sharedscripts` runs `postrotate` once for the whole wildcard match rather than once per file.
-</details>
-
-<details>
 <summary>8. What happens if `logrotate` deletes an old log file that a process still holds open without ever reopening?</summary>
 
 The directory entry is removed, but the kernel cannot free the data blocks until the descriptor is closed. `df -h` shows the disk full while `du -sh /var/log` shows little. Find the process with `sudo lsof +L1`, then restart or signal it.
-</details>
-
-<details>
-<summary>9. What five categories of logs must be shipped off-node to a central store on a production GPU cluster?</summary>
-
-First, kernel ring buffer hardware and driver events (`Xid`, `NVRM`, PCIe `AER`, `MCE`, `EDAC` ECC errors, `OOM` kills, NVMe resets). Second, NVIDIA infrastructure daemons (`nvidia-fabricmanager`, `nvidia-persistenced`, `dcgm`). Third, scheduler and container runtime daemons (`slurmd`, `munge`, `containerd`, `kubelet`). Fourth, authentication and audit logs (`sshd`, `sudo`, `auditd`). Fifth, out-of-band BMC System Event Logs (`SEL`).
-</details>
-
-<details>
-<summary>10. What is the difference between the Linux kernel's system clock (`CLOCK_REALTIME` vs `CLOCK_MONOTONIC`) and the hardware RTC (`hwclock`)?</summary>
-
-The kernel system clock counts seconds and nanoseconds since the 1970 UTC epoch. `CLOCK_REALTIME` is wall-clock time and can step or slew. `CLOCK_MONOTONIC` counts forward from boot and never jumps back, so it measures intervals. The RTC is a battery-backed motherboard chip that the kernel reads at boot. Inspect or update it with `sudo hwclock --show` and `sudo hwclock --systohc --utc`.
-</details>
-
-<details>
-<summary>11. Why should all cluster servers keep both `/etc/localtime` and the RTC in `UTC`?</summary>
-
-UTC removes daylight-saving jumps (which can make cron jobs run twice or be skipped) and makes log timestamps line up across the cluster and containers. Use `timedatectl set-timezone UTC` and `timedatectl set-local-rtc 0`.
-</details>
-
-<details>
-<summary>12. Why do NTP daemons slew the clock rather than stepping it during normal operation, and what does `makestep 1.0 3` in `chrony.conf` do?</summary>
-
-Stepping the clock backward breaks timers, distributed locks, database transactions and builds. Normally `chronyd` slews by adjusting the kernel tick frequency. `makestep 1.0 3` lets it step at once, but only during the first `3` updates after startup and only when the offset exceeds `1.0` second.
-</details>
-
-<details>
-<summary>13. How should NTP be architected on an internal HPC/AI cluster so compute nodes stay synchronized even if the internet link goes down?</summary>
-
-Head nodes sync with external upstream servers, serve time to the internal subnet with `allow 10.0.0.0/16`, and use `local stratum 10 orphan` so they keep serving when upstream is lost. Every compute node points only at the head nodes (`server head.cluster iburst`), so the cluster shares one coherent clock even when cut off.
 </details>
 
 <details>
@@ -1415,43 +927,7 @@ Head nodes sync with external upstream servers, serve time to the internal subne
 </details>
 
 <details>
-<summary>16. State the five time fields of a `crontab` entry and explain the POSIX `cron` trap when both day-of-month and day-of-week are specified.</summary>
-
-Minute (`0-59`), hour (`0-23`), day of month (`1-31`), month (`1-12`), day of week (`0-7`, with `0` and `7` both Sunday). If both day of month and day of week are restricted (not `*`), `cron` runs the job when either matches: a logical OR, not an AND.
-</details>
-
-<details>
-<summary>17. How do `/etc/crontab` and `/etc/cron.d/*` differ from `crontab -e`, and why can a file dropped into `/etc/cron.d/` be silently ignored on Debian/Ubuntu?</summary>
-
-System crontabs have a sixth field naming the user (such as `root`) before the command. Per-user crontabs edited with `crontab -e` (stored in `/var/spool/cron/`) have no user field. On Debian and Ubuntu, `cron` silently ignores a file in `/etc/cron.d/` if its name contains a dot, if it lacks a trailing newline, or if it is not owned by `root` with mode `0644`.
-</details>
-
-<details>
 <summary>18. Give five reasons a script that runs fine in your interactive `bash` session fails inside `cron`.</summary>
 
 First, `cron` sets a minimal `PATH=/usr/bin:/bin` (no `/usr/local/bin` or `/usr/sbin`). Second, it runs `SHELL=/bin/sh` (`dash` on Ubuntu), not `bash`. Third, it does not source `~/.bashrc` or `~/.bash_profile`, so proxy and registry variables set there are missing. Fourth, it starts in `$HOME` with no controlling terminal. Fifth, it turns unescaped `%` in the command line into newlines.
-</details>
-
-<details>
-<summary>19. What is the difference between `at`, `batch`, `anacron`, and `systemd-run --on-active=`?</summary>
-
-`at` schedules a one-time command at a set time and inherits your current environment. `batch` runs a one-time job only when the load average drops below `1.5`. `anacron` runs daily, weekly and monthly jobs on machines that are not powered on 24/7. `systemd-run --on-active=30m` creates a transient timer and service with full cgroup and `journalctl` tracking.
-</details>
-
-<details>
-<summary>20. How do you prevent a periodic health-check cron job across 500 GPU nodes from overlapping with itself, hanging on a dead mount, or causing a thundering herd?</summary>
-
-Wrap the command in `flock -n /run/lock/health.lock` to skip a run while the previous one is active. Add `timeout 120` to kill hung probes on dead NFS or GPU calls. Add random jitter (`sleep $((RANDOM % 300))`, or `RandomizedDelaySec=` in a timer) so nodes do not all hit the service at once.
-</details>
-
-<details>
-<summary>21. Why is a missed daily job on a GPU node that was powered off overnight handled differently by plain cron and by a systemd timer with `Persistent=true`, and which node_exporter metric shows the clock offset?</summary>
-
-Plain cron skips a job that was due while the machine was off. A systemd timer with `Persistent=true` records its last run and starts the missed job at the next boot. The clock offset is shown by `node_timex_offset_seconds`, and `node_timex_sync_status` shows whether the kernel reports a synchronised clock.
-</details>
-
-<details>
-<summary>22. Why does a Kerberos error of "Clock skew too great" appear on one node and not on its neighbours, and what is the default tolerance?</summary>
-
-Kerberos compares the ticket timestamps with the local clock. A node whose clock is outside the default tolerance of five minutes rejects the ticket, while neighbours with a good clock accept it. Compare `date -u` and `chronyc tracking` on the two nodes to find the one that drifted.
 </details>

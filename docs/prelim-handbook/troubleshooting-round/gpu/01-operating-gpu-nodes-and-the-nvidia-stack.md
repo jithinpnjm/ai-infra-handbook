@@ -40,68 +40,6 @@ A few more terms come up in this part.
 
 A tiny example makes this concrete. A training job shows 100 percent `GPU-Util` but runs slowly. `nvidia-smi` shows the clock at 1200 MHz instead of 1410 MHz. The clock is the clue. The GPU is busy, but it is busy at a lower speed, so you read the throttle reason next.
 
-### Why this matters for AI infrastructure
-
-A training engineer writes to the on-call channel. The job has been running at 100 percent GPU utilization for six hours, and the loss has not moved. On the host, `top` shows a calm CPU, the disks are quiet and the network links are idle. Every Linux metric says the server is healthy. The GPUs say something else, and you only hear it if you know where to listen.
-
-The reason is that to the host kernel, an NVIDIA GPU is just a device on the PCIe bus. Linux does not schedule its warps, track its memory or read its die temperature. A warp is a group of threads that the GPU runs together. The die is the small piece of silicon inside the chip. Those facts live inside the GPU and its driver. You reach them through `nvidia-smi` and DCGM.
-
-Three dashboard numbers mislead people more than any others. The utilization percentage can read 100 while no useful math happens. The memory figure can read 95 percent on a healthy job. The clock speed can fall by a fifth while utilization stays the same. Each of these is accurate about one narrow thing, and none of them tells you the whole story. This part explains each of the three. It then shows how to read the throttle reasons, the topology and the Xid error codes. Together they tell you what the hardware is really doing.
-
-:::tip In one minute
-- Does GPU utilization show how busy the chip is? Not really. It means a kernel was running during the sample window. It does not say how many SMs were busy or whether they did useful work. For an honest figure, use `DCGM_FI_PROF_SM_ACTIVE` and `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`.
-- Why does memory used look so high? `nvidia-smi` memory used includes everything the framework has reserved, such as the PyTorch caching pool. High reserved memory is normal. Compare allocated with reserved before you worry.
-- Where do you look when a job is slow? Start with the throttle bitmask in `clocks_throttle_reasons.active`, which records why clocks dropped. Read it first when a job is slow and the GPU looks busy.
-- Why keep the driver initialized? Enable persistence mode with `nvidia-persistenced`, so the driver keeps the GPU initialized between jobs and the first CUDA call is not slow.
-- What does a hang look like? An NCCL hang often shows every rank near 100 percent utilization, because the NCCL kernels spin while they wait for a peer that never arrives. NCCL is the NVIDIA collective communication library that GPUs use to talk to each other.
-:::
-
-### Prerequisites and outcomes
-
-Before this part, you should know the basic ideas of GPU architecture. Those are the SM, the warp and the kernel. You should also know the GPU memory layers, the PCIe and NVLink links between GPUs, and the main GPU product lines. NVLink is a fast link between GPUs inside one server.
-
-This part walks through how to sort GPU telemetry into metrics, logs and traces. It then sorts the signals into execution, memory, and thermal or power signals. It explains why utilization, memory used and clock speed each mislead, and which counters do not. Next it compares PyTorch allocated memory, reserved memory and free driver memory. It decodes the throttle bitmask into thermal, power and hardware causes. It finishes with a node baseline (persistence mode, power limit, clock lock and `dmon` streaming) and an ordered checklist for a slow GPU job. The checklist includes sorting Xid codes into three tiers.
-
-### 1. The GPU observability architecture
-
-Picture a dashboard that plots only one-minute averages. A half-second thermal spike disappears into the average, and nobody can say why latency jumped during that minute. Observability means collecting the specific signals that let you tell one failure from another. Observability is the practice of collecting evidence about a running system, so you can explain what it is doing.
-
-The standard split is three kinds of evidence. Metrics are numbers over time. Logs are discrete events. Traces record timing and causality. For a GPU, each kind of evidence can cover three kinds of hardware signal. These signals are execution, memory, and thermal and power.
-
-```mermaid
-flowchart TD
-  P1["1. Metrics<br/>numbers over time"] --> S["Three signal categories"]
-  P2["2. Logs<br/>discrete events"] --> S
-  P3["3. Traces<br/>timing and causality"] --> S
-  S --> S1["Execution"]
-  S --> S2["Memory"]
-  S --> S3["Thermal and power"]
-```
-
-The diagram shows the two axes together. The three pillars are the kinds of evidence, and the three signal categories are the kinds of hardware behavior. A useful incident note names one of each. For example, a metric shows thermal power falling, a log shows a fault on the same GPU, and a trace shows which kernel was waiting when the slowdown began.
-
-| Pillar | Sampling cadence | Primary tools | Question answered and limitation |
-|---|---|---|---|
-| Metrics | 1 to 10 Hz up to 15 to 30 s intervals | `nvidia-smi`, DCGM, Prometheus, Grafana | What is happening on average? A 60-second average can read a healthy 72°C while the die spiked to 85°C for 500 ms and throttled. |
-| Logs | Event-driven on state changes | `dmesg`, `journalctl`, Xid events | What broke and why? Silent while filters clog or memory bandwidth saturates, until a hard fault fires. |
-| Traces | Per kernel launch and memory copy | Nsight Systems, Nsight Compute, PyTorch Profiler | Where did the time go? Produces gigabytes per second per GPU, so it cannot run cluster-wide all the time. |
-
-Hz means cycles per second. A rate of 10 Hz is ten samples each second. The cadence column explains the cost of each pillar. Metrics are cheap enough to run all the time, but they average away short events. Logs are almost free, because they are written only when something changes, but they stay quiet about slow drift. Traces show the most detail, and the amount of data they produce is why you turn them on for a short window rather than leaving them running. Most real diagnoses start with metrics, move to logs to find the event, and finish with a trace from the window that matters.
-
-| Signal category | Examples |
-|---|---|
-| Execution | SM activity, active warps, Tensor Core pipeline activity, instruction issue rate, SM clock |
-| Memory | Allocated tensor memory, the framework cache, HBM bandwidth activity, L2 hit rate, PCIe and NVLink throughput |
-| Thermal and power | Die temperature, power draw against the limit, throttle reason bitmask |
-
-HBM is the high-bandwidth memory on the GPU board. L2 is a cache shared by the SMs. The examples table is a checklist of names to look for when you build a dashboard. Execution signals tell you whether the compute units are doing work. Memory signals tell you whether the data is arriving fast enough. Thermal and power signals tell you whether the hardware is holding back on purpose. A slowdown usually shows up in one of these three, and the name of the category tells you where to look next.
-
-#### 1.1 Why host queue models fail on a GPU
-
-Imagine an operator who has spent years reading CPU dashboards. A busy CPU shows a long run queue, and a long run queue tells the operator where the work is piling up. A run queue is the line of tasks waiting for a CPU. Brendan Gregg's USE method gives the same habit a name. USE stands for utilization, saturation and errors. It checks those three things for every resource. On a CPU, saturation is easy to see because `/proc/loadavg` and `vmstat` show the run queue directly.
-
-A GPU hides its queues from the host. Thousands of threads are scheduled inside each SM by hardware warp schedulers. CUDA streams feed hardware rings that the GPU firmware manages. A CUDA stream is an ordered list of GPU work. A ring is a fixed-size queue in memory. These rings are not visible to the host operating system. If the host submits work faster than the GPU finishes it, the host thread blocks inside a call such as `cudaStreamSynchronize()`. That call waits until the GPU finishes its queued work, and the thread shows up as sleeping. If the host submits tiny kernels one at a time, the GPU drains its ring between launches and drops its clocks. Neither state appears in the host run queue. You have to read counters from the GPU itself to see either one.
-
 ### 2. The three misleading metrics
 
 An on-call engineer who reads GPU percentages the way they read CPU percentages will get every diagnosis wrong. A deadlocked job can show 100 percent utilization. A healthy job can show 95 percent memory from the first batch. A throttled card can look fully busy while it runs slowly. The three sections below take the three numbers one at a time. Each one starts with the trap it sets.
@@ -148,19 +86,6 @@ The table shows two A100-PCIE-40GB nodes with the same 85 percent utilization an
 
 The key is the memory bandwidth column. It is the only column that differs between the two rows that look the same on utilization. When the numbers come back this way, do not ask whether the GPU is busy. Ask what it is busy doing, and the bandwidth column is where that answer lives.
 
-#### 2.2 Utilization you can trust
-
-If the headline number lies, which signal should you alert on? DCGM exposes profiling counters that measure what the hardware actually did. They need the profiling module of DCGM and cost a small amount of overhead, which is why they are not the default. Turn them on for the nodes that matter, and use the defaults everywhere else.
-
-| Metric | What it measures | How to read it |
-|---|---|---|
-| `DCGM_FI_PROF_SM_ACTIVE` | Fraction of time an SM has at least one warp resident, averaged over all SMs | Near 1.0 on a busy job. A single spinning block gives about 1 in 132. |
-| `DCGM_FI_PROF_SM_OCCUPANCY` | Resident warps as a fraction of the maximum an SM can hold | Low values with high SM activity point to a launch or kernel shape problem. |
-| `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE` | Fraction of cycles the Tensor Core pipe is active | The best single indicator that matrix math is happening. |
-| `DCGM_FI_PROF_DRAM_ACTIVE` | Fraction of cycles the HBM interface is transferring data | High value with low Tensor activity means memory-bound. |
-
-The single spinning block in the first row is the same case as the utilization lie. Averaged over all SMs, one busy SM out of 132 barely moves the number. That is why the profiling counter tells you the truth where the headline does not. The Tensor Core row is the one to watch on training nodes. A healthy dense training step on a large model shows high Tensor activity. A dataloader stall shows low SM activity and low Tensor activity together. A dataloader is the code that reads and prepares the training data. In that case `GPU-Util` can still look reasonable, because short kernels keep arriving, even though the chip spends most of its time waiting for data.
-
 #### 2.3 The memory lie
 
 When `nvidia-smi` shows 30.2 GB used on a 40 GB GPU, the natural reaction is to fear an out-of-memory crash. Usually that number includes memory the framework is holding for reuse. Think of it as a warehouse that keeps empty pallets stacked by the door. The pallets count as used floor space, even though they are empty and can be reused immediately.
@@ -182,23 +107,9 @@ Example on a 40.0 GB GPU:
 
 Read the block from top to bottom. The first two lines are the truth about tensors. The reserved line is what `nvidia-smi` shows, so it is the number that scares people. The last three lines turn the reserved figure into the memory that can actually be used. Free driver memory is the space nobody has touched. Reusable pool memory is the space PyTorch has already claimed and can give to a new tensor without asking the driver. Together they make the headroom.
 
-The headroom figure is an upper bound. The 1.8 GB inside the pool can be split into pieces too small for one large tensor. That is the fragmentation case in section 5.4. The function `analyze_pytorch_memory_state()` in `code/part10/gpu_node_ops.py` computes these numbers.
+The headroom figure is an upper bound. The 1.8 GB inside the pool can be split into pieces too small for one large tensor. That is the fragmentation case. The function `analyze_pytorch_memory_state()` in `code/part10/gpu_node_ops.py` computes these numbers.
 
 Alerting when `nvidia-smi` memory crosses 80 percent produces constant false alarms, because a healthy job often sits there. Alert on true headroom, or on a falling trend in free driver memory across a deployment. When you suspect fragmentation, use `torch.cuda.memory_summary()`. It shows the gap between reserved and allocated memory, broken down by pool.
-
-#### 2.4 The clock speed lie
-
-A third trap appears when utilization reads 100 percent and step times grow. A step is one pass of training over one batch of data. Picture a rack where a fan has failed. The cards next to it warm up, and the GPUs lower their clocks to protect themselves. Each instruction now takes longer, and the GPU is still busy, so the utilization number does not move. The cause is often a fan that failed, a filter that clogged or a cold aisle that warmed up. A cold aisle is the cool air path that feeds the server fronts. Always plot `clocks.current.sm` beside utilization, so a drop in clocks shows up next to the number it is hiding.
-
-The table gives A100 examples. Your own device reports its limits through `nvidia-smi -q -d CLOCK`.
-
-| Clock regime | Example on A100 | Meaning |
-|---|---|---|
-| Peak SM clock | 1410 MHz | Full speed. Compare with `clocks.max.sm` on your device. |
-| Idle clock | About 300 MHz at low power | Normal clock gating when no kernels run. A clock alert must not fire on idle nodes. |
-| Throttled clock | 1200 MHz at 85°C, about 15 percent lower | A thermal or power limit is active. Read the throttle reason next. |
-
-The three rows form a simple ladder. The peak row is what the card can do when nothing holds it back. The idle row is normal, and an alert that fires on it will page someone for no reason. The throttled row is the one that needs a reason, and the throttle bitmask in the next section is where that reason is recorded.
 
 ### 3. Clocks, power caps and throttle reasons
 
@@ -245,55 +156,6 @@ Why does one GPU in a rack run hotter than its neighbor? Think of the die as a h
 
 This model gives two practical rules. First, compare a hot GPU with its neighbors at the same power. A single outlier points to that GPU's airflow or seating. Second, if every GPU in the rack runs warm together, look at inlet temperature and facility cooling instead. The inlet is where cool air enters the chassis. For alerting, set a temperature alert a few degrees under the slowdown temperature your device reports. Keep it active for a couple of minutes, so it fires before throttling starts.
 
-#### 3.3 Power capping and clock locking
-
-When a rack runs close to its breaker limit, or an engineer needs jitter-free latency numbers, automatic settings cause trouble. Power spikes during dense matrix bursts can trip breakers. A breaker is the electrical switch that cuts power when the load is too high. Automatic frequency scaling adds noise to P99 inference benchmarks. P99 means the latency that all but the slowest one percent of requests beat. A single slow clock change can move that number a lot.
-
-Two `nvidia-smi` controls help. A power cap with `-pl` sets a ceiling below the factory default, within the range the device allows. When draw nears the cap, the GPU lowers SM clocks to stay under it. A clock lock with `-lgc` pins the SM frequency range to remove frequency scaling jitter. The reset command `-rgc` restores automatic scaling.
-
-```bash
-# Cap GPU 0 at 500 W
-sudo nvidia-smi -i 0 -pl 500
-
-# Lock GPU 0 SM clock at 1410 MHz for reproducible benchmarks
-sudo nvidia-smi -i 0 -lgc 1410,1410
-
-# Return GPU 0 to automatic clock scaling
-sudo nvidia-smi -i 0 -rgc
-```
-
-Each command has one job. The first changes the power ceiling. The second fixes the clock to one value. The third hands control back to the driver. These commands change the hardware behavior for everyone who uses the GPU. Run them on a node that is out of production for the test, and put the reset in the same runbook as the change. A runbook is the written step list for a change or a recovery.
-
-A power cap that someone set for a benchmark and forgot is a classic slow-node cause. Compare `power.limit` with `power.default_limit` across the fleet. Any card where the first is lower than the second is capped, on purpose or by mistake. The difference is worth explaining in the runbook.
-
-#### 3.4 NVML under nvidia-smi and DCGM
-
-A monitoring script that runs `nvidia-smi` in a tight loop wastes CPU and churns driver handles. Both `nvidia-smi` and DCGM sit on the NVIDIA Management Library, NVML, in `libnvidia-ml.so`. NVML is the C library that exposes the driver's device state. Custom agents should call NVML directly. They should initialize it once at startup, and bind devices by UUID, because logical indices can shift across reboots. A UUID is a unique text ID for one device.
-
-| NVML function | Returns | Note |
-|---|---|---|
-| `nvmlInit_v2()` and `nvmlShutdown()` | Library setup and teardown | Once per daemon, not per poll. |
-| `nvmlDeviceGetHandleByUUID()` | Device handle | Prefer UUID over index. |
-| `nvmlDeviceGetUtilizationRates()` | GPU and memory percentages | Same coarse definition as section 2.1. |
-| `nvmlDeviceGetMemoryInfo()` | Total, free and used bytes | Driver-level, so it includes framework caches. |
-| `nvmlDeviceGetTemperature()` | Core temperature in Celsius | Compare with the slowdown temperature. |
-| `nvmlDeviceGetPowerUsage()` | Power in milliwatts | Divide by 1,000 for watts. |
-| `nvmlDeviceGetCurrentClocksThrottleReasons()` | 64-bit bitmask | AND it with the reason flags. |
-| `nvmlDeviceSetGpuLockedClocks()` and `nvmlDeviceResetGpuLockedClocks()` | Lock or reset SM clocks | Same effect as `-lgc` and `-rgc`. |
-
-The table is a reference for writing an agent. Two rows deserve a second look. The power function reports milliwatts, so a dashboard that expects watts must divide. The throttle function returns the whole bitmask. You must AND it with each flag before you decide anything. AND is a bitwise operation that keeps only the bits both numbers share. A reading of the raw number alone is not a diagnosis.
-
-#### 3.5 Prefill and decode on an inference node
-
-On an LLM server such as vLLM or TensorRT-LLM, clocks and power show the two phases of a request. TensorRT-LLM is NVIDIA's inference library for large language models. Prefill processes all the prompt tokens at once, and it is compute-bound. Power rises toward the limit and clocks boost. Decode produces one token at a time. It reads the model weights for each token, and it is memory-bandwidth bound, so power falls and clocks can drift down. A token is a small piece of text, such as a word or part of a word. Seeing the two phases in the telemetry lets you match a power curve to what the server is doing.
-
-| Phase | Bottleneck | Power on H100 SXM | SM clock behaviour |
-|---|---|---|---|
-| Prefill | Compute-bound matrix math across the prompt | Near the 700 W ceiling | Boosts toward 1800 to 1980 MHz |
-| Decode | HBM bandwidth, a few operations per byte | Roughly 350 to 450 W | Frequency scaling lowers clocks during stalls, then boosts again on prefill |
-
-Without a clock lock, this swing adds jitter to time to first token and inter-token latency. Time to first token is how long a user waits before the first word appears. Inter-token latency is the gap between words after that. Lock clocks for benchmarks, so the numbers are repeatable. In production, decide deliberately, because a lock also gives up boost headroom during prefill bursts.
-
 ### 4. Commands and configuration that matter
 
 When a node boots with no baseline tuning, or an operator scrapes the `nvidia-smi` table with a regular expression, automation breaks in production. A table layout can change between driver releases. A regex written against it will quietly return nothing. The workflows below set persistence mode, query structured fields, stream device counters at 1 Hz and verify PCIe negotiation. Each one replaces a fragile habit with a command whose output format is stable.
@@ -316,70 +178,6 @@ sudo nvidia-smi -pm 1
 ```
 
 The first command prints one line per GPU. Each line should read Enabled in the persistence column. The second command starts the daemon now and sets it to start at every boot, so it is the one to put in your node image. The third is the fallback when a daemon is not an option. You must run it again after each reboot.
-
-#### 4.2 Scripted inventory
-
-Query structured CSV fields rather than scraping the default table. The query below asks for one line per GPU, with every field named. The output keeps its column order, so a script can read it by column name.
-
-```bash
-nvidia-smi --query-gpu=index,uuid,pci.bus_id,driver_version,memory.total,memory.used,memory.free,temperature.gpu,power.draw,power.limit,clocks.current.sm,clocks.max.sm,clocks_throttle_reasons.active \
-  --format=csv
-```
-
-The fields cover the four things an inventory needs. The identity fields are index, UUID and PCI bus address. The software field is the driver version. The memory fields show total, used and free. The thermal, power and clock fields show the live state, and the throttle field shows why clocks are held. Store the UUID, not the index, as the key in your inventory. Indices can change after a reboot.
-
-#### 4.3 High-frequency streaming with dmon and pmon
-
-Prometheus usually polls every 15 to 30 seconds. That averages away short bursts of throttling, and a short burst can vanish entirely between two polls. `nvidia-smi dmon` and `nvidia-smi pmon` stream at 1 to 10 Hz. That is fast enough to catch those bursts while you watch a node. Think of `dmon` as a whole-GPU view and `pmon` as a per-process view.
-
-```bash
-# Device metrics each second: power, SM util, clocks, video, memory util, ECC, temperature
-nvidia-smi dmon -s pucvmet -d 1
-
-# Per-process SM and memory utilization each second
-nvidia-smi pmon -s um -d 1
-```
-
-The first command prints a row per GPU each second. The selector letters choose the columns. The second prints a row per process that is using the GPU. That helps when two containers share one card. Run them during an incident, and stop them once you have what you need. Streaming every second produces more output than a dashboard needs.
-
-A healthy dual-GPU training run looks like this.
-
-```text
-# gpu   pwr  gpu  mem   enc   dec  mclk  pclk    fb  bar1 sbecc dbecc temp
-# Idx     W    %    %     %     %   MHz   MHz    MB    MB  errs  errs    C
-    0  185   85   82     0     0  1410  1410 28400     0     0     0   68
-    1  195   84   81     0     0  1410  1410 28400     0     0     0   72
-```
-
-Read one row at a time. The gpu and mem columns are the two utilization numbers that matter most. Power draw is nearly the same on both cards, and it stays steady. Clocks hold at 1410 MHz, which means the card is not throttling. The two ECC error columns read zero, and the temperature is in the high 60s to low 70s, which is normal for sustained load. Each of those is a thing you check before you suspect the job.
-
-SM utilization is 85 and 84 percent. Memory activity is 82 and 81 percent. Processor clocks hold at 1410 MHz, and the double-bit ECC counters read zero. Double-bit ECC counts errors that the hardware could not correct, so zero there is the most important reading in the row.
-
-#### 4.4 Topology and PCIe link negotiation
-
-Topology describes how the GPUs and CPUs are wired to each other. Two GPUs under the same PCIe switch can exchange data directly. Two GPUs on different CPU sockets may have to cross a slower link. The commands below show that wiring and check the PCIe link speed of each card. A socket is the physical slot on the board that holds one CPU chip.
-
-```bash
-# Topology matrix and peer-to-peer read and write capability
-nvidia-smi topo -m
-nvidia-smi topo -p2p r
-nvidia-smi topo -p2p w
-
-# PCIe capability (LnkCap, for example 32GT/s Gen5) against the negotiated state (LnkSta)
-for bdf in $(lspci -D | grep -Ei 'NVIDIA' | awk '{print $1}'); do
-  echo "=== GPU $bdf ==="
-  sudo lspci -s "$bdf" -vv | grep -E 'LnkCap:|LnkSta:'
-done
-
-# NUMA node of each GPU; -1 means unknown
-for bdf in $(lspci -D | grep -Ei 'NVIDIA' | awk '{print $1}'); do
-  printf "%-14s NUMA=%s\n" "$bdf" "$(cat /sys/bus/pci/devices/$bdf/numa_node 2>/dev/null || echo unknown)"
-done
-```
-
-The first group prints a matrix. Each cell describes the link between two GPUs, or between a GPU and a CPU. The peer-to-peer commands report whether each pair can read and write the other's memory directly. The second group compares what each card can do (LnkCap) with what it negotiated (LnkSta). The third group prints the NUMA node of each GPU. A NUMA node is one memory-and-CPU region on a multi-socket machine. The NUMA node closest to a GPU is the one to use for its data loader. Pin data loaders to the matching NUMA node, so CPU work and GPU work sit on the same side of the machine.
-
-If `LnkSta` shows a lower speed or width than `LnkCap`, the link has trained down. Training a link means the two ends agree on a speed during startup. A trained-down link is usually a seating, riser or cable fault. It halves host-to-GPU bandwidth without any error message. The job still runs, and it simply runs slower. Reseat the card, check the riser, and compare the link with a healthy neighbor before you replace anything. A riser is the small board that holds a card at a right angle.
 
 ### 5. Field triage: Xid errors and slowdown causes
 
@@ -452,32 +250,6 @@ The diagram reads from the top. First, check the throttle reason, since a hardwa
 
 The table lists the five causes that show up most often. Each one has a sign you can see and a first fix. The thermal row asks whether one card or a whole rack is hot, because that answer decides who you call. The power rows separate a setting from a supply problem. The clock lock row is easy to miss, since no throttle bit is set when someone holds a clock on purpose. The bursty row is the hardest to see. The sampling test is a cheap way to confirm it before you spend an hour in a profiler.
 
-The PSU sizing rule of thumb is GPU count times watts per GPU times 1.3 for headroom. The 1.3 factor leaves room for spikes above the average draw. Four 300 W GPUs need at least 1,560 W.
-
-#### 5.3 Fans: many data center GPUs have none
-
-`nvidia-smi --query-gpu=fan.speed` returns a value only on cards with an on-board fan. Passively cooled cards such as the H100 PCIe and the L40S report N/A. SXM modules on HGX baseboards report N/A too. An HGX baseboard is the board that holds several SXM GPU modules. These cards get their cooling from chassis fans instead. The BMC controls the chassis fans. You can reach the BMC over the network. Query it with `ipmitool sdr type Fan`, or with Redfish, which is the standard web interface to the same data. One fan at 0 RPM beside neighbors turning at 8,400 RPM is a failed fan. RPM means revolutions per minute.
-
-Do not open a data center GPU to replace thermal paste yourself. Cordon the node, capture logs and open a vendor RMA. Cordon means marking the node so no new work lands on it. RMA means return merchandise authorization, the vendor process for a warranty replacement.
-
-#### 5.4 When throttle reasons are clear and utilization still misleads
-
-If no throttle bit is active and Tensor activity is low, the GPU spends its time on overhead instead of matrix math. The table below lists four common overhead causes. Each one has a counter that shows it and a remedy that targets it. Use the counter first, so you fix the cause you have measured rather than the one you suspect.
-
-| Bottleneck | Signal | Remedy |
-|---|---|---|
-| PCIe copy stall | `DCGM_FI_PROF_PCIE_RX_BYTES` is saturated while compute waits on host transfers. | Use `pin_memory=True` in DataLoaders and overlap asynchronous copies. |
-| Precision stall | High FP32 activity while `DCGM_FI_PROF_PIPE_FP16_ACTIVE` reads zero. | Enable automatic mixed precision so math runs on Tensor Cores. |
-| Fragmentation | CUDA out-of-memory error while `nvidia-smi` shows free memory. `torch.cuda.memory_summary()` shows a wide gap between reserved and allocated. | Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, reduce shape variety, and use `torch.cuda.empty_cache()` sparingly. |
-| Missed spikes | Point-in-time `nvidia-smi` looks normal during sporadic slowdowns. | Stream `DCGM_FI_DEV_CLOCK_THROTTLE_REASONS` and `DCGM_FI_DEV_GPU_TEMP` through dcgm-exporter. |
-
-The first two rows are about the work the GPU is asked to do. A copy stall means the data is not arriving. A precision stall means the math is not using the fast units. The fragmentation row is about memory layout. Here the free space exists, but it is split into pieces too small for the request. The missed spikes row is about measurement. The sampling interval is too coarse to catch a short event. Each row names a different kind of problem, so the counter in the middle column is the thing to check first.
-
-How large is the clock drop to expect? Examples range from about 7 percent (1980 to 1833 MHz) to 15 percent (1410 to 1200 MHz) to a severe 1500 to 500 MHz. No single number is a law of the hardware. Measure your own baseline with `nvidia-smi dmon` before an incident, so you know what normal looks like on your nodes. A drop of 7 percent may be ordinary on one fleet and alarming on another. Only your own baseline can tell you which.
-
-#### 5.5 Persistence mode, MIG and other node settings that surprise people
-
-Some node settings change behavior without any error. Persistence mode, covered in section 4.1, changes the first-call delay. MIG, which stands for Multi-Instance GPU, is a mode where one physical GPU is split into several smaller GPU instances. Each instance gets its own slice of SMs and memory. MIG mode is switched on per GPU, and changing it usually needs a GPU reset with no jobs running. Once MIG is on, a job that expects a whole GPU sees only a slice. The listing from `nvidia-smi -L` also changes, because it names the MIG instances. Check these settings before you blame the job. Use `nvidia-smi --help-query-gpu | grep -i mig` to find the exact query field names on your driver, because those names can change between releases.
 
 ### 6. How it fails: ten production failure modes
 
@@ -498,109 +270,12 @@ The function `audit_gpu_node_operational_health()` in `code/part10/gpu_node_ops.
 
 Row 4 is the case people meet most often. A stuck collective does not look idle, so a dashboard filtered for low utilization never catches it. The job looks busy, the card looks busy, and nothing moves forward. Pair utilization with job progress, such as steps per second, to catch it. A flat step counter next to a high utilization number is the signature of a hang.
 
-### Hands-on lab: verify throttle bitmasks, memory regimes and Xid triage
-
-This lab runs on any Linux machine or a GPU virtual machine with Python 3.10 or later. No GPU is needed, because the lab runs the diagnostic model in `code/part10/gpu_node_ops_lab.py` against fixed inputs. The commands in section 4 need a real GPU node, and this lab does not run them.
-
-The lab checks the decision logic. It feeds fixed bitmasks, memory figures, temperatures and Xid codes into the diagnostic model. Then it compares each answer with the expected one. Because the inputs are fixed, the output is the same on every machine.
-
-```bash
-python3 code/part10/gpu_node_ops_lab.py
-```
-
-The expected output ends with 41 passed.
-
-```text
-=== Lab 6.1: Operating GPU Nodes (nvidia-smi, Clocks & Throttling) ===
-  [PASS] Bitmask 0x0 decodes to ['NOT_THROTTLED']
-  [PASS] Bitmask 0x1 decodes to ['GPU_IDLE']
-  [PASS] Bitmask 0x20 decodes to ['SW_THERMAL_SLOWDOWN']
-  [PASS] Bitmask 0x8 decodes to ['HW_SLOWDOWN']
-  [PASS] Bitmask 0x24 decodes to combined SW_POWER_CAP and SW_THERMAL_SLOWDOWN
-  [PASS] 85% SM util + 82% mem BW util identifies healthy MEMORY_BOUND execution
-  [PASS] 85% SM util + 15% mem BW util with 2000 samples/sec identifies COMPUTE_BOUND execution
-  [PASS] 85% SM util + 2% mem BW util with 0 samples/sec detects SPINNING_OR_STALLED kernel bug
-  [PASS] Low SM util (<10%) evaluates to IDLE
-  [PASS] 28.4 GB allocated of 30.2 GB reserved yields 1.8 GB reusable cache and 9.8 GB free from driver
-  [PASS] Reserved fraction is 75.5% and active usage ratio is 94.0%
-  [PASS] Flags is_oom_imminent when total free headroom is less than 1.0 GB
-  [PASS] 55C is HEALTHY (30C headroom) and 70C is NORMAL (15C headroom)
-  [PASS] 80C is CAUTION (5C headroom), 84C is THROTTLE_THRESHOLD, and 89C is CRITICAL_THROTTLING
-  [PASS] Healthy node with persistence mode enabled, 68C temp, and 1800 MHz clocks passes audit
-  [PASS] Flags disabled Persistence Mode (start-up delay per job launch)
-  [PASS] Detects 87C temperature and SW_THERMAL_SLOWDOWN bitmask with reduced clocks
-  [PASS] Detects external HW_POWER_BRAKE_SLOWDOWN (e.g. facility power brake or PSU failure)
-  [PASS] Detects active SW_POWER_CAP when drawing 698W at 700W ceiling
-  [PASS] Detects uncorrected volatile ECC memory errors and recommends node cordoning
-  [PASS] Flags clock frequency deviating from configured locked range [1500, 1500] MHz
-  [PASS] Rejects negative throttle bitmask
-  [PASS] Rejects sm_util_pct > 100
-  [PASS] Rejects allocated_gb > reserved_gb
-  [PASS] Rejects negative temperature
-  [PASS] Xid 79 (fell off the bus) is Tier 3 and says stop scheduling
-  [PASS] Xid 92 and 45 are Tier 1 (informational / self-healing)
-  [PASS] Xid 13 is Tier 2 but becomes Tier 3 when it recurs on one GPU across unrelated apps
-  [PASS] Xid 94 (contained ECC) is Tier 2 and Xid 95 (uncontained ECC) is Tier 3
-  [PASS] Xid 74 (NVLink) has no fixed tier and an unknown code is not guessed
-  [PASS] SW thermal slowdown reason at 85C triages as thermal
-  [PASS] bare HW_SLOWDOWN (0x08) is reported as thermal-or-power, not guessed as one of them
-  [PASS] SW power cap with limit 200W below default 300W triages as power_cap and notes who set the limit
-  [PASS] HW power brake reason triages as power_brake
-  [PASS] applications-clocks setting with a cool GPU triages as a leftover operator clock lock
-  [PASS] no throttle reason, 65C and clocks below max triages as workload_or_dvfs
-  [PASS] unique-clock test: 1 and 3 values are stable, 4 is borderline, 6 is oscillating
-  [PASS] PSU planning rule 4 x 300W x 1.3 == 1,560W
-  [PASS] 100% util with TENSOR_ACTIVE 5% and no throttle is a software issue; 60% means check network/dataloader
-  [PASS] hardware slowdown reason wins over Tensor activity
-  [PASS] Rejects non-positive gpu_count in PSU rule
-
-Summary: 41 passed, 0 failed (total 41)
-```
-
-Each line in the output names one rule and says whether the model followed it. The lines with "Rejects" check the input guards, which matter as much as the answers. A monitoring tool that accepts a negative temperature is hiding a bug. If a line fails, read its label first. The label names the rule, and you can find that rule in the sections above to see what changed.
-
-### Exercises
-
-Each exercise uses the numbers in the block after the list. Write a short answer for each one, and show the arithmetic where it is asked for.
-
-1. Decode a throttle mask. A monitoring alert reads `clocks_throttle_reasons.active` as `0x0000000000000028`. Use the table in section 3.1 to decode it into its flags. Say what is physically happening on the GPU.
-2. Same utilization, different outcome. Both GPUs in a two-GPU server report 85 percent SM utilization. GPU 0 trains at 2,048 samples per second. GPU 1 trains at 180. Write the command that shows memory bandwidth activity. Explain why GPU 1 is stalling.
-3. PyTorch memory headroom. A 40.0 GB A100 has 28.4 GB allocated by PyTorch. It also reserves 30.2 GB. Calculate the reserved fraction. Calculate the best-case headroom for new tensors. Decide whether an 8.0 GB allocation can succeed. Then say what could still make it fail.
-4. Read a combined throttle mask. The mask reads `0x0000000000000044`. Name the two reasons. Say which one you would investigate first. Name one command that confirms it. Name one BMC check that confirms it.
-5. Persistence mode. Explain what the driver does when persistence mode is off and no job is running. State why the next job starts slowly. Name the daemon that fixes it across reboots.
-6. Clock locking for inference jitter. A latency benchmark on an A100 swings between 45 ms and 70 ms at P99. Write the command that locks SM clocks at the 1410 MHz rated maximum. Write the command that restores automatic scaling.
-7. Triage a dmesg sequence. The log shows Xid 92 first. Xid 45 follows six seconds later. Xid 79 follows five seconds after that. Classify each code by tier. Name the cause and the symptoms. State your first two actions on the node.
-
-```text
-Exercise 3: 40.0 GB GPU, 28.4 GB allocated, 30.2 GB reserved, new batch needs 8.0 GB.
-Exercise 6: A100 with 1410 MHz rated maximum SM clock.
-Exercise 7: dmesg, oldest first: Xid 92, Xid 45 six seconds later, Xid 79 five seconds after that.
-```
-
 ### Checkpoint questions for 6.1 (20)
-
-<details>
-<summary>1. Why is checking `top` or `htop` insufficient for diagnosing performance on an AI server?</summary>
-
-To the host kernel, a GPU is an opaque PCIe device. Linux does not schedule GPU warps, track HBM allocations or read die temperatures. A host with the CPU at 5 percent can have GPUs that are throttling, hitting ECC faults or spinning at a barrier.
-</details>
-
-<details>
-<summary>2. Define the three pillars of GPU observability and name a tool for each.</summary>
-
-Metrics are numbers over time, such as utilization, clocks and power in DCGM and Prometheus. Logs are discrete events, such as ECC faults and Xid codes in `dmesg`. Traces are fine-grained timelines of kernels and copies in Nsight Systems and PyTorch Profiler.
-</details>
 
 <details>
 <summary>3. What does `GPU-Util` in `nvidia-smi` actually measure?</summary>
 
 It measures the share of the sample window in which at least one kernel was executing on the GPU. It says nothing about how many SMs were busy or whether the kernel did useful work.
-</details>
-
-<details>
-<summary>4. Why can a GPU at 100 percent utilization do no useful math?</summary>
-
-A single-block kernel spinning in a wait loop on one SM counts as a running kernel, so the GPU reports 100 percent while the other SMs and the Tensor Cores sit idle.
 </details>
 
 <details>
@@ -613,18 +288,6 @@ The healthy GPU had 82 percent memory bandwidth activity and was doing real memo
 <summary>6. What is the difference between `torch.cuda.memory_allocated()` and `torch.cuda.memory_reserved()`?</summary>
 
 `memory_allocated()` counts bytes held by live tensors. `memory_reserved()` counts the memory the caching allocator has taken from the driver, including freed blocks it keeps for reuse. The reserved figure is what `nvidia-smi` shows.
-</details>
-
-<details>
-<summary>7. Does the PyTorch caching allocator reserve most of the GPU at startup? Why is an alert on `memory.used` above 85 percent a poor practice?</summary>
-
-No. PyTorch grows its pool on demand, and the pool stays at the job's peak because freed blocks are kept. The 75 percent upfront preallocation is the JAX default. A high reserved figure is normal for a healthy long-running job, so alerting on it produces false alarms. Alert on real headroom or on out-of-memory events.
-</details>
-
-<details>
-<summary>8. What is the clock speed lie, and how do you detect it?</summary>
-
-Utilization stays at 100 percent while step times rise because thermal or power limits lowered SM clocks. Plot `clocks.current.sm` beside utilization, and read the throttle reason mask.
 </details>
 
 <details>
@@ -646,45 +309,9 @@ It is `SW_THERMAL_SLOWDOWN`. The driver lowered SM clocks because the GPU reache
 </details>
 
 <details>
-<summary>12. What does mask `0x0000000000000080` mean?</summary>
-
-It is `HW_POWER_BRAKE_SLOWDOWN`. An external power brake signal from a PSU fault or a facility signal is active, and clocks are forced down.
-</details>
-
-<details>
-<summary>13. What temperature range is normal under sustained load, and where does slowdown begin?</summary>
-
-Roughly 60 to 75°C is normal under sustained load. The slowdown temperature differs by model, so read it from `nvidia-smi -q -d TEMPERATURE` on your device.
-</details>
-
-<details>
-<summary>14. Why does one GPU run hotter than its neighbour at the same power draw?</summary>
-
-Die temperature is about the coolant temperature plus power times thermal resistance. Blocked airflow or a poorly seated heatsink raises the resistance in degrees Celsius per watt, so the same power gives a higher temperature. If the whole rack runs warm, the inlet temperature is the suspect instead.
-</details>
-
-<details>
-<summary>15. Why lock clocks with `nvidia-smi -lgc` during inference benchmarking?</summary>
-
-Frequency scaling moves clocks between compute-bound prefill and memory-bound decode, which adds jitter to P99 latency. A locked clock makes results reproducible.
-</details>
-
-<details>
-<summary>16. What is the difference between `nvidia-smi dmon` and `nvidia-smi pmon`?</summary>
-
-`dmon` streams device-wide counters such as power, utilization, clocks and temperature. `pmon` streams per-process counters by PID.
-</details>
-
-<details>
 <summary>17. What must you do when the uncorrected volatile ECC count is above zero?</summary>
 
 It means multi-bit memory corruption occurred in HBM. Cordon the node, drain the jobs and run hardware diagnostics for an RMA.
-</details>
-
-<details>
-<summary>18. How does `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` reduce out-of-memory errors?</summary>
-
-It lets the allocator grow segments by mapping more virtual memory into them, so a request does not fail just because free physical memory is split into scattered pieces.
 </details>
 
 <details>
@@ -692,28 +319,6 @@ It lets the allocator grow segments by mapping more virtual memory into them, so
 
 Read the throttle reasons first. If none is active, check Tensor activity. Above 50 percent points to network or dataloader stalls, and below 10 percent points to software overhead.
 </details>
-
-<details>
-<summary>20. Every rank of a hung training job reads near 100 percent utilization. Why, and what do you do?</summary>
-
-The NCCL kernels are resident and spin while they wait for a peer that never arrived, so utilization stays high with no progress. Check job progress and Tensor activity, then use the Flight Recorder dumps to find the rank that never entered the collective.
-</details>
-
-### Sources for 6.1
-
-| Source | Used for |
-|---|---|
-| NVIDIA NVML API reference and `nvml.h` | Throttle reason bit values, and the definition of utilization as the share of time a kernel was executing |
-| NVIDIA driver documentation on persistence mode and `nvidia-persistenced` | Persistence behaviour. The driver deinitializes the GPU when no client holds it, and the daemon is preferred over legacy `-pm` |
-| NVIDIA DCGM documentation, profiling fields | `SM_ACTIVE`, `SM_OCCUPANCY`, `PIPE_TENSOR_ACTIVE`, `DRAM_ACTIVE` |
-| PyTorch documentation, CUDA semantics and memory management | The caching allocator grows on demand and keeps freed blocks, and `expandable_segments` |
-| JAX documentation, GPU memory allocation | The 75 percent default preallocation |
-| NVIDIA Xid catalog | Xid meanings for the table in section 5.1 |
-| AI Systems Performance Engineering, chapter 3 | Clock locking and persistence mode in GPU node tuning |
-| Systems Performance, second edition, chapters 2 and 4 | The USE method, and the split into metrics, logs and traces |
-| Field notes in the nvidia-devops material | The example numbers in sections 2, 3 and 5. Their terminal outputs are illustrative, not live captures. |
-
-The commands in section 4 were not run on a GPU node for this chapter. The throttle bit values follow `nvml.h`. The exact H100 base clock and per-model slowdown temperatures are not stated here, because they vary by model. Read them from your own device.
 
 ## 6.2 The NVIDIA software stack: driver, CUDA toolkit, container toolkit, compatibility
 
@@ -738,36 +343,6 @@ A few more terms come up in this part.
 - Lazy initialization. The CUDA runtime waits to set up the GPU until the first real GPU call.
 
 A tiny example makes the layers clear. `import torch` and `torch.cuda.is_available()` both print success on a broken container. The first tensor allocation then crashes. The import only checks that the device is listed. The crash shows that the GPU could not run the code. The fault sits in the layer that was not tested yet.
-
-### Why this matters for AI infrastructure
-
-When a containerized AI job fails to start, the Python error message rarely names the layer that is actually broken. A developer might see a missing-device error inside a pod, on a node where the host `nvidia-smi` reports eight healthy GPUs. Another pod may import PyTorch cleanly and report that CUDA is available. Then it crashes on its very first tensor allocation, because no kernel image matches the GPU architecture. A kernel image is the compiled code for one kernel. A third team upgrades its cluster from T4 GPUs to L40S GPUs. Every pod stalls at startup while the host runs out of CPU memory.
-
-These failures happen because a GPU container is not a virtual machine with its own operating system kernel. A virtual machine carries its own kernel, so its GPU stack is complete inside the guest. A container shares the host kernel and borrows the host driver. Saying that a container includes CUDA describes only the user-space half of the setup. The full path is a seven-layer contract. It starts in Python frameworks and domain libraries, passes through the CUDA Runtime API, and crosses the CDI boundary into the host user-mode driver. From there it reaches the Linux character device nodes and the kernel modules. Ring 0 is the most privileged level of the processor, where the kernel runs.
-
-| Production symptom | Underlying software stack failure | Quantified operational impact |
-|---|---|---|
-| `RuntimeError: No CUDA GPUs are available` or `CUDA_ERROR_NO_DEVICE` | Container lacks `/dev/nvidia*` character nodes, lacks `libcuda.so.1`, or has `NVIDIA_VISIBLE_DEVICES=none` or `CUDA_VISIBLE_DEVICES=""`. | 8 healthy host GPUs appear as 0 devices inside the pod. |
-| `RuntimeError: CUDA error: no kernel image is available for execution on the device` | The binary has native SASS for older GPUs (`sm_80`, `sm_86`) and no PTX fallback, so it fails on Hopper H100 (`sm_90`). | The pod passes `import torch` and `torch.cuda.is_available()`, then crashes on the first kernel launch. |
-| Multi-pod startup hang and host OOM after upgrading T4 (`sm_75`) to L40S (`sm_89`) | The driver rejects `sm_75` SASS and compiles embedded `compute_75` PTX through JIT across 10 concurrent pods. | 15 minutes of startup stall per pod, and 5 GB host RAM per pod. Across 10 pods that exhausts 50 GB. |
-| First inference request spikes after every pod restart | A PTX-only build triggers JIT compilation on request 1, because `~/.nv/ComputeCache` is ephemeral or `CUDA_CACHE_DISABLE=1` is set. | Request 1 takes 2,340.6 ms vs 12.8 ms steady state, about 190 times slower. |
-
-Read the table as a map from a symptom back to a layer. The left column is what the engineer sees. The middle column is the layer that actually broke. The right column is the cost of leaving it broken. The first two rows fail loudly. The last two fail slowly, or only on the first request. Those quieter failures waste the most time, because nothing looks obviously wrong.
-
-This part maps every layer of the NVIDIA software stack from Python down to the Linux kernel modules. It traces how `nvcc` compiles device code into virtual PTX and native SASS fatbinaries. It explains the rules of driver backward compatibility, minor version compatibility, and forward compatibility. It shows how the NVIDIA Container Toolkit and CDI inject host GPUs into containers. It ends with a validation ladder of seven steps that isolates a stack failure in minutes.
-
-:::tip In one minute
-- Where does each piece live? Seven layers sit between Python and the GPU silicon. The container image supplies frameworks, CUDA libraries, and the Runtime API `libcudart.so`. The host supplies the user-mode driver `libcuda.so.1`, `/dev/nvidia*` device nodes, and kernel modules.
-- Why does `import torch` succeed on a broken GPU? CUDA initialization is lazy. Importing PyTorch or checking the device count does not create a GPU context or verify kernel binaries. Those checks wait until the first tensor allocation or kernel launch.
-- Why does a binary sometimes run slowly on a new GPU? Fatbinaries combine architecture-specific SASS machine code with virtual PTX assembly. Native SASS loads immediately without compilation overhead. Virtual PTX provides forward compatibility through driver JIT compilation, at the cost of cold-start latency and host RAM.
-- Which versions have to match? Three version rules govern the boundary. The host user-mode driver and kernel-mode driver must match to the exact version string. Newer host drivers run older CUDA runtimes through backward compatibility. The `/usr/local/cuda/compat` directory lets newer CUDA toolkits run on older enterprise host drivers.
-:::
-
-### Prerequisites and outcomes
-
-Before this part, you should know the GPU architecture topics from Part 6.1. You should also know how a container gets its own view of files and processes. That view is set by namespaces and cgroups. A namespace gives a process its own view of a system resource. A cgroup limits how much of a resource a group of processes can use. The container runtime sets both. Because of that view, the rest of this part has to deal with device injection.
-
-This part follows the stack from Python to the kernel. It starts with the Runtime API and the Driver API, and shows how each one reaches the hardware. It explains how the CUDA compiler splits host and device code, how native SASS and virtual PTX differ, and how to choose a fatbinary build for a mixed GPU fleet. It covers the rules that decide whether a container and a host driver can work together. Finally, it shows how the NVIDIA Container Toolkit and CDI with `containerd` hand the GPU to a container. It ends with a validation program that tests the whole chain.
 
 ### 1. The seven-layer NVIDIA software stack: from Python to `nvidia.ko`
 
@@ -799,25 +374,12 @@ Layers 1 through 3 normally live inside the container image. Layers 4 through 7 
 
 | Layer | What lives there | Where it comes from |
 |---|---|---|
-| 1. AI frameworks | PyTorch (TorchDynamo, AOT Autograd, TorchInductor), JAX, TensorFlow. Source: AI Systems Performance Engineering, chapter 3. | Container image |
-| 2. CUDA libraries | C++: cuBLAS, cuDNN, NCCL, CUTLASS, cuFFT, cuSPARSE, cuRAND. Python: OpenAI Triton, NVIDIA Warp, CUDA Python, CuTe DSL, cuTile, cuPyNumeric, CuPy. | Container image |
 | 3. CUDA Runtime API | `libcudart.so` (`cudaGetDeviceCount`, `cudaMalloc`, `cudaMemcpy`, `kernel<<<grid,block>>>`, streams), under `/usr/local/cuda-X.Y/lib64/`. The context is created lazily on the first device operation. | Container image |
 | 4. CUDA Driver API | `libcuda.so.1` (`cuInit`, `cuCtxCreate`, `cuModuleLoadData`, `cuLaunchKernel`). Host path `/usr/lib/x86_64-linux-gnu/libcuda.so.1`, bind-mounted into the container, or `/usr/local/cuda/compat`. | Host driver |
 | 5. Device nodes | `/dev/nvidia0` to `/dev/nvidiaN` (major 195, minor 0 to N), `/dev/nvidiactl` (195, 255), `/dev/nvidia-modeset` (195, 254), and `/dev/nvidia-uvm` and `/dev/nvidia-uvm-tools` (major 234 or 238, minor 0 and 1). | Host kernel |
 | 6. Kernel-mode driver | `nvidia.ko` (core: PCIe, MMU, interrupts, Xid), `nvidia-uvm.ko` (unified memory paging), `nvidia-modeset.ko` and `nvidia_drm.ko` (display), `nvidia-peermem.ko` (GPUDirect RDMA). | Host kernel |
-| 7. GPU silicon | PCI vendor ID `10de` (such as `10de:20b0`, class `0302` on A100). Command processor, copy engines, SMs, Tensor Cores, HBM. | Hardware |
 
 The "Where it comes from" column is the most useful one in an incident. If the failing layer comes from the container image, you rebuild or repull the image. If it comes from the host, you fix the node. Most confusion in GPU troubleshooting comes from fixing the wrong side of that line.
-
-#### 1.1 Layers 1 and 2: PyTorch, `torch.compile`, C++ domain libraries, and Python CUDA DSLs
-
-Engineers rarely write raw CUDA C++ for standard neural network layers. Most of the time the code is Python, and the GPU work happens in libraries underneath it. When an operator upgrades a container base image, library changes in layers 1 and 2 can alter kernel selection and memory behavior. A new image can run the same Python script with different kernels and different memory use. Knowing how Python calls map to compiled libraries lets you tell a framework bug apart from a driver failure.
-
-In eager mode, PyTorch runs each operation as the Python line reaches it. It dispatches matrix multiplications to cuBLAS, convolutions and attention primitives to cuDNN, and multi-GPU collectives to NCCL. When a model is wrapped in `torch.compile`, TorchDynamo captures the compute graph from the Python code. AOT Autograd traces the forward and backward passes ahead of time. TorchInductor then fuses elementwise operations. Fusing means merging several small operations into one kernel, so the data moves through memory fewer times. TorchInductor generates optimized OpenAI Triton kernels for the fused work. Beneath cuBLAS and custom C++ extensions sits CUTLASS. CUTLASS provides C++ templates for matrix multiplication and FlashAttention micro-tiling, alongside cuFFT, cuSPARSE, and cuRAND.
-
-Writing custom GPU kernels once required C++ and `nvcc`. Modern CUDA stacks include Python domain-specific languages, which are small languages built for one kind of work. Launched in early 2025, cuTile provides a tile-based Python abstraction. It decomposes matrices into cache-friendly tiles without manual thread indexing. Its companion library cuPyNumeric acts as a distributed GPU drop-in replacement for NumPy arrays. Developers can also call Runtime and Driver APIs directly through CUDA Python and CuTe DSL. They can compile Python functions into GPU machine code using NVIDIA Warp and OpenAI Triton.
-
-PyTorch hides most of the CUDA programming work. You write intuitive Python, and it calls highly optimized CUDA routines underneath. That combination gives you ease of development and high performance together. The lower layers still matter when something breaks, so know where they live.
 
 #### 1.2 Layer 3 vs layer 4: CUDA Runtime API (`libcudart.so`) vs CUDA Driver API (`libcuda.so`)
 
@@ -836,115 +398,9 @@ A simple way to keep the two apart is to ask where each file was installed. The 
 
 The header row shows that the two APIs use different prefixes, `cuda` for the Runtime and `cu` for the Driver. That naming is a quick clue when you read a stack trace. The location row tells you which team owns the file. The consequence row tells you why the lazy setup hides failures until late. Keep the table open the next time a library fails to load.
 
-#### 1.3 Layers 5 and 6: Linux character devices (`/dev/nvidia*`) and the four kernel modules
-
-User-space processes cannot touch PCIe Base Address Registers, GPU page tables, or hardware interrupts directly. A base address register is a PCI register that points to a device's memory area. Those are hardware resources, and the kernel guards them. If the host kernel modules are not loaded, user-space libraries have no path to the hardware. The same failure happens if the character device nodes under `/dev/` are not mounted into the container. A character device is a file in `/dev` that stands for a stream of control requests to a driver. The device node is the file that user programs open.
-
-To cross from user space into kernel space, the user-mode driver opens those device files and issues `ioctl()` calls to the kernel-mode driver. The core kernel module `nvidia.ko` handles device initialization, memory allocation, and command submission. Three companion kernel modules provide Unified Virtual Memory paging, display mode-setting, and zero-copy GPUDirect RDMA peer memory registration. Zero-copy means the network card and the GPU exchange data without the CPU copying it into a staging buffer first. RDMA is remote direct memory access, a way for one machine to read another machine's memory across the network.
-
-Think of the four modules as four departments that share one building. The core department does almost everything, and the other three handle specialized jobs. A failure in one department does not always stop the others. That is why the table lists the exact symptom of each missing part.
-
-| Kernel module (`.ko`) | Matching `/dev/` character devices (major, minor) | Core responsibility in an AI factory | Exact symptom when missing or broken |
-|---|---|---|---|
-| `nvidia.ko` | `/dev/nvidia0`, `/dev/nvidia1`, and so on (`195, 0` to `N`), and `/dev/nvidiactl` (`195, 255`) | Core driver. Handles PCIe initialization, GPU context state, VRAM allocation, command-ring submission, interrupt handling, and Xid error logging. | `nvidia-smi` fails immediately. `cudaGetDeviceCount()` returns an error if `/dev/nvidiactl` or `/dev/nvidia0` is missing or lacks read and write permission. |
-| `nvidia-uvm.ko` (`nvidia_uvm`) | `/dev/nvidia-uvm` (`234, 0` or `238, 0`, dynamic major) and `/dev/nvidia-uvm-tools` (`234, 1`) | Unified Virtual Memory. Handles GPU page faults and moves pages on demand between CPU RAM and GPU HBM across one shared virtual address space. | Basic `cudaMalloc` programs may still run. `cudaMallocManaged` and modern deep learning frameworks fail during initialization. |
-| `nvidia-modeset.ko` (`nvidia_modeset`) | `/dev/nvidia-modeset` (`195, 254`) | Display mode-setting engine, often loaded alongside `nvidia_drm.ko`. | Irrelevant for headless compute math. It holds a reference on `nvidia.ko` that blocks `rmmod nvidia` until `nvidia_modeset` is unloaded first. |
-| `nvidia-peermem.ko` (`nvidia_peermem`) | Kernel peer-memory client. No separate `/dev` node. | Registers GPU HBM pages with the InfiniBand or RoCE RDMA subsystem, so NICs can move data directly to and from GPU memory. | NVLink inside one node still works. Multi-node training over InfiniBand or RoCE silently falls back to staging packets through host CPU RAM. |
-
-The most important row is the first one. If `nvidia.ko` or its device nodes are missing, nothing else works, and `nvidia-smi` fails right away. The UVM row is the one that surprises people. A simple test program can pass while a deep learning framework fails, because the framework uses unified memory and the simple test does not. The peermem row is the quietest failure of the four. Training still works, but it slows down, and no error message says why. Each row describes a different kind of failure, so match the symptom to the row before you touch the node.
-
-#### 1.4 Python-facing CUDA libraries: cuTile and cuPyNumeric
-
-Most CUDA toolkit libraries are C++. A newer group of NVIDIA libraries offers Python entry points. Their names start with "Cu," and they are built on the C++ toolkit underneath. cuTile and cuPyNumeric both launched in early 2025. They aim at Python developers who want to program NVIDIA GPUs without writing C++ by hand.
-
-cuTile breaks a large matrix into smaller submatrices called tiles. Its tile-based abstraction makes block-wise computation easier to write. You describe the work one tile at a time, and the library handles much of the scheduling. It also helps you manage memory access patterns. Working in tiles can improve cache use, and you do not have to manage the low-level details by hand.
-
-cuPyNumeric is a drop-in replacement for the NumPy library, so you can switch with `import cupynumeric as np`. It offers nearly the same functions, methods and behaviors. Under the hood, it runs the work in parallel on the GPU, and it can spread that work across several GPUs. That can bring large speedups for big numerical jobs, while your code stays familiar.
-
-#### 1.5 Why every layer matters for GPU time
-
-Each layer in this stack is a place where time can leak away. Good tuning keeps the GPU doing useful training or inference work. The GPU should not sit idle while it waits on the CPU, on memory or disk I/O, or on other GPUs to synchronize. Every layer that stalls the GPU shows up as lower utilization and slower steps, even though the GPU itself is healthy.
-
-System-level tuning is often overlooked in favor of model changes. Yet it can yield large gains, sometimes double-digit percentages from small OS-level tweaks. At the scale of a big AI project, that can save a lot of compute money. Check each layer before you assume the model is the problem.
-
 ### 2. Compilation, fatbinaries (PTX vs SASS and CUBIN), and version compatibility
 
 Compilation decides which binary a GPU actually runs. A container image built for one GPU generation can crash immediately, or stall for 15 minutes, when it is scheduled onto a newer GPU generation. That happens because native GPU machine instructions are not compatible across hardware generations the way x86_64 CPU instructions are. An Intel or AMD server runs the same instructions across a decade of CPUs. A GPU's native instruction set changes from one generation to the next, so the binary has to name the generations it was built for.
-
-#### 2.1 How `nvcc` compiles CUDA code: host code, PTX (`compute_XX`), and SASS and CUBIN (`sm_XX`)
-
-A CUDA source file mixes CPU functions and GPU kernels. The `nvcc` compiler driver splits the file into two compilation paths. Host C++ code goes to the host compiler, which produces ordinary CPU code. Device code is compiled first into virtual PTX assembly. PTX stands for Parallel Thread Execution. It is a stable intermediate language that is not tied to one chip. Next, the `ptxas` assembler compiles that PTX into architecture-specific native SASS machine code, packaged inside a CUBIN. SASS is the chip's real instruction set, and a CUBIN is a container file that holds it. Both the native CUBINs and optional virtual PTX are embedded inside the executable or shared library as a fatbinary.
-
-```mermaid
-flowchart TB
-  Src["kernel.cu<br/>nvcc -gencode ..."] --> Split{"nvcc splits the code"}
-  Split -->|"host C++"| HostCC["Host compiler<br/>CPU object code"]
-  Split -->|"device code"| PTXGen["NVVM / PTX compiler<br/>makes virtual PTX"]
-  PTXGen -->|"keep PTX<br/>code=compute_90"| Fatbin["Fatbinary inside the<br/>executable or .so"]
-  PTXGen -->|"ptxas<br/>code=sm_80, sm_89, sm_90"| CUBIN["CUBIN: native SASS"]
-  CUBIN --> Fatbin
-  HostCC --> Fatbin
-  Fatbin --> Load{"Module load on the<br/>target GPU"}
-  Load -->|"1. exact SASS found"| Fast["Fast path<br/>no JIT delay"]
-  Load -->|"2. no SASS, compatible PTX"| JIT["PTX JIT fallback<br/>compile on first load,<br/>cache in ~/.nv/ComputeCache"]
-  Load -->|"3. no SASS, no compatible PTX"| Crash["cudaErrorNoKernelImageForDevice"]
-```
-
-Read the diagram as a path with three exits when the binary is loaded. The fast path uses the native SASS and runs at once. The second path compiles the PTX on the spot, which is the slow path. The third path has neither kind of code, and the load fails with an error. Every incident in section 2.2 is one of these three exits.
-
-When the driver loads a fatbinary on a target GPU, it checks for an exact native SASS match first. If no matching SASS is present, it falls back to JIT-compiling embedded PTX. JIT means just-in-time, so the compilation happens while the program runs, on the machine that has the GPU. If neither compatible SASS nor compatible PTX is present, module loading fails with `cudaErrorNoKernelImageForDevice`.
-
-The table below lists the architectures a mixed fleet is likely to contain. The first column gives the GPU. The second gives its compute capability target. Compute capability is the version number of the GPU's instruction set, written as `sm_` for native code and `compute_` for virtual code. The third column tells you what the driver does with a binary built for that target.
-
-| GPU architecture and model | Compute capability target (`sm_XX` and `compute_XX`) | Fatbinary execution behavior |
-|---|---|---|
-| Volta V100 | `sm_70` and `compute_70` | Native SASS runs only on `sm_70`. PTX `compute_70` can be JIT-compiled onto newer GPUs. |
-| Turing T4 | `sm_75` and `compute_75` | Native SASS runs on T4. Upgrading nodes to L40S without `sm_89` SASS triggers PTX JIT from `compute_75`. |
-| Ampere A100 | `sm_80` and `compute_80` | Native SASS for data-center Ampere. Cannot run natively on `sm_86`, `sm_89` or `sm_90` without PTX or matching SASS. |
-| Ampere A10 and A40 | `sm_86` and `compute_86` | Native SASS for GA102 Ampere GPUs. |
-| Ada Lovelace L4 and L40S | `sm_89` and `compute_89` | Native SASS for Ada inference GPUs. |
-| Hopper H100 and H200 | `sm_90` and `compute_90` | Native SASS for Hopper. The fast path takes 12.8 ms on request 1. JIT-compiling PTX takes 2,340.6 ms. |
-| Blackwell B200 | `sm_100` and `compute_100` | Native SASS for Blackwell data-center GPUs. |
-
-The most important rule in the table is that a card runs native SASS only for its own target. An A100 binary has `sm_80` code, and it cannot run that code on an H100 at all. The PTX column is the escape hatch. If a binary carries PTX, the driver can compile it for the new card. The first launch then pays for that compilation. The rows with no PTX mention are the ones that fail outright when the target is missing.
-
-To get instant startup across every GPU family in your fleet, plus forward compatibility for future hardware, compile production binaries with explicit `-gencode` flags. A `-gencode` flag names one target and one kind of code. Include native SASS targets for each active GPU architecture in your cluster. Add a PTX fallback for the highest target. The highest target is the newest card you expect to run on. The PTX there lets the driver adapt the binary to any later card.
-
-```bash
-# Build native SASS for A100 (sm_80), L4/L40S (sm_89), and H100/H200 (sm_90), plus PTX (compute_90) for future GPUs
-nvcc -O3 \
-     -gencode arch=compute_80,code=sm_80 \
-     -gencode arch=compute_89,code=sm_89 \
-     -gencode arch=compute_90,code=sm_90 \
-     -gencode arch=compute_90,code=compute_90 \
-     -o inference_engine inference_engine.cu
-```
-
-Each `-gencode` line adds one entry to the fatbinary. The first three lines add native code for three generations. The last line adds the PTX that can be compiled for later hardware. The `-O3` flag asks the compiler for its highest optimization level. Running the command once produces one executable that works on all three generations at full speed.
-
-When you build PyTorch C++ or CUDA extensions inside a Dockerfile, set `TORCH_CUDA_ARCH_LIST`. This variable tells the build which targets to include, so every target and a PTX fallback go into the wheel. A wheel is the packaged form of a Python library.
-
-```bash
-export TORCH_CUDA_ARCH_LIST="8.0;8.9;9.0+PTX"
-```
-
-The variable uses the short form of each target, which drops the `sm_` prefix. The entry with the plus sign and PTX adds the fallback code to the wheel. Set it in the Dockerfile, not in your shell, so that every image built from it carries the same targets.
-
-#### 2.2 Two real-world PTX and SASS production incidents
-
-Missing native SASS in a container image causes two distinct production failure patterns. Which one you get depends on whether PTX was included. Without PTX, the pod crashes on its first GPU operation. With PTX, the driver JIT compiler compiles every kernel at runtime. It caches the output in `~/.nv/ComputeCache`, unless caching is disabled. The cache is what makes the second run fast, and it is also what the first run pays for.
-
-The chapter model in `code/part10/nvidia_software_stack.py` reproduces both incidents from the nvidia-devops notes on compilation. In the first incident, an H100 inference pod running a PTX-only build suffers a cold-start spike on its first live request. It also loses its compute cache on every restart if the container root filesystem is ephemeral. An ephemeral filesystem is wiped whenever the pod is replaced. In the second incident, scaling ten pods on an L40S node with an older T4 image triggers ten concurrent PTX JIT compiler processes. Those processes exhaust host CPU RAM and crash the node.
-
-The table below gives each incident a row, with the binary contents, the measured numbers and the fix that removes the problem for good. The numbers are copied from the source material. They are not a live capture.
-
-| Incident scenario | Fatbinary contents vs target GPU | Measured latency and memory metrics | Permanent engineering fix |
-|---|---|---|---|
-| 1. Single-request cold-start spike on H100 | PTX-only build (`compute_90`, no `sm_90` SASS) on H100 (`sm_90`). | Request 1 takes 2,340.6 ms. Requests 2 to 5 take 12.8 ms, 11.4 ms, 11.9 ms and 12.1 ms. 2,340.6 divided by 12.8 is about 182.86, so request 1 is roughly 190 times slower. | Compile native `sm_90` SASS. Mount a persistent volume for `~/.nv/ComputeCache`, with `CUDA_CACHE_DISABLE` unset. Run a warmup probe. |
-| 2. T4 to L40S 10-pod JIT host-RAM OOM storm | Native SASS for T4 (`sm_75`) plus `compute_75` PTX, deployed on L40S (`sm_89`). | Each pod invokes `libnvidia-ptxjitcompiler.so.1` for 15 minutes and uses 5 GB of host CPU RAM. Ten pods use 10 times 5 GB, which is 50 GB of host RAM, and they OOM-crash the node. | Add `8.9` (`sm_89`) to `TORCH_CUDA_ARCH_LIST`, so the image ships native Ada SASS. |
-| 3. Missing kernel image crash on H100 | Native SASS for `sm_80` and `sm_86` only, with no PTX fallback, deployed on H100 (`sm_90`). | `import torch` and `torch.cuda.is_available()` pass. The first kernel then fails with `CUDA error: no kernel image is available for execution on the device`. | Rebuild with `-gencode arch=compute_90,code=sm_90` and `-gencode arch=compute_90,code=compute_90`. |
-
-Incident 1 teaches the cost of the cache. The first request is many times slower than the ones after it, and the only difference is that the compilation has not happened yet. The fix has two halves. Ship the native code, and keep the cache on storage that survives a restart. Incident 2 teaches the cost of a missing target. Ten pods each doing the same compilation at once is a memory problem, not only a time problem. Incident 3 is the simplest failure, because the binary has no way to run on the new card at all.
 
 #### 2.3 The three driver and CUDA compatibility rules
 
@@ -995,23 +451,6 @@ The line goes into the entrypoint script, so it runs before the application star
 
 Containerizing a GPU workload means giving the container the device nodes and driver libraries that a plain container does not have. A runtime component does that job, and the way the component works has changed several times. This section follows the change from the early wrapper tools to the declarative CDI standard. Then it looks at two traps that surprise people in production.
 
-#### 3.1 Four generations of container GPU injection: from nvidia-docker to CDI
-
-Standard Linux containers use cgroups and namespaces to isolate CPU, memory, mount tables, and process IDs. A default container has no `/dev/nvidia*` character devices and no host user-mode driver. As a result, every GPU program inside an unconfigured container fails with a missing-device error. The failure lasts until a runtime hook or a CDI specification injects the host driver files.
-
-NVIDIA's container plumbing evolved across four generations. It moved from a brittle Docker CLI wrapper into the declarative Container Device Interface standard. Modern container runtimes support that standard natively. Instead of relying on custom runtime wrappers, `nvidia-ctk` scans the host GPUs. It writes a declarative YAML specification to `/var/run/cdi/nvidia.yaml`. Declarative means the file describes the end state: which devices and mounts should exist. The runtime makes that state true. The specification tells `containerd` or `CRI-O` which character devices and read-only host libraries to bind-mount into the container. `containerd` and `CRI-O` are the two container runtimes that Kubernetes commonly uses.
-
-The table below traces the four generations. Read it as a history that still matters. Older clusters often run the middle generations, and newer clusters run the last one.
-
-| Generation | Component and mechanism | Operational status |
-|---|---|---|
-| 1. `nvidia-docker` v1 | Standalone CLI wrapper around Docker. It manually discovered and passed `--device` and `--volume` flags. | Legacy. Obsolete, and incompatible with the Kubernetes container runtime interface. |
-| 2. `nvidia-docker2` | Custom `nvidia-container-runtime` wrapper around `runc`. | Legacy transitional runtime wrapper. |
-| 3. `nvidia-container-toolkit` OCI pre-start hook | Registers an OCI pre-start hook. The hook calls `libnvidia-container` (`nvidia-container-cli`) to read `NVIDIA_VISIBLE_DEVICES` and bind-mount `/dev/nvidia*`, `nvidia-smi` and `libcuda.so.1`. OCI is the Open Container Initiative standard. | Widely deployed through the `nvidia-container-runtime` handler in `/etc/containerd/config.toml`. |
-| 4. CDI (version 0.5.0 and later, `/var/run/cdi/nvidia.yaml`) | `nvidia-ctk cdi generate` writes declarative specs, such as `nvidia.com/gpu=0` and `nvidia.com/gpu=all`. They include device majors (195, and 234 or 238) and read-only library mounts. | Modern CNCF standard. CNCF is the Cloud Native Computing Foundation. Supported natively by `containerd` 1.7 and later with `enable_cdi = true`, and by `CRI-O`. |
-
-The first generation was a command-line wrapper. The later ones moved the work into the runtime. The CDI file is the easiest to audit, because you can read it before any container starts. That is why regenerating the CDI file is the first thing to try when containers cannot see a GPU that the host can see.
-
 #### 3.2 Why nvidia-smi inside a container shows an empty process list (the PID namespace trap)
 
 A frequent surprise in Kubernetes GPU clusters happens when an engineer opens a shell inside a busy training pod and runs `nvidia-smi`. Even when the pod is actively using 40 GB of GPU memory, the process table at the bottom of `nvidia-smi` prints `No running processes found`. The engineer concludes that nothing is running. Then they start looking for a driver bug that does not exist.
@@ -1026,46 +465,6 @@ The table below shows the same card from two viewpoints. The memory figure is id
 | Inside a container (`kubectl exec` or `crictl exec`) | `40000MiB` of `40960 MiB` on GPU 0 | Prints `No running processes found`, or PIDs that cannot be resolved. | The process is PID 1, or PID 42, inside the container namespace. `/proc/2051234` does not exist inside the container. |
 
 When you see an empty process table inside a pod, check the memory line first. If the memory is in use, the process is running. The missing name is only a visibility gap. Move your process-level checks to the host, or to the per-pod metrics that the exporter collects.
-
-#### 3.3 How BCM installs and owns the container stack
-
-Base Command Manager, or BCM, is the cluster manager that NVIDIA documents in its BCM 11 manuals. On a BCM cluster, operators who install container toolkit packages by hand on a compute node often find their fixes wiped out. The fix disappears on the next reboot or the next operator reconciliation. Reconciliation is the periodic process in which the cluster manager or an operator pushes its intended state back onto each node. The BCM containerization manual defines whether the BCM node image or the NVIDIA GPU Operator owns each component. The GPU Operator is NVIDIA's Kubernetes controller that installs and manages the GPU software stack.
-
-For Docker clusters, BCM provides its own container toolkit package. The package is installed into the compute node software image, and it is activated by rebooting the nodes. For Kubernetes clusters, the setup wizard decides whether the BCM package or the GPU Operator manages the container toolkit and driver. The wizard is the guided setup that asks which components to install. Before you edit a node by hand, identify which owner controls the stack. Otherwise your change is overwritten at the next image update or operator reconcile. A change made in the wrong place does not fail loudly. It simply disappears, and the GPUs go back to the state they were in before your fix.
-
-The table below sets out each wizard choice and the owner it produces. Find the choice your cluster was built with, then read across to see who owns the toolkit and the driver.
-
-| Wizard choice or component | Who provides the container toolkit | Who provides the driver, and how configuration is wired |
-|---|---|---|
-| Docker setup | BCM package `cm-nvidia-container-toolkit`, installed into the node image with the package manager's install-root option, followed by a node reboot. | Host driver. Validated with `module load docker` and a `docker run --runtime=nvidia` test that runs `nvidia-smi`. |
-| Kubernetes without GPU Operator | BCM package `cm-nvidia-container-toolkit`, if enabled on the NVIDIA Container Toolkit wizard screen. The default is not installed. | Host driver, provisioned by the administrator or the BCM image. |
-| Kubernetes with GPU Operator selected | GPU Operator, with `toolkit.enabled` on by default, through CDI. The wizard skips the two NVIDIA package screens unless an advanced flag is passed. It installs `cuda-dcgm`. | Host driver by default. `driver.enabled` is off by default, and `nfd.enabled` is on by default. NFD is Node Feature Discovery, which labels nodes with their hardware. On DGX OS images, the driver is always host-provisioned. |
-| GPU Operator with `toolkit.enabled` off, or CDI disabled, or an older operator | BCM system package `cm-nvidia-container-toolkit`. | Uses `containerd` runtime-class drop-ins. These are small files in `/cm/local/apps/containerd/var/etc/conf.d/`, which extend the main containerd configuration. |
-| Custom Helm values, a live cluster, or an air-gapped install | The operator manages the toolkit, device plugin, NFD, GFD, DCGM exporter and validator daemonsets. GFD is GPU Feature Discovery. Time-slicing or MIG strategy can be passed through custom Helm values, which skips the wizard checklist. | Helm install on a running cluster avoids wizard image updates and reboots on a 500-node fleet. Air-gapped installs stage images and charts in the local registry. |
-
-The rows show a pattern. When the GPU Operator owns the toolkit, the BCM package is skipped. A manual install on the node then competes with the operator. When the operator's toolkit is switched off, the BCM package takes over. The runtime uses drop-in files to add the NVIDIA runtime. A drop-in is a small configuration file that extends a main file without editing it. The Helm row covers a cluster that is already running. Changes there go through the operator, not through the node image.
-
-#### 3.4 BCM packages for the driver and CUDA toolkit
-
-When a bare-metal or Slurm job fails on a BCM cluster, the administrator must know where the driver and CUDA toolkit live. They can live in the node's local software image, or on the head node's shared filesystem. Slurm is the batch scheduler that many HPC clusters use to queue jobs. HPC means high-performance computing. Installing or updating a driver package directly on a live compute node, without updating its software image, leaves the node out of sync after its next reboot. The node then comes back with the old driver, and a job that worked yesterday fails today.
-
-As documented in chapter 9 of the BCM 11 installation manual, BCM splits GPU software into local node-image packages and shared head-node packages. The newer open-source driver packages replace the older `cuda-driver` packages. They compile the kernel module during package installation rather than at boot. The module is then ready before the node starts serving jobs. Because the kernel module is compiled when the image is updated, the rule that the kernel module and user-mode driver must match (section 2.3) applies to the whole software image at once. Changes to the software image are pushed to running nodes with `imageupdate` in `cmsh`. The `cmsh` tool is the BCM command-line shell.
-
-The table below groups the packages by where they live. A node-image package is copied into every compute node. A shared package lives on the head node and is reached over the network, so users can switch versions without reinstalling anything.
-
-| BCM package category | Package names and versions | Install location and operational rules |
-|---|---|---|
-| Local node-image packages, on compute nodes with GPUs | `nvidia-driver` (a metapackage with a version tag such as `-590`), `cuda-dcgm` (includes `dcgmi`), `cuda-dcgm-nvvs`, `nvidia-fabricmanager`, and `nvidia-fabricmanager-dev` (for NVSwitch hardware such as DGX). | Installed by default in BCM software images. Push image changes to running nodes in `cmsh` with `imageupdate`. |
-| Shared toolkit packages, on the head node shared filesystem | `cuda12.6-toolkit`, `cuda13.0-toolkit` and similar. Ubuntu 24.04 lists CUDA 12.5, 12.6, 12.8, 12.9, 13.0 and 13.1. Rocky Linux 9.6 lists CUDA 11.7 to 13.1. | Users switch versions with environment modules, such as `module add shared cuda13.0`. |
-| CPU-only login node cross-compilation | `nvidia-driver` installed on the CPU-only login node, if jobs cannot compile on GPU nodes through the workload manager. | Disable `nvidia-persistenced.service`, `nvidia-fabricmanager.service` and `nvidia-dcgm.service` on the CPU-only node. |
-
-The middle row is what lets users choose a CUDA version without touching the node. The last row is a useful exception. A login node has no GPU, so it must not start the services that expect one. Otherwise those services fail at every boot. Keep this rule in mind when you add a login node to a GPU cluster. Fabric Manager, the NVIDIA service that sets up NVSwitch links between GPUs on some multi-GPU boards, is a topic of its own and is not covered in depth here.
-
-#### 3.5 No hypervisor in the path: why containers keep GPU speed
-
-People often assume a container adds a layer of virtualization, because it looks like a small machine. It does not. A container shares the host kernel and the host driver directly. Its processes are ordinary host processes with a separate view of the system. When a kernel launches on the GPU, it behaves as if it were launched from the host. No hypervisor sits between the program and the device. The driver has no idea that a container is involved. A hypervisor is the software that runs virtual machines.
-
-With Docker and the NVIDIA Container Toolkit, the result is close to bare-metal performance. The exceptions are setups that add a virtualization layer, such as VMware, or virtual GPUs built on SR-IOV. SR-IOV is a PCIe feature that lets one card present several virtual functions to virtual machines. Those cases need their own tuning, because the hypervisor sits in the path. The toolkit also works with containerd and Podman, not only Docker. That matters because many Kubernetes clusters use containerd.
 
 ### 4. Commands and configurations that matter
 
@@ -1110,113 +509,6 @@ ldconfig -p | grep -E 'libcuda\.so|libcudart\.so' || true
 
 Read the steps as a ladder. Step 1 asks whether the card is on the bus at all. Step 2 asks whether the driver sees the same card. Step 3 asks whether the kernel modules are loaded and whether the kernel has logged errors. Step 4 asks whether the device nodes exist with the right numbers. Step 5 asks whether the user-space libraries can be found. The `2>/dev/null || true` parts keep a missing tool from stopping the walk, so you always reach the next step. If step 1 fails, nothing above it can succeed. Stop there and check the hardware.
 
-#### 4.2 Generate a CDI specification (nvidia-ctk) and configure containerd
-
-When host `nvidia-smi` works but containers cannot see GPU device nodes or the host user-mode driver, regenerate the CDI specification. The specification is a snapshot of the host at the moment it was written. If a driver upgrade or a device change happened after that, the file is stale, and containers read the stale list. Regenerating the file updates the snapshot. Then verify that `containerd` has CDI and the NVIDIA runtime handler enabled in its configuration file.
-
-```bash
-# Generate the Container Device Interface (CDI) spec for all host GPUs
-sudo nvidia-ctk cdi generate --output=/var/run/cdi/nvidia.yaml
-
-# Inspect the generated CDI device names (e.g., nvidia.com/gpu=0, nvidia.com/gpu=all)
-nvidia-ctk cdi list
-```
-
-The generate command writes the file. The list command prints the device names that a pod can ask for. A name like `nvidia.com/gpu=0` requests one GPU, and `nvidia.com/gpu=all` requests every GPU on the node. If the list is empty, the generation found no GPUs, so the problem is on the host rather than in the pod. If the list shows the right names, the next question is whether the runtime reads the file. The configuration below controls that.
-
-The containerd configuration for CDI and the NVIDIA runtime handler looks like this.
-
-```toml
-version = 2
-[plugins]
-  [plugins."io.containerd.grpc.v1.cri"]
-    enable_cdi = true
-    [plugins."io.containerd.grpc.v1.cri".containerd]
-      default_runtime_name = "runc"
-      [plugins."io.containerd.grpc.v1.cri".containerd.runtimes]
-        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
-          runtime_type = "io.containerd.runc.v2"
-        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.nvidia]
-          privileged_without_host_devices = false
-          runtime_type = "io.containerd.runc.v2"
-          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.nvidia.options]
-            BinaryName = "/usr/bin/nvidia-container-runtime"
-```
-
-Two settings matter most. The `enable_cdi = true` line tells containerd to read the CDI files. The `nvidia` runtime block defines the handler that a pod can name when it wants GPU access. The default runtime stays `runc`, so ordinary pods that do not ask for a GPU start normally. After you edit the file, restart containerd. Then start a test pod and check that the device names appear inside it.
-
-#### 4.3 Inspect compiled binaries for embedded SASS (`sm_XX`) and PTX with cuobjdump
-
-When a binary fails with a missing kernel image error on a new GPU, inspect its fatbinary payload with `cuobjdump` before you touch the cluster. The tool reads the binary and lists the code it contains. You can then see the answer to the question in section 2.1. Is there native code for this GPU, and is there PTX that could be compiled for it?
-
-```bash
-# 1. List embedded native SASS (CUBIN) ELF targets inside an executable or .so library
-cuobjdump --list-elf ./inference_engine | grep -i sm_
-
-# 2. List embedded virtual PTX targets (empty output means NO PTX fallback is present)
-cuobjdump --list-ptx ./inference_engine
-
-# 3. Diff dynamic library resolution across a container base-image update (12.4 -> 12.6)
-ldd ./inference_engine | sort
-```
-
-The first command prints the native targets, one per line, such as `sm_80` or `sm_89`. If the GPU you run on is not in that list, and the PTX check comes back empty, you have found the gap. The second command prints the PTX targets. An empty result means the binary has no fallback. The third command lists which shared libraries the binary loads. Run it before and after a base-image update, and compare the two lists. A library that moved between versions is the usual reason a working binary stops working. The `sort` keeps the two outputs in the same order, so a plain diff shows the change.
-
-#### 4.4 Compile and run the minimal end-to-end validation program
-
-Because `import torch` is lazy, and `nvidia-smi` does not test the CUDA Runtime API, the nvidia-devops lab uses a minimal C++ validation binary. It forces device discovery, context creation, device memory allocation, kernel launch, synchronization, and a copy back to the host. It then checks the sentinel result `42`. A sentinel is a value you choose in advance, so any other result is a sign that something in the chain went wrong. This program is the cheapest end-to-end test of the whole chain. It is why the validation ladder ends with it.
-
-```cpp
-// cuda-validate.cu (from the nvidia-devops Volume 3 lab 1, step 8)
-#include <cuda_runtime.h>
-#include <iostream>
-
-__global__ void write_value(int* output) {
-    if (threadIdx.x == 0 && blockIdx.x == 0) {
-        *output = 42;
-    }
-}
-
-int main() {
-    int device_count = 0;
-    cudaError_t status = cudaGetDeviceCount(&device_count);
-    if (status != cudaSuccess || device_count < 1) {
-        std::cerr << "cudaGetDeviceCount failed or 0 devices: "
-                  << cudaGetErrorString(status) << "\n";
-        return 1;
-    }
-    int* device_value = nullptr;
-    cudaMalloc(&device_value, sizeof(int));
-    write_value<<<1, 1>>>(device_value);
-    status = cudaDeviceSynchronize();
-    if (status != cudaSuccess) {
-        std::cerr << "Kernel execution failed: " << cudaGetErrorString(status) << "\n";
-        cudaFree(device_value);
-        return 2;
-    }
-    int host_value = 0;
-    cudaMemcpy(&host_value, device_value, sizeof(int), cudaMemcpyDeviceToHost);
-    cudaFree(device_value);
-    std::cout << "CUDA devices: " << device_count << "\nKernel result: " << host_value << "\n";
-    return host_value == 42 ? 0 : 3;
-}
-```
-
-The program is short, and each step maps to one layer. The device count call tests layer 3 and the driver below it. The allocation and launch test layers 4 through 7 together. The copy back to the host closes the loop. The return codes tell you which step failed. Return code 1 means discovery failed. Return code 2 means the kernel failed. Return code 3 means the kernel ran but produced the wrong value. A wrong value is the most serious result, because it means the GPU answered, but the answer was not right.
-
-Compile the validation binary for multiple architectures, and run it on the target node or container. The same flags as section 2.1 build one binary for every target you care about. The test then runs the same binary that production would use.
-
-```bash
-nvcc -O2 -gencode arch=compute_80,code=sm_80 \
-         -gencode arch=compute_89,code=sm_89 \
-         -gencode arch=compute_90,code=sm_90 \
-         -gencode arch=compute_90,code=compute_90 \
-         -o cuda-validate cuda-validate.cu
-./cuda-validate
-```
-
-Run the program on each node type you operate. A pass on one node type says nothing about another, because the binary's native code and the GPU's architecture have to match. A successful run prints the device count and `Kernel result: 42`, and it exits with status 0. Check the exit status with `echo $?` if you run the program from a script.
-
 ### How it fails: ten production software stack failure modes
 
 When a GPU workload fails in production, matching the symptom to the exact layer boundary avoids blind node reboots. A reboot can clear a transient fault, but it also hides the evidence. The same fault can return later. The fault-isolation engine in `code/part10/nvidia_software_stack.py` combines these boundary checks into an automated auditor. It is built from the classic failures in the notes this part draws on. The table lists each failure with its symptom, its root cause and evidence, and the fix that targets that cause.
@@ -1236,76 +528,6 @@ When a GPU workload fails in production, matching the symptom to the exact layer
 
 When a symptom matches more than one row, walk the ladder from the bottom and take the first layer that fails. The triage habit is the same for each row. Read the symptom, find the evidence in the middle column, and apply the fix that targets that layer. Do not reboot the node first. A reboot clears the state, so the evidence is gone, and you can no longer tell which layer broke.
 
-### Hands-on lab: validate the seven-layer software stack, driver compatibility and fatbinary resolution
-
-This lab runs on any Linux machine or a GPU virtual machine with Python 3.10 or later. It uses the Python standard library, so no GPU or extra package is needed. The live Linux and CUDA shell commands are in section 4, and this lab does not run them.
-
-These steps were not run on a live cluster. The lab checks the stack logic itself, using fixed inputs for kernel modules, device majors, driver versions, fatbinary contents and BCM ownership rules. A failure in the lab means the logic changed. A failure on a real node means the stack changed. Keep the two apart when you read a result.
-
-Run `code/part10/nvidia_software_stack_lab.py` to verify all 30 checks across kernel modules, device majors, driver compatibility, fatbinary resolution, and BCM ownership rules.
-
-```bash
-python3 code/part10/nvidia_software_stack_lab.py
-```
-
-The expected output ends with `30 passed, 0 failed`.
-
-```text
-=== Lab 6.2: The NVIDIA Software Stack (Driver, CUDA, Container Toolkit & Compatibility) ===
-  [PASS] Kernel-Mode Driver defines nvidia.ko, nvidia-uvm.ko, nvidia-modeset.ko, and nvidia-peermem.ko
-  [PASS] nvidia.ko exposes /dev/nvidia0 and /dev/nvidiactl (major 195), and nvidia-uvm.ko exposes /dev/nvidia-uvm
-  [PASS] Compute capabilities map T4=sm_75, A100=sm_80, A10=sm_86, L4/L40S=sm_89, H100/H200=sm_90
-  [PASS] Host driver 535.154.05 natively runs legacy CUDA 11.4 container via driver backward compatibility
-  [PASS] Host driver 550.90.07 (>= 525) natively supports CUDA 12.4 container
-  [PASS] Detects NVRM API mismatch (client 535.104.05 vs kernel module 525.105.17)
-  [PASS] CUDA 12.2 container on legacy 450 host driver without forward-compat fails
-  [PASS] /usr/local/cuda/compat (libcuda.so.535.104.05 on LD_LIBRARY_PATH) enables CUDA Forward Compatibility
-  [PASS] Exact sm_90 SASS match loads on H100 via NATIVE_SASS_FAST_PATH with 0 JIT overhead (12.8 ms)
-  [PASS] PTX-only load takes 2,340.6 ms on request 1 vs 12.8 ms steady state (182.86x ~ 190x slower)
-  [PASS] 10 pods on L40S (sm_89) with only T4 SASS (sm_75) + PTX consume 10 * 5 GB == 50.0 GB host RAM in JIT storm
-  [PASS] Binary with only sm_80/sm_86 SASS and no PTX fails on H100 (sm_90) with cudaErrorNoKernelImageForDevice
-  [PASS] Complete 7-layer CUDA validation chain (kernel result == 42) passes
-  [PASS] Missing PCI vendor 10de isolates fault to 1_PCI_ENUMERATION below the driver
-  [PASS] Failed nvidia-smi with PCI present isolates fault to 2_KERNEL_DRIVER_KMD
-  [PASS] Missing /dev/nvidia* in container with working host nvidia-smi isolates to 3_DEVICE_NODES_CDI
-  [PASS] Missing /dev/nvidia-uvm isolates fault to 3B_UVM_DEVICE_NODE
-  [PASS] NVIDIA_VISIBLE_DEVICES=none silently disables container GPU injection (4_ENV_VISIBILITY_FILTER)
-  [PASS] CUDA_VISIBLE_DEVICES='' forces cudaGetDeviceCount() == 0 (4_ENV_VISIBILITY_FILTER)
-  [PASS] Missing libcuda.so.1 in ldconfig -p isolates fault to 5_USER_MODE_DRIVER_LIBCUDA
-  [PASS] Missing libcudart.so isolates fault to 6_CUDA_RUNTIME_LIBCUDART
-  [PASS] Lazy init where import succeeds but first kernel fails isolates to 7_DEVICE_CODE_EXECUTION
-  [PASS] Rejects unsupported CUDA major version
-  [PASS] Rejects malformed host driver version string
-  [PASS] Rejects invalid target_gpu_sm format
-  [PASS] BCM 11 containerization 4.2: with the GPU Operator selected, the wizard skips both NVIDIA package screens and the operator owns the toolkit via CDI
-  [PASS] BCM 11 containerization 4.2: --adv-configuration-bcm-nvidia-packages shows the screens even with the operator
-  [PASS] BCM 11 containerization 6.7.1: toolkit.enabled off means the BCM package owns the toolkit and containerd runtime-class drop-ins are used
-  [PASS] BCM 11 containerization 6.7.1: older operator or CDI disabled falls back to runtime-class drop-ins
-  [PASS] BCM 11 containerization 6.7: driver.enabled gives an operator driver container, but on DGX OS the driver is always host-provisioned
-
-Summary: 30 passed, 0 failed (total 30)
-```
-
-Each check in the output names a source note, the rule it tests, and the layer it isolates. The lines that say "isolates fault to" are the ones to read most closely. They show the same ladder you walk on a real node, with the layer name at the end. The "Rejects" lines confirm that the checker refuses malformed input. That matters, because a bad driver string should stop the audit, not pass it.
-
-### Exercises for 6.2
-
-Use the numbers given in each question. Write a short answer for each one, and show your work where a calculation is asked for.
-
-1. Isolating the Driver API library from the Runtime API library. Inside a container on a host with driver 550.90.07, running `ldconfig -p` shows the CUDA Runtime library under `/usr/local/cuda-12.4/lib64/`. It returns no lines for `libcuda.so`. State which component owns the user-mode driver library. State which component owns the Runtime library. Name the layer of the stack that failed to inject the missing library.
-2. Diagnosing a missing kernel image error. A container image built for A100 and A10 is deployed to an H100 node. Both `nvidia-smi` and the PyTorch availability check succeed. The first tensor allocation crashes because no kernel image is available for execution on the device. Write the two `cuobjdump` commands that prove why the binary failed. Write the exact `-gencode` flags that fix it.
-3. Calculating the PTX JIT cold-start slowdown and host RAM exhaustion. Using the numbers in the incident table in section 2.2, calculate the exact first-request slowdown ratio. The ratio compares a PTX-only build's request 1 with its request 2. Calculate the total host CPU RAM consumed when ten pods built with T4 SASS and PTX land simultaneously on an L40S node.
-4. Driver backward and forward compatibility matrix. Evaluate the three deployments listed in the compatibility table in section 2.3. They cover a legacy CUDA 11.4 container on a newer host driver, a CUDA 12.2 container on a legacy host driver without forward-compatibility packages, and a CUDA 12.2 container using `/usr/local/cuda/compat`. State which deployments succeed, and explain why.
-5. Resolving an API mismatch and a stuck kernel module unload. During a driver upgrade, `nvidia-smi` stops working. The kernel log prints an NVRM API mismatch. When you attempt to unload the kernel module, Linux reports that the module is in use. Write the commands to identify the blocking processes. Write the commands to identify the dependent kernel modules. Write the commands that clear the mismatch.
-6. Character device audit. A node exposes the primary GPU device node and the master control device node. The validation binary passes basic memory allocation. However, a workload using Unified Virtual Memory fails immediately. State which character device and kernel module are missing. Explain what happens to multi-node InfiniBand training if the peer-memory kernel module is also absent.
-7. Who owns the toolkit in BCM. A BCM cluster was set up with the GPU Operator selected and the default checklist. A teammate installs the BCM container toolkit package into the node image and reboots the nodes to fix GPU access. Using the wizard table in section 3.3, state who already provides the toolkit. State how devices are injected. State who provides the driver. Explain why the teammate's change conflicts. Explain what changes if the operator's toolkit setting is disabled.
-
-```text
-Exercise 3: 40.0 GB GPU, 28.4 GB allocated, 30.2 GB reserved, new batch needs 8.0 GB.
-Exercise 6: A100 with 1410 MHz rated maximum SM clock.
-Exercise 7: dmesg, oldest first: Xid 92, Xid 45 six seconds later, Xid 79 five seconds after that.
-```
-
 ### Checkpoint questions for 6.2 (20)
 
 <details>
@@ -1321,25 +543,9 @@ Exercise 7: dmesg, oldest first: Xid 92, Xid 45 six seconds later, Xid 79 five s
 </details>
 
 <details>
-<summary>2. What is the difference between `libcudart.so` (CUDA Runtime API) and `libcuda.so.1` (CUDA Driver API and user-mode driver), and where does each reside in a containerized setup?</summary>
-
-- `libcudart.so` is the high-level CUDA Runtime library. It manages contexts implicitly, and it lives inside the container image under `/usr/local/cuda-X.Y/lib64/`.
-- `libcuda.so.1` is the low-level CUDA Driver API and user-mode driver. It talks directly to the kernel driver. It lives on the host at `/usr/lib/x86_64-linux-gnu/libcuda.so.1`. The NVIDIA Container Toolkit or CDI bind-mounts it into the container, unless `/usr/local/cuda/compat` overrides it.
-</details>
-
-<details>
 <summary>3. Why does `import torch` (and even `torch.cuda.is_available() == True`) not prove that a container can execute code on a GPU?</summary>
 
 CUDA Runtime initialization is lazy. Importing PyTorch does not touch the GPU, and checking availability only verifies device enumeration through `cudaGetDeviceCount()`. Context creation, memory allocation, and loading native SASS or JIT-compiling PTX wait until the first operation that runs on the device. Examples include allocating a tensor on CUDA or running `cuda-validate`.
-</details>
-
-<details>
-<summary>4. Name the four NVIDIA Linux kernel modules covered in this part and state the exact role of each.</summary>
-
-1. `nvidia.ko` is the core kernel driver. It manages PCIe initialization, GPU contexts, VRAM allocation, command submission, interrupts, and Xid logging.
-2. `nvidia-uvm.ko` manages Unified Virtual Memory. It handles GPU page faults and moves memory pages between CPU and GPU.
-3. `nvidia-modeset.ko` is the display mode-setting module. It is often loaded as a dependency of the DRM module.
-4. `nvidia-peermem.ko` exposes GPU HBM pages to InfiniBand and RoCE network adapters, to enable zero-copy GPUDirect RDMA across nodes.
 </details>
 
 <details>
@@ -1352,77 +558,15 @@ CUDA Runtime initialization is lazy. Importing PyTorch does not touch the GPU, a
 </details>
 
 <details>
-<summary>6. Contrast PTX (`compute_XX`) and SASS or CUBIN (`sm_XX`) inside a CUDA fatbinary.</summary>
-
-- SASS (`code=sm_XX`) is architecture-specific native GPU machine code packaged in a CUBIN by `ptxas`. It runs immediately with no compilation delay, but it is not forward-compatible with newer GPU generations.
-- PTX (`code=compute_XX`) is a virtual intermediate assembly language. It is forward-compatible, because the installed driver can JIT-compile PTX into native SASS for newer GPUs at load time. The cost is first-load compilation latency and host CPU RAM.
-</details>
-
-<details>
-<summary>7. State the compute capability targets (`sm_XX`) for V100, T4, A100, A10 and A40, L4 and L40S, H100 and H200, and B200.</summary>
-
-| GPU model | Compute capability target |
-|---|---|
-| Volta V100 | `sm_70` |
-| Turing T4 | `sm_75` |
-| Ampere A100 | `sm_80` |
-| Ampere A10 and A40 | `sm_86` |
-| Ada Lovelace L4 and L40S | `sm_89` |
-| Hopper H100 and H200 | `sm_90` |
-| Blackwell B200 | `sm_100` |
-</details>
-
-<details>
-<summary>8. How do you prove with `cuobjdump` that a binary crashed with `cudaErrorNoKernelImageForDevice` on an H100 (`sm_90`) because of a build-matrix gap, rather than a driver bug?</summary>
-
-1. Query `nvidia-smi` for the GPU name and compute capability, to confirm the H100 reports compute capability 9.0.
-2. Run `cuobjdump --list-elf` on the binary. It shows only older targets, such as `sm_80` and `sm_86`, and no `sm_90`.
-3. Run `cuobjdump --list-ptx` on the binary. It returns empty output, which proves that no PTX fallback was embedded.
-</details>
-
-<details>
-<summary>9. Why did scaling 10 inference pods on a node upgraded from T4 (`sm_75`) to L40S (`sm_89`) cause a 15-minute startup stall and a 50 GB host CPU RAM crash?</summary>
-
-The container binaries contained native SASS only for Turing, plus a PTX fallback. On the Ada Lovelace L40S, the driver rejected the Turing SASS. It launched ten concurrent PTX JIT compilations. Each one took 15 minutes and used 5 GB of host RAM, which is 50 GB in total. Adding Ada target `8.9` to `TORCH_CUDA_ARCH_LIST` removes the runtime JIT compilation.
-</details>
-
-<details>
-<summary>10. Where does the NVIDIA driver cache JIT-compiled PTX binaries, and why can Kubernetes pods suffer the 2,340.6 ms cold-start penalty on every pod restart?</summary>
-
-The driver caches JIT-compiled code in `~/.nv/ComputeCache`, unless caching is disabled with `CUDA_CACHE_DISABLE=1`. If a Kubernetes pod uses an ephemeral container root filesystem or a read-only home directory, the cache is lost on every pod restart. Every new replica must then run PTX JIT compilation again on its first live request.
-</details>
-
-<details>
 <summary>11. If a host node's driver is upgraded to 535.154.05, do data scientists need to rebuild legacy Docker containers that contain CUDA Toolkit 11.4? Why or why not?</summary>
 
 No. Driver backward compatibility means a newer host driver natively supports API calls from older CUDA Toolkit runtimes inside the container. A conflict only occurs when a container carries a newer CUDA Toolkit than the host driver supports.
 </details>
 
 <details>
-<summary>12. How does CUDA Forward Compatibility (`/usr/local/cuda/compat`) allow a newer CUDA Toolkit container to run on an older enterprise host kernel driver?</summary>
-
-The container packages a newer user-mode driver and JIT compiler inside `/usr/local/cuda/compat/`, and it prepends that directory to `LD_LIBRARY_PATH`. The dynamic linker loads the compatibility `libcuda.so` before the older host-mounted driver library. That compatibility library bridges the newer CUDA Runtime to the older host kernel module across supported driver branches.
-</details>
-
-<details>
 <summary>13. What causes `NVRM: API mismatch: the client has the version 535.104.05, but this kernel module has the version 525.105.17`, and how do you fix it?</summary>
 
 User-space tools were upgraded to the newer version, but the older kernel module is still loaded in kernel memory. A running process held `/dev/nvidia*` open during the upgrade. Fix it by killing the processes that `lsof /dev/nvidia*` finds, then unloading and reloading the kernel modules. Or drain and reboot the node.
-</details>
-
-<details>
-<summary>14. Trace the four generations of NVIDIA container GPU injection from nvidia-docker v1 to CDI.</summary>
-
-1. Generation 1 (`nvidia-docker`) was a wrapper CLI around Docker.
-2. Generation 2 (`nvidia-docker2`) introduced a custom container runtime wrapper around `runc`.
-3. Generation 3 (the `nvidia-container-toolkit` OCI pre-start hook) uses `libnvidia-container` to inject device nodes and host driver libraries before the container starts.
-4. Generation 4 (CDI) uses a declarative specification at `/var/run/cdi/nvidia.yaml`. The `nvidia-ctk` tool generates it, and `containerd` and `CRI-O` parse it natively.
-</details>
-
-<details>
-<summary>15. On a BCM 11 Kubernetes cluster that was set up with the GPU Operator selected, who installs the container toolkit, and who installs the driver?</summary>
-
-By default the GPU Operator manages the toolkit and hooks it in through CDI plugins. The setup wizard skips installing the BCM container toolkit package. The driver comes from the host, unless the operator driver container option is enabled. On DGX OS images the driver is always host-provisioned. If the operator is older or CDI is disabled, `containerd` runtime-class drop-ins are used for device injection.
 </details>
 
 <details>
@@ -1440,35 +584,12 @@ The host kernel driver tracks GPU allocations by host PID. The container runs in
 </details>
 
 <details>
-<summary>18. Why should large Kubernetes clusters set `driver.usePrecompiled: true` when deploying containerized NVIDIA drivers through the GPU Operator?</summary>
-
-Without precompiled drivers, every node's driver pod must match the running kernel headers and compile the kernel module from source with `gcc`. It does that on every boot and after every kernel patch. The compile fails with `Init:CrashLoopBackOff` whenever the kernel headers do not match. It also makes hundreds of nodes compete for CPU and network at the same time, while they compile drivers together.
-</details>
-
-<details>
-<summary>19. During an automated driver upgrade, why does `rmmod nvidia` fail with `Error: Module nvidia is in use`, and what command reveals the culprit?</summary>
-
-Either dependent kernel modules (`nvidia_uvm`, `nvidia_drm`, `nvidia_modeset`, `nvidia_peermem`) are still loaded, or a user-space process still holds an open file descriptor to `/dev/nvidia*`. Run `lsof /dev/nvidia*` to find the process and stop it. Then unload the dependent modules before you unload `nvidia`.
-</details>
-
-<details>
 <summary>20. Contrast the three GPU sharing strategies, Time-Slicing, MPS (Multi-Process Service) and MIG (Multi-Instance GPU), in terms of compute concurrency, memory isolation and fault isolation.</summary>
 
 - Time-Slicing switches contexts over time across pods. It works on all GPUs, but it gives no memory isolation and no fault isolation.
 - MPS funnels multiple processes into a shared GPU context, for spatial SM concurrency. It gives no hardware fault isolation if one client triggers a fatal GPU fault.
 - MIG on A100, A30, H100, H200 and B200 partitions the hardware into up to 7 instances. Each instance gets dedicated SMs, memory controllers and L2 cache slices. That gives strict hardware memory, bandwidth and fault isolation.
 </details>
-
-### Sources for 6.2
-
-| Source | Coverage and key topics |
-|---|---|
-| AI Systems Performance Engineering, chapter 3 (OS, Docker and Kubernetes tuning for GPU environments) | The end-to-end software stack, the GPU driver and persistence mode, the CUDA Toolkit and Runtime, forward and backward compatibility, virtual PTX versus SASS inside a fatbinary, the C++ and Python CUDA libraries, and the PyTorch compiler stack |
-| nvidia-devops Volume 3, the CUDA software stack and compilation chapters, and lab 1 | The fault-isolation ladder, Runtime API versus Driver API file locations, lazy context initialization, the `NVIDIA_VISIBLE_DEVICES=none` and `CUDA_VISIBLE_DEVICES=""` traps, driver backward compatibility, `nvcc -gencode`, `cuobjdump`, `cudaErrorNoKernelImageForDevice`, PTX JIT timing, the compute cache, the T4 to L40S incident and the `cuda-validate.cu` program |
-| nvidia-devops Legacy Volume 4, chapter 2 | The kernel-mode driver modules, the `/dev/nvidia*` character devices, the four generations of container toolkit, the `/etc/containerd/config.toml` settings, CUDA forward compatibility, the `NVRM: API mismatch` message, `lsof` during `rmmod`, `driver.usePrecompiled`, the PID namespace trap and the sharing strategies |
-| BCM 11 containerization and installation manuals | The wizard choices, the containerd drop-ins, the package categories, and the rule that node image changes are pushed with `imageupdate` |
-
-The commands in section 4 were not run on a GPU node for this part. The commands in the source notes are marked as not verified on live hardware. The MIG and persistence checks in section 5.5 and in case 6 use `--help-query-gpu` to find field names, so you can confirm them on your own driver.
 
 ### Console troubleshooting practice
 

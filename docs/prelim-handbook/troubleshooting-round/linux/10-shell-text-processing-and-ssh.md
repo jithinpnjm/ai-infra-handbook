@@ -111,42 +111,6 @@ About a dozen commands, learned well, are enough for your first week on a cluste
 | `echo`, `printf` | print text | `printf` is more predictable in scripts |
 | `wc` | count lines, words, bytes | `-l` lines |
 
-#### The forms of the basic commands
-
-The one-line descriptions hide the forms you will use daily, and these are where a copy goes right or quietly goes wrong.
-
-`cp` copies to a new name when the destination is a file name, and it copies into a directory when the destination is a directory. With several sources (`cp f1 f2 f3 dir`) the last argument is the destination and must be a directory. `cp -r` copies a tree, `cp -p` keeps permissions and timestamps (otherwise the copy gets your defaults and the current time), and `cp -i` asks before overwriting. `mkdir -p a/b/c` creates parents and stays quiet if they exist, and `mkdir -m 750 dir` sets the mode at creation. `cat > notes.txt` creates a file from the keyboard (end with Ctrl-D), and `cat a b c > all` merges files (use `>>` to append).
-
-`mv` depends on its arguments. `mv file1 file2` renames and silently replaces an existing `file2` (`-i` asks, `-n` refuses). `mv dir1 dir2` renames the directory if `dir2` does not exist, but moves `dir1` into `dir2` if it does. `mv file dir` moves it in under the same name, and `mv file1 dir/file2` moves and renames at once. Inside one filesystem a move is only a rename of a directory entry, so it is instant.
-
-`touch` creates an empty file, or updates the modification time of an existing one. That is handy for testing build tools that recompile on change.
-
-`rm` refuses directories unless you pass `-r`. `rmdir` removes only empty directories. `rm -r dir` removes everything inside, and few commands do more damage, especially as root. Never combine `-r` with a bare `*`, and check the line twice.
-
-`ls -F` marks types (`/` directory, `*` executable, `@` symlink). The columns of `ls -l` are the type and permissions, the hard link count, the owner, the group, the byte size, the modification time and the name. Learn to read them once and every later chapter gets easier.
-
-`cd` is a builtin because every process has its own working directory, and a child cannot change its parent's. An external `cd` would change its own directory and exit, leaving your shell where it was. The same applies to `export`, `alias`, `source`, `ulimit` and `umask`. A normal script runs in a child shell, so its directory and variable changes vanish when it exits. `cd` alone goes home and `cd -` toggles to the previous directory.
-
-Paths work like this. `..` is the parent, and `.` is the current directory (`./prog` runs `prog` from here). A path that starts with `/` is absolute, anchored at the single root. Any other path is relative to the working directory, so `bin` inside `/home/admin` means `/home/admin/bin`, while `/bin` is the system directory.
-
-`cat` as a window onto standard input. Run `cat` with no arguments and it seems to hang. It is waiting on standard input, which the kernel connects to your terminal. Type lines and it echoes them. Ctrl-D on an empty line sends end-of-file and `cat` exits, while Ctrl-C kills it with an interrupt signal. A filter command given no file arguments reads standard input (section 6).
-
-A first session to type line by line on a Linux VM. Everything stays inside a scratch directory, and these lines were not run on live hardware, so check the output yourself.
-
-```bash
-pwd                                  # where am I?
-mkdir -p ~/lab/day1/{src,notes}      # make a small tree (brace expansion creates both subdirs)
-cd ~/lab/day1
-touch notes/todo.txt src/main.py
-ls -lR                               # long, recursive listing
-echo "install the driver" > notes/todo.txt
-cat notes/todo.txt
-cp notes/todo.txt notes/todo.bak
-mv notes/todo.bak notes/old.txt
-ls notes
-rm notes/old.txt                     # gone; there is no undo
-```
-
 #### The one habit that prevents most disasters
 
 `rm` has no trash, `rm -r` descends into directories, and `rm -f` suppresses warnings. `rm -rf` has destroyed production data many times, usually pointed at the wrong path or at a path built from an empty variable. Build three habits:
@@ -154,51 +118,6 @@ rm notes/old.txt                     # gone; there is no undo
 1. Run `ls` with the exact same pattern first. If it lists what you expect, replace `ls` with `rm`.
 2. Never put an unquoted variable in a destructive command. Use `rm -rf -- "${DIR:?DIR is empty}/build"` so `:?` aborts if `DIR` is empty or unset.
 3. Prefer `rm -i` interactively, and keep `-f` out of your muscle memory.
-
-### 4. Getting help without leaving the terminal
-
-Linux ships with a lot of built-in documentation, so what matters is finding the answer fast.
-
-```bash
-man ls                         # read the manual page for ls
-ls --help | less               # a short usage summary; works for most GNU tools
-man -k "copy files"            # search manual names and descriptions (same as apropos)
-type cd ; help cd              # for shell builtins use 'help', not 'man'
-info coreutils                 # the GNU 'info' manuals, sometimes more detailed
-ls /usr/share/doc | head       # package-supplied documentation
-```
-
-Manual pages are grouped into numbered **sections** (`ls(1)`, `socket(2)`).
-
-| Section | Contains | Example |
-|---|---|---|
-| 1 | user commands | `man 1 ls` |
-| 2 | system calls | `man 2 execve` |
-| 3 | C library functions | `man 3 printf` |
-| 5 | file formats and configuration files | `man 5 passwd`, `man 5 slurm.conf` |
-| 7 | overviews, conventions and encodings | `man 7 signal`, `man 7 cgroups` |
-| 8 | system administration commands | `man 8 mount` |
-
-Sections 4 and 6 (devices and games) are rarely useful. When a name exists in several sections, pass the number: `man 5 passwd` is the file format, `man 1 passwd` the command.
-
-Man pages are reference material, not tutorials. They list options alphabetically, so scan rather than read. As an administrator you will use sections 1, 5, 7 and 8 most. When you know what a tool should do but not its name, `man -k sort` (or `apropos sort`) searches names and one-line descriptions. Inside `man`, `/word` searches forward, `n` jumps to the next match and `q` quits. `command --help` gives a fast option check, and some packages ship only README files under `/usr/share/doc`. On a cluster, the manual of the exact version installed on the machine is authoritative. Trust `man slurm.conf` on your login node over any blog post.
-
-A common first reaction is to type `man ls`, see a wall of text, and give up. The problem is expectation, not difficulty. A manual page is a reference, not a lesson. Scan for the option you need instead of reading from the top. Help output can be noisy too. `ls --help` is a good example, so pipe long output through `less` and search inside it with `/`.
-
-The GNU Project moved much of its documentation to **info** (texinfo). Info pages often go further than a man page, but they are harder to use. Run `info command` to open one. Patience is the real skill. If you are impatient, ask a colleague, and when you know what a tool should do but not its name, search by keyword. Here is what `man -k sort` prints, with lines removed for space:
-
-```
-$ man -k sort
---snip--
-comm (1) - compare two sorted files line by line
-qsort (3) - sorts an array
-sort (1) - sort lines of text files
-sortm (1) - sort messages
-tsort (1) - perform topological sort
---snip--
-```
-
-Each line gives the page name, its section number and a short description. Read the section number before you open a page, because the same name can appear in several sections.
 
 ### 5. Expansion and quoting: the rules that explain "weird" behaviour
 
@@ -238,38 +157,6 @@ Quoting decides which expansions happen, and it is the most useful skill in this
 | `\` backslash | escapes the next single character | `echo \$HOME`, `touch my\ file` |
 
 The most important rule in shell scripting is to double-quote your variable expansions (`"$var"`, `"$@"`, `"$(cmd)"`). An unquoted `$var` is split on whitespace and then glob-expanded. With `file="my report.txt"`, `cp $file /backup` becomes `cp my report.txt /backup`, three arguments. `cp "$file" /backup` is correct.
-
-#### Special characters: the names to know
-
-Spoken names help when you talk Linux with others ("pipe", "bang"). Many of these characters mean something to the shell, so quote or escape them when you want them literally.
-
-| Character | Names | Common uses |
-|---|---|---|
-| `*` | star, asterisk | glob; "zero or more" in regular expressions |
-| `.` | dot | current directory; hidden-file prefix; separator in names |
-| `!` | bang | negation; history expansion (`!!`) |
-| `\|` | pipe | connect commands |
-| `/` | slash | directory separator; `/pattern` searches in `less`, `man`, `vim` |
-| `\` | backslash | escape the next character; line continuation (never a directory separator) |
-| `$` | dollar | variables, command substitution; end of line in regular expressions |
-| `'` | single quote | literal string |
-| `` ` `` | backtick | old form of command substitution (use `$(...)`) |
-| `"` | double quote | string that still expands variables |
-| `^` | caret | start of line in regular expressions; negation in `[^...]`; `^C` means Ctrl-C |
-| `~` | tilde | home directory |
-| `#` | hash | start of a comment; the root prompt |
-| `[ ]` | square brackets | character sets in globs and regular expressions; `[ ]` as a test command |
-| `{ }` | braces | brace expansion, grouping, `${var}` |
-
-Predict, then check. Guess each output before you press Enter, then compare.
-
-```bash
-file="my report.txt"
-printf '<%s>\n' $file          # unquoted: two words
-printf '<%s>\n' "$file"        # quoted: one word
-echo *.conf                    # see what the glob becomes
-echo "$(date +%F)-run"         # command substitution inside quotes
-```
 
 ### 6. Standard streams, redirection and pipes
 
@@ -389,109 +276,6 @@ Variables that matter throughout: `PATH` (command lookup), `HOME`, `USER`, `PWD`
 
 Many man pages end with an ENVIRONMENT section that lists the variables the program honours. Use `env -i` to run a command with an empty environment. It is a quick way to find out whether something depends on a variable you forgot about.
 
-#### Modifying `PATH` safely
-
-```bash
-export PATH="$HOME/bin:$PATH"      # prepend: your tools win
-export PATH="$PATH:/opt/tool/bin"  # append: system tools win
-```
-
-Order is priority: the first matching directory wins. Never add an empty element or `.` to `PATH`, or any file in any directory you visit can shadow a real command.
-
-Write the assignment with no spaces around `=` (`PATH=dir:$PATH`), or the shell tries to run a command called `PATH`. A typo such as `PATH=dir:$PAHT` leaves a nearly empty path and even `ls` reports "not found". The damage stays inside that shell, so close the window or run `exec bash` or `bash -l`. Permanent damage needs the same typo in a startup file, and even then you can fix it with full paths (`/usr/bin/vim ~/.bashrc`).
-
-A plain assignment such as `STUFF=blah` creates a **shell variable**. `export STUFF` turns it into an **environment variable**. Programs read configuration from the environment (`LESS` holds your preferred `less` options).
-
-#### Startup files: where the settings live
-
-Startup files set defaults for the shell and other interactive programs. They decide how things behave when a user logs in. Most users never look at them, and they touch them only to add something handy, such as an alias. Over time those files fill up with unnecessary variables and tests. That clutter can cause annoying problems, and sometimes serious ones. Files whose names start with a dot are called **dot files**. The leading dot hides them from the default display of `ls`. Use `ls -a` to see `.bashrc`, `.ssh/` and `.gitconfig`.
-
-When bash starts, the configuration files it reads depend on how the shell was started.
-
-| Kind of bash shell | Reads (in order) | Examples |
-|---|---|---|
-| login shell (SSH login, `bash -l`) | `/etc/profile`, then only the first file it finds among `~/.bash_profile`, `~/.bash_login`, and `~/.profile` | what you get over SSH or on a text console |
-| interactive non-login (a new terminal window on a desktop, or `bash` typed inside a session) | `~/.bashrc` | aliases, prompt, interactive functions |
-| non-interactive (scripts, `ssh host command`, cron, Slurm batch steps) | nothing by default (only what `BASH_ENV` names) | automation and batch jobs |
-
-Pay close attention to how bash handles login shells. It first executes `/etc/profile`. Then it looks in your home directory for `.bash_profile`, `.bash_login` and `.profile`, and it runs only the first one it finds. If `.bash_profile` exists, bash ignores `.bash_login` and `.profile` completely. This one rule explains a great many "my alias is missing over SSH" reports. You can force a login-style start with `bash -l -c 'cmd'`.
-
-In bash, put your main configuration in `~/.bashrc`. Then have `~/.bash_profile` source `~/.bashrc`, so login and non-login interactive shells share one setup. One file to edit, one place to look when something is missing.
-
-```bash
-# Inside ~/.bash_profile
-if [ -f "$HOME/.bashrc" ]; then
-    . "$HOME/.bashrc"
-fi
-```
-
-Inside `~/.bashrc`, check whether the shell is interactive before you run interactive-only commands. Look for `i` in the special `$-` option-flags variable.
-
-```bash
-# Inside ~/.bashrc: return early if non-interactive
-case $- in
-    *i*) ;;
-      *) return ;;
-esac
-```
-
-Other shells follow different rules. tcsh looks for `.tcshrc` and falls back to `.cshrc`. Even so, bash should be the default shell for new users, because it is the shell most scripts and cluster tools assume.
-
-Six rules keep startup files from causing trouble on a server or cluster. Each one comes from an incident, not a theory.
-
-1. Keep graphical settings, the `DISPLAY` variable and the terminal type (`TERM`) out of shell startup files. Not every shell runs in a graphical environment.
-2. Do not print anything to standard output in a startup file. Output from `.bashrc` corrupts the wire protocol of file-transfer tools such as `scp`, `sftp` and `rsync`, which are non-interactive.
-3. Never set `LD_LIBRARY_PATH` in a shell startup file. Overriding the dynamic linker search path globally breaks system binaries. Set it only inside an environment module or a job wrapper.
-4. Comment default startup files well, and test new defaults from scratch with two fresh test user accounts before you distribute them.
-5. Keep default editor settings small. A line such as `set showmatch` in `.exrc` is harmless. Anything that changes editor behaviour a lot is not.
-6. Remember the non-interactive row of the table. `ssh host 'command'`, cron and Slurm batch scripts do not read `~/.bashrc` by default. So any `PATH` change that a batch job relies on must be set inside the job script.
-
-Before you blame a job failure on the code, check the environment the job actually received.
-
-### 9. Working faster: history, completion and editing
-
-The built-in readline keystrokes make you much faster once they are in your fingers.
-
-| Keystroke | Action |
-|---|---|
-| `Ctrl-B` / `Ctrl-F` | Move the cursor left / right one character |
-| `Alt-B` / `Alt-F` | Move the cursor backward / forward one word |
-| `Ctrl-P` / `Ctrl-N` | Previous / next command in history (same as Up / Down) |
-| `Ctrl-A` / `Ctrl-E` | Move to the beginning / end of the line |
-| `Ctrl-W` | Erase the preceding word |
-| `Ctrl-U` / `Ctrl-K` | Erase to the beginning / end of the line |
-| `Ctrl-Y` | Yank (paste) the text most recently erased |
-| `Ctrl-R` | Search backward incrementally through history |
-| `Ctrl-L` | Clear the screen while keeping the current line |
-
-`Ctrl-R` finds a command you ran an hour ago, and `Ctrl-A` / `Ctrl-E` let you fix one word instead of retyping.
-
-Tab completion finishes command names, file names and options when `bash-completion` is installed. Press Tab twice to list candidates.
-
-History shortcuts: `history | tail` lists recent commands, `!!` repeats the previous one (`sudo !!` re-runs it as root), and `!$` is the last argument of the previous command. History is saved in `~/.bash_history`. Set `HISTCONTROL=ignorespace` in bash (zsh uses `HIST_IGNORE_SPACE`) and a command that starts with a space stays out of history. That is the right habit before you type a password-bearing command.
-
-Aliases: `alias ll='ls -lah'` creates a shorthand. Prefix a backslash (`\ls`) to bypass an alias once, and `unalias ll` removes it. An alias is invisible inside scripts that run non-interactively, so do not rely on one there. Use a function or a full path instead.
-
-#### Shell tricks that save hours on clusters
-
-These work in bash and mostly in zsh, but several do not work in plain `sh`, so check before putting one in a script.
-
-Brace expansion generates lists and variants. `cp config{,.bak}` expands to `cp config config.bak`, and `for n in gpu-{1,2}-{a,b}; do echo $n; done` visits four combinations. For numbers with leading zeros, use `seq -w`, which works everywhere: `for i in $(seq -w 1 100); do ssh node-$i true; done` visits `node-001` to `node-100`. Bash 4 and later, and zsh, also accept `{001..100}` directly, but older shells drop the zeros, so `seq -w` is the safer habit. The remote `true` prints nothing, so only the nodes that fail to answer show an error, a fast way to find the dead node in a rack.
-
-Reuse earlier commands. After "Permission denied", `sudo !!` repeats it as root. After `chown alice data.txt`, `chmod 600 !$` reuses the last argument. `!123` re-runs history entry 123. Inspect a line before running it, because history expansion repeats the exact line typed.
-
-Quick arithmetic. `echo $((123*55+18))` computes with integers (variables need no `$` inside `$(())`). For fractions use `bc`.
-
-More separators. In `job_a & job_b & wait`, both jobs start in the background and `wait` pauses until they finish. In `[ -f testfile ] && cat testfile`, `[` is a command (a synonym for `test`), which is why it needs spaces around its arguments and the closing `]`.
-
-Process only the error stream. A pipe carries stdout only. To pipe stderr instead, swap the streams through a spare descriptor: `my_command 3>&1 1>&2 2>&3 | grep -i warning`.
-
-Keep the raw output and still analyse it. `my_command | tee out.log | grep warning` writes everything to `out.log` and passes only matching lines on.
-
-Copy a tree to another host with no temporary file. `tar cf - mydata/ | ssh remotehost 'cd /place/to/go && tar xf -'`.
-
-Built-in variables in scripts. `$?` is the last status, `$$` the current shell's PID, `$!` the PID of the last background job.
-
 ### 10. Job control: foreground, background and surviving logout
 
 In simple words, job control lets one shell run several programs and move them between the foreground (where they can read your keyboard) and the background (where they run quietly).
@@ -521,92 +305,6 @@ A background job still belongs to the shell. When you close the terminal, the sh
 5. Use `setsid` to start the process in a new session that has no controlling terminal.
 
 Two details catch people out. `nohup` does not redirect output on its own when stdout is a terminal, it writes `nohup.out` in the current directory, so always give it an explicit `> file 2>&1`. And a job's output still goes to the terminal until you redirect it, so a background job can print into your prompt in the middle of a line. Redirect output for anything you leave running.
-
-### 11. Understanding error messages
-
-An error message has a fixed shape.
-
-```
-ls: cannot access '/data/missing': No such file or directory
-|   |                              |
-|   what the program tried          the system's description of the error code
-program name
-```
-
-The text after the final colon is not written by the program. It is the standard description of an **errno** code, returned by the kernel when a system call fails (`strerror` turns it into text). The set of codes is small, so learning the common ones lets you diagnose failures in programs you have never seen.
-
-| Message | Code | Meaning in practice | First checks |
-|---|---|---|---|
-| No such file or directory | `ENOENT` | the path does not exist (or a directory in the path does not); also what you get running a script whose `#!` interpreter is missing | typo, relative versus absolute path, `ls -ld` each component, CRLF in the shebang line |
-| Permission denied | `EACCES` | the file exists but your user, group or the path's directories do not allow this access (or SELinux/AppArmor blocks) | `ls -l`, `id`, `namei -l path` |
-| Operation not permitted | `EPERM` | you may not do this operation regardless of the file's mode (changing ownership, loading a module) | need root or a capability |
-| File exists | `EEXIST` | creating something that is already there | `ls`, use `-p` or remove it |
-| Not a directory / Is a directory | `ENOTDIR` / `EISDIR` | wrong kind of object for this operation | `file path` |
-| No space left on device | `ENOSPC` | the filesystem is full of data or out of inodes | `df -h` and `df -i` |
-| Too many open files | `EMFILE` / `ENFILE` | the per-process or system limit on open file descriptors | `ulimit -n`, `lsof -p` |
-| Argument list too long | `E2BIG` | a glob expanded into too many names for one command | `find ... -exec`, `xargs` |
-| Command not found | (exit 127) | the shell found nothing in `PATH` | `type`, `echo $PATH`, install the package |
-| Segmentation fault | signal `SIGSEGV` | the program touched memory it may not; the kernel killed it | bug or bad library; `dmesg`, core dump |
-| Bus error | signal `SIGBUS` | invalid memory access, for example a file truncated while it was memory-mapped | file or hardware problem |
-
-Details behind the table:
-
-ENOENT is the commonest. It covers files and directories, and appears when you read a missing file, `cd` into a missing directory, or write into a directory that does not exist.
-
-"Not a directory" applies to one path component. After `touch a`, `touch a/b` fails with `a/b: Not a directory`, and the message is about `a`. When a long path fails, inspect each component.
-
-"Permission denied" also appears when you run a file without the execute bit. "Operation not permitted" most often means you tried to signal or change something you do not own, such as another user's process.
-
-A segmentation fault almost always means a bug in the program or unexpected input. A bus error is a related fault. Its most common cause is a program reading a file region that was truncated while it was memory-mapped. Hardware memory errors can raise it too, so check `dmesg` when it repeats. Error codes come straight from system calls, and `man 2 open` (ERRORS section) lists what each can mean.
-
-A warning means something is wrong but the program keeps going, while an error means it gave up on the operation. Do not ignore warnings, since an unreadable file or stale lock may explain the error that follows.
-
-Read the first error first. Programs often report one root problem and then dozens of consequences. If a daemon prints `cannot access /etc/scumd/config: No such file or directory` followed by pages of complaints, fix the missing file and read the output again. If a message is still unclear, run the command under `strace -f -e trace=file` (chapter 1 of this book) to see which path or call returned the error.
-
-### 12. Mac or Linux: the differences that bite
-
-Many readers work on a Mac laptop and also on Linux servers. The two feel identical for an hour, and then a script that worked at home fails on the login node. Both are Unix-like, yet small differences can silently break a script.
-
-| Area | Linux (GNU userland) | macOS |
-|---|---|---|
-| Default shell | bash on most distributions | zsh |
-| Core tools | GNU coreutils, GNU sed, GNU grep, GNU find | BSD versions; options differ |
-| In-place edit | `sed -i 's/a/b/' file` | `sed -i '' 's/a/b/' file` (needs an empty suffix argument) |
-| Dates | `date -d "yesterday"` | BSD `date` does not have `-d`; use `-v-1d` |
-| File type of a file | `file -i name` (MIME type) | `file -I name` |
-| Unmatched glob | passes the pattern through (bash) | zsh: "no matches found" error |
-| Word splitting of unquoted variables | splits on whitespace (bash) | zsh does not split by default |
-| Process tools | procfs (`/proc`), `ss`, `ip` | no `/proc`; `lsof`, `netstat`, `ifconfig` |
-| Containers | native namespaces and cgroups | run inside a hidden Linux VM |
-
-Practical advice comes first. Do your labs for this book on a Linux machine, such as a cloud VM, a local VM or a container. Then the output matches the text, and you are not debugging your laptop at the same time. Keep scripts POSIX-clean, or name `#!/bin/bash` explicitly, and test them on the target OS. Homebrew can install GNU tools on a Mac (`gsed`, `ggrep`, `gdate`), which helps local development. Never assume those tools exist on the machine that will run your script. Test every script on the system where it will actually run.
-
-### 13. Daily patterns for AI and HPC work
-
-A few idioms appear constantly. Read each one as a small story: what you want, and the line that gets it.
-
-```bash
-# keep a log and still see the output; capture errors too
-python3 train.py --config cfg.yaml 2>&1 | tee run-$(date +%F-%H%M).log
-
-# watch a GPU or a directory change every second
-watch -n 1 nvidia-smi
-watch -n 5 'ls -lh /data/ckpt | tail -5'
-
-# run a long job that survives your SSH session closing
-nohup python3 train.py > train.log 2>&1 &
-
-# set per-job environment on the command line
-NCCL_DEBUG=INFO CUDA_VISIBLE_DEVICES=0,1 torchrun --nproc_per_node=2 train.py
-
-# time a command, and check its status afterward
-time ./preprocess.sh && echo ok || echo "failed with $?"
-
-# run a command on a remote machine, with a terminal (for interactive tools like top)
-ssh -t gpu01 'nvidia-smi; uptime'
-```
-
-Read those lines as a set of habits rather than tricks. You keep a log and still watch it. You set per-job variables on the command line, so the job never depends on what your terminal happened to export. You use `time`, so you learn what a step really costs, and you read the status in the same line, so a failure cannot pass silently.
 
 ### How it fails
 
@@ -645,57 +343,9 @@ Symptom: a training run started with `&` stops the moment the SSH session ends. 
 ### Checkpoint questions (23)
 
 <details>
-<summary>1. What is the difference between a terminal, a shell, and a command?</summary>
-
-A terminal is the window or TTY device that shows text and captures keystrokes. A shell (bash, zsh, dash) is the program inside it that interprets commands. A command is what you ask the shell to run: an alias, function, builtin or external program.
-</details>
-
-<details>
-<summary>2. List the six steps the shell performs between pressing Enter and a program finishing.</summary>
-
-It splits the line into words (respecting quotes), expands braces, tilde, variables, command substitution, arithmetic and globs, sets up redirections and pipes, finds the command (aliases, functions, builtins, then `PATH`), calls `fork`/`clone` and `execve` with the expanded argument array, and waits with `wait4`, storing the status in `$?`.
-</details>
-
-<details>
-<summary>3. Why does `ls *.txt` work even though `ls` knows nothing about wildcards?</summary>
-
-The shell expands `*.txt` into matching filenames before launching `ls`, which only receives the final list as ordinary `argv` strings.
-</details>
-
-<details>
-<summary>4. Why must `cd`, `export`, `alias`, and `umask` be shell builtins rather than external binaries in `/usr/bin`?</summary>
-
-Every process has its own working directory, environment and file-creation mask, and a child cannot change its parent's state. An external `cd` would change only its own directory and exit.
-</details>
-
-<details>
-<summary>5. How does `cd -` work, and how do `.` and `..` behave in relative paths?</summary>
-
-`cd -` switches back to the previous working directory. `.` is the current directory (`./prog` runs `prog` from here) and `..` is the parent, one level up.
-</details>
-
-<details>
-<summary>6. Why is `*.*` a trap for matching all files on Linux, and why is `rm -r .*` dangerous?</summary>
-
-Filenames need no extension, so `*.*` matches only names containing a dot. `.*` also matches `.` and `..`. Use `.[!.]*` or `find` for dotfiles.
-</details>
-
-<details>
-<summary>7. How do you remove or inspect a file whose name starts with a dash, such as `-rf` or `-weird-file`?</summary>
-
-Pass `--` first (`rm -- -weird-file`) or prefix the path with `./` (`rm ./-weird-file`), so the dash is not read as an option.
-</details>
-
-<details>
 <summary>8. What is the difference between single quotes (`'...'`), double quotes (`"..."`), and a backslash (`\`)?</summary>
 
 Single quotes keep every character literal. Double quotes stop word splitting and globbing but still expand `$VAR`, `$(cmd)` and `\` escapes. A backslash escapes only the next character.
-</details>
-
-<details>
-<summary>9. What are file descriptors 0, 1, and 2, and why is standard error separate from standard output?</summary>
-
-0 is stdin, 1 is stdout and 2 is stderr. Separating stderr lets you redirect or pipe normal output while errors stay visible and do not corrupt the data.
 </details>
 
 <details>
@@ -705,81 +355,15 @@ Redirections are evaluated left to right. In the first form fd 1 goes to `out.tx
 </details>
 
 <details>
-<summary>11. How does `my_command 3>&1 1>&2 2>&3 | grep -i warning` pipe only standard error?</summary>
-
-A pipe carries only fd 1. `3>&1` saves stdout as fd 3, `1>&2` points stdout at stderr's destination, and `2>&3` points stderr at the saved original stdout. The streams swap, so errors flow into `grep`.
-</details>
-
-<details>
-<summary>12. Why does `sort data.txt > data.txt` destroy `data.txt`, and what shell option prevents accidental overwrites?</summary>
-
-The shell truncates `data.txt` for `>` before `sort` starts, so `sort` reads an empty file. `set -o noclobber` (or `set -C`) stops `>` overwriting existing files, and `>|` forces it.
-</details>
-
-<details>
-<summary>13. What do exit codes `0`, `126`, `127`, `130`, `137`, and `143` mean?</summary>
-
-`0` success, `126` found but not executable, `127` command not found. By the `128 + N` rule, `130` is SIGINT (Ctrl-C), `137` is SIGKILL (often the OOM killer, "OOMKilled") and `143` is SIGTERM.
-</details>
-
-<details>
 <summary>14. Why does `false | cat` exit with status `0` by default, and how do you fix it in production scripts?</summary>
 
 A pipeline reports its last command's status, here `cat`'s `0`. Use `set -o pipefail` so it returns the status of the rightmost failing command, or inspect `${PIPESTATUS[@]}`.
 </details>
 
 <details>
-<summary>15. In what order does a bash login shell read startup files, and how does it differ from an interactive non-login shell and a non-interactive shell?</summary>
-
-A login shell reads `/etc/profile`, then the first file found among `~/.bash_profile`, `~/.bash_login` and `~/.profile`. An interactive non-login shell reads `~/.bashrc`. A non-interactive shell (`ssh host cmd`, a batch script) reads none of these unless `BASH_ENV` is set.
-</details>
-
-<details>
-<summary>16. Why should `~/.bash_profile` source `~/.bashrc`, and why should `~/.bashrc` never print to stdout or set `LD_LIBRARY_PATH`?</summary>
-
-Sourcing keeps `PATH`, `PS1`, `umask` and aliases consistent across login and non-login interactive shells. Printing to stdout in `.bashrc` breaks non-interactive `scp` and `rsync` handshakes, and a global `LD_LIBRARY_PATH` breaks system binaries that rely on the standard libraries.
-</details>
-
-<details>
-<summary>17. What do the readline keystrokes `Ctrl-A`, `Ctrl-E`, `Ctrl-W`, `Ctrl-U`, `Ctrl-K`, `Ctrl-Y`, and `Ctrl-R` do?</summary>
-
-`Ctrl-A` / `Ctrl-E` jump to the start / end of the line, `Ctrl-W` erases the previous word, `Ctrl-U` / `Ctrl-K` erase to the start / end, `Ctrl-Y` pastes the erased text, and `Ctrl-R` searches history backward.
-</details>
-
-<details>
-<summary>18. What is the difference between `man 1 passwd` and `man 5 passwd`, and how do you search across manual descriptions?</summary>
-
-Section 1 documents the `passwd` command, section 5 the `/etc/passwd` file format. Search names and descriptions with `man -k <keyword>` or `apropos <keyword>`.
-</details>
-
-<details>
-<summary>19. Distinguish the kernel errors `ENOENT`, `EACCES`, `EPERM`, `ENOTDIR`, and `ENOSPC`.</summary>
-
-`ENOENT`: a path component or a script's `#!` interpreter is missing. `EACCES`: permission bits or ACLs block access. `EPERM`: the operation itself needs root or a capability. `ENOTDIR`: a regular file was used as a directory component. `ENOSPC`: out of data blocks (`df -h`) or inodes (`df -i`).
-</details>
-
-<details>
-<summary>20. Why can a script starting with `#!/bin/sh` work on Rocky Linux and fail with `[[: not found` on Ubuntu?</summary>
-
-On Rocky and RHEL `/bin/sh` is bash, so bash extensions still work. On Debian and Ubuntu it is dash, a strict POSIX shell without `[[ ]]`, arrays or `{a,b}` brace expansion.
-</details>
-
-<details>
-<summary>21. What do `set -e`, `set -u` and `set -o pipefail` each catch, and what does `set -e` not catch?</summary>
-
-`set -e` stops at the first failing command, `set -u` stops on an unset variable, and `pipefail` fails a pipeline when any stage fails. `set -e` does not stop for a failure inside an `if` test or on the left side of `||`.
-</details>
-
-<details>
 <summary>22. A job started with `&` dies when you close the terminal. Name two ways to keep it running after logout, and say why `nohup` alone can surprise you.</summary>
 
 Run it in tmux or screen, or start it with `nohup` and an explicit `> file 2>&1`. Without a redirect, `nohup` writes `nohup.out` in the current directory when stdout is a terminal, which is easy to miss. `disown` and `setsid` are other options.
-</details>
-
-<details>
-<summary>23. Why does `HISTCONTROL=ignorespace` matter when you type a command that includes a secret?</summary>
-
-A command typed with a leading space is not saved to the history file, so a password or token passed on that line does not stay in `~/.bash_history` for anyone who reads the file later. Passing secrets on the command line is still risky, because `ps` can show arguments while the command runs.
 </details>
 
 ## 10.2 Text processing: grep, sed, awk, find, xargs and sort
@@ -949,24 +533,6 @@ du -sh * | sort -rh | head -10
 
 The first extracts the key, sorts so equal keys sit together, counts adjacent duplicates, sorts by that count, and shows the top ten. Knowing why `uniq` needs the first `sort` is the whole skill.
 
-#### Reading long output: less, and a few one-line improvements
-
-less is a pager. It shows a file or stream one screen at a time and moves both ways without loading everything, which matters for logs larger than memory. Space or `f` goes forward a screen and `b` back. `/word` searches forward, `?word` backward, `n` and `N` jump between matches, and `g` and `G` go to the first or last line. `F` follows a growing file like `tail -f` (Ctrl-C stops following, `q` quits). `less +F app.log` starts already in follow mode.
-
-Useful options: `-S` stops line wrapping (wide `ps` and `nvidia-smi` tables), `-R` passes ANSI colours through, `-F` quits at once if the input fits one screen, and `-N` shows line numbers. Keep favourites in `LESS`, such as `export LESS='-FRSX'`.
-
-Three small improvements to adopt right away:
-
-- `sort -u file` does what `sort file | uniq` does in one step.
-- `grep -E` lets you write `a+bc|xy?z(qwe){1,4}` instead of the backslash-heavy `a\+bc\|xy\?z\(qwe\)\{1,4\}`.
-- `tail -n +N file` prints from line N to the end, so `tail -n +2 data.csv` skips a header.
-
-Also, `diff -u` (unified format) is what `patch` and code-review systems understand.
-
-#### Combining: paste, join, column
-
-`paste a b` puts files side by side. `join` merges two sorted files on a common field, like a small database join. `column -t` aligns text into a table (`mount | column -t`). Test each stage on a small file before running it on real data.
-
 ### 5. sed: edit a stream
 
 ![sed and awk](/img/tr/linux-10/04-sed-awk.jpg)
@@ -1086,41 +652,7 @@ Two traps. First, `-o` binds more loosely than the implicit AND between tests. `
 
 Use `-exec ... {} +` or `-print0 | xargs -0` instead of `-exec ... {} \;` when there are many files. The first form starts far fewer processes.
 
-### 8. Fan-out: find, xargs and parallelism
-
-For "do X to each of these N things" (compress old logs, change owners, check every node), `find` produces the list and `xargs` turns each line on its standard input into an argument for another command. This is also where the sharpest shell edges live, because a file name is not always one tidy word.
-
-```bash
-find /data -name '*.tmp' -print0 | xargs -0 rm -f        # safe with spaces and newlines in names
-find . -name '*.log' -print0 | xargs -0 -n 50 gzip        # at most 50 files per gzip call
-printf '%s\n' gpu01 gpu02 gpu03 | xargs -I{} ssh {} nvidia-smi -L   # one call per host, {} is the item
-find . -name '*.png' -print0 | xargs -0 -P 8 -n 20 ./resize.sh      # 8 parallel workers
-```
-
-- `-0` pairs with `find -print0`, separating items with the NUL byte, the only byte that cannot appear in a file name.
-- `-n N` batches N items into each invocation.
-- `-I{}` runs the command once per item, replacing `{}` with it.
-- `-P N` runs up to N invocations in parallel. Use it for I/O or network fan-out, not blindly for CPU-heavy work on a shared login node.
-- `-r` (GNU) skips the command when the input is empty. Without it, `xargs rm` with no input runs `rm` with no arguments. BSD xargs on macOS behaves differently, so check `man xargs` there.
-
-`find ... -exec cmd {} +` batches arguments without a pipe, and GNU `parallel` is a more featureful relative of `xargs -P`. For any fan-out job, start with `-print0` and `-0`.
-
 ### 9. Comparing files and handling structured text
-
-#### diff, comm, cmp
-
-When two configs look almost the same and one broke a service, you need the exact difference.
-
-```bash
-diff -u old.conf new.conf          # unified diff: the format used by patches and code review
-diff -r dirA dirB                  # recurse through two directory trees
-diff <(sort a.txt) <(sort b.txt)   # compare the sorted output of two commands (process substitution)
-comm -12 <(sort a) <(sort b)       # lines present in BOTH sorted files (-1/-2/-3 hide columns)
-cmp -l file1 file2 | head          # first differing bytes (for binary files)
-sha256sum model.bin                # compare by checksum when files are huge
-```
-
-`diff -u` marks removed lines with `-` and added lines with `+`, and `patch -p1 < change.diff` applies it to a source tree. Before editing any production config, copy it and run `diff -u` afterwards. That is the cheapest change review there is.
 
 #### JSON and friends: use a parser, not regex
 
@@ -1150,105 +682,6 @@ For simple Kubernetes questions, kubectl has built-in extractors:
 kubectl get nodes -o custom-columns=NAME:.metadata.name,GPUS:.status.allocatable.nvidia\\.com/gpu
 kubectl get pod mypod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
 ```
-
-#### Ask tools for machine-readable output first
-
-Before parsing a pretty table, check for a parseable mode:
-
-```bash
-nvidia-smi --query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu \
-           --format=csv,noheader,nounits                      # one clean CSV line per GPU
-nvidia-smi --query-compute-apps=pid,used_memory --format=csv  # processes using the GPUs
-squeue -h -o "%u %T"                                           # Slurm: user and state, no header
-sinfo -N -h -o "%N %T"                                         # Slurm: node and state
-lsblk -J                                                       # block devices as JSON
-ip -j addr                                                     # network addresses as JSON
-df -P                                                          # POSIX layout, one line per filesystem
-```
-
-Option names such as `-h` and `-o` vary between tools and versions, so confirm them in the man page.
-
-### 10. Portability, locale and other traps
-
-Your script runs on a Linux server and fails on a Mac. Or two hosts sort the same file in a different order, and nobody touched the file. These surprises come from a small set of well-known traps, and each is easy to recognise once you have met it.
-
-GNU versus BSD. Linux servers carry the GNU versions of these tools, and macOS carries the BSD versions. The differences break scripts. `sed -i` needs an empty suffix argument on macOS. `grep -P` and some `-o` behaviours are absent. `sort`, `date`, `xargs -r`, `readlink -f`, `file -i` and some awk features also differ. For labs, use a Linux machine. When a script must run on both systems, you have two options: stick to POSIX options and test on both, or install the GNU tools on the Mac with `brew install gnu-sed grep coreutils findutils gawk`, which provides `gsed`, `ggrep` and so on.
-
-Locale. A locale is the bundle of language, encoding and sorting rules a program borrows from your environment. The settings `LANG` and `LC_ALL` choose it, and they affect sorting order, character classes such as `[a-z]`, and speed. In a UTF-8 locale, `sort` compares using language rules, so `a` and `B` may interleave. Many scripts set `LC_ALL=C` in front of `sort`, `grep` and `awk`. That gives plain byte order and a large speed-up, as in `LC_ALL=C sort file`. When two machines give different sort orders for the same file, check the locale first.
-
-Line endings and encodings. Files from Windows end each line with `\r\n`, so strip the carriage returns with `tr -d '\r'`. Files can also use encodings other than UTF-8. Check the encoding with `file -i name` on Linux (`file -I` on macOS), and convert with `iconv`. grep may report `Binary file matches` for files that contain NUL bytes. Add `-a` to treat them as text.
-
-Large files. These tools stream their input, so a 50 GB log does not need 50 GB of memory. Two things still need care. `sort` on a huge file spills to temporary disk, which you can control with `TMPDIR` or `-T`. And awk arrays grow with the number of keys. Filter early with grep, and use `head` only after the expensive part. A pipeline stops early when a downstream `head` closes, because the upstream process receives SIGPIPE.
-
-Before you run a pipeline on a large file, filter it with grep first.
-
-### 11. Recipes and log one-liners for SRE work
-
-You are on call, and a user asks which GPU is running hot. Then someone asks which node is down, and someone else asks why their job is still queued. Questions like these come up again and again on a GPU cluster, and the recipes below are short answers. They are patterns you will adapt to your own cluster, not commands to paste blindly. Before you trust any of them, run its first stage alone and look at the data it produces.
-
-```bash
-# 1. GPUs above 90 percent utilisation right now
-nvidia-smi --query-gpu=index,utilization.gpu --format=csv,noheader,nounits | awk -F', ' '$2>90 {print "GPU", $1, $2"%"}'
-
-# 2. Total GPU memory in use across the node (MiB)
-nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '{s+=$1} END {print s " MiB"}'
-
-# 3. Who has the most jobs queued in Slurm
-squeue -h -t PD -o %u | sort | uniq -c | sort -rn | head
-
-# 4. How many nodes in each Slurm state
-sinfo -N -h -o "%T" | sort | uniq -c
-
-# 5. Kernel messages about GPU faults, with timestamps, last 20
-dmesg -T | grep -iE "xid|nvrm" | tail -20
-
-# 6. The ten largest files under a directory (human readable; GNU find)
-find /data -xdev -type f -printf '%s %p\n' | sort -rn | head -10 | awk '{printf "%.1f GiB %s\n", $1/2^30, $2}'
-
-# 7. Distinct error messages in a log, ranked, with ids and numbers masked
-grep -i error train.log | sed -E 's/[0-9]+/N/g' | sort | uniq -c | sort -rn | head
-
-# 8. Mean tokens per second from a training log with lines like "... tokens_per_sec=94211 ..."
-grep -oE 'tokens_per_sec=[0-9]+' train.log | cut -d= -f2 | awk '{s+=$1} END {print s/NR}'
-
-# 9. Pods that are not Running, across the cluster
-kubectl get pods -A --no-headers | awk '$4!="Running" && $4!="Completed" {print $1, $2, $4}'
-
-# 10. Which hosts differ in kernel version (compare outputs collected into files)
-for h in gpu01 gpu02 gpu03; do ssh $h uname -r | sed "s/^/$h /"; done | sort -k2 | uniq -f1 -c
-```
-
-Recipe 9 relies on the default column layout of `kubectl get pods -A`: namespace, name, ready, status. Recipe 6 uses GNU `find -printf`, so on macOS use `stat` or run it on the Linux node.
-
-#### Log one-liners
-
-Most log questions are one of five kinds: who is calling, what is failing, how often, when it started, and what changed. The lines below use a standard combined web access log, where field 1 is the client IP, field 4 is the timestamp, field 9 is the status code and the quoted request sits in field 2 of a `"` split.
-
-```bash
-# who is calling: the top client IPs
-awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -10
-
-# what is answering: HTTP status counts
-awk '{print $9}' access.log | sort | uniq -c | sort -rn
-
-# when it fails: 5xx responses per minute (field 4 looks like [13/Dec/2026:10:15:02)
-awk '$9 ~ /^5/ {print substr($4,2,17)}' access.log | sort | uniq -c
-
-# what is failing: the request paths that return errors most
-awk '$9 ~ /^[45]/' access.log | awk -F'"' '{print $2}' | awk '{print $2}' | sort | uniq -c | sort -rn | head
-
-# how often: error lines per minute in an ISO-timestamped application log
-grep -i error app.log | cut -c1-16 | sort | uniq -c
-
-# when it started: the first and last error lines
-grep -m1 'ERROR' app.log
-grep 'ERROR' app.log | tail -1
-
-# extract one field from a key=value log line
-grep -oE 'node=[^ ]+' app.log | cut -d= -f2 | sort | uniq -c | sort -rn
-```
-
-Two details decide whether the counts are right. First, a grouping by minute only works when the timestamps sort correctly as text. ISO timestamps (`2026-12-13T10:15`) do, but `13/Dec/2026` does not, because `Dec` sorts before `Nov` alphabetically. Second, `uniq -c` only collapses adjacent lines, so the `sort` in front of it is required.
 
 ### How it fails
 
@@ -1290,87 +723,9 @@ Symptom: the minute buckets jump around, or the busiest minute is in the wrong p
 ### Checkpoint questions (23)
 
 <details>
-<summary>1. What shared property of Unix text tools allows them to be chained into pipelines?</summary>
-
-Every tool reads lines of plain text from standard input (`fd 0`) and writes lines to standard output (`fd 1`), with diagnostics on standard error (`fd 2`) so they do not mix into the data.
-</details>
-
-<details>
 <summary>2. Why must you run `sort` before `uniq -c`, and what happens if you omit `sort`?</summary>
 
 `uniq` collapses only adjacent lines. Without `sort`, identical keys separated by other lines are counted in separate groups.
-</details>
-
-<details>
-<summary>3. Write a one-line pipeline that prints the five most frequent values in the third whitespace-separated column of `file`.</summary>
-
-`awk '{print $3}' file | sort | uniq -c | sort -rn | head -5`.
-</details>
-
-<details>
-<summary>4. What is the difference between Basic Regular Expressions (BRE) and Extended Regular Expressions (ERE), and how do you enable ERE in `grep` and `sed`?</summary>
-
-In BRE, `+ ? | ( ) { }` are literal unless backslash-escaped (`\+`, `\|`). In ERE they are operators directly. Enable ERE with `grep -E` or `sed -E`, and `awk` uses it natively.
-</details>
-
-<details>
-<summary>5. Why does `grep 10.0.0.1 hosts.txt` match `10x0y0z1` and `10.0.0.100`, and how do you fix both problems?</summary>
-
-`.` matches any single character, and an unanchored pattern matches inside a longer string. Use `grep -wF '10.0.0.1' hosts.txt` (fixed string, whole word) or escape the dots (`10\.0\.0\.1`).
-</details>
-
-<details>
-<summary>6. What does `grep -v '^#' slurm.conf | grep -v '^$'` do?</summary>
-
-The first `grep -v` removes comment lines, the second removes empty lines, leaving only active configuration directives.
-</details>
-
-<details>
-<summary>7. What is the difference between `grep -c`, `grep -l`, `grep -o`, and `grep -q`?</summary>
-
-`-c` prints the count of matching lines, `-l` the names of files with a match, `-o` only the matching part, and `-q` prints nothing and exits `0` at the first match, ideal for `if grep -q`.
-</details>
-
-<details>
-<summary>8. In `less`, what do the options `-S`, `-R`, `-F`, and `-N` do, and what key follows a growing log file?</summary>
-
-`-S` stops line wrapping, `-R` shows ANSI colours, `-F` exits if the output fits one screen, `-N` shows line numbers. Press `F` to follow a growing file like `tail -f`.
-</details>
-
-<details>
-<summary>9. What is the difference between `tail -n 20` and `tail -n +2`, and between `tail -f` and `tail -F`?</summary>
-
-`tail -n 20` prints the last 20 lines, `tail -n +2` prints from line 2 to the end (skipping a header). `tail -f` follows the open file descriptor, while `tail -F` follows by name and reopens the file when `logrotate` replaces it.
-</details>
-
-<details>
-<summary>10. Why does `awk '{print $2}'` parse `ps` and `squeue` tables accurately when `cut -d' ' -f2` fails?</summary>
-
-`awk` splits on runs of whitespace and ignores leading whitespace. `cut -d' '` treats each single space as a separator, so columns padded with several spaces produce empty fields.
-</details>
-
-<details>
-<summary>11. In `awk '{ s += $3 } END { print s, s/NR }'`, what do `$3`, `NR`, and `END` represent?</summary>
-
-`$3` is the third field of the current line, `NR` is the number of lines read so far, and `END` is a block that runs once after all input is read.
-</details>
-
-<details>
-<summary>12. How do you group and count occurrences of column 1 in `awk` without running `sort | uniq -c`?</summary>
-
-Use an associative array: `awk '{ c[$1]++ } END { for (k in c) print c[k], k }' file | sort -rn`.
-</details>
-
-<details>
-<summary>13. What is the difference between `sed 's/old/new/'` and `sed 's/old/new/g'`, and how do you print only lines 10 through 20 with `sed`?</summary>
-
-Without `g` only the first match on each line is replaced, with `g` every match. Print lines 10 to 20 with `sed -n '10,20p' file`.
-</details>
-
-<details>
-<summary>14. Why does `sed -i 's/a/b/' file` fail on macOS when copied from a Linux runbook, and what is the portable alternative?</summary>
-
-GNU `sed` treats the backup suffix after `-i` as optional, but BSD `sed` requires it. `sed -i.bak 's/a/b/' file` works on both.
 </details>
 
 <details>
@@ -1380,51 +735,9 @@ NUL separators keep names with spaces, quotes or newlines intact. `-n 50` passes
 </details>
 
 <details>
-<summary>16. Why does `diff -u old.conf new.conf` use `-u`, and how does `comm -12 <(sort a) <(sort b)` work?</summary>
-
-`-u` gives a unified diff (context, `-` removed, `+` added) that `patch` and Git understand. `comm` prints three columns (only in first, only in second, in both), and `-12` hides the first two so only lines common to both remain.
-</details>
-
-<details>
-<summary>17. Why should you parse JSON with `jq` instead of `grep`/`sed`, and what does `jq -r` do?</summary>
-
-JSON allows arbitrary whitespace, line breaks and nesting that break line-oriented regexes. `jq` parses the structure, and `-r` (raw output) prints strings without surrounding quotes for clean shell use.
-</details>
-
-<details>
-<summary>18. How do you ask `nvidia-smi` for machine-readable GPU utilization and memory usage without headers or units?</summary>
-
-`nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv,noheader,nounits` prints one clean comma-separated line per GPU.
-</details>
-
-<details>
-<summary>19. How can `sort` produce different orderings for the exact same file on two Linux machines, and how do you force identical byte order?</summary>
-
-Different `LANG` or `LC_ALL` settings apply different collation rules (in `en_US.UTF-8`, `a` and `B` may sort together). Prefix the command with `LC_ALL=C` for deterministic, faster byte order.
-</details>
-
-<details>
-<summary>20. Why does `grep '^ERROR$' file.log` fail on a log file copied from a Windows machine, and how do you fix it?</summary>
-
-Windows lines end in `CRLF`, so the line reads `ERROR\r` and `$` cannot match right after the `R`. Strip carriage returns with `tr -d '\r' < file.log > clean.log` or `dos2unix`.
-</details>
-
-<details>
 <summary>21. In `find . -name '*.log' -o -name '*.tmp' -delete`, which files are deleted, and how do you write the intent correctly?</summary>
 
 Only the `*.tmp` files are deleted. The implicit AND binds tighter than `-o`, so `-delete` applies only to the second branch, and the `*.log` matches are kept with no output. Write `find . \( -name '*.log' -o -name '*.tmp' \) -delete`, and run the same expression with `-print` first.
-</details>
-
-<details>
-<summary>22. Why does `jq -R 'fromjson? | select(.level=="error")'` work on a log that mixes JSON and plain text lines?</summary>
-
-`-R` reads each line as a raw string, so a bad line does not stop jq. `fromjson?` parses only lines that are valid JSON, and the trailing `?` turns a parse error into a silent skip, so `select` sees only the JSON records.
-</details>
-
-<details>
-<summary>23. Why do per-minute error counts from `dd/Mon/yyyy` timestamps come out in the wrong order, and what fixes the grouping?</summary>
-
-Text sorting compares `Dec` and `Nov` alphabetically, not by calendar, so the buckets appear out of time order. Use a sortable format such as ISO 8601 (`2026-12-13T10:15`), or convert the timestamp before sorting.
 </details>
 
 ## 10.3 Working remotely: SSH, file transfer, tmux and network sharing
@@ -1628,10 +941,6 @@ When a login fails, do not change settings at random. `ssh -vvv host` prints the
 | `administratively prohibited` | the server has `AllowTcpForwarding no` | the sshd configuration (section 4) |
 | `Broken pipe` or `Connection closed` | an idle timeout or a dropped network | `ServerAliveInterval` (section 3) |
 
-#### Keep connections alive
-
-A foreground job dies with its connection. NAT boxes and firewalls drop idle connections, and so does a laptop that goes to sleep. `ServerAliveInterval 30` in `~/.ssh/config` sends a small probe every 30 seconds, which keeps the path open. Long jobs still belong in tmux (section 7) or a scheduler.
-
 ### 4. The server side: sshd
 
 A wrong line in the server configuration can lock you out of the machine you are editing. Everyone who has run a cluster for a while has a version of that story: one hardening change, one reload, and then the administrator's own key is refused at the next login.
@@ -1662,40 +971,6 @@ Before you reload, validate the file with `sshd -t`. Then reload with `sudo syst
 To see the effective settings instead of the file, run `sudo sshd -T | grep -iE 'pubkeyauthentication|passwordauthentication|permitrootlogin|allowusers'`.
 
 `PermitRootLogin` has four choices, and the table recommends `no` first. An old option called `UseLogin` may still appear in legacy files. It told OpenSSH to use the system `login` program, which breaks X forwarding, and modern OpenSSH has removed it.
-
-#### Match blocks: conditional configuration
-
-A `Match` line starts a block. The options inside it apply only when the condition is true:
-
-```
-Match User admin,superuser,lab*
-    PasswordAuthentication yes
-    AllowTcpForwarding yes
-Match Address 10.20.30.0/24
-    PermitRootLogin prohibit-password
-Match Group sftponly
-    ForceCommand internal-sftp
-    AllowTcpForwarding no
-    X11Forwarding no
-```
-
-A condition can test `User`, `Group`, `Host`, `Address`, `LocalAddress` and `LocalPort`. Each takes a comma-separated list. `?` and `*` work in names, and addresses can use masks such as `1.2.3.4/8`. A block ends at the next `Match`, or at the end of the file. Only a subset of options is allowed inside a block. Use `Match` when service accounts, administrators or an internal network need rules that differ from everyone else's.
-
-#### Restrict what a key may do
-
-Give your monitoring system a narrow capability instead of a shell. A key that can read one status page is worth far less to an attacker than a key that can do anything. In `authorized_keys`, options placed before the key limit what that key can do:
-
-```
-from="10.0.0.0/8",command="/usr/local/bin/status-only",no-port-forwarding,no-pty ssh-ed25519 AAAA... monitor@mgmt
-```
-
-This key works only from the management subnet, and it can run only one command. A monitoring system or a web-server front end gets exactly that narrow capability, and nothing more.
-
-#### Host-based authentication
-
-Distributing user keys to hundreds of nodes is painful, so some cluster teams use host-based authentication instead. The server accepts a login when the client host is trusted, the host key matches a saved one, and the user is allowed. It is a much less secure option than user keys, and it suits only a trusted cluster network. The setup has four parts: enable `HostbasedAuthentication` on the server (for a limited set of addresses with `Match`), list the trusted client hosts in `/etc/shosts.equiv` (one address per line, no netmasks, readable only by root), record each client's host key on the server with `ssh-keyscan CLIENT_ADDRESS >> /etc/ssh/ssh_known_hosts`, and on each client record the server's key and set `HostbasedAuthentication yes` and `EnableSSHKeysign yes`.
-
-Anyone who compromises one trusted host can reach all the others, as any user that host is allowed to become. Restrict the method with `Match` so that it applies only to the management network and to specific accounts. Details also vary between OpenSSH versions, so check the manual pages.
 
 ### 5. Copying files: scp, sftp, rsync and cloud tools
 
@@ -1743,73 +1018,7 @@ The trailing slash is the most important rsync detail.
 
 Get it wrong and you nest a duplicate level or, with `--delete`, remove things you meant to keep. Always run with `-n` first, read the list, and only then run for real. Shell tab completion adds trailing slashes after directory names automatically, so check the line you actually ran.
 
-#### rsync in depth
-
-Copying a project tree with `scp -r directory user@host:dest` works, but it has two weaknesses. If the destination already holds extra files, they stay behind, so the result is not an exact copy. And it re-sends everything, including files that did not change.
-
-rsync breaks a changed file into blocks and compares them with the copy at the other end. The destination keeps the blocks it already has and receives only the blocks that differ. This is called delta transfer. It is why a small edit to a large checkpoint costs a small transfer rather than a second full copy.
-
-```bash
-rsync file1 file2 host:                    # copy files to your home directory on host (same syntax as scp)
-rsync -a dir host:dest_dir                 # a directory tree, with symlinks, permissions, times, devices
-rsync -nva dir host:dest_dir               # DRY RUN (-n) with verbose (-v): shows what would be sent, sends nothing
-rsync -a host:src_dir dest_dir             # pull from the remote side; the colon marks which side is remote
-```
-
-Without `-a` (or `-r`), rsync copies only plain files and prints `skipping directory dir`. If the remote shell cannot find rsync, you see `rsync not found ... connection unexpectedly closed (code 12)`, which sounds like a network fault and is not one. Install rsync on the remote machine, or point to it with `--rsync-path=/path/to/rsync`.
-
-By default, rsync ignores what already exists at the destination. Copy `d`, which contains `a` and `b`, to a machine that already has `d/c`, and the destination ends up with `d/a`, `d/b` and `d/c`. When you want an exact replica, tell rsync to delete anything the source does not have: `rsync -a --delete dir host:dest_dir`. This is the most dangerous option in this chapter. Inspect the result first with `-nv`. If the source is accidentally empty (for example, because a filesystem was not mounted), `--delete` empties the destination. A safer variant, `--backup --backup-dir=../old`, keeps replaced and deleted files in a directory, so a mistake becomes a short walk back.
-
-Excludes keep unwanted files out of a transfer:
-
-```bash
-rsync -a --exclude=.git src host:               # excludes every file or directory NAMED .git, anywhere
-rsync -a --exclude=/src/.git src host:          # a leading / anchors to the transfer root, not the system root
-rsync -a --exclude='*.pyc' --exclude='__pycache__/' src host:
-rsync -a --exclude-from=excludes.txt src host:  # patterns in a file, one per line
-rsync -a --exclude='item/' src host:            # a trailing slash matches directories named item, not files
-rsync -a --include='keep.log' --exclude='*.log' src host:   # include an exception to a broader exclude
-```
-
-Order matters, because the first match wins. Put an `--include` before the `--exclude` it carves an exception from, or the exception never gets a chance.
-
-rsync decides what changed with a quick check: a file is skipped when its size and modification time match on both sides. The check is cheap and right most of the time. The first transfer of a tree sends everything. A second run with `rsync -av` should list nothing, and that empty list is a good sign. It is not proof, because the quick check trusts two numbers.
-
-| Option | Effect |
-|---|---|
-| `-c`, `--checksum` | compare content checksums instead of size and time (slower, thorough; use for important data or files that often have identical sizes) |
-| `--ignore-existing` | never overwrite files that already exist at the destination |
-| `-b`, `--backup` | rename an existing destination file (default suffix `~`) before replacing it; `--suffix=.bak` changes the suffix |
-| `-u`, `--update` | skip files that are newer at the destination than at the source |
-| `-v`, `-vv` | verbose (the default is silence unless there is a problem); `--stats` prints a summary at the end; `--info=progress2` shows overall progress |
-| `-P` | `--partial --progress`: keep partially transferred files so interrupted copies resume |
-| `--link-dest=DIR` | hard-link unchanged files to a previous copy, for space-efficient daily backups |
-
-```bash
-rsync -a --link-dest=../yesterday src/ dest/today/     # unchanged files become hard links to yesterday
-```
-
-The checksum option costs time, so save it for data you cannot rebuild. The backup options keep the old copy of a file, so use them when a run might overwrite something you need.
-
-`-z` compresses data in transit. It helps on slow or high-latency links, where the network is the bottleneck. On a fast LAN, the CPU cost of compressing and decompressing can make the transfer slower, so skip it there. Skip it for data that is already compressed, such as most checkpoint formats, images and archives.
-
-Before you run anything, decide whether `--delete` belongs in the job at all. It changes the destination, and the destination is often where other people's work lives.
-
 ### 6. Network file sharing: NFS, Samba and SSHFS
-
-#### Network filesystems: an introduction
-
-Instead of copying files, clusters usually share them. A user's home and project directories then look the same on every node, which saves you from wondering which copy is current.
-
-NFS (Network File System) is the standard Unix way to mount a remote directory as if it were local. A server lists its exports in `/etc/exports`, and clients mount them with `mount -t nfs4 server:/export /mnt`. NFS is simple and nearly everywhere. A single server limits scale, though, and metadata-heavy work, such as millions of small files, performs poorly. Its failure behaviour matters too. If the server stops answering, processes that use it can hang in uninterruptible sleep, which shows as state `D` (chapter 1 of this book explains that state).
-
-Parallel filesystems, such as Lustre, BeeGFS and GPFS, spread data over many servers. That gives the bandwidth that AI and HPC need.
-
-SMB/CIFS, implemented by Samba, is the Windows file-sharing protocol. It matters mostly for desktop integration, not for GPU clusters.
-
-Object storage, such as Google Cloud Storage or S3, is accessed through APIs and tools rather than mounted. It is the usual home of datasets and checkpoints in the cloud.
-
-Security on shared filesystems depends on identities matching across machines. Files record numeric UIDs and GIDs, so the same user must have the same UID on every node. Before you share a filesystem, check that every node maps each user to the same UID (chapter 6 of this book covers users and permissions).
 
 #### NFS basics
 
@@ -1830,63 +1039,6 @@ server:/data  /mnt/data  nfs4  _netdev,x-systemd.automount,x-systemd.idle-timeou
 ```
 
 Check the file with `sudo mount -a` before you reboot. A broken line here can stop a node from booting.
-
-#### Samba basics
-
-Suppose your team runs a Linux file server, and the Windows laptops need to open its folders. That is the job SMB does. SMB (Server Message Block) is the standard Windows file and printer sharing protocol, and macOS can speak it too. Samba is the standard suite that implements SMB on Unix. It lets Windows machines use files on your Linux system, and it lets you reach Windows shares from Linux. The client filesystem is called CIFS, and modern systems use SMB 3.
-
-A Samba server needs two things. The first is a configuration file, `smb.conf`, usually at `/etc/samba/smb.conf`. It has a `[global]` section and one section per share. The second is two daemons. `smbd` handles share requests, and `nmbd` is a NetBIOS name server, which is how a machine is found by name on a small network. A distribution package starts both daemons with sensible defaults. The package cannot know which directories you want to share, though. That part is yours.
-
-```ini
-[global]
-   netbios name = fileserver          # server name (default: the Unix host name)
-   server string = My server via Samba
-   workgroup = MYNETWORK              # Windows workgroup name
-   interfaces = 10.23.2.0/255.255.255.0   # listen only on these networks or interfaces
-   bind interfaces only = yes         # make 'interfaces' strict
-   security = user
-   passdb backend = tdbsam            # Samba's own password database (fine for small networks)
-   obey pam restrictions = yes        # password changes obey PAM rules
-
-[projects]
-   path = /srv/projects
-   valid users = alice, bob
-   read only = no
-   browseable = yes
-```
-
-`valid users` lists the allowed users. `guest ok = yes` allows anonymous access, and you should use it only on a private network. `browseable` decides whether the share appears in the network browser.
-
-Samba keeps its own password database, because Unix and Windows store passwords differently. The user must already exist as a Linux account before you add it, so create the account first:
-
-```bash
-sudo smbpasswd -a alice        # add an existing Linux user to Samba (prompts for the SMB password)
-sudo smbpasswd -x alice        # delete the user
-sudo smbpasswd -d alice        # disable; -e enables again
-sudo pdbedit -L                # list the Samba users
-```
-
-One setting causes more help-desk calls than any other: `unix password sync = yes` in `smb.conf`. It changes the user's normal Linux password along with the Samba one. That confuses users who set a different Samba password and then cannot log in to Linux. Some distributions turn it on by default, so check it before you blame the user.
-
-Check the configuration with `testparm`, which reports syntax errors and the effective settings. Normally systemd starts the daemons, and you check them with `systemctl status smbd nmbd` (on newer distributions the units are called `smb` and `nmb`). Runtime diagnostics go to `/var/log/samba`. The client tool, `smbclient`, lists shares and accesses them:
-
-```bash
-smbclient -L SERVER -U alice                 # list the shares (Disk, Printer; IPC shares are for management)
-smbclient //SERVER/projects -U alice         # an FTP-like prompt: get, put, cd, lcd, pwd, ls, help
-```
-
-Scope matters. This is a working setup for one subnet and a standalone Linux server. Joining an Active Directory domain or a large multi-team server needs the full Samba reference.
-
-#### SSHFS basics
-
-SSHFS is a user-space filesystem (FUSE). It opens an SSH connection and presents the remote files at a local mount point. It is the easiest way to try sharing between Linux machines, because it needs no server setup beyond SSH and SFTP.
-
-```bash
-sshfs alice@host:/data /mnt/data        # mount; omit ':dir' for the remote home directory
-fusermount -u /mnt/data                  # unmount as a regular user (fusermount3 on newer systems); root can use umount
-```
-
-The trade-off is speed. Every file operation crosses the encrypted connection, so listing large directories and heavy I/O are slow. Mount it as the regular user whose files they are, which keeps ownership and security consistent. For heavy work, use rsync or NFS.
 
 ### 7. Sessions that survive: tmux and screen
 
@@ -1995,41 +1147,6 @@ On a healthy fleet, a grouped command prints one line, and the outlier stands ou
 
 Before you run any fan-out, check the fleet's health with a short timeout. Use `-f` to limit parallel connections, so you do not flood the head node or the network.
 
-### 9. Editors: enough to survive anywhere
-
-You will often need to edit a file on a remote machine where you cannot install your favourite editor. The machine may be a recovery shell with almost nothing on it. So learn one simple editor well, and the basics of a powerful one.
-
-The two long-standing standards are vi, today usually vim, and Emacs. People are fiercely loyal to one or the other. Pick the one that matches how you work. Emacs can do almost anything, and its built-in tutorial opens with `Ctrl-h t`. If speed is what you value, try vi or vim. It is installed on virtually every Unix system, including the minimal servers and emergency shells where you will need it most.
-
-A friendlier editor such as `nano` is fine for occasional edits. It shows its key commands at the bottom of the screen. `^O` writes the file out, `^X` exits and `^W` searches, where `^` means Ctrl. Habits form around the first tool you use, though, so for daily administration invest in vim or Emacs.
-
-vim is modal. Keys mean different things in different modes: normal mode, insert mode, visual mode for selecting text, and command-line mode, entered with `:`. That confuses newcomers, and it is the reason people get stuck in vim the first time.
-
-| Key | Does |
-|---|---|
-| (start) | you are in normal mode; keys are commands, not text |
-| `i` | enter insert mode (type text); press `Esc` to return to normal mode |
-| `v` | enter visual mode to select text and apply an action to the selection |
-| `x` | delete the single character under the cursor (and copy it to the register) |
-| `dd`, `yy`, `p` | delete (cut) a line, copy (yank) a line, paste after cursor |
-| `u`, `Ctrl-r` | undo, redo |
-| `/word` Enter, `?word` Enter, `n` | search forward (`/`) or backward (`?`), jump to next match (`n`) |
-| `gg`, `G` | go to the first, last line |
-| `:w` Enter | save |
-| `:q` Enter | quit |
-| `:wq` Enter | save and quit |
-| `:q!` Enter | quit without saving |
-| `:set number` | show line numbers |
-| `:%s/old/new/g` | replace `old` with `new` across the whole file |
-
-Set your default editor in your shell startup file with `export EDITOR=vim`, or `export EDITOR=nano` if you prefer. Tools such as `git commit`, `crontab -e`, `visudo` and `kubectl edit` open `$EDITOR`.
-
-Safe editing matters most for important files. Copy the file first, with `cp -a file file.bak.$(date +%F)`. Edit it, then review the change with `diff -u file.bak.* file`. Next, validate with the program's own checker when it has one, such as `sshd -t`, `nginx -t`, `visudo -c`, `systemd-analyze verify` or `kubectl apply --dry-run=client`. Only then reload the service.
-
-Use `sudoedit`, or `sudo -e file`, instead of `sudo vim file`. The second form runs your whole editor as root, including any shell escape or plugin it has. `sudoedit` edits a temporary copy as your own user and copies it back. For the sudoers file, always use `visudo`, which locks the file and validates the syntax before it saves, so a typo cannot lock everyone out of sudo.
-
-Modern editors such as VS Code with Remote-SSH and JetBrains Gateway run a small server component on the remote host, over SSH. They depend on the same `~/.ssh/config` as the command line. For notebooks, run Jupyter on the node and tunnel the port rather than exposing it.
-
 ### 10. Out-of-band access: when SSH is not available
 
 Sometimes SSH cannot help you. The operating system may have crashed, the network configuration may be broken, or a node may refuse to boot. At that point no login, no tunnel and no key will get you in. Servers ship with a second way in for exactly this moment. It is called out-of-band access, because the path sits outside the normal login path.
@@ -2045,18 +1162,6 @@ ipmitool -I lanplus -H bmc-gpu01 -U admin -E chassis power cycle         # hard 
 Large clusters centralise this work with console servers, such as `conman`, and with cluster managers. Two rules govern BMC security. First, the BMC network must be isolated and heavily protected, because a compromised BMC compromises the machine below the operating system. Second, credentials must never appear on command lines where other users can see them in `ps`. Keep the BMC network isolated, and keep its passwords off the command line.
 
 If `ipmitool` works on the node but not from your management host, check that LAN access is enabled on the BMC channel, that you used the right interface (`-I lanplus`), that the user has the privilege it needs, and that the controller is on a reachable VLAN and subnet. `ipmitool lan print` and `ipmitool user list` show most of these settings.
-
-### 11. AI-infrastructure patterns
-
-Most remote work on an AI cluster follows a handful of patterns. Each one comes with a rule you should know before you start.
-
-- Cloud VMs. On GCP, `gcloud compute ssh VM --zone ZONE` manages keys for you. With IAP, it tunnels through Google's proxy when the VM has no public IP, using `--tunnel-through-iap`. Learn what it writes to `~/.ssh`, and use the same host entries in your config.
-- The standard HPC path. You go from your laptop to a bastion, then to a Slurm login node, and then to a compute node. You reach the compute node with `srun --pty bash` or `salloc`. Do not SSH into compute nodes uninvited to run work. Processes started outside Slurm are not tracked or limited by it. Many sites configure `pam_slurm_adopt`, so that SSH sessions to a node you hold are adopted into your job's cgroup.
-- Data movement. Use rsync for code and small data over SSH. Use `rclone` or the cloud CLI for object storage. For tens of terabytes, use parallel tools.
-- Interactive debugging. `ssh -t node 'tmux new -A -s debug'` creates the session if it is absent, or attaches to it if it exists, because of the `-A` flag.
-- Secrets. Never put passwords, API keys or private keys on a command line, in shell history or in shared scripts. Use agents, environment values loaded from files with strict permissions, or a secret manager.
-
-Before you log in to a compute node, check whether Slurm should have placed your work there.
 
 ### How it fails
 
@@ -2189,18 +1294,6 @@ The space frees at once, and the process keeps running. Then fix the cause so it
 ### Checkpoint questions (23)
 
 <details>
-<summary>1. What three security guarantees does SSH provide, and which keys participate in each?</summary>
-
-The server is authenticated with its host key (`/etc/ssh/ssh_host_*_key`, compared against `~/.ssh/known_hosts`). The channel is encrypted with ephemeral session keys negotiated during key exchange. You are authenticated with your user key pair (`~/.ssh/id_ed25519` and the server's `authorized_keys`) or a certificate.
-</details>
-
-<details>
-<summary>2. What is the difference between the server's host key and your personal user key pair?</summary>
-
-The host key identifies the machine: it stays in `/etc/ssh/` on the server and clients record its public half in `known_hosts`. Your user key pair identifies you: the private key stays encrypted on your laptop and the public key goes into `authorized_keys` on each server you log in to.
-</details>
-
-<details>
 <summary>3. What does `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!` mean, when is it benign, and how do you handle it safely?</summary>
 
 The host presented a public key that differs from the `known_hosts` entry. It is benign when a node was reimaged or a cloud IP reassigned, and dangerous when a man-in-the-middle intercepts the connection. Verify the new fingerprint out of band (BMC or cloud console) before `ssh-keygen -R hostname`.
@@ -2219,75 +1312,9 @@ With `ForwardAgent yes` the bastion gets a socket to your local agent, so anyone
 </details>
 
 <details>
-<summary>6. How does `~/.ssh/config` resolve conflicting settings across multiple matching `Host` blocks, and how do you inspect the result?</summary>
-
-First match wins for each setting, so specific stanzas (`Host gpu01`) must sit above wildcards (`Host gpu*`, `Host *`). `ssh -G gpu01` prints the effective configuration.
-</details>
-
-<details>
-<summary>7. What do `ControlMaster` auto, `ControlPath`, and ControlPersist 10m do in `~/.ssh/config`?</summary>
-
-They let multiple SSH, scp and rsync sessions to one host share a single authenticated connection. `ControlMaster auto` sets it up, `ControlPath` says where the shared socket lives, and `ControlPersist 10m` keeps it alive 10 minutes in the background, removing repeated TCP and SSH handshakes.
-</details>
-
-<details>
-<summary>8. Explain `ssh -L 6006:localhost:6006 gpu01` versus `ssh -R 9000:localhost:8000 server` and `ssh -D 1080 bastion`.</summary>
-
-`-L` listens on local port `6006` and forwards through `gpu01` to `localhost:6006` there. `-R` listens on port `9000` on the server and sends traffic back to `localhost:8000` on your client. `-D` runs a local SOCKS proxy on port `1080` that routes traffic dynamically through `bastion`.
-</details>
-
-<details>
-<summary>9. When using X11 forwarding (`ssh -X`), what utility must be installed, and what happens if you run sudo on the remote host?</summary>
-
-Both hosts need `xauth` to manage the display cookie. With remote `sudo`, pass the `XAUTHORITY` variable that ssh set at login so the root process can read your X11 cookie.
-</details>
-
-<details>
-<summary>10. Why does `scp -r dir host:/dest` behave differently on the first run versus the second run when `/dest` already exists?</summary>
-
-If `/dest` does not exist it is created with the contents of `dir`. If it exists, `scp -r` nests a copy at `/dest/dir`, and unlike rsync it recopies every file whether or not it changed.
-</details>
-
-<details>
-<summary>11. Explain the rsync trailing-slash rule (`rsync -a src/ dest/` vs `rsync -a src dest/`) and why -n (`--dry-run`) is mandatory with --delete.</summary>
-
-`src/` copies the contents of `src` into `dest/`, while `src` copies the directory itself to `dest/src/`. `--delete` removes anything in `dest/` not in the source, so a wrong slash or an empty source (an unmounted filesystem) can wipe `dest/`. A `-n` preview catches that first.
-</details>
-
-<details>
-<summary>12. Why can an unthrottled rsync upload stall your downloads on the same link, and how does `--bwlimit=10000` help?</summary>
-
-A saturated uplink queues the outgoing TCP ACK packets your downloads need, so remote senders stall. `--bwlimit=10000` caps the upload at about `10 MB/s`, keeping uplink queue latency low.
-</details>
-
-<details>
 <summary>13. What happens to a foreground training script when your SSH session drops, and how does tmux prevent it?</summary>
 
 The kernel sends `SIGHUP` to the session's foreground process group, ending the job. tmux runs a persistent server on the remote machine that owns the pseudo-terminals, so after `Ctrl-b d` or a lost connection the session keeps running and `tmux attach` returns you to it.
-</details>
-
-<details>
-<summary>14. Why should long multi-hour jobs on a Slurm cluster be submitted with `sbatch` rather than left inside tmux on a login node?</summary>
-
-Login nodes are shared with limited CPU and RAM and have no dedicated GPUs. tmux does not survive a login-node reboot or enforce cgroup isolation, whereas `sbatch` runs on dedicated compute nodes under Slurm accounting and limits.
-</details>
-
-<details>
-<summary>15. How do `pdsh` (`dshbak -c`) and ClusterShell (`clush -b`) simplify checking 100 GPU nodes at once?</summary>
-
-Both run one SSH command across a host range such as `gpu[01-100]` in parallel and coalesce identical outputs into grouped blocks (`gpu[01-99]: 8`), so the outlier (`gpu100: 7`) stands out immediately.
-</details>
-
-<details>
-<summary>16. In `vim`, what are the four primary modes, and what do `i`, `Esc`, `x`, `dd`, `yy`, `p`, `u`, `:wq`, and `:q!` do?</summary>
-
-The modes are normal, insert (`i`), visual (`v`) and command-line (`:`). `Esc` returns to normal mode, `x` deletes the character under the cursor, `dd` cuts the line, `yy` copies it, `p` pastes, `u` undoes, `:wq` saves and quits, and `:q!` quits without saving.
-</details>
-
-<details>
-<summary>17. Why should you use `sudoedit` (`sudo -e`) instead of `sudo vim`, and why `visudo` for `/etc/sudoers`?</summary>
-
-`sudoedit` edits a temporary copy as your unprivileged user, so editor plugins and shell escapes cannot run as root, then copies it back. `visudo` locks `/etc/sudoers` and validates syntax before saving, so a typo cannot lock everyone out of sudo.
 </details>
 
 <details>
@@ -2297,31 +1324,13 @@ A timeout means SYN packets were silently dropped (firewall, security group, rou
 </details>
 
 <details>
-<summary>19. What is a BMC, and how does `ipmitool -I lanplus -H bmc-gpu01 -U admin -E sol activate` rescue an unbootable GPU server?</summary>
-
-A Baseboard Management Controller is an independent microcontroller on the server board with its own network interface and standby power. `sol activate` connects over encrypted RMCP+ (`lanplus`), reads the password from `IPMI_PASSWORD` (`-E`), and attaches to the host's serial console, so you can see BIOS, GRUB and kernel panic output even when the OS network stack is dead.
-</details>
-
-<details>
 <summary>20. List the five checks to run in order when troubleshooting `Permission denied (publickey)`.</summary>
 
 (1) Verify the username in `user@host`. (2) Run `ssh -vvv user@host` to see which keys were offered and whether `IdentitiesOnly` blocked one. (3) Confirm the public key line is in the server's `authorized_keys`. (4) Check `StrictModes` permissions: `~/.ssh` 700, `authorized_keys` 600. (5) Read `/var/log/auth.log` or `/var/log/secure` and check SELinux labels with `restorecon -R ~/.ssh`.
 </details>
 
 <details>
-<summary>21. Why does `ssh -L 8080:...` work for you but not for a colleague on the same network, and which option changes that?</summary>
-
-A local forward binds to `localhost` by default, so only processes on your machine can connect to it. `GatewayPorts yes` in your client configuration, or an explicit bind address such as `-L 0.0.0.0:8080:...`, allows other machines to connect. That exposes the port to the network, so use it only on a trusted network.
-</details>
-
-<details>
 <summary>22. Why must the sshd change be tested from a second session before you close the first, and what does `sshd -t` check that a reload does not?</summary>
 
 A bad change can lock out every new login, and an open session is your way back to fix it. `sshd -t` checks the configuration syntax before the reload, while a reload only applies a configuration that already passes. Neither one tests whether your own account is still allowed, so log in again from a new session before you close the old one.
-</details>
-
-<details>
-<summary>23. Why does `sudo sh -c ': > /proc/1234/fd/4'` free disk space that `rm` of the log file did not free?</summary>
-
-A running process keeps a file open, and the kernel keeps its blocks allocated until the last descriptor closes, even after the name is removed. Truncating through the descriptor empties the file's contents while the process keeps running, so the blocks return to the filesystem at once.
 </details>

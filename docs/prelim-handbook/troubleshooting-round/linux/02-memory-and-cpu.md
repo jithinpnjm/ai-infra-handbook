@@ -54,18 +54,6 @@ Memory also comes in two kinds. Anonymous memory has no file behind it. It holds
 
 A page is the unit the hardware maps, and it is normally 4 KiB. Huge pages are larger units, at 2 MiB and 1 GiB. A page fault happens when a program touches a virtual page that is not yet mapped to a physical page. It is a normal event, and it is often cheap. Paging means moving pages between RAM and storage. In Linux, swapping means paging anonymous memory out to a swap device or file. Linux does not swap whole processes; it moves individual pages. Segments are the areas inside an address space with a purpose: text, data, heap, stacks and mappings.
 
-#### Why virtual memory
-
-Each process gets private memory no matter what the others do (isolation). Programs can be larger than RAM, or only partly resident (oversubscription). The system can keep one physical copy of library code and share it among many processes (sharing). Files can be read and written as memory through `mmap`, and programmers get contiguous addresses. The cost is address translation, and the hardware handles that.
-
-#### Translation: page tables, MMU and TLB
-
-The CPU cannot use a virtual address directly. Its MMU translates each virtual address into a physical address, and it relies on page tables that the kernel keeps in RAM. The tables form a multi-level tree, with four or five levels on x86-64: PGD, P4D, PUD, PMD and PTE. A 64-bit virtual address is split into an index for each level, plus a page offset.
-
-Walking that tree reads one entry per level from RAM, so a naive translation would add four or five extra memory accesses to every access. The TLB, the translation lookaside buffer, avoids most of that cost. It is a small, very fast cache of recent translations inside the CPU. A TLB hit costs almost nothing. A TLB miss triggers a hardware page-table walk, which takes tens to hundreds of cycles, and can take a hundred nanoseconds if the table entries themselves miss the CPU caches. The TLB holds only a limited number of entries, for example 64 for 4 KiB data pages. Its reach is the entry count times the page size, so with 4 KiB pages the reach stays small, and a program with a multi-gigabyte working set misses constantly.
-
-Huge pages, at 2 MiB and 1 GiB, multiply the reach and also shorten the walk. That is why they matter for AI workloads with tens or hundreds of gigabytes of host memory. Section 8 returns to this.
-
 #### Demand paging, page faults, memory states
 
 Linux hands out virtual memory right away, but it gives out physical memory only when a page is touched. This is called demand paging. A call to `malloc(1<<30)`, or an `mmap` of a gigabyte, consumes almost no RAM until those pages are written. Each virtual page sits in one of four states: unallocated, allocated but not mapped (nobody has touched it yet), mapped to RAM, or mapped to swap after being paged out. Moving from allocated but unmapped to mapped is a page fault.
@@ -100,24 +88,6 @@ Utilisation is used memory compared with total memory, where file cache counts a
 Swap holds paged-out anonymous pages, and for tmpfs, tmpfs pages. It lets rarely used memory, such as an idle daemon's heap, make room for cache. It also gives a grace period under pressure: with swap, an endlessly growing process first slows down, and you can see and debug that. Without swap, the OOM killer ends it immediately.
 
 The cost is that touching swapped memory blocks on disk I/O. On GPU and latency-sensitive nodes, the usual policy is little or no swap and a low `vm.swappiness`, with the OOM killer and cgroup limits as the safety net. A partly swapped training process slows by orders of magnitude, and it can stall collective communication for the whole job. Large-scale services often prefer to be OOM-killed and rescheduled rather than limp along. Make sure the OOM victim is the job, not `sshd` or `kubelet`. On small hosts, `zram` and `zswap` offer middle options, because they compress swap in RAM. Useful commands are `swapon --show`, `free -h`, `cat /proc/swaps`, `swapoff -a` and `vm.swappiness`.
-
-### 3. Memory hardware that affects performance
-
-DRAM is dense, volatile memory. DDR4 and DDR5 channels set its bandwidth. DDR5-4800 delivers 38.4 GB/s per channel. Servers have 8 to 12 channels per socket, which adds up to hundreds of GB/s. Latency to DRAM is on the order of 80 to 100 ns, including the CAS latency, the memory controller and the interconnect.
-
-CPU caches hide much of that latency. There is an L1 cache per core, an L2 cache, and a shared L3. L1 takes about 1 ns, L2 a few ns, and L3 ten-plus ns. The hardware moves data in cache lines of 64 bytes.
-
-ECC memory detects and corrects single-bit errors. Correctable errors are logged by EDAC, and they are a leading indicator of failure. Uncorrectable errors crash processes or the whole machine.
-
-GPUs have their own memory, HBM, which is much faster and sits next to the GPU. Grace CPU LPDDR5X memory and NVLink-C2C on GH200 and GB200 give a coherent CPU-GPU address space. Linux still treats CPU DRAM and GPU HBM as separate pools, and it exposes the Grace memory as NUMA nodes.
-
-#### UMA versus NUMA
-
-On a UMA or SMP machine, every CPU reaches all memory with the same latency over a shared bus. Modern servers are NUMA, which stands for non-uniform memory access. Each socket has its own memory controllers and attached DRAM, and that group is called a node. Sockets are joined by an interconnect, which is UPI on Intel and Infinity Fabric or xGMI on AMD.
-
-A CPU reaches local memory directly. It reaches remote memory through the other CPU, which is slower. Remote access commonly costs 1.3x to 2x the latency, with reduced bandwidth, and it uses interconnect bandwidth too. Many CPUs also present several NUMA nodes per socket, through sub-NUMA clustering or NPS modes. So a 2-socket server can show 2, 4 or 8 nodes. PCIe devices such as GPUs, NICs and NVMe drives hang off one socket's root complex, which gives them a home node too.
-
-The NUMA trap is common on AI hosts. A data-loading process runs on node 0 and allocates its buffers there. The GPU it feeds, though, is attached to node 1. Every host-to-device copy then crosses the interconnect. The fix is to bind the loader's CPUs and memory to the GPU's node, which section 7 covers. Check which node the GPU lives on, and bind to that node.
 
 ### 4. How Linux frees memory
 
@@ -214,14 +184,6 @@ numastat -p PID                # which NUMA nodes hold this process's pages
 
 In `top`, `VIRT` covers everything allocated and mapped. `RES` is resident memory, and `SHR` is the shared part of `RES`. A large `VIRT` is not a problem by itself: GPU processes often show terabytes of `VIRT`, because the CUDA driver reserves large address ranges. Look at `RES` and its anonymous part instead, and compare the process against its own history rather than against a neighbour.
 
-#### Kernel memory and caches: `slabtop`, `/proc/slabinfo`
-
-Run `sudo slabtop -o -s c | head -15` to list the kernel caches sorted by size. A huge dentry or inode cache after scanning millions of files is normal, and the kernel can reclaim it. A `kmalloc-*` or driver cache that keeps growing and never shrinks is a sign of a kernel or driver leak. Check `SUnreclaim` to confirm.
-
-#### Tracing: `perf`, BCC, `bpftrace`
-
-To see page faults and allocations as they happen, use `perf`: `perf stat -e page-faults,minor-faults,major-faults -p PID`, `perf record -e page-faults -g -p PID`. BCC and bpftrace tools (chapter 1.24) answer narrower questions: `drsnoop` shows direct reclaim latency per process, `memleak -p PID` finds allocations that were never freed (high overhead), `oomkill` traces OOM kills, and `cachestat`, `numamove` and `wss` round out the set. A CPU profile shown as a flame graph, searched for `malloc`, `page_fault`, `clear_page` and `compact`, is a cheap trick.
-
 #### The method for memory problems
 
 Work through these steps in order, and change one thing at a time.
@@ -230,7 +192,7 @@ Work through these steps in order, and change one thing at a time.
 2. Characterise the system: kernel versus user memory, cache versus anonymous memory, the biggest processes by RSS and PSS, cgroup limits and usage, NUMA distribution, huge page use, and swap.
 3. Decide growth versus leak. A leak is memory allocated and never freed, which is a bug. Growth is normal use at a higher rate, or a cache warming up. Watch RSS over time with `pidstat -r 60` or `smem`. Then find the allocation path with `memleak`, `jemalloc` or `tcmalloc` heap profiling, or a language profiler such as Python `tracemalloc` or `memray`. PyTorch `torch.cuda.memory_summary` reports GPU memory, not host memory.
 4. Check the static setup: total RAM and DIMM population, with all channels filled, memory speed, NUMA mode, BIOS settings, huge pages, overcommit, limits and the allocator.
-5. Tune last, one change at a time, as section 9 describes.
+5. Tune last, one change at a time.
 
 To plan capacity for a training node, add up each data-loader worker's copy of the dataset indexes and decoded batches, the pinned staging buffers, the framework overhead, the page cache you want to keep for the dataset, and a margin. Compare that total with `MemAvailable` and the cgroup limits, then test with the real job and watch `RssAnon` and PSI.
 
@@ -258,26 +220,6 @@ numastat -m                        # per-node meminfo-style breakdown
 
 The `numa_hit` counter means an allocation landed on the node it was meant for. `numa_miss` means it landed here although another node was intended, because that node was full. `numa_foreign` means it was intended here but landed elsewhere. `other_node` means a process allocated a page while running on a different node than the page's. If `numa_miss` or `other_node` rises while a workload runs, pages are being placed remotely and traffic crosses sockets.
 
-#### Policies and binding
-
-The default policy is local allocation with first touch: a page lands on the node of the CPU that first writes it. That rule is sensible until a buffer is shared. If one thread initialises a huge buffer and other threads on a different node use it, that buffer is entirely remote for them. The other policies are bind, which uses only the named nodes; preferred, which tries a node and falls back; interleave, which spreads pages round-robin across nodes and suits data that every CPU reads; and local, which is the default.
-
-```bash
-numactl --cpunodebind=1 --membind=1 python train.py --gpu 4        # run on node 1's CPUs with node 1's memory
-numactl --interleave=all ./big_shared_table                        # spread pages over all nodes
-numactl --physcpubind=16-31 --localalloc ./prog                   # particular cores, local memory
-taskset -c 16-31 ./prog; taskset -cp 16-31 PID                     # CPU affinity only (memory follows first touch)
-numactl --show                                                      # current policy of this shell
-```
-
-On an 8-GPU, 2-socket machine, derive each GPU's node from `/sys/bus/pci/devices/<bus-id>/numa_node` and launch one process per GPU under `numactl --cpunodebind=$node --membind=$node`, rather than hard-coding node numbers.
-
-Inside frameworks, pin each data-loader worker to the GPU's node. In PyTorch, that means a `DataLoader(worker_init_fn=...)` that calls `os.sched_setaffinity`. Use persistent workers so the affinity survives epochs, and create pinned host buffers from threads on the right node. A spawn start method or `exec` does not inherit the `numactl` memory policy, but `fork` does. Slurm provides `--cpu-bind`, `--mem-bind` and `--gpu-bind=closest`. Kubernetes offers the Topology Manager and the CPU and Memory Managers. For containers, use `docker run --cpuset-cpus --cpuset-mems`.
-
-Automatic NUMA balancing, set with `kernel.numa_balancing=1`, samples page accesses and migrates pages or threads toward each other. That helps general workloads. Its scanning and page-migration faults add overhead and jitter, though, and the kernel's guesses are worse than explicit binding for GPU feeding. Many AI sites disable it with `sysctl kernel.numa_balancing=0` on nodes where processes are explicitly bound. The setting `zone_reclaim_mode` is 0 by default on modern kernels. Leave it at 0, except for specific database or NUMA-isolation reasons.
-
-Grace-based systems, such as GH200 and GB200, expose CPU memory as NUMA nodes. Depending on configuration, GPU memory can appear as NUMA nodes too, and the distances differ a lot. The unified, coherent address space removes the need to copy data, but it does not remove the need to place data well. Always read `numactl -H` and the platform guide.
-
 ### 8. Huge pages and transparent huge pages
 
 ![Huge pages and THP](/img/tr/linux-02/05-huge-pages.jpg)
@@ -285,22 +227,6 @@ Grace-based systems, such as GH200 and GB200, expose CPU memory as NUMA nodes. D
 *Figure 1.17.7. Page sizes, TLB reach, static huge pages and THP, and when THP hurts.*
 
 A 256 GiB dataset mapped with 4 KiB pages needs 67 million page-table entries. The TLB can cache only a few dozen of them, so the program misses constantly and pays for a page walk on most accesses. Huge pages, at 2 MiB and 1 GiB on x86-64, shrink the page table, shorten the walk, and raise TLB reach by 512x or more. The gain is typically 3% to 10%, and it can be larger on memory-heavy workloads. You also see fewer page faults during initial population.
-
-#### Explicit huge pages (hugetlb)
-
-Explicit huge pages are reserved at boot or at runtime, in a dedicated pool. That memory is not swappable, and it does not count as normal available memory. Only applications that ask for huge pages use them.
-
-```bash
-grep -i huge /proc/meminfo                                  # HugePages_Total/Free/Rsvd/Surp, Hugepagesize
-echo 1024 | sudo tee /proc/sys/vm/nr_hugepages              # 1024 x 2 MiB = 2 GiB (may fail if memory is fragmented)
-sudo sysctl vm.nr_hugepages=1024                            # persist in /etc/sysctl.d
-# 1 GiB pages need boot parameters (they must be reserved early): default_hugepagesz=1G hugepagesz=1G hugepages=64
-cat /sys/kernel/mm/hugepages/hugepages-1048576kB/nr_hugepages
-mount -t hugetlbfs none /mnt/huge -o pagesize=2M           # filesystem interface
-# apps: mmap(... MAP_HUGETLB), shmget(SHM_HUGETLB), libhugetlbfs, DPDK, databases (Oracle, PostgreSQL huge_pages=on), VM hypervisors (QEMU -mem-path), NCCL/RDMA in some configurations
-```
-
-Use explicit huge pages for VM guests and hypervisors, DPDK and RDMA data planes, large in-memory databases, and workloads that need a guaranteed, predictable page size. Reserve them at boot when you can, because fragmentation makes late reservation unreliable. Size the pool so the rest of the system still has memory. Per-NUMA-node pools live under `/sys/devices/system/node/node*/hugepages/`.
 
 #### Transparent huge pages (THP)
 
@@ -319,42 +245,7 @@ THP can reduce TLB misses and page faults. That helps throughput workloads such 
 
 Training and throughput nodes take `always`, or `madvise` with frameworks that opt in. Latency-critical inference servers, databases and Redis take `madvise` or `never`, with `defrag=defer` or `madvise` to avoid synchronous compaction stalls. Test on your workload, and watch `thp_fault_alloc`, `thp_collapse_alloc` and `compact_stall` in `/proc/vmstat`, along with application tail latency. Set the policy at boot, through a kernel parameter or a `tuned` or systemd-tmpfiles unit, rather than editing `/sys` by hand.
 
-### 9. Tuning parameters
-
-Defaults are usually sensible, so change a setting only when you have evidence. The table lists representative `vm.*` and `kernel.*` settings. The kernel documentation for them lives in `Documentation/admin-guide/sysctl/vm.rst`.
-
-| Parameter | Default | Meaning and GPU-node practice |
-|---|---|---|
-| `vm.swappiness` | 60 | Bias to swap anonymous pages over dropping cache. 0 to 10 on GPU/HPC nodes |
-| `vm.overcommit_memory` / `vm.overcommit_ratio` | 0 / 50 | Overcommit policy; 2 gives strict accounting (usually not for GPU nodes) |
-| `vm.min_free_kbytes` | dynamic | Minimum free pool and base of watermarks. Raise moderately on large-RAM nodes to avoid direct-reclaim stalls (for example hundreds of MB to a few GB; test) |
-| `vm.watermark_scale_factor` | 10 | Gap between watermarks (0.1% of RAM per unit); raise to wake kswapd earlier |
-| `vm.zone_reclaim_mode` | 0 | Leave 0 |
-| `vm.vfs_cache_pressure` | 100 | Dentry/inode reclaim aggressiveness |
-| `vm.dirty_ratio`, `vm.dirty_background_ratio` (or `_bytes`) | 20 / 10 | Write-back thresholds; use bytes forms on huge-RAM nodes (chapter 1.12) |
-| `vm.max_map_count` | 65530 | Max memory mappings per process; **raise (e.g. 262144 to 1048576)** for frameworks and Elasticsearch/JVM/PyTorch loaders with many mmaps (error: "Cannot allocate memory" in `mmap`) |
-| `vm.nr_hugepages` | 0 | Explicit huge pages pool |
-| `vm.panic_on_oom` | 0 | 1 reboots on OOM (some HPC sites prefer fast failure) |
-| `vm.oom_kill_allocating_task` | 0 | Kill the allocating process instead of scanning for the worst |
-| `kernel.numa_balancing` | 1 | Disable when binding explicitly |
-| `kernel.pid_max` / `kernel.threads-max` | 32768+ / varies | Raise for dense containers and many threads |
-
-An illustrative starting point for a GPU node follows. It is a worked example, not a standard, so validate it on a canary node before you roll it out.
-
-```ini
-# /etc/sysctl.d/90-gpu-node-memory.conf   (illustrative; validate on a canary node)
-vm.swappiness = 1
-vm.max_map_count = 1048576
-vm.min_free_kbytes = 4194304        # 4 GiB on a 1+ TiB machine; far too much on small ones
-vm.watermark_scale_factor = 100
-vm.dirty_background_bytes = 1073741824
-vm.dirty_bytes = 4294967296
-kernel.numa_balancing = 0
-```
-
-Kernel command line settings (chapter 1.14) include `transparent_hugepage=madvise`, `default_hugepagesz=1G hugepagesz=1G hugepages=N` and `numa_balancing=disable`. For limits, see `LimitMEMLOCK=infinity` (chapter 1.8 and section 10). The `ulimit -v`, `-m` and `-d` options exist, but they are crude. Use cgroups instead.
-
-### 10. Memory in cgroups, containers and GPU workloads
+### 9. Memory in cgroups, containers and GPU workloads
 
 ![Memory limits and tuning knobs](/img/tr/linux-02/06-memory-limits-tuning.jpg)
 
@@ -382,135 +273,13 @@ Two points explain most container OOM surprises. `memory.current` includes page 
 
 In Kubernetes, `resources.limits.memory` sets `memory.max`. `requests.memory` influences scheduling, and it drives `memory.min/low` protection through QoS classes (Guaranteed, Burstable, BestEffort). The same classes set OOM score adjustments, so BestEffort pods are killed first. A memory-backed `emptyDir`, which is tmpfs, counts toward the pod's memory. Slurm's `--mem`, `--mem-per-cpu` and `--mem-per-gpu` become cgroup limits, through `ConstrainRAMSpace`. Under cgroup v1, the equivalents are `memory.limit_in_bytes`, `memory.usage_in_bytes` and `memory.oom_control`.
 
-#### Swap and memory policy summary
-
-Read the table as a set of starting positions, not as law. Start from the row that matches your node type, and change it only after you measure.
-
-| Node type | Swap | Swappiness | THP | NUMA balancing | Limits |
-|---|---|---|---|---|---|
-| Training / HPC compute | None or minimal | 0 to 10 | `always` or `madvise` (measure) | off, explicit binding | cgroup `memory.max` per job, `memlock` unlimited |
-| Inference / latency-critical | None | 0 to 10 | `madvise` or `never`, `defrag=defer` | off, bind | Per-service limits, `memory.high` as early warning |
-| Login / shared nodes | Small swap, maybe zram | 10 to 60 | default | default | **Per-user slice `MemoryMax`** (chapter 1.15) |
-| Kubernetes workers | Usually off | low | per workload | per policy | `systemReserved`/`kubeReserved`, QoS classes, eviction thresholds |
-
-### 11. Memory failure modes on GPU and inference nodes
+### 10. Memory failure modes on GPU and inference nodes
 
 ![Memory troubleshooting from symptom to fix](/img/tr/linux-02/14-memory-troubleshooting.jpg)
 
 *Figure 1.17.9. Four memory failure modes: first command, what confirms it, the fix.*
 
 In simple words, these are the memory problems that wake an SRE on a GPU or inference node. Each one leaves a sign in the kernel log, the cgroup files, or the Kubernetes objects. Read the sign before you change a limit.
-
-#### Container OOM kill versus host OOM kill
-
-A pod that uses more memory than its limit is stopped by the kernel, even when the node has plenty of free RAM. The kernel runs the OOM killer inside the pod's cgroup. This is a cgroup OOM.
-
-A host OOM is different. The whole machine runs out of memory, and the global killer can pick a victim from any process on the node. The table lists the differences.
-
-| Question | Container (cgroup) OOM | Host (global) OOM |
-|---|---|---|
-| Which limit was hit | The cgroup's `memory.max` | The machine's RAM and swap together |
-| Kernel log constraint | `CONSTRAINT_MEMCG`, with an `oom_memcg=` path | `CONSTRAINT_NONE`, with low `free` counts in `Mem-Info` |
-| Kubernetes signal | Pod reason `OOMKilled`, exit code 137, `RESTARTS` grows | Node condition `MemoryPressure`, pods `Evicted`, or a random process killed |
-| Free RAM on the host | Can be hundreds of GiB | Almost none |
-| Other workloads | Usually not affected | Any process can die, including `sshd` and `kubelet`, unless protected |
-
-To confirm a container OOM, start at the pod and then move to the node.
-
-```bash
-kubectl describe pod llm-server-7d9c8-x2k4q -n inference | grep -A3 "Last State"
-kubectl get pod llm-server-7d9c8-x2k4q -n inference           # RESTARTS counts the kills
-kubectl top pod llm-server-7d9c8-x2k4q -n inference --containers
-dmesg -T | grep -E 'oom-kill|Killed process' | tail -4       # on the node, as root
-```
-
-The output looks like this.
-
-```text
-    Last State:     Terminated
-      Reason:       OOMKilled
-      Exit Code:    137
-NAME                       READY   STATUS    RESTARTS      AGE
-llm-server-7d9c8-x2k4q     1/1     Running   3 (4m ago)    2d
-POD                        NAME     CPU(cores)   MEMORY(bytes)
-llm-server-7d9c8-x2k4q     server   412m         15872Mi
-[Thu Dec 10 22:41:07 2026] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=cri-containerd-4b1e0c.scope,mems_allowed=0-1,oom_memcg=/kubepods.slice/kubepods-pod9a7c2f.slice/cri-containerd-4b1e0c.scope,task_memcg=/kubepods.slice/kubepods-pod9a7c2f.slice/cri-containerd-4b1e0c.scope,task=python,pid=318745,uid=0
-[Thu Dec 10 22:41:07 2026] Memory cgroup out of memory: Killed process 318745 (python) total-vm:98712344kB, anon-rss:16441120kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:33120kB oom_score_adj:968
-```
-
-Exit code 137 means the process received `SIGKILL`, because 128 plus 9 is 137. `kubectl top` shows the working set, which is close to what the kernel counts against the limit. A pod at 15.9 GiB under a 16 GiB limit is at the edge. The `constraint=CONSTRAINT_MEMCG` line, with an `oom_memcg` path, proves that the group limit caused the kill, even though the host has free RAM.
-
-#### memory.high and memory.max in practice
-
-Two limits shape a container's memory story, and they behave differently.
-
-`memory.high` is the early stage. Above it, the kernel slows the group's allocations and reclaims its cache. The process gets slower, but it stays alive, and each crossing adds one to the `high` counter. `memory.max` is the hard line. Each time usage reaches it, the `max` counter goes up, even when reclaim saves the process. The `oom_kill` counter goes up only when a process is really killed.
-
-Kubernetes sets `memory.max` from `resources.limits.memory`. On a default setup `memory.high` is usually not set, so the slow stage does not appear. A container moves straight from fine to killed. Some platforms set `memory.high` through the MemoryQoS feature. Check the file rather than assume. A value of `max` means no high limit is set.
-
-```bash
-cat /sys/fs/cgroup/kubepods.slice/kubepods-pod9a7c2f.slice/memory.high   # "max" = not set
-cat /sys/fs/cgroup/kubepods.slice/kubepods-pod9a7c2f.slice/memory.events
-```
-
-```text
-low 0
-high 0
-max 412
-oom 3
-oom_kill 3
-oom_group_kill 0
-```
-
-Here the `max` counter shows 412 hits on the line, and three real kills. Reclaim saved the process many times before the last three attempts failed.
-
-#### Host swap thrash
-
-On a host, swap causes a slow failure. The machine does not die at once. It becomes sluggish. SSH takes seconds to answer, GPU feeding stalls, and the node keeps moving pages in and out of swap. The sign is non-zero `si` and `so` in `vmstat` for a long time, a high `wa` (time waiting on I/O), and a high PSI `full` value for memory.
-
-```bash
-free -h
-vmstat 1 5
-cat /proc/pressure/memory
-swapon --show
-ps -eo pid,user,rss,comm --sort=-rss | head -5
-```
-
-```text
-procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
- r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
- 1  9 8214016  63112   2048  30118 6421 7804  5120  8830 2310 6902  2  2 12 84  0
-some avg10=91.37 avg60=88.02 avg300=71.56 total=3184410927
-full avg10=78.40 avg60=69.11 avg300=55.90 total=2706118344
-NAME      SIZE  USED PRIO
-/dev/sda3 32G   8G   -2
-  PID USER            RSS COMM
-41877 loader      222298112 python
-```
-
-Both `si` and `so` are busy, `swpd` holds 8 GB, and `wa` is 84%. That is thrashing. The biggest process holds 212 GB, so the loader is the first suspect. Do not run `swapoff -a` until you know the free RAM is larger than the swapped amount (`swpd`), because `swapoff` pulls every swapped page back into RAM. Kubelet refuses to start with swap on by default (`failSwapOn`), so a node with swap usually has it on purpose. On GPU and inference nodes, keep swap off, keep `vm.swappiness` low, and reduce the consumer.
-
-#### Page-cache pressure from model-weight loading
-
-Loading a large model reads every weight shard from disk. The kernel keeps those bytes in the page cache, and on a container the cache is charged to the cgroup. Cache is reclaimable, so it does not normally cause an OOM kill. It still causes three problems.
-
-The first is double memory. A loader that copies the weights into anonymous memory holds the data twice, once as cache and once as a private copy, until the cache is reclaimed. The second is cache thrash. When several replicas or models share a node, one load can evict the shards another process needs, so those shards are read from disk again. The third is a false alarm. `memory.current` near `memory.max` looks dangerous, but the file cache is not the working set.
-
-```bash
-free -h                                                    # buff/cache grows while shards are read
-grep -E '^(Cached|MemAvailable|Active\(file\))' /proc/meminfo
-sar -B 1 5                                                 # majflt/s rising = data read from disk again
-cat /sys/fs/cgroup/kubepods.slice/kubepods-pod9a7c2f.slice/memory.stat | grep -E '^(anon|file) '
-```
-
-```text
-anon 16039178240
-file 61207904256
-```
-
-Here `file` holds about 57 GiB of cache, which is mostly weights, and `anon` holds about 15 GiB of real private memory. The cache is reclaimable, so the pod is fine until `anon` approaches `memory.max`. If `majflt/s` climbs during the load, the cache is too small for the weights you are loading.
-
-The fix is to avoid copies. Map the weight files with `mmap`, for example with safetensors, so that one set of cached pages serves every reader on the node. Size the limit for `anon` plus the cache you want to keep. Stagger loads on a shared node. For files that are already loaded, a small tool such as `vmtouch` can show what is cached and evict it. Avoid `echo 3 > /proc/sys/vm/drop_caches` in production, because the cache refills at once and the load time is wasted.
 
 ### How it fails
 
@@ -533,19 +302,7 @@ Each entry names the check to run first. Check the named counters before you cha
 15. **Kubernetes pod OOMKilled below node capacity.** The limit may be too low, or page cache may be counted. Look at the working set in `memory.stat`. For training pods, set `requests` equal to `limits` to get Guaranteed QoS.
 16. **OOM killer picks `sshd` or `kubelet`.** `OOMScoreAdjust` is missing, or the slices have no protection.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What does virtual memory provide, and how do the MMU, multi-level page tables, and TLB translate a virtual address?</summary>
-
-Virtual memory gives each process its own address space, lets programs run larger than RAM, shares library and file mappings through `mmap`, and offers contiguous virtual addresses. On every access, the CPU checks the **TLB** (*Translation Lookaside Buffer*). A hit returns the physical address in ~1 cycle. A miss makes the hardware **MMU** walk the 4- or 5-level page table tree in RAM (`CR3 -> PGD -> P4D -> PUD -> PMD -> PTE`) and load the result into the TLB. If the PTE is not present, the walk raises a page fault instead.
-</details>
-
-<details>
-<summary>2. Define `VSZ` (`VIRT`), `RSS` (`RES`), `PSS`, `USS`, and `WSS`, and explain why summing `RSS` across processes is misleading.</summary>
-
-`VSZ` is the total allocated virtual address space. `RSS` is the resident memory mapped in RAM, and it counts shared pages in full. `PSS` (*Proportional Set Size*, in `/proc/PID/smaps_rollup` and `smem`) splits each shared page evenly among the processes that map it. `USS` counts only private resident memory. `WSS` (*Working Set Size*) is the part of memory a process actively references. Summing `RSS` counts shared libraries, `tmpfs` and copy-on-write pages several times over. Summing `PSS` gives true physical usage.
-</details>
+### Checkpoint questions
 
 <details>
 <summary>3. What is demand paging, and what is the difference between a minor page fault and a major page fault?</summary>
@@ -554,33 +311,9 @@ With demand paging, `malloc()` or `mmap()` reserves virtual address ranges witho
 </details>
 
 <details>
-<summary>4. What are the three modes of `vm.overcommit_memory` (`0`, `1`, `2`), and why is mode `2` rarely used on GPU nodes?</summary>
-
-Mode `0` is the default heuristic: it allows reasonable overcommit and rejects single allocations larger than the available virtual capacity. Mode `1` always allows virtual allocations. Mode `2` enforces strict commit accounting, limited to `swap + vm.overcommit_ratio% of RAM` (see `CommitLimit` and `Committed_AS` in `/proc/meminfo`). GPU nodes avoid mode `2`, because CUDA runtimes, JVMs and `fork()` of large processes reserve huge virtual address spaces that they never fully touch.
-</details>
-
-<details>
 <summary>5. In `free -h` and `/proc/meminfo`, what is the difference between `MemFree` and `MemAvailable`?</summary>
 
 `MemFree` is RAM that nothing uses at all. Linux keeps it small, because spare RAM goes to the page cache. `MemAvailable` estimates how much memory new applications can get **without swapping**. It adds `MemFree` to reclaimable page cache and reclaimable slab, then subtracts the watermarks and the non-reclaimable `Shmem` and `Mlocked` pages.
-</details>
-
-<details>
-<summary>6. Trace what Linux does as free memory drops past the `high`, `low`, and `min` watermarks.</summary>
-
-Above `high`, reclaim does not run. Below the **`low`** watermark, `kswapd` wakes up. It reclaims clean page-cache pages, swaps out cold anonymous pages if swap exists (weighted by `vm.swappiness`), and shrinks reclaimable slab caches, until free memory reaches `high`. If allocations outpace `kswapd` and hit the **`min`** watermark, the allocating thread must do **direct reclaim** itself (`pgscand/s`, `allocstall`), which stalls the application. If reclaim fails completely, the **OOM killer** runs.
-</details>
-
-<details>
-<summary>7. How do `vm.swappiness`, `vm.min_free_kbytes`, and `vm.watermark_scale_factor` control page reclaim?</summary>
-
-`vm.swappiness` (`0` to `200`, default `60`) sets the preference for swapping anonymous memory over reclaiming file page cache. On GPU nodes, set it to `0` to `10`, or `1`. `vm.min_free_kbytes` sets the `min` watermark. `vm.watermark_scale_factor` sets the spacing between `min`, `low` and `high`. Its default of `10` means `0.1%` of RAM, and TiB-scale servers often raise it to `50` to `100` so that `kswapd` starts background reclaim earlier, before threads reach direct reclaim.
-</details>
-
-<details>
-<summary>8. Why is swap usually disabled or set to minimal `swappiness` on GPU training nodes?</summary>
-
-If part of a training rank's host memory is swapped to disk, each fault stalls that rank for milliseconds, and those stalls hold up the collective `NCCL` operations across every GPU in the job. A fast failure is better: a cgroup OOM (`exit 137`) lets the orchestrator restart or reschedule the job, while a whole multi-node cluster limping at 1% GPU utilization is worse.
 </details>
 
 <details>
@@ -596,63 +329,15 @@ In `dmesg -T` or `journalctl -k`, a cgroup OOM prints `oom-kill:constraint=CONST
 </details>
 
 <details>
-<summary>11. What is NUMA, how do you inspect a server's NUMA distance matrix and PCIe device affinity, and what do `numastat` counters mean?</summary>
-
-In a NUMA (*Non-Uniform Memory Access*) server, each CPU socket has local DRAM controllers and PCIe root complexes, and sockets connect through `UPI` or `Infinity Fabric`/`xGMI`. Remote access costs `1.3x` to `2.1x` the latency. `numactl --hardware` shows `10` for local and `21` for remote. For GPU and NIC affinity use `nvidia-smi topo -m`, `lstopo`, or `/sys/bus/pci/devices/<BDF>/numa_node`. In `numastat`, `numa_hit` is a local allocation as intended. `numa_miss` and `numa_foreign` mean a fallback to another node because the intended node was full. `other_node` means a process allocated memory while running on a different node.
-</details>
-
-<details>
-<summary>12. What is the "first-touch" NUMA placement rule, how does it cause the GPU data-loader trap, and how do you fix it?</summary>
-
-Under the default local policy, a page is allocated on the NUMA node of the CPU core that first writes it. If a data loader runs on socket `0` and faults its batch buffers there while feeding a GPU on socket `1`, every host-to-device DMA transfer crosses the inter-socket link. Launch each rank bound to its GPU's node with `numactl --cpunodebind=$node --membind=$node`, pin the `DataLoader` workers in `worker_init_fn`, and set `kernel.numa_balancing = 0`.
-</details>
-
-<details>
-<summary>13. Compare explicit huge pages (`hugetlbfs`) and Transparent Huge Pages (`THP`), and state the recommended THP policy for training vs. inference.</summary>
-
-Explicit huge pages (`2 MiB` or `1 GiB`) are configured with `vm.nr_hugepages` or boot parameters, sit in a dedicated pool that cannot be swapped, and applications must opt in with `MAP_HUGETLB` or `hugetlbfs`. THP backs anonymous memory with `2 MiB` pages automatically (`always`, `madvise` or `never`). Training nodes benefit from `always` or `madvise` for higher TLB reach. Latency-critical inference servers and databases use `madvise` or `never`, with `defrag=defer`, to avoid synchronous compaction stalls (`compact_stall`).
-</details>
-
-<details>
-<summary>14. Why does a process's `RSS` often remain high after `free()` or Python `del`, and how do `jemalloc` and `tcmalloc` help?</summary>
-
-User-space allocators such as glibc's ptmalloc and CPython's `pymalloc` keep freed blocks in internal bins or arenas for future allocations, and an arena cannot go back to the OS while one small object near its top stays live. Preloading `libjemalloc.so.2` or `libtcmalloc.so.4`, or setting `MALLOC_ARENA_MAX=2`, reduces arena fragmentation in multithreaded programs and returns unused pages more predictably.
-</details>
-
-<details>
-<summary>15. Why do `fork()`ed Python `DataLoader` workers duplicate a shared Python `list` dataset in RAM, and how do you keep the dataset shared?</summary>
-
-`fork()` shares the parent's pages copy-on-write, but reading a Python object still writes to it: CPython increments the object's reference count in its header, which triggers a copy-on-write fault for the whole `4 KiB` page. Store the dataset in contiguous `NumPy` arrays, `Apache Arrow` tables, `mmap` files, or with `torch.Tensor.share_memory_()`, so workers read raw bytes without touching Python object headers.
-</details>
-
-<details>
-<summary>16. How do you read `/proc/pressure/memory` (PSI) and `sar -B` when diagnosing node slowdowns?</summary>
-
-In `/proc/pressure/memory`, `some` is the percentage of time (`avg10`, `avg60`, `avg300`) in which at least one task waited on memory (reclaim, compaction or swap-in). `full` is the time when *all* non-idle tasks were stalled. In `sar -B`, `majflt/s` shows major faults, `pgscank/s` shows background `kswapd` scanning, and a non-zero `pgscand/s` proves that application threads are blocking in synchronous direct reclaim.
-</details>
-
-<details>
 <summary>17. In `cgroup v2`, what is the difference between `memory.min`, `memory.low`, `memory.high`, and `memory.max`, and why does `memory.current` include page cache?</summary>
 
 `memory.min` hard-protects memory from reclaim. `memory.low` protects it best-effort. `memory.high` throttles the cgroup and forces aggressive reclaim before anything is killed. `memory.max` is the hard ceiling, and reaching it triggers a cgroup OOM kill. `memory.current` includes both anonymous memory and file page cache charged to the cgroup. Near `memory.max` the kernel reclaims the cgroup's clean file cache first, so look at `anon` in `memory.stat` for the real non-reclaimable pressure.
 </details>
 
 <details>
-<summary>18. What is pinned (page-locked) host memory, why do CUDA and RDMA require it, and what happens if `RLIMIT_MEMLOCK` is too small?</summary>
-
-Pinned memory, created with `mlock()`, `cudaMallocHost()` or PyTorch `pin_memory=True`, locks physical pages in RAM so the kernel cannot swap or move them. That lets GPUs and RDMA NICs DMA directly, giving `2x` to `3x` faster `H2D` and `D2H` bandwidth and true async overlap with compute. Pinned pages are unevictable and show up as `Mlocked` in `/proc/meminfo`. They are capped by `RLIMIT_MEMLOCK` (`ulimit -l`). If it is too small, `cudaHostAlloc` or `ibv_reg_mr` fails with an out-of-memory error, which is why AI nodes set `memlock` to `unlimited` (`LimitMEMLOCK=infinity`).
-</details>
-
-<details>
 <summary>19. What causes `mmap` or `malloc` to fail with `Cannot allocate memory` (`ENOMEM`) when `free -h` shows plenty of `MemAvailable`?</summary>
 
 Five causes are common: hitting `vm.max_map_count` (default `65530` mappings per process; raise it to `1048576`), hitting `RLIMIT_MEMLOCK` while pinning memory, hitting a cgroup `memory.max` limit, strict overcommit (`vm.overcommit_memory=2`), or binding with `numactl --membind` to a single exhausted NUMA node.
-</details>
-
-<details>
-<summary>20. How do you budget host RAM for an 8-GPU training server, and which `/proc/meminfo` fields indicate a kernel/driver memory leak?</summary>
-
-Budget it as a sum: the OS and daemon reserve (about `16 GiB`), plus `num_gpus` x `workers_per_gpu` x the per-worker RSS and prefetch cost, plus the pinned staging buffers, the framework and NCCL host buffers, the dataset page cache, and the `/dev/shm` headroom for checkpoint staging. A kernel or driver leak shows up as `Slab` or `SUnreclaim` growing steadily (inspect with `slabtop`), or a growing `PageTables` or `VmallocUsed`.
 </details>
 
 ## 1.18 CPU scheduling and cgroups v1 and v2
@@ -704,71 +389,6 @@ Several ideas decide how much useful work a CPU does per second.
 
 *Figure 1.18.2. Per-CPU run queues, scheduling classes, fair scheduling, preemption and load balancing.*
 
-#### Run queues, time sharing, preemption, load balancing
-
-The scheduler is the kernel subsystem that assigns runnable threads, called tasks, to logical CPUs. It does three jobs.
-
-1. **Time sharing.** When more tasks are runnable than there are CPUs, each one gets slices of time so that all of them make progress. The timer interrupt, `scheduler_tick`, drives the accounting and preemption decisions.
-2. **Preemption.** When a higher-priority task becomes runnable, for example after an I/O completion wakes it, the scheduler may interrupt the running task so that the new one runs at once.
-3. **Load balancing.** It moves tasks between CPUs so that no CPU sits idle while another one has a queue.
-
-Each CPU has its own **run queue**, the list of runnable tasks waiting for that CPU. CFS keeps its queue as a red-black tree ordered by virtual runtime, so the next task to run is always at the left edge. Per-CPU queues avoid a global lock, and they keep a task on the CPU where its data is cached. That is **cache warmth**, a soft form of CPU affinity.
-
-The balancer sometimes has to move tasks, and it skips a move when the expected cost is higher than the benefit. It uses **scheduling domains** that mirror the hardware: SMT siblings, cores that share an L3, and sockets or NUMA nodes. Migrations are cheap within a core, more expensive within a socket, and strongly resisted across NUMA nodes.
-
-The time a runnable task waits for a CPU is **scheduler latency**, or run-queue latency. It is the signal that CPUs are saturated. When a node feels slow, look at it first.
-
-#### Scheduling classes and policies
-
-Each task has a **scheduling policy**, and each policy belongs to a **class**. The classes are strictly ordered, so a task in a higher class always runs before any task in a lower class.
-
-| Class (highest first) | Policies | Meaning |
-|---|---|---|
-| **Stop** | (kernel internal) | Migration/stop tasks |
-| **Deadline** | `SCHED_DEADLINE` | Earliest-deadline-first: "run for R within D every P"; admission-controlled; for hard-ish real-time |
-| **Real-time** | `SCHED_FIFO`, `SCHED_RR` | Fixed priority 1 to 99. FIFO runs until it blocks or is preempted by a higher priority; RR round-robins among equals. A busy real-time task **starves everything of lower priority** on that CPU, including the shell you need to fix it. `RLIMIT_RTTIME` and the RT bandwidth limit (`kernel.sched_rt_runtime_us`, default 950000 of 1000000 µs) are the safety valve |
-| **Fair (CFS/EEVDF)** | `SCHED_OTHER`/`SCHED_NORMAL`, `SCHED_BATCH`, `SCHED_IDLE` | The default for ordinary processes: time-sharing weighted by nice. `BATCH` is for CPU-bound jobs. `IDLE` runs only when nothing else wants the CPU |
-| **Idle** | (idle task) | Runs when nothing else is runnable |
-
-```bash
-chrt -p $$                          # policy and priority of this shell
-sudo chrt -f 50 ./latency_task      # run with SCHED_FIFO priority 50
-sudo chrt -r 10 -p PID              # set RR priority on a running task
-ps -eo pid,cls,rtprio,ni,pri,comm | head      # CLS: TS (normal), FF (FIFO), RR, B (batch), IDL, DLN
-```
-
-Use real-time policies sparingly, for genuinely latency-critical threads, together with CPU isolation and `RLIMIT_RTTIME`. Container runtimes usually forbid real-time priorities unless configured otherwise. cgroup v1 has `cpu.rt_runtime_us` for this, and v2 does not, so real-time work inside containers on v2 is hard.
-
-#### Nice values and weights
-
-The **nice value** runs from -20 to +19, with 0 as the default. It is the user-visible priority for the fair class. Each nice step changes the task's **weight** by about 25%. The weight at nice 0 is 1024, at nice 19 about 15, and at nice -20 about 88761. Under contention, a nice -5 task gets roughly 3x the CPU of a nice 0 task.
-
-Nice matters only when tasks compete for the same CPU. When CPUs sit idle, it changes nothing. Use `nice -n 10 cmd` to start a command at a lower priority, and `renice -n 10 -p PID` to change a running one.
-
-Since Linux 2.6.38, **autogroup** groups tasks by session, so that a `make -j` in one terminal does not drown the interactive shells in other terminals. As a side effect, nice between sessions behaves per group, not per process (`/proc/PID/autogroup`, `kernel.sched_autogroup_enabled`). On a systemd host, cgroups provide the real weighting between services, through `CPUWeight`.
-
-#### CFS and EEVDF
-
-The Completely Fair Scheduler (CFS) was the default fair scheduler from Linux 2.6.23 until roughly 6.6. It tracks each task's **virtual runtime** (`vruntime`), which is the time a task actually ran, scaled inversely by its weight. Tasks sit in a red-black tree ordered by `vruntime`, and the scheduler always picks the leftmost one, the task that has had the least CPU relative to its weight. A nice -5 task's `vruntime` grows more slowly, so it stays near the left and runs more. There is no fixed time slice: a target latency, the period in which every runnable task should run once, decides the slices. CFS has one known weakness. A task that slept for a long time has a very low `vruntime`, so when it wakes it can run for a long time and hurt latency-sensitive neighbours.
-
-EEVDF (Earliest Eligible Virtual Deadline First) was merged in Linux 6.6 and is the fair-class scheduler of newer distributions. A task is eligible if it has not received more than its fair share. Among the eligible tasks, the scheduler picks the one with the earliest virtual deadline, which comes from the requested slice length and the weight. Tasks with short slices get earlier deadlines and so lower latency. The result is better wake-up latency without per-heuristic tuning.
-
-For you, the interfaces stay the same: nice, `cpu.weight` and `cpu.max` all work as before. Check which kernel you run with `uname -r`.
-
-#### Load balancing and migration cost
-
-The kernel rebalances in three ways: periodically on the tick, when a CPU goes idle (idle balance), and at wake-up, when wake-affine picks a CPU near the waker or the task's previous CPU. Balancing walks the scheduling domains from the smallest, SMT siblings, to the largest, NUMA nodes.
-
-Migrating a task across cores loses its L1 and L2 contents. Migrating it across sockets also loses locality to its memory. Frequent migration is a real overhead for latency-sensitive and memory-bound code, so pin such threads with affinity and keep their memory local. For AI workloads the pattern is one rank per GPU, pinned to the cores and memory closest to that GPU. Slurm's `--cpu-bind` and `--gpu-bind=closest`, and the Kubernetes CPU Manager static policy, both implement it.
-
-#### Interrupts and softirqs
-
-If one CPU is busy with network work and the application threads on that core slow down, the interrupt path is the likely cause, not your code.
-
-Hardware interrupts from the NIC, NVMe and GPU run on the CPU they are routed to and preempt whatever runs there. Their deferred work runs as **softirqs**: the driver does the urgent part at once and schedules the rest a moment later, which `ksoftirqd` handles. Heavy network or storage traffic can take whole cores in interrupt context. You see it as `hi` and `si` in `top` and `mpstat`.
-
-To control where interrupts land, use **IRQ affinity**: `/proc/irq/N/smp_affinity_list` and `/proc/interrupts`. For network queues, check RSS and RPS with `ethtool -l` and `/sys/class/net/eth0/queues/rx-*/rps_cpus`. Keep interrupts away from the cores that feed GPUs. The `irqbalance` daemon spreads IRQs for you, but it can fight manual pinning, so stop it or set `IRQBALANCE_BANNED_CPUS`. To find the culprit, run `mpstat -P ALL 1` and look for one CPU with high `%soft`, then `cat /proc/softirqs` to see which softirq is busy.
-
 ### 3. Observing CPUs
 
 ![Observing CPUs](/img/tr/linux-02/09-observing-cpus.jpg)
@@ -812,29 +432,6 @@ Finish the first three steps before you tune anything. A tuning change made with
 
 ### 4. Controlling placement and priority
 
-#### Affinity
-
-Affinity says which CPUs a process may use.
-
-```bash
-taskset -c 0-7 ./prog                  # start on CPUs 0..7
-taskset -cp 8-15 PID                   # move a running process (all its threads: -a)
-taskset -pc PID                        # show affinity list
-numactl --cpunodebind=1 --membind=1 ./prog      # node-level CPU + memory binding (chapter 1.17)
-cat /proc/PID/status | grep -E 'Cpus_allowed_list|Mems_allowed_list'
-python3 -c 'import os; os.sched_setaffinity(0, {0,1,2,3}); print(os.sched_getaffinity(0))'
-```
-
-Affinity passes down to children and to threads created later. A cgroup `cpuset` (section 6) restricts the allowed set from outside, and affinity can only narrow that set, never escape it.
-
-A few pitfalls catch people out.
-
-- Pinning on a shared host can collide with other tenants who pin the same cores, so contention rises while other CPUs sit idle.
-- Pins go stale after hardware or topology changes.
-- Pinning a multithreaded process to fewer cores than it has busy threads causes contention.
-- One thread per physical core avoids SMT contention, so choose deliberately between pinning to both siblings and pinning to one.
-- OpenMP, MKL and BLAS thread pools can oversubscribe, so check `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_PROC_BIND` and `OMP_PLACES`.
-
 ### 5. Control groups: the idea
 
 A **control group**, or **cgroup**, is a kernel mechanism that groups processes and applies resource accounting and limits to the group as a whole. `nice` and `ulimit` act on a single process. A cgroup gives a set of processes a combined budget: these 40 processes together may use at most 4 CPUs and 16 GiB.
@@ -844,34 +441,6 @@ Cgroups are the basis of container limits (Docker `--cpus` and `--memory`) and K
 Cgroups form a **tree** that appears as a special filesystem under `/sys/fs/cgroup`. Each directory is a cgroup, so creating a directory creates a group. The files inside are its interface: `cgroup.procs` lists the member PIDs, and the other files set limits or show statistics. A process belongs to one cgroup at a time, and its children inherit that membership.
 
 Controllers are the resource-specific parts: `cpu`, `cpuset`, `memory`, `io` (`blkio` in v1), `pids`, `hugetlb`, `rdma`, `devices`, `freezer` and `misc`.
-
-#### v1 versus v2
-
-A GPU node that works on one distribution can behave differently on the next, because the cgroup layout may change under your tools. Know which version you run.
-
-| | cgroups v1 | cgroups v2 |
-|---|---|---|
-| Hierarchies | **One hierarchy per controller** (`/sys/fs/cgroup/cpu/`, `/memory/`, ...) | **A single unified hierarchy** |
-| Process membership | A process may sit in a different group in each hierarchy | A process is in **exactly one** cgroup |
-| Mount | many mounts | one `cgroup2` mount at `/sys/fs/cgroup` |
-| Processes in non-leaf groups | Allowed | **"No internal processes" rule**: only leaf cgroups may contain processes when child controllers are enabled |
-| Controller enabling | Implicit by mount | Explicit: write `+cpu +memory` into the parent's `cgroup.subtree_control` |
-| CPU interface | `cpu.shares`, `cpu.cfs_quota_us`/`cpu.cfs_period_us` | `cpu.weight` (1 to 10000, default 100), `cpu.max` ("quota period"), `cpu.stat` |
-| Memory interface | `memory.limit_in_bytes`, `memory.usage_in_bytes` | `memory.max`, `memory.high`, `memory.low`, `memory.min`, `memory.current`, `memory.events`; unified accounting of kernel memory, page cache and swap |
-| I/O | `blkio` (throttle works on direct I/O only) | `io.max`, `io.weight`, works with buffered writeback |
-| Pressure info | none | `*.pressure` (PSI) files per group |
-| Status | Legacy | **Default** on current distributions (RHEL 9, Ubuntu 22.04+, Debian 11+, Fedora) |
-
-v1 gave each controller its own tree. That flexibility was almost never used, and it let controllers interact badly. v2 has one tree, which is easier to reason about and to delegate. Hybrid systems mount both, usually v2 at `/sys/fs/cgroup/unified`.
-
-```bash
-stat -fc %T /sys/fs/cgroup/          # cgroup2fs = pure v2; tmpfs = v1 or hybrid
-cat /proc/self/cgroup                # v2: single line "0::/path"; v1: many lines "N:controller:/path"
-cat /sys/fs/cgroup/cgroup.controllers
-# switch (boot parameter): systemd.unified_cgroup_hierarchy=1 (v2) or =0 (v1)
-```
-
-Older container tooling expects v1: old Docker, Kubernetes before 1.25, some NVIDIA container toolkit and GPU monitoring tools, old cAdvisor, and older Java versions. Check compatibility before you move a fleet to v2.
 
 ### 6. cgroups v2 by hand
 
@@ -907,14 +476,6 @@ Every cgroup has the same core files.
 
 Remove a cgroup with `rmdir`, not `rm -r`, and only when it has no processes and no children.
 
-#### The no-internal-processes rule and delegation
-
-In v2, a cgroup that enables controllers in `cgroup.subtree_control` cannot also hold processes, except the root. A branch can pass resources down, or it can hold a workload, but not both. So `/slice/service-a/` holds processes and `/slice/` only organises them. That is why a container runtime or systemd creates a leaf scope or service for each workload. If `echo +cpu > cgroup.subtree_control` fails with "Device or resource busy", the group still holds processes. Move them into a child first.
-
-Delegation lets an unprivileged user or a container manager run a subtree. You `chown` the directory and the files `cgroup.procs`, `cgroup.subtree_control` and `cgroup.threads` to that owner, or set `Delegate=yes` on a systemd unit. The delegatee can create descendants and set limits within the budget the parent grants, but cannot exceed it. Rootless containers and Kubernetes pods rely on this.
-
-Never run a second manager of the same cgroup tree. A custom script that writes under `/sys/fs/cgroup/system.slice` while systemd owns that tree causes conflicts. That single-writer rule is why the kubelet and the container runtime must use the same cgroup driver (section 9).
-
 ### 7. The CPU controller: weight, quota and throttling
 
 ![CPU weight, quota and throttling](/img/tr/linux-02/12-cpu-weight-quota.jpg)
@@ -948,37 +509,6 @@ Three consequences follow.
 To detect throttling, compare `nr_throttled` with `nr_periods` in `cpu.stat`, and check `throttled_usec`. cAdvisor exposes `container_cpu_cfs_throttled_periods_total` and `container_cpu_cfs_periods_total`. The group's `cpu.pressure` file shows it too.
 
 For latency-sensitive services, a common practice is to set CPU requests, which become weights, and to avoid tight limits. For batch and AI jobs, limits protect your neighbours, but make sure data-loader and communication threads are counted. The CPU Manager static policy gives exclusive cores to Guaranteed pods and makes quota irrelevant for them.
-
-#### cpuset: which CPUs and memory nodes
-
-A quota says how much time a group may use. A cpuset says where that time may be spent. `cpuset.cpus` and `cpuset.mems` restrict the CPUs and NUMA nodes a group may use, and `cpuset.cpus.effective` and `cpuset.mems.effective` show what is actually in force. v2 adds **partitions**: setting `cpuset.cpus.partition` to `root` or `isolated` makes a group with exclusive CPUs, taken out of the parent's scheduler load balancing. That is a runtime alternative to `isolcpus`.
-
-```bash
-echo "+cpuset" | sudo tee /sys/fs/cgroup/cgroup.subtree_control
-echo 4-7 | sudo tee /sys/fs/cgroup/demo/cpuset.cpus
-echo 0   | sudo tee /sys/fs/cgroup/demo/cpuset.mems        # NUMA node 0 only
-cat /sys/fs/cgroup/demo/cpuset.cpus.effective
-```
-
-A cpuset is a hard allow-list with no throttling, so it suits a job that must run on cores 4 to 7. A quota suits a job that may run on any cores, as long as it gets 4 CPUs' worth of time. Slurm's `task/cgroup` and the Kubernetes CPU Manager use cpusets for exclusive cores.
-
-#### Other controllers in brief
-
-| Controller | Key v2 files | Notes |
-|---|---|---|
-| `memory` | `memory.max`, `memory.high`, `memory.low`/`memory.min`, `memory.current`, `memory.stat`, `memory.events`, `memory.swap.max`, `memory.oom.group` | Counts anon, page cache, kernel memory, swap (chapter 1.17). **Pinned/GPU-registered host memory and hugetlbfs count differently**: a data loader with large pinned buffers hits `memory.max` sooner than expected |
-| `io` | `io.max` (`MAJ:MIN rbps= wbps= riops= wiops=`), `io.weight`, `io.latency`, `io.stat` | Works for buffered writes with cgroup-aware writeback |
-| `pids` | `pids.max`, `pids.current` | Stops fork bombs; Kubernetes `podPidsLimit` |
-| `hugetlb` | `hugetlb.2MB.max`, `hugetlb.1GB.max` | Cap huge-page use |
-| `rdma` | `rdma.max`, `rdma.current` | Limits RDMA/IB verbs resources per group |
-| `devices` | v1 `devices.allow/deny`; v2 implemented as **eBPF programs** attached to the cgroup | Which device nodes (e.g. `/dev/nvidia*`) the group may open. This is how runtimes expose GPUs to a container, and why GPU access can break after a v2 migration or a systemd reload that rewrites device rules |
-| `freezer` | v1 `freezer.state`; v2 `cgroup.freeze` | Pause an entire group |
-
-GPUs are not a cgroup controller. Device access is controlled through the devices cgroup, which allows nodes such as `/dev/nvidia0`, `/dev/nvidiactl` and `/dev/nvidia-uvm`. Runtime hooks such as the NVIDIA Container Toolkit complete the picture. GPU quantity is controlled by the Kubernetes device plugin and scheduler, and by Slurm GRES with `ConstrainDevices=yes`.
-
-#### PSI and monitoring per cgroup
-
-Each cgroup has `cpu.pressure`, `memory.pressure` and `io.pressure`, in the form `some avg10=... avg60=... avg300=... total=...`. `some` means at least one task stalled. `full` means all non-idle tasks stalled. Per-cgroup PSI is the best signal that a container is starved for a resource, and it drives `systemd-oomd` and Kubernetes node-pressure eviction. Other tools: `systemd-cgls`, `systemd-cgtop`, `cat /proc/PID/cgroup`, `docker stats`, `kubectl top pod`, `crictl stats`. Before you raise a limit, check the pressure file to confirm which resource is short.
 
 ### 8. Systemd, Docker, Slurm and the cgroup tree
 
@@ -1096,56 +626,6 @@ cat /sys/fs/cgroup/cpu.max
 
 A pod with a 4-CPU quota on a 128-core host starts 128 threads, and they throttle one another. Set the thread count from the quota. Use `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `GOMAXPROCS` (through automaxprocs in Go), `-XX:ActiveProcessorCount` in Java, or `torch.set_num_threads()` in PyTorch.
 
-#### NUMA mismatch with GPU affinity
-
-A pod can have its CPUs on one NUMA node and its GPU on another. Every host-to-device copy then crosses the interconnect, and the GPU waits on the host. The first step is to read the GPU's home node, and then the placement of the process.
-
-```bash
-nvidia-smi topo -m
-cat /sys/bus/pci/devices/0000:3b:00.0/numa_node
-numastat -p <pid>
-taskset -cp <pid>
-```
-
-```text
-        GPU0   GPU1   GPU2   GPU3   CPU Affinity   NUMA Affinity
-GPU0     X     NV12   SYS    SYS    0-31,64-95     0
-GPU1    NV12    X     SYS    SYS    0-31,64-95     0
-GPU2    SYS    SYS     X     NV12   32-63,96-127   1
-GPU3    SYS    SYS    NV12    X     32-63,96-127   1
-numastat -p 41877
-Per-node process memory usage (in MBs) for PID 41877 (python)
-                           Node 0          Node 1           Total
-                  --------------- --------------- ---------------
-Huge                         0.00            0.00            0.00
-Heap                         1.02           18.44           19.46
-Stack                        0.05            0.03            0.08
-Private                      1.09           12.14           13.23
-----------------  --------------- --------------- ---------------
-Total                        2.16           30.61           32.77
-```
-
-Here GPU0 belongs to node 0, while `taskset` shows that the loader is pinned to CPUs 32 to 63 on node 1. Its memory is split across both nodes, and `numa_miss` and `other_node` rise in `numastat`. The fix is to bind each rank to its GPU's node, with `numactl --cpunodebind` and `--membind`. In Kubernetes, set `topologyManagerPolicy: single-numa-node` and `cpuManagerPolicy: static` in the kubelet config (check the file with `grep -i topologymanager /var/lib/kubelet/config.yaml`). Then the scheduler aligns the CPUs, memory and device to one node.
-
-#### Noisy neighbour and CPU steal
-
-A noisy neighbour is another workload that takes the cores your service needs. There are two forms. On a VM, the hypervisor runs other guests on your vCPU, and that shows as `%steal`. On a shared node, another pod's threads run on the same cores, because neither pod has an exclusive cpuset. Your service then waits in the run queue, and its PSI `cpu` value rises.
-
-```bash
-mpstat -P ALL 1                                           # %steal on a VM; one hot CPU
-ps -eo pid,psr,pcpu,comm --sort=-pcpu | head              # psr = the CPU each thread last ran on
-cat /sys/fs/cgroup/kubepods.slice/kubepods-pod3c81a7.slice/cpu.pressure
-crictl stats                                              # CPU per container on the node
-```
-
-The fix depends on the form. For steal, move the VM or ask the platform team for a dedicated host. On a shared node, move the batch job to another node, or cap it with a CPU limit. For the inference service, use Guaranteed QoS with integer CPUs and the static CPU Manager, so it owns its cores. Keep the request in step with the real need, because the request sets the cgroup weight when the node is busy.
-
-#### Interrupts and power caps on the GPU feeder cores
-
-Two more causes often look like a slow service. The first is interrupts. One core at high `%soft` in `mpstat -P ALL 1` means network or storage softirqs are running there, and they steal time from the threads on that core. Check `cat /proc/interrupts` and move the IRQs, as described in the CPU section above.
-
-The second is a power or thermal cap. The clock falls, and the same code runs slower. Check it with `sudo turbostat --quiet --interval 5` and with `dmesg -T | grep -i "clock throttled"`. If the actual frequency is well below the rated one, look at the power limit or the cooling, not the code.
-
 ### 12. Common mistakes
 
 - Treating CPU utilisation as efficiency. Stall cycles count as busy time.
@@ -1157,15 +637,6 @@ The second is a power or thermal cap. The clock falls, and the same code runs sl
 - Assuming `nproc` reflects the container limit.
 - Forgetting that v2 forbids processes in non-leaf groups that have controllers enabled.
 - Disabling mitigations, or enabling `nohz_full`, without understanding the security or kernel-config consequences.
-
-### 13. Interview angles
-
-- "Explain how a Kubernetes CPU limit is enforced, and why a pod can be throttled at 30% average usage." CFS bandwidth, the period, bursts across threads, `nr_throttled`.
-- "cgroup v1 versus v2: what changed, and why does it matter for GPU nodes?" Unified hierarchy, eBPF device control, PSI, delegation, tooling compatibility.
-- "Requests versus limits at the kernel level." Shares or weight versus quota.
-- "How would you give a training job stable CPU performance?" CPU Manager static, Topology Manager, IRQ isolation, governors, SMT, binding to the GPU-local NUMA node, and avoiding quota.
-- "The load average is high but the CPUs are idle." Uninterruptible sleep and I/O.
-- "CFS versus EEVDF in one paragraph."
 
 ### How it fails
 
@@ -1182,72 +653,12 @@ In simple words, these are the CPU failures seen most often, with the check to r
 9. **A pod with a fine average still misses its latency target.** Its threads wait in the run queue behind a neighbour. Check `psr` in `ps` for the neighbour, and the victim's `cpu.pressure`. Give the service exclusive cores, or move the neighbour.
 10. **`nproc` says 128, the container has 4 CPUs, and throughput is poor.** The runtime starts too many threads. Check `os.sched_getaffinity` and `/sys/fs/cgroup/cpu.max`, then set the thread-count variables.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What is the difference between a processor socket, a physical core, an SMT hardware thread, and a logical CPU?</summary>
-
-A processor **socket** (package) holds several physical **cores**. With **SMT** (*Simultaneous Multithreading*, also called Hyper-Threading), each core presents two or more **hardware threads** that share the core's execution units and its L1 and L2 caches. Linux schedules tasks onto each hardware thread as a separate **logical CPU**, which you can see with `nproc` and `lscpu -e`.
-</details>
-
-<details>
-<summary>2. Why can `100%` CPU utilization be inefficient, and what does an `IPC` below `0.5` versus above `1.0` tell you?</summary>
-
-OS CPU utilization counts every non-idle cycle, including the **memory-stall cycles** spent waiting on cache misses or DRAM fetches. An **IPC** (*instructions per cycle*, from `perf stat`) below about `0.5` means the CPU is mostly stalled on memory. The fixes are NUMA binding, huge pages or cache-friendly data layouts. An IPC above about `1.0` to `2.0` means the CPU is busy retiring instructions, and you optimize with better algorithms, SIMD vectorization or compiler flags.
-</details>
-
-<details>
-<summary>3. Name the five Linux scheduling classes in strict priority order and explain the danger of `SCHED_FIFO` / `SCHED_RR`.</summary>
-
-From highest to lowest: (1) **Stop**, (2) **Deadline** (`SCHED_DEADLINE`), (3) **Real-time** (`SCHED_FIFO` and `SCHED_RR`, priorities `1` to `99`), (4) **Fair** (`CFS`/`EEVDF`, covering `SCHED_NORMAL`, `SCHED_BATCH` and `SCHED_IDLE`), and (5) **Idle**. Real-time tasks strictly preempt the Fair class, so a spinning `SCHED_FIFO` thread starves every normal process on that CPU, including `sshd` and your shell. The RT bandwidth limit (`kernel.sched_rt_runtime_us = 950000` of `1000000 µs`) is the safety valve.
-</details>
-
-<details>
-<summary>4. How do `nice` values (`-20` to `+19`) map to scheduler weights, and what does `autogroup` do?</summary>
-
-Each `nice` step changes a task's weight by about `25%`. Nice `0` has weight `1024`, nice `-20` has `88761`, and nice `+19` has `15`. A `nice -5` task gets roughly `3x` the CPU share of a nice `0` task, but only when the two compete on the same CPU. With `kernel.sched_autogroup_enabled`, tasks are grouped by session, so a parallel `make -j` in one terminal does not starve interactive shells in another.
-</details>
-
-<details>
-<summary>5. How does CFS (`vruntime`) pick the next task to run, and what did EEVDF (Linux 6.6+) improve?</summary>
-
-CFS tracks each task's weighted **virtual runtime**, keeps tasks in a red-black tree on each CPU, and always runs the leftmost one, which has the smallest `vruntime`. **EEVDF** first decides which tasks are *eligible*, meaning they have received no more than their fair share, then picks the eligible task with the **earliest virtual deadline**, which depends on the requested slice length and the weight. The result is lower wake-up latency for latency-sensitive threads, without brittle heuristics.
-</details>
-
-<details>
-<summary>6. Why does Linux use per-CPU run queues and scheduling domains, and why is cross-NUMA task migration costly?</summary>
-
-Per-CPU run queues avoid contention on a global scheduler lock and keep a task on the CPU where its L1 and L2 caches are warm. **Scheduling domains** mirror the hardware: SMT siblings, then a shared L3, then the socket, then the NUMA nodes. Load balancing prefers cheap local migrations and strongly resists moving a thread across sockets, because the thread loses its cache state and its local DRAM access.
-</details>
-
-<details>
-<summary>7. What is scheduler (run-queue) latency, and which four tools measure it?</summary>
-
-It is the time a runnable (`R`) task waits in a run queue before it gets onto a CPU. Four tools measure it: `/proc/pressure/cpu` (the PSI `some` value), the `%wait` column from `pidstat -u 1`, `runqlat` and `runqlen` from BCC or bpftrace, and `perf sched record` followed by `perf sched latency`.
-</details>
+### Checkpoint questions
 
 <details>
 <summary>8. What does the Linux load average (`uptime`) actually count, and what does `%steal` in `mpstat` mean?</summary>
 
 Linux counts running and runnable tasks, and also tasks in uninterruptible sleep (`D` state), which wait on disk, NFS or lock I/O. `%steal` in `mpstat -P ALL 1` is the percentage of time a virtual CPU had runnable work, but the hypervisor ran another guest or a host task instead.
-</details>
-
-<details>
-<summary>9. How do hardware interrupts and `softirqs` steal cycles from GPU data loaders, and how do you isolate them?</summary>
-
-NIC and NVMe interrupts run on the core their IRQ is routed to and trigger `NET_RX` and `BLOCK` softirqs. Both preempt the user-space threads on that core, which shows up as `%irq` and `%soft` in `mpstat -P ALL 1` and in `/proc/interrupts`. To isolate the workload cores, set `/proc/irq/N/smp_affinity_list` or the boot parameter `irqaffinity=0-1`, and set `IRQBALANCE_BANNED_CPUS` so `irqbalance` does not move IRQs back onto the GPU-feeding cores.
-</details>
-
-<details>
-<summary>10. Compare boot-time and runtime CPU isolation mechanisms (`isolcpus`, `nohz_full`, `rcu_nocbs`, and `cpuset` partitions).</summary>
-
-`isolcpus=2-15` removes cores from general scheduler load balancing. `nohz_full=2-15` turns off the periodic timer tick when a single task runs on an isolated core. `rcu_nocbs=2-15` moves kernel RCU callback processing to the housekeeping cores. In cgroup v2, setting `cpuset.cpus.partition` to `isolated` creates an exclusive, isolated CPU partition at runtime, with no reboot.
-</details>
-
-<details>
-<summary>11. How do CPU frequency governors (`performance` vs `powersave`) and deep C-states affect GPU cluster workloads?</summary>
-
-Governors, set with `cpupower frequency-set -g performance`, control the P-state clock scaling. Deep idle **C-states** power down a core's logic and add wake-up latency of tens of microseconds when a thread, or an RDMA or GPU completion, wakes the core. GPU nodes therefore run the `performance` governor and cap deep C-states (`processor.max_cstate=1` or `intel_idle.max_cstate=1`) to remove wake-up jitter. Verify actual clocks and any throttling with `sudo turbostat`.
 </details>
 
 <details>
@@ -1257,51 +668,15 @@ Governors, set with `cpupower frequency-set -g performance`, control the P-state
 </details>
 
 <details>
-<summary>13. State the `cgroup v2` "no internal processes" rule and how controllers are enabled down the tree.</summary>
-
-A non-root cgroup that enables controllers for its children, by writing `+cpu +memory` to its `cgroup.subtree_control`, cannot hold processes itself. Processes live only in **leaf** cgroups, and interior nodes only distribute budgets. If the group still lists PIDs in `cgroup.procs`, enabling `subtree_control` fails with `EBUSY` (`Device or resource busy`).
-</details>
-
-<details>
 <summary>14. Contrast `cpu.weight` and `cpu.max` in `cgroup v2`.</summary>
 
 `cpu.weight` (`1` to `10000`, default `100`) matches the Kubernetes `requests.cpu`. It is a work-conserving relative share that divides CPU among competing siblings under contention, and a group can still use `100%` of the idle CPUs when its siblings are quiet. `cpu.max` (`$MAX $PERIOD`, default `max 100000`) matches `limits.cpu`. It is a hard CFS bandwidth ceiling that throttles the group once the quota is spent, even if every other CPU on the machine is idle. Think of `cpu.weight` as a share and `cpu.max` as a fence.
 </details>
 
 <details>
-<summary>15. Explain quantitatively why a container with `cpu.max = "200000 100000"` (`2` CPUs) and `16` threads experiences `87.5 ms` pauses at low average CPU usage.</summary>
-
-The quota grants `200 ms` of total CPU time per `100 ms` period. When `16` threads wake up together, they burn `16 * 12.5 ms = 200 ms` of quota in just **`12.5 ms`** of wall-clock time. The kernel then throttles all `16` threads for the remaining **`87.5 ms`** of the period. The `nr_throttled` and `throttled_usec` counters in `cpu.stat` climb quickly.
-</details>
-
-<details>
-<summary>16. Why do thread pools inside containers often oversubscribe CPUs, and how do you fix it in Python, OpenMP/PyTorch, Go, and Java?</summary>
-
-Inside a container, `/proc/cpuinfo`, `nproc` and `os.cpu_count()` still report the **host's** logical CPU count, such as `128`, not the container's `cpu.max` quota, such as `4`. Runtimes then start `128` threads that throttle each other. Check `len(os.sched_getaffinity(0))` and `/sys/fs/cgroup/cpu.max`, then set `OMP_NUM_THREADS`, `MKL_NUM_THREADS` or `torch.set_num_threads()`. In Go, use `GOMAXPROCS` through `automaxprocs`. In Java, use the container-aware `-XX:ActiveProcessorCount` flag.
-</details>
-
-<details>
-<summary>17. How does `cpuset` (`cpuset.cpus` and `cpuset.mems`) differ from `cpu.max`, and what is `cpuset.cpus.partition=isolated`?</summary>
-
-`cpuset.cpus` and `cpuset.mems` bind a cgroup to specific physical CPU cores and NUMA memory nodes, with no quota time-slicing and no throttling. In `cgroup v2`, `cpuset.cpus.partition=isolated` turns those cores into an exclusive partition, removed from the parent's scheduler load balancing.
-</details>
-
-<details>
-<summary>18. How are GPUs and `/dev/nvidia*` device nodes controlled under `cgroup v1` versus `cgroup v2`?</summary>
-
-The kernel has no `gpu` cgroup controller for GPU compute or memory slices. Container runtimes and Slurm (with `ConstrainDevices=yes`) limit which `/dev/nvidia*` device nodes a cgroup may open. In `cgroup v1` this uses the `devices.allow` and `devices.deny` files. In `cgroup v2` it uses eBPF `BPF_PROG_TYPE_CGROUP_DEVICE` programs attached to the cgroup.
-</details>
-
-<details>
 <summary>19. How does Kubernetes map Pod `requests` and `limits` to QoS classes (`Guaranteed`, `Burstable`, `BestEffort`) and `kubepods.slice`?</summary>
 
 A pod is **`Guaranteed`** when every container sets `requests` equal to `limits` for CPU and memory. It sits under `kubepods-pod<uid>.slice`, with `oom_score_adj` `-997`. A pod is **`Burstable`** when at least one request or limit is set without full equality, and sits under `kubepods-burstable.slice`. A pod is **`BestEffort`** when none is set. It sits under `kubepods-besteffort.slice`, with `oom_score_adj` `1000`. With `--cpu-manager-policy=static` and the Topology Manager, `Guaranteed` pods that request integer CPUs get exclusive, NUMA-aligned `cpuset` cores.
-</details>
-
-<details>
-<summary>20. Why must `kubelet` and `containerd` use the same cgroup driver (`systemd`), and what happens after `systemctl daemon-reload` if GPU CDI/device rules are misconfigured?</summary>
-
-Under the single-writer rule, `systemd` owns `/sys/fs/cgroup`. If the `kubelet` uses `cgroupfs` while `containerd` uses `systemd` (`SystemdCgroup = true`), two managers write conflicting cgroup trees. Also, a `systemctl daemon-reload` can re-evaluate unit device policies and strip the `/dev/nvidia*` eBPF permissions from running containers. The exception is a setup where the NVIDIA Container Toolkit is properly integrated with `containerd`, using `--cdi.enabled` and the `systemd` cgroup driver.
 </details>
 
 ### Console troubleshooting practice

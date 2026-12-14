@@ -3,7 +3,7 @@ id: "tr-k8s-07"
 title: "Bare-metal Kubernetes with kubeadm"
 sidebar_label: "7. Bare-metal Kubernetes"
 sidebar_position: 7
-description: "What managed Kubernetes hides, and how to build, join, network, store, upgrade and troubleshoot a bare-metal cluster with kubeadm, including HA control planes, MetalLB, storage options, air-gapped installs and GPU worker nodes, with console cases."
+description: "What managed Kubernetes hides, and how to build, join, network, expose and troubleshoot a bare-metal cluster with kubeadm, including HA control planes, MetalLB, node lifecycle, with console cases."
 ---
 
 # Bare-metal Kubernetes with kubeadm
@@ -12,28 +12,7 @@ Most engineers learn Kubernetes on a managed service. The provider builds the co
 
 This chapter covers the other side. On bare metal, you own every layer. You pick the operating system, prepare each machine, start the control plane, choose the network plugin, provide the load balancer and the storage, and decide how the machines are replaced. The interview round will probe this, because a GPU cluster in a colocation site or on-premises almost never has a managed control plane behind it.
 
-Each part starts with plain definitions, then the theory, then the depth that an interview round asks for. The lab steps in this chapter were not run on live hardware. Treat each output you see as something to check against your own machines.
-
-## Why this matters for AI infrastructure
-
-Suppose you inherit a GPU cluster and nobody left a runbook. Nobody can tell you which settings were chosen on purpose and which were left at their defaults. A node is misbehaving, and you have no picture of what healthy looks like. Before you can say what is wrong with one node, you need a clear picture of a good one.
-
-Many GPU clusters leave you in exactly this spot. On-premises DGX and HGX systems, colocation sites and some GPU clouds do not give you a managed Kubernetes control plane. You install and run Kubernetes yourself, often with kubeadm, Kubespray, Base Command Manager or a vendor distribution. DGX and HGX are NVIDIA's standard GPU server designs.
-
-Even if you later move to a managed service, building a cluster by hand once teaches you what each component does. You learn what must be true of a node before Kubernetes can run on it. Those things are the kernel modules, the sysctls, swap, the container runtime and cgroups. You also learn how certificates and kubeconfig files fit together. You will meet the same pieces again on the day a worker refuses to join, or the day the network plugin will not start.
-
-## Prerequisites and outcomes
-
-This chapter builds on the Linux chapters, which cover processes, the kernel and the network stack. It also builds on the Kubernetes chapters on the API, pods, networking and storage. Those skills let you read the output of each step, instead of copying commands you do not understand. The list below works as a self-check. If a line feels unfamiliar when you reach it, go back and read that step again slowly, ideally on a virtual machine you can break and rebuild.
-
-- Prepare each node with its OS settings, kernel modules, sysctls, swap, time, hostname, firewall and container runtime, and explain why each step is needed.
-- Install `kubeadm`, `kubelet` and `kubectl` at matching versions and run `kubeadm init` with a config file. Explain every phase and artefact it produces: certificates, kubeconfigs, static pod manifests, bootstrap tokens, and the CoreDNS and kube-proxy add-ons.
-- Install a network plugin (CNI), join workers, label and taint nodes, deploy a test application and Service, and verify cluster health.
-- Build a highly available control plane with three API servers behind a virtual IP or load balancer, using stacked etcd, and add or remove control-plane nodes.
-- Give Services of type LoadBalancer an address on bare metal, and explain the two MetalLB modes.
-- Choose a storage option for bare metal and explain its trade-offs.
-- Add a GPU node and verify GPU scheduling, which previews the GPU part of this round.
-- Troubleshoot the common failure modes of kubeadm clusters.
+Each part starts with plain definitions, then the theory. Treat each output you see as something to check against your own machines.
 
 ## Basics before you start
 
@@ -74,85 +53,6 @@ Bare metal flips that deal. You get full control, and you also get every chore. 
 
 Two terms in that table need a plain definition. Skew means the allowed version gap between the components. A CSI driver is a plug-in that connects storage to Kubernetes, so pods can ask for a volume by name.
 
-### Deployment models
-
-Before you design anything, decide who runs what. A deployment model is the answer to that question. The table below sets the common models side by side. Read the Cons and Fits columns closely, because they show where each model starts to break down.
-
-| Model | Control plane | Nodes | Pros | Cons | Fits |
-|---|---|---|---|---|---|
-| Managed (GKE, EKS, AKS, OKE) | Provider operates the API server, etcd and upgrades | You or provider, using node pools | Fast start, HA control plane, integrated identity, load balancers and storage, service levels | Less control over flags, admission and etcd tuning; limits on size and features; provider release cadence; cost; GPU capacity tied to the provider | Cloud-first teams, elastic GPU in hyperscalers |
-| Managed on GPU clouds (CoreWeave, Nebius and others) | Provider | GPU nodes, often with InfiniBand fabrics | Direct access to GPU and InfiniBand hardware through the Kubernetes API; capacity built for AI | Provider-specific features; fewer surrounding services; check networking and storage integrations | AI-first workloads that need large GPU pools |
-| Self-managed kubeadm or Kubespray | You | You | Full control, runs anywhere (on-premises, colocation), standard Kubernetes | You own HA, etcd, certificates, upgrades and security patches | On-premises DGX or HGX clusters, regulated environments |
-| Distributions (RKE2, K3s, Talos, OpenShift) | You, with opinionated tooling | You | Secure defaults, simpler upgrades, integrated tooling | Distribution conventions, licensing, upgrade lag | Teams that want opinionated operations |
-
-Managed services take most of the work away. You can skip most of the bring-up details, and the provider handles the control plane. Still, you need reliable, repeatable ways to create the clusters.
-
-The biggest risk of a managed service is vendor lock-in. Suppose you design around one provider's services, and that provider raises prices or lets quality slip. You may have few ways out. Spreading across several providers helps a little, but each one exposes Kubernetes features in its own way.
-
-Rolling your own gives you every knob. You choose the Kubernetes version, you can reach every flag on the control plane components, and you can work directly with the machines and the static pod manifests written to disk. That power can hurt you if you do not learn the tool well.
-
-Lean toward a managed service when understanding Kubernetes deeply is too much for your team right now, when running a distributed system that the business depends on feels risky, and when the vendor's limits are acceptable. Lean toward rolling your own when vendor restrictions make you uneasy, when you need hardware features the provider does not offer, or when you want to build one platform that works the same on every provider.
-
-A common pattern combines the two. Managed Kubernetes in the cloud handles elastic or secondary capacity. Self-managed or provider-managed bare-metal clusters run the main training fleet. GitOps, which means the cluster state lives in Git and a controller applies it, keeps the two consistent.
-
-### Prebuilt installer or custom automation
-
-Whichever path you choose, automation is the guiding principle. An engineer who runs the same routine steps by hand every week is not spending that time on new work. People also make mistakes, and one wrong step can break a cluster. Spending engineering time up front to automate deployments pays back in saved toil and less troubleshooting later.
-
-A prebuilt installer is a ready-made tool that builds a cluster for you. Kubespray is one, and it runs kubeadm under Ansible. Some commercial installers come with support staff. Even with an installer, you still write some custom automation, for example to connect the cluster to your ticketing tool, identity provider and monitoring.
-
-Building your own installer makes sense only when you have several engineers to spare, engineers with deep Kubernetes experience on staff, and requirements that no installer meets. Start from the platform requirements that your application teams give you. Give those teams early test versions, and keep a tight feedback loop. A platform that nobody tried during the build is a platform that nobody adopts later.
-
-### Bare metal versus virtualized
-
-You may wonder whether a virtual machine layer is needed at all, since containers already do much of the same job. The answer is not necessarily. Kubernetes works well on bare metal and on virtualized hosts. Choose the medium by the problems each technology solves, and by your team's experience with it.
-
-Virtual machines let you clone machines and run several operating systems on one server. You can size resources to each application and change settings without disrupting the server. Upgrading one host does not touch the others on the same hardware. Virtualization adds overhead, though. Latency-sensitive applications may prefer bare metal. Telecom networks at the edge may want to work directly against the hardware.
-
-Kubernetes pushes the point of interaction higher still. An operator sees the machines as a pool of compute. Workloads declare what they need, and the scheduler places them. The underlying computers still matter. Clusters connect to infrastructure at several points. Many use CSI drivers to reach storage systems. Infrastructure management projects can request new hosts and join them to the cluster. Most often, organizations rely on cloud provider integrations, called CPIs, which do extra work such as provisioning load balancers outside the cluster.
-
-Leaving virtualization behind means losing conveniences that Kubernetes does not solve by itself. Success on bare metal brings its own challenges:
-
-- Large nodes. Larger nodes usually run more pods, and with thousands of pods per node, operations get harder. Draining a node for an in-place upgrade can trigger more than a thousand rescheduling events.
-- Dynamic scaling. You need new nodes up quickly as workload or traffic changes, and a physical server takes far longer than a virtual machine to arrive.
-- Image provisioning. You bake and distribute machine images quickly, so cluster nodes stay as immutable as possible.
-- No load balancer API. You must route traffic from outside the cluster to the pod network inside it.
-- Less mature storage integration. Getting network-attached storage to pods takes more work.
-- Multitenant security. With hypervisors, security-sensitive containers can run on dedicated virtual machines. On bare metal, you isolate tenants with namespaces, policies and sometimes separate clusters.
-
-These challenges can be solved. Load balancer gaps can be handled with projects such as kube-vip or MetalLB, and storage can come from a Ceph cluster. Still, containers are not a new kind of virtualization. In most implementations, they use Linux kernel features to make processes feel isolated from each other on the same host.
-
-Choosing among cloud virtual machines, on-premises virtualization and bare metal comes down to two things. The first is what your workloads need. The second is what your team already knows how to run. If you are weighing Kubernetes as a stand-in for a virtualization stack, first pin down what Kubernetes fixes for you. Learning to run Kubernetes is already a big effort, and changing the infrastructure under it adds effort and risk.
-
-### Compute infrastructure
-
-A Kubernetes cluster needs machines, and managing pools of them is the core job. Early on, you choose the machine types. That means how many cores, how much memory, how much local storage, what grade of network interface, and whether you need specialized devices such as GPUs. The software you plan to run drives these answers.
-
-Consider these machine types:
-
-- etcd machines (optional). Only needed if you run a dedicated etcd cluster. These machines should prioritize disk speed. Never use old spinning disks. Give etcd its own disk, so it does not compete with the operating system or other programs. Keep the machines close on the network, to reduce latency between them.
-- Control plane nodes (required). These machines run only control plane components. Use general-purpose machines, sized and numbered for the expected cluster size and your failure tolerance. The scheduler and controller manager each have one active leader at a time, so adding replicas does not raise their capacity. If they starve, give each machine more compute. If you run etcd on these machines, the same etcd considerations apply.
-- Worker nodes (required). General-purpose machines that host everything that is not control plane.
-- Memory-optimized nodes (optional). For workloads whose memory profile does not suit general-purpose nodes. A general-purpose AWS M5 instance has a ratio of 1 CPU to 4 GiB of memory. A workload that uses 1 CPU to 8 GiB leaves CPU unused on that shape. The R5 instance, at 1 CPU to 8 GiB, fits that workload.
-- Compute-optimized nodes (optional). For workloads that fit a compute-heavy shape, such as the C5 instance type at 1 CPU to 2 GiB.
-- Specialized hardware nodes (optional). GPUs are the most common request. If machine learning workloads need specialized hardware, add a node pool and target those nodes for those workloads.
-
-### Networking infrastructure
-
-Networking is easy to brush off as an implementation detail, but it can change your deployment model. Design for these elements.
-
-Routability comes first. You almost never want cluster nodes exposed to the public internet. A well-secured jump host, which is a hardened machine you SSH through, is a low-cost way in. The private network raises deeper questions. Storage arrays, internal container registries, CI/CD systems, internal DNS and internal time servers all need connectivity. Your cluster still usually needs some public resources, such as public container registries, even if that path runs through an outbound proxy.
-
-If outbound internet access is out of the question, container images and system packages must reach the cluster another way. Part 10 of this chapter covers that case.
-
-Redundancy is the second element. An availability zone (AZ) is a datacenter with its own power, backup and network connection. Two subnets in one building that share one power supply do not make two AZs. Two separate datacenters close together, joined by a fast link, do. Two AZs is good, and three is better.
-
-Control plane nodes spread across AZs give the cluster a backup for its own management. Your workloads do not depend on the control plane to keep running. A control plane failure leaves running pods alone. What it blocks is change, because you cannot easily create, scale or update anything until it returns. Treat it as a serious incident, but understand that it differs from an outage that customers can see.
-
-Load balancing is the third element. You need a load balancer in front of the Kubernetes API servers. If you can provision one through an API, create and configure it as part of the control plane build. You almost certainly will not expose the API to the public internet. Remote access is usually done through a VPN into the cluster's local network. Publicly exposed workloads need a separate load balancer connected to the cluster's ingress. One ingress load balancer serves most incoming requests, so adding one per workload adds little value. With a dedicated etcd cluster, skip the load balancer between the API servers and etcd, because the API server's etcd client connects to each member directly.
-
-Settle the address ranges, the control plane endpoint and the zone layout before you run `kubeadm init`. These are the choices you cannot easily undo.
-
 ### How it fails
 
 1. A cluster is built with no endpoint name for the API. Adding control-plane nodes later means editing certificates and every kubeconfig. Check the endpoint in `kubeadm-config` before the first join, and set it at init.
@@ -169,12 +69,6 @@ In simple words, planning means choosing the things you cannot easily change lat
 Two terms appear here. A CIDR is a block of IP addresses, written as a network address and a prefix length, such as `10.244.0.0/16`. The prefix length says how many addresses the block holds. A `/16` holds 65,536 addresses. A subnet is a smaller block carved from a larger one.
 
 A tiny example. Your office network uses `10.0.0.0/24`. You choose the pod network `10.244.0.0/16` and the Service network `10.96.0.0/12`. None of the three blocks overlap. If the pod network overlapped the office network, a packet for a laptop on the office network could be sent into the cluster instead.
-
-### 2.1 Kubernetes version
-
-Use one minor version for `kubeadm`, `kubelet` and `kubectl`. Think of them as three parts of one machine. A mismatched part may still run, but it does not run the way the designers tested it.
-
-The skew policy sets how far apart the parts can be. In recent releases, kubelet may be up to three minor versions older than the API server. kubectl may be one version older or newer. The API server is always the newest part, so you upgrade it first. The details of upgrades are in the operations chapter of this round.
 
 ### 2.2 Pod CIDR and Service CIDR
 
@@ -214,19 +108,6 @@ Each node also needs DNS or `/etc/hosts` entries, so the names resolve. The tabl
 
 Only the control plane nodes need the etcd ports. Workers need the kubelet port and the NodePort range, and the CNI row applies to every node. VXLAN is a way to wrap pod traffic inside ordinary network packets. BGP is the routing protocol that some CNIs and load balancers use to announce routes. When a node cannot join, this table is the first place to look.
 
-### 2.7 Settle the plan before you install
-
-Write the plan down. The list below is the minimum set.
-
-- The Kubernetes version, and the version of each tool.
-- The pod CIDR and the Service CIDR, checked against every existing network.
-- The API name and VIP, and the address each control-plane node will use.
-- The CNI you will install, and its required settings.
-- The container runtime and its cgroup driver.
-- The zone or rack layout, and how many control-plane nodes sit in each one.
-
-Store the plan in Git next to the kubeadm configuration. A plan in a document nobody reads is no plan at all.
-
 ### How it fails
 
 1. The pod CIDR overlaps the office VPN. Traffic to a laptop goes into the cluster. Check the routes on a node with `ip route`, and compare them with the plan.
@@ -245,30 +126,6 @@ Four terms come up here. Swap is disk space the kernel uses as extra memory. A k
 A tiny example makes the point. You run `swapoff -a` and reboot the node. The kubelet starts. You forget to disable swap in `/etc/fstab`, and the next reboot turns swap back on. The kubelet then refuses to start, and the cause is not obvious. This is why the steps below edit both the running system and the boot settings.
 
 Work through this preparation on each machine, as root or with `sudo`. Use the same steps for control-plane nodes and workers. The names and versions in the commands are examples, so check them against current documentation.
-
-### 3.1 Hostnames, name resolution and time
-
-Give each machine its name, and make the names resolve on every node.
-
-```bash
-# 1. Hostnames and name resolution
-sudo hostnamectl set-hostname cp1
-cat <<EOF | sudo tee -a /etc/hosts
-10.0.0.11 cp1
-10.0.0.12 cp2
-10.0.0.13 cp3
-10.0.0.21 w1
-10.0.0.22 w2
-10.0.0.100 k8s-api.lab.local
-EOF
-
-# 2. Time sync (certificates and etcd need accurate clocks)
-sudo apt-get update && sudo apt-get install -y chrony && sudo systemctl enable --now chrony
-```
-
-The `/etc/hosts` entries work for a lab. A real cluster usually uses a DNS server, and the nodes must use that server too. Time sync matters because certificates have a start and an end date. A certificate that looks "not yet valid" to one node, because its clock runs behind, fails every handshake with that node. etcd also uses timing to decide that a member has failed.
-
-Chrony is a time daemon that keeps the clock synced with time servers. You check it with `chronyc tracking`, which shows the offset from the server, and `chronyc sources`, which lists the servers in use. Part 10 covers time and DNS in more depth.
 
 ### 3.2 Disable swap
 
@@ -315,26 +172,6 @@ Pod traffic crosses a Linux bridge on its way between containers and the host. B
 
 The inotify limits prevent "too many open files" errors for the kubelet and for log shippers on busy nodes. The `vm.max_map_count` value is needed by some search and database workloads, and it is a common reason an operator tunes a node. The file in `/etc/sysctl.d/` keeps the values across reboots, and `sysctl --system` loads all such files now.
 
-### 3.5 Verify cgroups and identifiers
-
-```bash
-# 6. Verify cgroup v2 and unique identifiers
-stat -fc %T /sys/fs/cgroup           # cgroup2fs
-cat /sys/class/dmi/id/product_uuid
-ip link show | grep link/ether       # MACs unique across nodes
-```
-
-The first command checks the cgroup version. The answer `cgroup2fs` means cgroup v2 is in use. Modern kubelets expect cgroup v2, and a node on the old version needs extra attention. The second command prints the `product_uuid`. The third lists the MAC addresses of the network cards. Compare these values on every node. They must differ from each other.
-
-### 3.6 Firewall
-
-```bash
-# 7. Firewall: either allow the ports above or disable ufw/firewalld in a lab
-sudo ufw disable 2>/dev/null || true
-```
-
-In a lab, the simplest path is to turn the host firewall off. In production, leave the firewall on and open the ports from the table in Part 2. A host firewall that silently drops traffic is one of the most common reasons a worker never joins. Check the rules with the firewall tool your distribution uses before you blame the cluster.
-
 ### 3.7 Container runtime (containerd)
 
 The runtime is the piece that actually starts containers. The kubelet does not start containers itself. It asks the runtime through a standard interface called CRI, the Container Runtime Interface. Install the runtime, switch it to the systemd cgroup driver, and point `crictl` at its socket. The crictl tool is a debugging tool that talks to the same socket, so you can see what the runtime sees.
@@ -351,7 +188,7 @@ sudo crictl config --set runtime-endpoint=unix:///run/containerd/containerd.sock
 
 The `sed` line is the one that matters most. It changes `SystemdCgroup` from `false` to `true`, so containerd hands resource limits to systemd. systemd is the init system on most Linux distributions, and the kubelet uses it too. If the two disagree, you get a node that runs, but whose resource accounting is split between two managers. That split shows up later as strange memory numbers and as restarts that do not match the limits you set.
 
-The sandbox image is the small pause container that holds each pod's network namespace. A network namespace is a private copy of the network stack for one group of processes. Pointing the sandbox image at a mirror matters in an air-gapped install, covered in Part 10.
+The sandbox image is the small pause container that holds each pod's network namespace. A network namespace is a private copy of the network stack for one group of processes. In a network with no internet access, point the sandbox image at a private mirror.
 
 To check the runtime, run `sudo crictl info`. It prints the runtime status and the configuration it loaded. Look for `SystemdCgroup` set to true in the output, and for a ready status on the runtime.
 
@@ -374,22 +211,6 @@ Picture a Friday night security patch that quietly upgrades kubelet on one node.
 
 Match the repository minor version to the one you intend to run, because the URL includes it. The old `apt.kubernetes.io` repositories are deprecated. The kubelet crash-loops right after you install it, and that is normal. It waits for a configuration file that only `kubeadm init` or `kubeadm join` creates. If you see restarts before you have run either command, you are seeing the expected state.
 
-### 3.9 What to install on each machine
-
-Start with the operating system. Pick a Linux distribution that the community commonly runs Kubernetes on and tests against. Ubuntu, RHEL and its clones are common picks. A distribution built for containers, such as Flatcar Container Linux, is designed for this job and needs less maintenance. Enterprise support for another distribution also works, as long as you invest time in testing it.
-
-Next, you need a container runtime, such as containerd. When you run containers, you must have one.
-
-Then comes the kubelet, the agent that connects Kubernetes to the containers it runs. You install it on each machine as a normal program on the host. Some people run the kubelet inside a container. That only complicates things, so avoid it. Put the kubelet on the host and run everything else in containers.
-
-So far you have an operating system, a container runtime and an agent that talks to that runtime. The kubelet can start containers, but without a control plane it does not know which pods to run. This is where kubeadm and static pods come in. kubeadm is widely adopted and runs in many enterprise production systems. It is a command-line program that writes the static pod manifests needed to bring Kubernetes up. The kubelet watches a directory on the host and runs any pod manifest it finds there. kubeadm configures the kubelet and places the manifests. That bootstraps the core control plane components: etcd, the API server, the scheduler and the controller manager.
-
-After that, the kubelet takes further instructions from pod objects submitted to the API. kubeadm also generates bootstrap tokens, which let you join other nodes to the new cluster securely.
-
-Last, you need a way to automate these steps. Some teams use the Cluster API project, which uses custom resources and controllers for this job. Many teams use a short script or a configuration management tool that calls kubeadm. Its main job is to run kubeadm with the right settings. When a machine boots, arguments tell that tool how to bootstrap Kubernetes. The tool needs to know whether to create a new cluster with `kubeadm init` or join an existing one with `kubeadm join`.
-
-The bootstrap token needs a safe home. Store it in a secret store, and fetch it at join time. Tokens make sure only approved machines join your cluster, so handle them with care.
-
 ### 3.10 Static pods and the control plane
 
 The static manifests used to start a cluster should include the essential control plane components: etcd, the API server, the scheduler and the controller manager. A static pod is a pod that the kubelet runs from a file on disk, and not from the API. Custom static pods are allowed, but keep that list short. Include only pods that must run before the API is up. Anything that can wait for the API should be installed through it.
@@ -408,7 +229,7 @@ kubeadm also generates self-signed certificates for the connections between cont
 2. Pods can reach each other on one node, but Services fail. The bridge sysctl was never set. Check `sysctl net.bridge.bridge-nf-call-iptables`, and load the modules.
 3. A security update upgrades kubelet on one worker. The worker reports a version the rest of the cluster does not match. Check `apt-mark showhold`, and check the kubelet version on each node with `kubectl get nodes -o wide`.
 4. containerd runs with the default cgroup driver, so the kubelet and the runtime disagree. Resource numbers look wrong, and the kubelet logs a cgroup mismatch. Check `SystemdCgroup` in the containerd config.
-5. A node is cloned from a template, and the clone keeps the same machine ID. The cluster sees one machine where there should be two. Check the identifiers in section 3.5 on each node.
+5. A node is cloned from a template, and the clone keeps the same machine ID. The cluster sees one machine where there should be two. Check the identifiers (hostname, MAC address, product_uuid) on each node.
 
 ## 4. Initialise the first control plane and install a CNI
 
@@ -485,27 +306,6 @@ kubectl get nodes         # cp1 NotReady until a CNI is installed
 On a fresh install, `kubectl get nodes` shows cp1 as NotReady. That is expected until you install a CNI. The node is running, and the API answers, but the node has no network yet, so it reports itself as not ready. If you see NotReady and nothing else, you are on track. If you see anything about a failed init, go to the troubleshooting guide in Part 13 before you try again.
 
 The `--upload-certs` flag stores the control-plane keys in the cluster for a short time, so other control-plane nodes can join. The output prints a certificate key for that purpose. Keep it safe, because it expires after two hours.
-
-### 4.3 What kubeadm init did, phase by phase
-
-Think of `kubeadm init` as a set of workers building a house in a fixed order. Each phase depends on the one before it. You cannot write the static pod manifests before the certificates exist, and the certificates are useless until the kubelet can run them.
-
-| Phase | Result |
-|---|---|
-| `preflight` | Checks: root, ports free, swap off, runtime reachable, kernel modules, cgroup driver |
-| `certs` | Cluster CA, API server serving cert (with SANs), kubelet client, front-proxy CA and cert, etcd CA, server and peer certs, service-account key pair in `/etc/kubernetes/pki` (leaf certs valid 1 year by default, CA 10 years) |
-| `kubeconfig` | `admin.conf`, `super-admin.conf`, `kubelet.conf`, `controller-manager.conf` and `scheduler.conf` in `/etc/kubernetes` |
-| `kubelet-start` | Writes `/var/lib/kubelet/config.yaml` and flags, and starts the kubelet |
-| `control-plane` | Writes static pod manifests `kube-apiserver.yaml`, `kube-controller-manager.yaml` and `kube-scheduler.yaml` in `/etc/kubernetes/manifests`; the kubelet runs them |
-| `etcd` | Static pod manifest for the local etcd member |
-| `upload-config` and `upload-certs` | Stores the ClusterConfiguration in a ConfigMap (`kube-system/kubeadm-config`). Optionally encrypts the control-plane certs in a Secret for joining other control-plane nodes (valid 2 hours) |
-| `mark-control-plane` | Labels the node `node-role.kubernetes.io/control-plane` and taints it `NoSchedule` |
-| `bootstrap-token` | Creates a bootstrap token Secret for workers to join, and the RBAC rules for TLS bootstrapping and CSR auto-approval |
-| `addon` | Installs CoreDNS (a Deployment) and kube-proxy (a DaemonSet) |
-
-Some terms in that table need a plain definition. A CA, or certificate authority, is the key that signs other certificates. A front-proxy CA signs the certificates used when the API server talks to extension servers. A DaemonSet runs one copy of a pod on every node. A Deployment runs a set number of copies anywhere in the cluster.
-
-Two numbers in that table are worth remembering. Leaf certificates last one year by default, while the CA lasts ten years. The uploaded control-plane certificates expire after two hours. The two lifetimes differ for a reason. The CA is the root of trust, so it changes rarely. Leaf certificates go to individual components, so they expire sooner and get renewed more often. The two-hour window is a security choice. The control-plane keys sit in a Secret only as long as you need them to join a second control-plane node. Certificate renewal is covered in the operations chapter of this round.
 
 ### 4.4 Look at what init produced
 
@@ -611,22 +411,6 @@ sudo kubeadm join k8s-api.lab.local:6443 --token abcdef.0123456789abcdef \
 
 You can also put the same settings in a join configuration file, which is repeatable. It holds `discovery.bootstrapToken`, `nodeRegistration` and `kubeletExtraArgs`. The `--discovery-token-ca-cert-hash` flag pins the cluster CA. That stops a worker from joining a rogue API server. Without the pin, an attacker who sits between the worker and the real endpoint could present a fake API server and collect the token.
 
-### 5.3 How the worker gets its identity
-
-Here is what happens next. The kubelet performs TLS bootstrapping. In plain words, it uses the invitation to ask the cluster for its own identity. It uses the bootstrap token to submit a certificate signing request (CSR) for a client certificate. A CSR is a formal request for a signed certificate. The controller manager's CSR approver signs it. Then the kubelet writes `/etc/kubernetes/kubelet.conf` and registers the Node object. From that point on, the node has its own identity and no longer needs the shared invitation.
-
-Serving certificates are different. With `serverTLSBootstrap: true`, the kubelet serving CSRs need manual approval, using `kubectl get csr` and `kubectl certificate approve <name>`. Without that approval, `kubectl logs` and `kubectl exec` fail certificate verification. This is the step people forget. The node joins and reports Ready, so everything looks fine until someone tries to read a log.
-
-```bash
-kubectl get nodes -o wide
-kubectl label node w1 node-role.kubernetes.io/worker=
-kubectl get csr
-```
-
-The first command confirms that the worker is registered and shows its internal address. The second gives it a worker role label, so `kubectl get nodes` shows the role in a column. The third lists the certificate requests. Any serving request that is still pending needs the approval step above.
-
-Approve the serving certificate requests and label each worker before you consider the join done.
-
 ### 5.4 Verify the cluster
 
 Before you call the cluster finished, run a set of checks that cover nodes, system pods, DNS and networking. The commands below deploy a small test workload and then probe it from several angles.
@@ -643,7 +427,7 @@ kubectl create deployment web --image=nginx:1.27 --replicas=4
 kubectl get pods -o wide                                   # spread across workers
 kubectl run -it --rm dns --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default
 kubectl run -it --rm net --image=nicolaka/netshoot --restart=Never -- curl -s web.default.svc.cluster.local
-kubectl top nodes                                          # needs metrics-server (installed in section 5.8)
+kubectl top nodes                                          # needs metrics-server installed
 ```
 
 Start with the first three lines. They ask whether each node is Ready, whether every system pod runs, and whether the API server reports itself healthy. The next block tests the data path. A pod runs, a Service exposes it on a node port, and you reach it from outside the cluster. The deployment spreads four replicas across the workers, so the wide output shows whether the scheduler used more than one node.
@@ -652,87 +436,13 @@ The DNS check runs a throwaway pod that asks the cluster to resolve `kubernetes.
 
 Turn these checks into a smoke test you can rerun. A smoke test is a quick check that the basics work. Use this list: all nodes Ready; all kube-system pods Running; DNS resolves; pod-to-pod works across nodes; the Service ClusterIP and NodePort answer; and a PVC binds, after you install a storage provisioner. Rerun the set after every change, because a change that breaks DNS will not announce itself.
 
-### 5.5 Everyday kubectl workflows
-
-Once `$HOME/.kube/config` is in place, four kubectl workflows save time on a new cluster. You can skip them, but you will type the long form many times if you do.
-
-Contexts save a default namespace. Instead of typing `--namespace` on every command, save a context that binds one, and then switch to it.
-
-```bash
-kubectl config set-context my-context --namespace=mystuff
-kubectl config use-context my-context
-```
-
-kubectl apply stores the previous declarative configuration in the `kubectl.kubernetes.io/last-applied-configuration` annotation on each object. It uses that record to compute three-way merges on future applies. A three-way merge compares the old file, the new file and the live object. You can inspect or change that recorded state directly.
-
-```bash
-kubectl apply -f myobj.yaml view-last-applied
-kubectl apply -f myobj.yaml edit-last-applied
-kubectl apply -f myobj.yaml set-last-applied
-```
-
-Attaching to a running container process is different from running a command in it. A minimal container may have no `/bin/sh` or `bash` for `kubectl exec` to use. In that case, `kubectl attach -it <pod-name>` attaches your terminal to PID 1's standard input and output. PID 1 is the first process in the container. Think of it as `kubectl logs -f` plus the ability to type input.
-
-Bash tab completion helps with long resource names. Install the `bash-completion` package first, with `apt-get install bash-completion`, `yum install bash-completion` or `brew install bash-completion`. Then enable completion for the current shell, or save it in your `.bashrc`.
-
-```bash
-source <(kubectl completion bash)
-echo "source <(kubectl completion bash)" >> ${HOME}/.bashrc
-```
-
-Pick the context you will use for the rest of the lab, and switch to it before you run more commands.
-
-### 5.6 Deleting objects
-
-Suppose you applied a test manifest last week and now want the cluster clean again. You can remove what it created by pointing kubectl at the same file. The object's type comes from the file, so you do not repeat it. You can also delete by resource type and name.
-
-```bash
-kubectl delete -f obj.yaml
-kubectl delete <resource-name> <obj-name>
-```
-
-Be careful with this command. kubectl does not ask you to confirm a deletion. Once you issue the command, the object is deleted, and there is no undo. Check the name before you press Enter, and when you are unsure, run `kubectl get` on the same name first.
-
-### 5.7 Graphical and editor tools
-
-Not everyone wants to work only in a terminal. Plug-ins for several editors connect Kubernetes to the editor you already use. Managed Kubernetes services also offer a web console. Open source dashboards exist too, including Rancher and Headlamp. Keep kubectl in your toolkit as well. A dashboard shows you the cluster quickly. The command line is the tool you can script, repeat and paste into a runbook.
-
-### 5.8 Day-one add-ons
-
-A fresh cluster can schedule pods and serve traffic, but it cannot yet show its own health, store data or accept outside traffic on a real address. Those features come from add-ons. Think of them as furniture delivered after the house is built. The house works without them, and it is much harder to live in without them.
-
-```bash
-# metrics-server (kubectl top, HPA); on kubeadm labs add --kubelet-insecure-tls only if you did not approve kubelet serving CSRs
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-# a storage provisioner for labs (local-path); production uses CSI (Part 8)
-kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.28/deploy/local-path-storage.yaml
-kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
-# ingress controller + load balancer for bare metal: MetalLB (L2 or BGP) + ingress-nginx (Part 7)
-```
-
-The first command installs metrics-server, which gives `kubectl top` and the autoscaler the numbers they need. The `--kubelet-insecure-tls` flag skips the check on the kubelet certificate. Use it only in a lab, and only if you have not approved the serving CSRs.
-
-The local-path provisioner creates a volume on the node's own disk when a claim asks for one. That is fine for a lab, because the data stays on one machine. The patch makes that provisioner the default, so claims without an explicit class still bind. The last line is a reminder. A bare-metal cluster has no cloud load balancer to hand out an address, so you need MetalLB or a similar tool.
-
-Commit the manifests and values to Git, and reconcile them with GitOps, rather than applying them by hand. A manifest in Git can be reviewed, repeated and rebuilt. A command typed once into a terminal cannot.
-
-### 5.9 How add-ons get installed
-
-Once kubeadm finishes, the cluster is still not a production platform. Add-ons turn a raw Kubernetes cluster into a platform that people can use. Plan add-ons as part of the deployment model. Manage and version them together with the cluster, and treat Kubernetes plus its add-ons as one package that is tested and released together. Components depend on each other's versions and settings, so the set moves as a unit.
-
-Kubeadm installs the required add-ons that the conformance tests need. Those include cluster DNS and kube-proxy, which implements Kubernetes Service resources. A conformance test is a suite that checks a cluster behaves the way the Kubernetes specification says. Many more critical components must be installed after kubeadm finishes. The most obvious is a CNI plugin, since a cluster is not much use without a pod network.
-
-There are three common ways to install add-ons. A continuous delivery pipeline built on a tool such as Jenkins can run the installation steps when a new cluster is created. An operator extends the API with custom resources that define the add-ons and their versions, and a controller installs them from the spec. GitOps stores the add-on definitions in Git, and a controller applies them to the cluster.
-
-The operator approach gives a central source of truth, and it keeps managing the add-ons after the install is done. The drawback is the complexity of building and maintaining that software. Take on that complexity only if you will use it for day-two upgrades and ongoing management. Otherwise, stick with the tools your team knows.
-
 ### How it fails
 
 1. The join token expired after 24 hours. The join fails with a message about an invalid token. Create a new token with `kubeadm token create --print-join-command`.
 2. The CA hash is wrong, or the endpoint name does not resolve. The join stops with a message about the identity of the API server. Check the hash with the openssl command in section 5.1, and check the name with `getent hosts k8s-api.lab.local`.
 3. The worker joins and shows Ready, but `kubectl logs` fails for every pod on it. The serving CSRs were never approved. Run `kubectl get csr` and approve the pending requests.
 4. The smoke test passes on one node, and cross-node pod traffic fails. The CNI overlay port is blocked, or the MTU is wrong. Check the port table in Part 2.
-5. A DNS check fails, and everything else passes. CoreDNS is stuck Pending or crash-looping. Check the CoreDNS pods and the node's resolver setup in Part 10.
+5. A DNS check fails, and everything else passes. CoreDNS is stuck Pending or crash-looping. Check the CoreDNS pods and the node's resolver setup (the systemd-resolved stub address 127.0.0.53 is the classic cause).
 
 ## 6. High availability control plane and adding a control-plane node
 
@@ -775,12 +485,6 @@ The first line sets the VIP and the network interface. The `ctr` tool is the low
 
 Note that kube-vip on kubeadm 1.29 and later needs a workaround during the first init, because the admin kubeconfig lacks a permission that kube-vip requests at start. The workaround uses the `super-admin.conf` file that kubeadm writes. Follow the project's current documentation for the exact steps, because the details change between releases.
 
-### 6.3 The API VIP with HAProxy and keepalived
-
-HAProxy with keepalived is the classic alternative. HAProxy is a load balancer that forwards connections to healthy API servers. keepalived is a daemon that moves the VIP between machines using the VRRP protocol. VRRP is a standard for sharing one address between routers or servers. You can run HAProxy and keepalived on dedicated machines or on the control-plane nodes. Cloud-hosted virtual machines can use the cloud's own load balancer instead.
-
-The difference from kube-vip is where the work happens. kube-vip keeps the VIP alive, and the API servers answer directly. HAProxy adds a layer that checks each API server and sends traffic only to healthy ones. Choose the one your team can operate. Either way, the VIP name goes into `controlPlaneEndpoint`.
-
 ### 6.4 Join additional control-plane nodes
 
 Join the other two control-plane nodes with a certificate key from the init, or create a new key. The certificate key is the password that unlocks the shared control-plane secrets. Those secrets include the CA keys that the new node needs in order to issue its own certificates. That is why the key expires. It is valid only for a short window, so a leaked key stops working quickly.
@@ -812,27 +516,15 @@ kubectl -n kube-system exec etcd-cp1 -- etcdctl --endpoints=https://127.0.0.1:23
 
 The first command shows the nodes. The second lists the etcd pods. The third asks etcd itself who its members are. It uses the peer certificate, which is the certificate the members use to talk to each other. The member list should show three members, all started. The failover test checks the VIP and the leader election. When you power off cp1, the VIP should move to another node, and the scheduler and controller manager leaders should move too. The lease objects in `kube-system` show who holds each leader role.
 
-### 6.6 Running HA day to day
-
-Keep an odd number of control-plane nodes. The reason is quorum. Spread the nodes across failure domains, meaning separate racks, power feeds or zones. Back up etcd on a schedule, as covered in the operations chapter.
-
-When an etcd member fails, replace it. The steps are to remove the dead member from etcd, delete its Node object, provision a fresh host, and join it as a control-plane node. The order matters for quorum. Confirm the healthy members first, and only then change membership.
-
-Control-plane nodes carry a `NoSchedule` taint. That taint keeps ordinary workloads off the control plane, so the control plane has the room it needs. You may remove it only in labs, using `kubectl taint nodes --all node-role.kubernetes.io/control-plane-`. Decide your control-plane count now, and keep it odd.
-
 ### 6.7 Replacing a lost control-plane node
 
-Section 6.6 gives the outline. Here is the order in more detail for a stacked three-node cluster where cp2 has failed for good.
+Here is the order in more detail for a stacked three-node cluster where cp2 has failed for good.
 
 First, confirm that cp1 and cp3 are healthy. Two of three members is a quorum, so the cluster still works. Check the etcd member list from cp1. Delete the dead Node object with `kubectl delete node cp2`. Then find the dead member's ID in the member list and remove it with `etcdctl member remove <cp2-member-id>`. Older releases may also keep an entry for the dead member in the `kubeadm-config` ConfigMap, and you should clean that up if it is present.
 
 Then provision a fresh replacement host with the same preparation as the others. Run `kubeadm init phase upload-certs --upload-certs` on cp1 to get a new certificate key, and join the new node with `kubeadm join ... --control-plane --certificate-key <key>`. Check the member list again, and confirm three started members.
 
 The order between deleting the Node object and removing the etcd member is a choice, and both orders appear in practice. The rule that does not change is that you never let the cluster drop below quorum while you work. Never add a new member while the old dead one still counts in the vote.
-
-### 6.8 Removing a control-plane node in the lab
-
-In a lab you can practise the whole cycle. Shut down the node, watch the VIP move, remove the member, delete the Node object, and join a new node. Keep the timings. They tell you how long a real incident would take.
 
 ### How it fails
 
@@ -888,46 +580,6 @@ The IPAddressPool object names the addresses MetalLB may hand out. The L2Adverti
 
 Check it with `kubectl get svc` and `kubectl -n metallb-system get pods`. From another machine on the same network, `ping` or `curl` the address to confirm it answers.
 
-### 7.3 MetalLB in BGP mode
-
-In BGP mode, each node announces the external IPs to a router, using the Border Gateway Protocol. BGP is the protocol that routers use to share routes. This mode can spread traffic across several nodes at once, and it does not depend on one node answering ARP. The cost is that the router must be configured to accept the routes, so the network team must be involved.
-
-The example below shows the shape of the objects. The AS numbers and the router address must match your network, so do not copy the values.
-
-```yaml
-apiVersion: metallb.io/v1beta2
-kind: BGPPeer
-metadata: { name: tor-1, namespace: metallb-system }
-spec:
-  myASN: 64512
-  peerASN: 64513
-  peerAddress: 10.0.0.1
----
-apiVersion: metallb.io/v1beta1
-kind: BGPAdvertisement
-metadata: { name: lab-bgp, namespace: metallb-system }
-spec:
-  ipAddressPools: [lab-pool]
-```
-
-The BGPPeer object names the router and the two AS numbers. An AS number identifies a network in BGP. The BGPAdvertisement object says which pool to announce. Check the routes on the router, because a working MetalLB with a router that rejects the route still shows the Service as healthy on the cluster side.
-
-### 7.4 Choosing L2 or BGP
-
-Choose Layer 2 when the cluster sits on one flat network, your team cannot change the router, and one node per address is enough. Choose BGP when the network team can peer with the nodes, and you need traffic spread across several nodes or fast failover across racks. Both modes give the Service the same external IP, so the choice does not change the application.
-
-### 7.5 Ingress controller behind the load balancer
-
-An ingress controller is the program that reads Ingress objects and routes web traffic by host name and path. On bare metal, the usual pattern is an ingress controller Service of type LoadBalancer. MetalLB gives that Service one external IP. All web traffic for many apps enters through that one address. The controller then sends each request to the right app.
-
-One ingress address serves most incoming requests. Adding a load balancer per workload adds little value and more addresses to manage. Put the ingress controller on a dedicated pool of nodes if its traffic is heavy, so application pods do not compete with it for CPU and network.
-
-Check the path end to end. Confirm that the Service has an address, that the ingress pods run, and that a request sent to the address with the right host header reaches the app.
-
-### 7.6 Other options
-
-kube-vip can also provide Service load balancing, not only the API VIP. Cilium can announce load balancer addresses over BGP or ARP. These options change which component owns the address. The question you answer is the same: which address goes to which node, and how does a failed node give up its address.
-
 ### How it fails
 
 1. A Service of type LoadBalancer stays pending on a bare-metal cluster. No load balancer tool is installed, or its pool has no free addresses. Check the MetalLB pods and the pool, then look for an exhausted range.
@@ -936,75 +588,7 @@ kube-vip can also provide Service load balancing, not only the API VIP. Cilium c
 4. In BGP mode, the Service has an address, but the router does not show the route. The peer settings do not match on one side. Check the AS numbers and the peer address on both ends.
 5. Ingress works from inside the cluster, and fails from outside. The external IP is on the wrong network, or a firewall blocks the port. Check the Service's EXTERNAL-IP and test it from outside the cluster.
 
-## 8. Storage on bare metal
-
-### Basics before you start
-
-In simple words, storage is where data lives after a pod restarts. Pods are temporary, so anything they write to their own filesystem can vanish. A volume is a directory that outlives the pod. A PersistentVolume (PV) is a piece of real storage in the cluster. A PersistentVolumeClaim (PVC) is a request from a pod for storage of a given size. A StorageClass is a recipe that says how to create storage on demand.
-
-A tiny example. A training job asks for a 500 GiB PVC. A StorageClass creates the matching PV on a storage system, and the pod mounts it. When the job ends, the PV can be kept or deleted, depending on the reclaim policy.
-
-The storage chapter of this round covers the internals of volumes, PVs and CSI. This part covers the choices you make when the cloud does not make them for you.
-
-### 8.1 Local persistent volumes
-
-A local PV uses a disk that sits on one node. The disk is fast, and it costs little to set up. The catch is that the data lives on that node. If the node dies, the pod that uses the volume cannot run anywhere else until the node returns or the data is restored. Local PVs suit caches, scratch space and data that you can rebuild, such as training checkpoints you copy off-node.
-
-A static local PV is one you create by hand, with a node affinity that pins it to one machine. Node affinity is a rule that says which node a volume may be used on. Dynamic local volumes are created on demand by a local provisioner, which is a controller that carves the volume from a local disk.
-
-### 8.2 local-path for labs
-
-The local-path provisioner is a simple dynamic option for labs. It creates a directory on the node's disk for each claim. It is easy to install, and it gives pods a working PVC in minutes. It has no replication, no snapshots and no capacity control. Use it in labs, not for data you cannot lose.
-
-### 8.3 Rook-Ceph for distributed block and file storage
-
-Ceph is a distributed storage system. It spreads data across several disks and machines, and it copes with the loss of a disk or a node. Rook is a Kubernetes operator that installs and manages Ceph for you. Rook-Ceph gives you block storage for databases and file storage that several pods can share.
-
-The trade-off is size and effort. Ceph needs several nodes with spare disks, a fast network, and people who know how to run it. A small cluster with one spare disk per node is not a good fit. The operator is the easy part. Keeping the storage healthy over years is the hard part. Check the current Rook documentation for the minimum node and disk requirements before you plan a build.
-
-### 8.4 NFS CSI for shared files
-
-NFS is a network file system. A server exports a directory, and clients mount it over the network. The NFS CSI driver is a CSI plug-in that lets Kubernetes create and mount NFS volumes for pods. It gives you shared storage that many pods can read and write, which is useful for datasets and shared configuration.
-
-The trade-off is speed and failure behaviour. NFS is slower than local disks, and the NFS server is a single point of failure unless you build it with its own redundancy. A stuck NFS mount can hang the pods that use it, so check the server before you blame the pod.
-
-### 8.5 Other options
-
-Topolvm and OpenEBS LocalPV are CSI drivers for local NVMe disks. Lustre, WEKA and VAST are parallel or high-performance file systems that AI sites use for large training datasets. Ceph-CSI connects Kubernetes to an existing Ceph cluster. Each one has its own operations model, so pick the one your team can run.
-
-### 8.6 Compare the options
-
-| Option | Data location | Shared across nodes | Survives a node loss | Effort to run | Good for |
-|---|---|---|---|---|---|
-| Local PV | One node's disk | No | No, unless rebuilt | Low | Caches, scratch, rebuildable data |
-| local-path | One node's disk | No | No | Very low | Labs |
-| Rook-Ceph | Spread across nodes | Yes, for block and file | Yes, with enough nodes | High | Databases and shared data at scale |
-| NFS CSI | NFS server | Yes | Only if the server is redundant | Medium | Shared datasets and configuration |
-| Topolvm or OpenEBS LocalPV | One node's NVMe | No | No | Medium | Fast local scratch for training |
-
-### 8.7 Check storage on the cluster
-
-The commands below show which storage classes exist, which volumes are bound, and which CSI drivers are installed.
-
-```bash
-kubectl get storageclass
-kubectl get pv
-kubectl get pvc -A
-kubectl get csidrivers
-kubectl get csinodes
-```
-
-If a PVC stays Pending, check the storage class name, then the provisioner pods, then the events on the claim. The storage chapter of this round covers the PVC and PV binding rules in full.
-
-### How it fails
-
-1. A PVC stays Pending on a cluster with no default storage class. The claim names no class, and no class is the default. Check `kubectl get storageclass` for the default annotation.
-2. A pod with a local PV cannot start after its node died. The volume is pinned to that node. Restore the data to another node, or accept the loss if the data is rebuildable.
-3. An NFS-backed pod hangs when the NFS server reboots. The mount is stuck, and the pod cannot finish a write. Check the server first, then the node's mount table.
-4. A Rook-Ceph cluster is built on three nodes with one disk each, and it runs at reduced protection. The cluster works, but one more disk failure loses data. Plan the disks and nodes before you install.
-5. A training job fills a local disk, and the node starts evicting pods. Check the disk usage on the node, and add a capacity limit to the job's writes.
-
-## 9. Node OS, provisioning and lifecycle
+## 8. Node OS, provisioning and lifecycle
 
 ### Basics before you start
 
@@ -1016,70 +600,7 @@ A tiny example. A new GPU server arrives in a rack. Its BMC is plugged into the 
 
 The lifecycle steps for replacing and draining nodes are covered in the operations chapter of this round. This part covers the parts that happen before a node joins the cluster.
 
-### 9.1 Immutable operating system images
-
-An immutable image is an operating system that you do not change on the machine after it is built. You build the image once, test it, and then install that same image on every node. Upgrades mean building a new image and replacing nodes, not patching nodes in place. The benefit is that every node matches, and you can rebuild any node from scratch.
-
-Talos Linux is an operating system built for Kubernetes. It has no shell and no SSH, and you manage it through an API. Flatcar Container Linux is a container-focused operating system that updates as a whole image. Both suit teams that want immutable nodes. Ubuntu and RHEL can also run immutable builds, if your team builds the images with a tool such as Packer.
-
-### 9.2 Machine images versus configuration management
-
-A machine has to come up with an operating system, certain packages and configuration. Something must determine the variable values, apply them and start the Kubernetes components. Two broad strategies are common: configuration management tools and machine images.
-
-Configuration management tools such as Ansible, Chef, Puppet and Salt became popular when software was installed on virtual machines and run directly on the host. You describe how a machine must look, and the tool applies that description. These tools keep machines consistent well, and their playbooks live in version control.
-
-They fall short for Kubernetes in the speed and reliability of bringing nodes online. If joining a new worker runs package installs that pull files over the network, the join takes much longer. Configuration can also fail. A package repository that is down, or a missing variable, can stop a node from joining. On an autoscaled cluster, that can prolong an availability problem. An autoscaler adds a node during a traffic spike, and if the node spends ten minutes installing packages, the spike is over before the node can help.
-
-Machine images are the better choice for nodes. Install every required package into the image ahead of time, and the software is ready to run as soon as the machine boots. No package install depends on the network or on a repository being up. Machine images make the join more reliable and shorten the time before a node accepts traffic.
-
-You can still use the tools your team knows to build the images. For example, with Packer you can use Ansible to build an image that is ready to apply whenever you need a node. An error in the playbook that builds the image is a small setback, because you see it at build time. The same error during a worker's join could cause an incident. Keep the build files in version control. When patches arrive, update the files, commit them, and let a pipeline build the image.
-
-### 9.3 Provisioning with PXE
-
-PXE boots a machine over the network. The machine asks a DHCP server for an address and a boot file. The boot file loads an installer or an image over the network, and the installer writes the OS to disk. DHCP is the service that hands out network addresses. A PXE server needs DHCP, TFTP or HTTP for the boot file, and the image itself.
-
-Several tools run that process. Matchbox, MAAS, Tinkerbell and NVIDIA Base Command Manager (BCM) each handle the PXE side, and they differ in how much they manage. Some also control the BMC, so the tool can power a machine on, set its boot order and reinstall it. Pick the one that fits your team and your fleet size. Document the chosen tool in the same Git repository as the cluster config.
-
-### 9.4 Cluster API with Metal3
-
-Once you run many clusters, you need a way to create, upgrade and repair them the same way each time. Cluster API (CAPI) does this by modelling clusters as Kubernetes objects. The main objects are Cluster, KubeadmControlPlane for control-plane nodes, which supports rolling upgrades, and MachineDeployment, MachineSet and Machine for the workers. Each infrastructure provider has its own templates. For bare metal, the Metal3 provider uses Ironic and the BMC to provision machines, and it uses BareMetalHost objects to describe each server.
-
-A MachineHealthCheck is a rule that finds an unhealthy node and asks CAPI to replace it. For GPU bare metal, CAPI with Metal3, Tinkerbell or MAAS automates provisioning from start to finish. Ansible and image pipelines still define what sits on each node.
-
-The benefits are a uniform lifecycle, rolling image upgrades and health-based repair. The costs are that you must run the management cluster yourself, and GPU-specific readiness checks are not built in. You add those through hooks or operators.
-
-Cluster API has a subtle failure mode in one layout. The autoscaler runs inside the workload cluster, but the Cluster and MachineDeployment objects live only in an external management cluster. The workload cluster then depends on the management cluster just to scale out during peak load. Running the Cluster API controllers and the workload cluster's own resources inside the workload cluster removes that runtime dependency.
-
-### 9.5 Automation and reproducibility
-
-Building a cluster by hand is a good way to learn, and a poor way to repeat the work. The second time you do it, you will forget a sysctl. The tenth time, you will type a version wrong. Automation turns each step into code that runs the same way every time. For repeatable clusters, work through these six steps.
-
-1. Bake the preparation steps into an Ansible role or a machine image.
-2. Keep your kubeadm config files in Git.
-3. Use Terraform or a bare-metal provisioner to create the machines, and output an inventory.
-4. Consider Kubespray or Cluster API.
-5. Pin versions, and mirror packages and images.
-6. Write a validation playbook that checks each node before it takes work.
-
-The sketch below shows what the node preparation looks like as Ansible tasks. Each task is idempotent, which means running it twice leaves the node in the same state as running it once. That property matters, because you will run the playbook again when a node drifts.
-
-```yaml
-# sketch: Ansible tasks for node prep
-- name: Kernel modules
-  community.general.modprobe: { name: "{{ item }}", state: present, persistent: present }
-  loop: [overlay, br_netfilter]
-- name: Sysctls
-  ansible.posix.sysctl: { name: "{{ item.k }}", value: "{{ item.v }}", sysctl_file: /etc/sysctl.d/99-k8s.conf, reload: true }
-  loop:
-    - { k: net.bridge.bridge-nf-call-iptables, v: 1 }
-    - { k: net.ipv4.ip_forward, v: 1 }
-- name: Disable swap
-  ansible.builtin.command: swapoff -a
-  when: ansible_swaptotal_mb > 0
-- ansible.posix.mount: { name: swap, fstype: swap, state: absent }
-```
-
-### 9.6 Cordon, drain and replace
+### 8.1 Cordon, drain and replace
 
 The operations chapter of this round covers cordon, drain, uncordon and node replacement in full. The short version is this. Cordon marks a node so no new pods land on it. Drain moves the existing pods off it, and it respects disruption budgets. Replace means you build a new node from the image and retire the old one. Do the drain before you power the old machine off, so that no pod is cut off in the middle of a write.
 
@@ -1091,193 +612,7 @@ The operations chapter of this round covers cordon, drain, uncordon and node rep
 4. An image build passes, but a patch breaks the kubelet on every node that updates. Pin the versions in the image, and test the new image on one node before the rest.
 5. A Cluster API machine is replaced, but the Node object stays in the cluster as NotReady. The old Node was not removed. Delete the stale Node object after the machine is gone.
 
-## 10. Air-gapped installs, time and DNS
-
-### Basics before you start
-
-In simple words, an air-gapped install is one with no route to the internet. The nodes cannot pull images or packages from public sites, so you must bring those files to the cluster yourself. A private registry is a server inside your network that stores container images. A mirror is a copy of a public source that you keep inside your network.
-
-A tiny example. You need the control-plane images for version 1.30.4. On a machine with internet access, you pull them and push them to your private registry. The cluster pulls from the private registry, and it never talks to the public internet.
-
-Time and DNS are the two services that every node depends on. Time keeps certificates and etcd healthy. DNS lets the nodes and pods find each other by name. Both fail quietly at first, and they cause odd errors that look like something else.
-
-### 10.1 Private registry and mirrors
-
-Run a private registry that all nodes can reach. Copy every image the cluster needs into it: the control-plane images, the pause image, the CNI images, the CoreDNS image, the ingress images and your application images. Point each node's container runtime at the registry, so pulls go there.
-
-Check what kubeadm needs before you start. The `kubeadm config images list` command prints the image names for a version. The `kubeadm config images pull` command pulls them, and the `--image-repository` flag sets the registry to pull from. Use the same flag on `kubeadm init`, so that the control plane uses your mirror.
-
-```bash
-kubeadm config images list --kubernetes-version v1.30.4
-kubeadm config images pull --kubernetes-version v1.30.4 --image-repository registry.internal.example/k8s
-sudo kubeadm init --config kubeadm-config.yaml --image-repository registry.internal.example/k8s
-```
-
-Replace the registry name with your own. The example name is not a real registry. The image repository flag changes the name for the core images. Check that the CNI, MetalLB and add-on manifests also point at your registry, because they do not follow the kubeadm flag. Each manifest needs its own image edit or a Helm value.
-
-The sandbox image in the containerd config must point at the mirror as well. Without that, the first pod on each node fails to start, because the runtime cannot pull the pause image.
-
-### 10.2 Package mirrors
-
-Nodes also need operating system packages and the Kubernetes packages. Mirror the distribution's package repository inside your network, and mirror the Kubernetes package repository too. Point each node's package manager at the mirror. Pin the Kubernetes version in the mirror, so a node cannot install a version you have not tested.
-
-The same idea applies to Helm charts and manifests. Keep copies in Git, or in an internal chart repository, and apply them from there. A cluster in an air gap depends on the artifacts you brought in. Track each artifact's version, its source and its checksum.
-
-### 10.3 Time sync in depth
-
-Part 3 installed chrony. Chrony keeps a node's clock close to a reference time server. In an air gap, you must provide that server inside your network. A GPS receiver or a radio clock can serve as the source. Otherwise, use a local server that your network team runs.
-
-Check the clock with `chronyc tracking`. It shows the current offset and how fast the clock drifts. Check the sources with `chronyc sources`. A source marked with a star is the one in use. If no source is marked, the node has no reliable time, and certificates may start failing.
-
-```bash
-chronyc tracking
-chronyc sources -v
-timedatectl status
-```
-
-The `timedatectl status` command shows whether the system clock is synced. Set time sync before you build the cluster, not after. Certificate errors that look like a broken API often come from a clock that is minutes off.
-
-### 10.4 DNS on the nodes and in the cluster
-
-There are two DNS layers. The node DNS is what the operating system uses to resolve names. The cluster DNS is CoreDNS, which answers names for pods and Services. CoreDNS forwards other names to the node's resolver, so a wrong node resolver breaks names outside the cluster.
-
-On Ubuntu and some other distributions, the node resolver is systemd-resolved. It listens on a local stub address, 127.0.0.53. A pod that copies that file can loop back to itself, because the address means something different inside a pod. CoreDNS then detects a forwarding loop and crashes. The fix is to point the kubelet at the file that lists the real upstream servers. The `resolvConf` setting in the kubelet configuration does that. The file is usually `/run/systemd/resolve/resolv.conf` on systemd-resolved hosts.
-
-```bash
-cat /etc/resolv.conf
-ls -l /etc/resolv.conf
-kubectl -n kube-system logs deploy/coredns
-kubectl run -it --rm dns --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default
-```
-
-The first two commands show the node resolver. The third shows CoreDNS logs, and a loop message there points at the stub address. The last command tests cluster DNS from a pod. Run it after any change to the node resolver.
-
-### How it fails
-
-1. The first pod on a node fails with an image pull error for the pause image. The sandbox image still points at a public registry. Update the sandbox image in the containerd config.
-2. kubeadm init fails on image pulls, but the mirror has the images. The mirror has the wrong tags, or the repository path differs from the one kubeadm expects. Compare the list from `kubeadm config images list` with the mirror.
-3. Certificate errors say a certificate is not yet valid. One node's clock is behind. Check `chronyc tracking` on that node.
-4. CoreDNS crash-loops with a loop message. The kubelet copied the stub resolver file. Point `resolvConf` at the upstream file.
-5. Pods resolve cluster names but not external names. The node resolver cannot reach the upstream servers, or a firewall blocks DNS. Test the upstream server from the node with the tools in the troubleshooting guide.
-
-## 11. Bare-metal GPU nodes
-
-### Basics before you start
-
-In simple words, a GPU node is a worker that has one or more graphics processors, which are used for machine learning. Kubernetes does not know how to use a GPU by itself. A driver on the host must see the GPU, a runtime hook must pass it into the container, and a device plugin must tell the scheduler how many GPUs the node has.
-
-Three terms come up here. The NVIDIA driver is the software on the host that talks to the GPU. The NVIDIA Container Toolkit is the piece that lets containerd hand the GPU to a container. A device plugin is a small program that reports a hardware resource to the kubelet, so pods can ask for it by name.
-
-A tiny example. A pod asks for `nvidia.com/gpu: 1` in its resource limits. The scheduler finds a node that reports one allocatable GPU. The device plugin gives the container access to one GPU device file, and the container runs `nvidia-smi` and prints the GPU table.
-
-### 11.1 Order of work
-
-A GPU worker is a normal worker with extra software for the accelerator. The node first has to be a healthy worker, and only then can it expose its GPUs to the scheduler. Work in order. Each step assumes the step before it works, and a failure at step one makes every later step look broken.
-
-Prepare the node the same way as any worker, then add the GPU stack. The steps run in this order.
-
-1. Install the NVIDIA driver on the host, and verify it with `nvidia-smi`. The GPU driver part of this round covers the driver in detail.
-2. Install the NVIDIA Container Toolkit. Configure containerd with `nvidia-ctk runtime configure --runtime=containerd`, then restart it. The toolkit lets containerd hand the GPU devices to a container that asks for them.
-3. Run `kubeadm join` to add the node as a worker.
-4. Install the NVIDIA device plugin. You can use the GPU Operator with `driver.enabled=false` instead, when the driver is already on the host. The device plugin tells the kubelet that this node has GPUs to offer.
-
-### 11.2 Device plugin with Helm and a smoke test
-
-Run the device plugin with Helm. Then check that the node advertises a GPU, and run a smoke test pod that calls `nvidia-smi`. If the smoke pod prints the GPU table, the whole chain works, from the driver up to the scheduler.
-
-```bash
-helm repo add nvdp https://nvidia.github.io/k8s-device-plugin && helm repo update
-helm upgrade -i nvdp nvdp/nvidia-device-plugin -n nvidia-device-plugin --create-namespace --version 0.16.2 \
-  --set gfd.enabled=true
-kubectl get nodes -o json | jq '.items[] | {name:.metadata.name, gpu:.status.allocatable["nvidia.com/gpu"]}'
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata: { name: gpu-smoke }
-spec:
-  restartPolicy: Never
-  containers:
-    - name: cuda
-      image: nvcr.io/nvidia/cuda:12.4.1-base-ubuntu22.04
-      command: ["nvidia-smi"]
-      resources: { limits: { nvidia.com/gpu: 1 } }
-EOF
-kubectl logs gpu-smoke
-```
-
-The Helm line installs the device plugin. The `gfd.enabled=true` setting turns on GPU feature discovery, which adds labels that describe the GPU model. The `jq` line is the check that matters most. It prints the number of GPUs each node advertises as allocatable. If the GPU node shows an empty value, the scheduler cannot see the GPU, and no pod that requests one will land there.
-
-The smoke pod asks for one GPU through its resource limit. Its `restartPolicy` is `Never`, so the pod runs once and stops, and its logs stay available for you to read. Check the image tag against the driver version on the node, because the CUDA image must be one the driver supports.
-
-### 11.3 Taint the GPU node
-
-Taint the GPU node with `kubectl taint node gpu1 nvidia.com/gpu=present:NoSchedule`. Then add a matching toleration to GPU workloads, so CPU-only pods stay off the node. A taint is a mark on a node that keeps pods away unless they tolerate it. A toleration is the matching permission on a pod.
-
-Without the taint, a CPU web server could land on an expensive GPU node and sit there doing nothing useful. Run the GPU smoke test before you schedule any real work on gpu1.
-
-### 11.4 GPU operator or device plugin alone
-
-The NVIDIA GPU Operator is a bundle that installs the driver, the container toolkit, the device plugin and feature discovery as one set. It suits a fleet, because one chart installs the whole stack the same way everywhere. Set the driver option to false when the host already has a driver, because that is the common case on a bare-metal fleet.
-
-The device plugin alone suits a small cluster where you manage the driver and the toolkit yourself. Either choice works, as long as the smoke test passes on every GPU node.
-
-### 11.5 GPU node checks
-
-Check the GPU node in the same order as the stack. The commands below cover the host, the runtime and the scheduler.
-
-```bash
-nvidia-smi
-nvidia-ctk runtime configure --runtime=containerd --dry-run
-kubectl describe node gpu1 | grep -A8 Allocatable
-kubectl get pods -n nvidia-device-plugin -o wide
-```
-
-If `nvidia-smi` fails on the host, the stack is broken at the bottom, and nothing above it will work. If the runtime configuration does not show the NVIDIA runtime, the container cannot get the GPU. If the allocatable count is zero, the device plugin is missing or failing.
-
-### How it fails
-
-1. `nvidia-smi` fails on the host after a kernel update. The driver module does not match the new kernel. Reinstall the driver for that kernel, or rebuild the image.
-2. A GPU pod starts, but the GPU is not visible inside the container. The container toolkit was not configured for containerd. Run the configure command and restart containerd.
-3. The GPU node shows zero allocatable GPUs. The device plugin pod is Pending or crash-looping on that node. Check its events and logs.
-4. CPU pods land on the GPU node and use its CPU and memory. The taint was never applied. Apply the taint, and check the tolerations on the GPU workloads.
-5. The GPU pod gets a permission error on a device file. The pod runs as non-root, and the device file belongs to a group the pod does not have. Check the device group and mode on the node before you run the pod as root.
-
-## 12. Alternatives to kubeadm for bare metal
-
-### Basics before you start
-
-In simple words, kubeadm is a tool that builds the cluster and then steps back. Other tools build more of the stack for you, and they hide more of the steps. Each one trades control for convenience. Pick the one your team can operate, not the one with the most features.
-
-A tiny example. A team of four runs one cluster on a managed service. They want to move to bare metal for GPU networking. They pick kubeadm, because it teaches them every step. Later, when they run dozens of clusters, they move to Cluster API, because the repetition becomes the problem.
-
-### Compare the tools
-
-| Tool | Approach | When it fits |
-|---|---|---|
-| kubeadm | Minimal bootstrapper; you assemble everything else | Learning, custom builds, clear control; basis for others |
-| Kubespray | Ansible-driven, kubeadm-based installer with HA, CNI choices and add-ons | Bare-metal fleets with Ansible skills |
-| RKE2 and K3s (Rancher) | Packaged distributions, simple installs, secure defaults | Edge and small clusters, quick HA, FIPS builds (RKE2) |
-| Talos Linux | Immutable, API-managed OS for Kubernetes | Declarative node management, no SSH |
-| OpenShift | Opinionated platform with operators, registry and authentication | Enterprise platforms |
-| Cluster API (CAPI) | Clusters as Kubernetes objects, with providers such as Metal3, vSphere and cloud | Fleet automation |
-| NVIDIA Base Command Manager (BCM) and DeepOps | Cluster management with Kubernetes and Slurm for DGX and HGX systems | NVIDIA reference environments |
-| Managed services | GKE, EKS, AKS and GPU clouds | When you do not want to run the control plane |
-
-FIPS is a US federal standard for cryptographic modules. A FIPS build uses cryptography validated to that standard. Slurm is a job scheduler that many HPC and AI sites use alongside or instead of Kubernetes.
-
-Read the "when" column first. Ask what your team is willing to operate. A small team with no Ansible habit will struggle with Kubespray. A fleet of identical DGX boxes may suit BCM well.
-
-### How to choose
-
-Start with the question of who will answer the pager. A tool that your team cannot debug at night is the wrong tool, even if it has more features. Then ask how many clusters you will run. One cluster can be built by hand. Twenty clusters need repeatable automation, and Cluster API or a pipeline becomes worth the effort.
-
-### How it fails
-
-1. A team picks a distribution, then needs a setting that the distribution does not expose. They end up patching around the tool. Check the distribution's supported settings before you choose it.
-2. A team picks kubeadm for twenty clusters, and each build differs slightly. Pick automation, and keep the cluster definitions in Git.
-3. A team picks an installer that nobody on the team has used. The first outage takes hours, because nobody knows the tool's logs. Run a rehearsal build before the production one.
-
-## 13. Bring-up troubleshooting guide
+## 9. Bring-up troubleshooting guide
 
 ### Basics before you start
 
@@ -1287,7 +622,7 @@ A tiny example. A node is NotReady. The clock is fine, the kubelet runs, and the
 
 Read each symptom below as a starting point. Most rows point at one layer. A failure at a lower layer makes every upper layer look broken too.
 
-### 13.1 Symptoms and first checks
+### 9.1 Symptoms and first checks
 
 | Symptom | Likely cause | Commands |
 |---|---|---|
@@ -1303,11 +638,11 @@ Read each symptom below as a starting point. Most rows point at one layer. A fai
 | Time skew errors, or a certificate "not yet valid" | NTP broken | `chronyc tracking` |
 | Control-plane join fails: "certificate key not found" | The upload-certs Secret expired after two hours | `kubeadm init phase upload-certs --upload-certs` |
 | `etcdserver: request timed out` | Slow disk, CPU starvation or network | etcd metrics, `iostat`, move etcd to faster disks |
-| Stuck node after `kubeadm reset` | Leftover CNI config, iptables rules, etcd data, kubelet state | The reset sequence in section 13.8 |
+| Stuck node after `kubeadm reset` | Leftover CNI config, iptables rules, etcd data, kubelet state | The reset sequence in section 9.8 |
 
 The most common causes are the kubelet, the CNI, DNS, certificates, time and etcd. Read the table as a set of starting points. You will often need one more check to be sure.
 
-### 13.2 Kubelet not starting, and the cgroup driver
+### 9.2 Kubelet not starting, and the cgroup driver
 
 A kubelet that will not start usually leaves a clear message in its journal. Read the journal with `journalctl -u kubelet -n 100 --no-pager` before you change anything. The most common causes are swap on, a missing kernel module, a wrong runtime socket and a cgroup driver mismatch.
 
@@ -1319,19 +654,19 @@ grep SystemdCgroup /etc/containerd/config.toml
 sudo systemctl restart containerd && sudo systemctl restart kubelet
 ```
 
-### 13.3 Node NotReady with no CNI
+### 9.3 Node NotReady with no CNI
 
 When a node is NotReady and the kubelet log says the CNI config is uninitialized, the network plugin is missing or has not started. Check `/etc/cni/net.d` on the node. If the directory is empty, the plugin's pod has not written its config yet, or it never ran there. Check the CNI pods on that node. If they are crash-looping, read their logs. A pod CIDR mismatch between the CNI and the kubeadm config also keeps nodes NotReady.
 
-### 13.4 CoreDNS Pending
+### 9.4 CoreDNS Pending
 
 CoreDNS stays Pending when no node can run it. On a fresh cluster, the usual reason is that the nodes are NotReady, which hides the pods behind a taint. Fix the node first, and CoreDNS will schedule. If CoreDNS runs but crash-loops, read its logs. A loop message points at the resolver, as covered in Part 10.
 
-### 13.5 Certificates
+### 9.5 Certificates
 
 Certificate problems show up as x509 errors. Read the error for three facts. Which name the client used, which names the certificate lists, and which time the certificate has. A client that uses a name the certificate does not list needs either a new certificate with that name or a change to the client's address. A certificate that is not yet valid points at a clock problem. A certificate that has expired points at renewal. Check the dates with `sudo kubeadm certs check-expiration`. The renewal steps are in the operations chapter of this round.
 
-### 13.6 API VIP flapping
+### 9.6 API VIP flapping
 
 A VIP that flaps moves between control-plane nodes again and again. Clients see the API drop and return. The usual causes are two nodes claiming the same address, an interface name that differs from the one in the manifest, an API server that fails its health check, or slow etcd. Check the interface on each control-plane node with `ip -br addr show`. Look for the VIP on more than one node. Check the kube-vip or HAProxy pod logs, and the lease objects in `kube-system`.
 
@@ -1341,11 +676,7 @@ ip neigh | grep 10.0.0.100
 kubectl -n kube-system get lease
 ```
 
-### 13.7 Other symptoms
-
-When a node joins, but its Pods fail to reach the API, check the VIP path from a pod. Console case 6 in this chapter covers that failure in full.
-
-### 13.8 Reset a node
+### 9.8 Reset a node
 
 To start over on a node, run this reset sequence. It removes the cluster state on that machine and clears the network rules the cluster created. Each line removes one kind of leftover, so a clean node can take a fresh install.
 
@@ -1360,31 +691,7 @@ Run the reset only on a lab node, because it removes the cluster state on that m
 
 ### How it fails
 
-The symptoms in section 13.1 are the failures. Work upward through the layers. Confirm that the clock is right, then that the kubelet runs, then that the runtime starts containers, then that the CNI gives pods addresses, and only then that DNS and Services work.
-
-## Lab checklist
-
-Start by running the self-checking Python lab, `code/part05/kubeadm_bootstrap_validator_lab.py`, on your own machine. You do not need a cluster for this step. It tests two things. The first is the node preflight and CIDR non-overlap validator, `validate_node_preflight_and_cidrs`. It checks `swapoff -a`, the `overlay` and `br_netfilter` kernel modules, the bridge and forwarding sysctls, systemd cgroup driver alignment, and whether `node_cidr`, `pod_subnet` and `service_subnet` stay non-overlapping and match the CNI pool. The second is the `kubeadm join` credential verifier, `verify_kubeadm_join_credentials`. It checks the `[a-z0-9]{6}.[a-z0-9]{16}` bootstrap token format, the `--discovery-token-ca-cert-hash` pinning, and the 2-hour `--upload-certs` key expiry.
-
-```bash
-python3 code/part05/kubeadm_bootstrap_validator_lab.py
-```
-
-Work through this checklist on your lab machines. Each step builds on the one before it, so do them in order. Check each output yourself before you move on.
-
-1. Provision the machines and prepare them as in Part 3. Write down the version matrix and CIDRs, then verify prerequisites with a script.
-2. Install containerd with `SystemdCgroup = true`, then verify it with `crictl info`.
-3. Install kubeadm, kubelet and kubectl pinned to their versions, and write `kubeadm-config.yaml`. Then run `kubeadm init`. Inspect the `/etc/kubernetes` files, the certificates (`openssl x509 -in apiserver.crt -noout -text | grep -A1 'Subject Alternative'`) and the static pod manifests.
-4. Install the CNI and watch the nodes become Ready. Join two workers, and approve CSRs if you use serving-certificate bootstrap.
-5. Deploy an nginx Deployment, a Service and a NodePort. Test from outside, test DNS and cross-node pod networking, and run a netshoot debugging pod.
-6. Practise the failure cases. Stop containerd on a worker, stop the kubelet, break the pod CIDR, use the wrong cgroup driver, expire a token and rejoin, and introduce time skew. Read the symptoms and fix each one.
-7. Convert to HA. Add kube-vip or HAProxy, join cp2 and cp3, then kill cp1 and verify API continuity and leader election.
-8. Take an etcd snapshot and test a restore on a spare machine. The operations chapter of this round covers the steps.
-9. Add a GPU node, or simulate one with a fake extended resource through `kubectl patch node ... --subresource=status`. Install the device plugin and run the smoke pod.
-10. Rebuild the whole cluster from your Ansible role and config in under an hour, and record the timings.
-11. Tear the cluster down with `kubeadm reset`, and verify that nothing remains.
-
-Keep the timings from step 10, since they are the measure of how fast your rebuild is. A rebuild that takes three hours is a warning sign, because it means your recovery plan depends on memory and luck.
+The symptoms in section 9.1 are the failures. Work upward through the layers. Confirm that the clock is right, then that the kubelet runs, then that the runtime starts containers, then that the CNI gives pods addresses, and only then that DNS and Services work.
 
 ## Common mistakes
 
@@ -1404,36 +711,6 @@ Each mistake below can be avoided by reading the earlier parts of this chapter. 
 - Using a local disk for data that cannot be rebuilt.
 
 Review your build against this list before you call the cluster production-ready. Then review it again after the first upgrade, because some of these mistakes only show up when the version changes.
-
-## Interview angles
-
-You may be asked to explain this chapter out loud, so practise the answers below. Say each answer in your own words first, then check it against the parts above.
-
-- What does a managed Kubernetes service hide, and what do you own on bare metal?
-- Walk me through bootstrapping a cluster with kubeadm. What do the phases do, and which files and certificates do they create?
-- Why must swap be off, and what are the prerequisite sysctls and modules?
-- How does a worker join securely, and what are the token and the CA hash for?
-- How do you build an HA control plane with kubeadm? Why an odd number of etcd members?
-- How do you choose between stacked and external etcd?
-- A node is NotReady with "cni config uninitialized". What do you check?
-- A Service of type LoadBalancer stays pending on bare metal. What is missing, and how do you add it?
-- What is the difference between MetalLB Layer 2 mode and BGP mode?
-- Which storage option would you pick for a shared dataset, and which for local scratch?
-- How do you rotate certificates, and what expires after a year?
-- kubeadm vs Kubespray vs managed Kubernetes for a GPU cluster: which would you choose?
-
-## Exercises
-
-Each exercise gives you one situation and one question to work out. Use the code and the cluster to check your answers, and write down what you observe.
-
-1. Start with the network plan. Explain why the pod network, the Service network and the host network must never overlap. Then explain why the control-plane endpoint must be set before `kubeadm init`. Finally, explain why each step in Part 3 is required, including swap-off, the overlay and br_netfilter modules, the bridge sysctl, the forwarding sysctl, the systemd cgroup driver and the version hold.
-2. Trace the phases of `kubeadm init`, from preflight to addon. List the files each phase creates in the PKI directory, the manifests directory and the kubeconfig files in `/etc/kubernetes`.
-3. Work through the CNI and secure worker TLS bootstrapping. Explain why cp1 stays NotReady until a CNI is installed. Explain why CoreDNS stays Pending for the same reason. Then explain how the token and the CA hash together stop a rogue API server from taking the token during `kubeadm join`. Finally, explain how serving-certificate bootstrap affects `kubectl logs` and `exec`.
-4. Build the highly available control plane with kube-vip or HAProxy, `--control-plane` and `--upload-certs`. Trace how the VIP moves between control-plane nodes. Explain how the upload-certs Secret is used by the join command. Then verify the three-member etcd cluster, and watch the leader failover when cp1 is powered off.
-5. Add the GPU worker. Trace the four steps in Part 11 to join gpu1. Then write the commands for contexts and for last-applied inspection from Part 5.
-6. Compare the deployment models. Set managed Kubernetes, prebuilt installers and kubeadm with custom automation against each other. Compare them across control, toil and bare-metal requirements. Then diagnose three failures from the troubleshooting guide. The first is kubeadm init hanging while it waits for the kubelet. The second is CoreDNS crash-looping on a resolver loop. The third is dirty state left after a reset.
-
-Pick the exercise that covers the part you understand least, and start there. Work through it on your own lab machines, so you can check each answer against real output.
 
 ## Console troubleshooting practice
 
@@ -1531,13 +808,7 @@ What the output tells you: if the node can reach the VIP but the pod cannot, the
 
 The fix: restart kube-proxy on the node if its rules are missing, and check the CNI pods on w1. If the VIP is the problem, check which control-plane node owns it and that the kube-vip pod runs. Verify the fix with the same pod test, and then with a request from a second node.
 
-## Sources and review status
-
-The chapter draws on two books. Kubernetes: Up and Running (third edition) covers cluster setup, the common kubectl commands, and bare-metal cluster assembly. Production Kubernetes covers path to production, deployment models, the bare-metal versus virtualized trade-offs, cluster sizing, add-on installation and machine image automation. The synthesis in this chapter, including the kubeadm, kube-vip and Ansible snippets, follows upstream kubeadm documentation and is the author's own build.
-
-Status: the commands in this chapter are not verified on live hardware. The version numbers, address ranges, token and certificate lifetimes, and the CNI and MetalLB versions are examples. Check each one against the current release notes before you use it. The source notes report that the validator script in the lab checklist passed on the author's machine.
-
-## Checkpoint questions (20)
+## Checkpoint questions (9)
 
 <details>
 <summary>1. Why must swap be disabled (`swapoff -a`), and why are the `overlay` and `br_netfilter` kernel modules plus `net.bridge.bridge-nf-call-iptables = 1` required on every node?</summary>
@@ -1551,37 +822,6 @@ Status: the commands in this chapter are not verified on live hardware. The vers
 <summary>2. Why does `systemctl enable --now kubelet` crash-loop immediately after installing the `kubelet` package, before `kubeadm init` or `kubeadm join` is run?</summary>
 
 This is completely normal and expected. The `kubelet` systemd unit needs `/var/lib/kubelet/config.yaml` and `/etc/kubernetes/kubelet.conf` (or `--bootstrap-kubeconfig`). Those files **do not exist until `kubeadm init` or `kubeadm join` generates them** during the `kubeconfig` and `kubelet-start` phases.
-</details>
-
-<details>
-<summary>3. Why should you always set `controlPlaneEndpoint: "k8s-api.lab.local:6443"` and `apiServer.certSANs` in `ClusterConfiguration` even if you start with a single control-plane node?</summary>
-
-`controlPlaneEndpoint` sets the canonical DNS name or VIP address. It is written into `kubeadm-config`, `cluster-info` and every node's `kubelet.conf`. Suppose you initialise `cp1` with its raw node IP (`10.0.0.11:6443`) and leave out `controlPlaneEndpoint`. Converting the cluster to a 3-node HA control plane later means regenerating the API server certificates (`certSANs`) by hand, editing ConfigMaps, and rewriting `/etc/kubernetes/kubelet.conf` on every worker node. If you point `controlPlaneEndpoint` at a DNS name or VIP (`10.0.0.100:6443`) from day 1, adding `cp2` and `cp3` becomes a single `kubeadm join --control-plane` command.
-</details>
-
-<details>
-<summary>4. Walk through the 11 phases of `kubeadm init` and the directories they populate on `cp1`.</summary>
-
-1. **`preflight`:** Checks root privileges, swap off, free ports (`6443`, `2379–2380`, `10250–10259`), kernel modules and CRI socket reachability.
-2. **`certs`:** Generates the cluster CA, etcd CA, front-proxy CA, the ServiceAccount keypair (`sa.key`/`sa.pub`) and leaf TLS certificates in **`/etc/kubernetes/pki/`**.
-3. **`kubeconfig`:** Generates `admin.conf`, `super-admin.conf`, `kubelet.conf`, `controller-manager.conf` and `scheduler.conf` in **`/etc/kubernetes/`**.
-4. **`kubelet-start`:** Writes `/var/lib/kubelet/config.yaml` and starts `kubelet`.
-5. **`control-plane`:** Writes static Pod manifests (`kube-apiserver.yaml`, `kube-controller-manager.yaml`, `kube-scheduler.yaml`) into **`/etc/kubernetes/manifests/`**.
-6. **`etcd`:** Writes the static Pod manifest **`/etc/kubernetes/manifests/etcd.yaml`** (`dataDir: /var/lib/etcd`).
-7. **`upload-config`:** Uploads `ClusterConfiguration` and `KubeletConfiguration` to `kube-system` ConfigMaps (`kubeadm-config`, `kubelet-config`).
-8. **`upload-certs`:** When `--upload-certs` is passed, it encrypts control-plane PKI private keys into the `kube-system/kubeadm-certs` Secret, which has a **2-hour TTL**.
-9. **`mark-control-plane`:** Applies the label `node-role.kubernetes.io/control-plane` and the taint `node-role.kubernetes.io/control-plane:NoSchedule`.
-10. **`bootstrap-token`:** Creates a 24-hour bootstrap token Secret in `kube-system`, along with RBAC rules for node TLS bootstrapping.
-11. **`addon`:** Deploys the **`coredns`** Deployment and Service and the **`kube-proxy`** DaemonSet.
-</details>
-
-<details>
-<summary>5. What are the default lifetimes of the CA certificates and leaf certificates created by `kubeadm` in `/etc/kubernetes/pki`, and how do you check or renew them?</summary>
-
-- **Root CAs (`ca.crt`, `etcd/ca.crt`, `front-proxy-ca.crt`):** Valid for **10 years**.
-- **Leaf certificates (`apiserver.crt`, `apiserver-kubelet-client.crt`, `front-proxy-client.crt`, `etcd/server.crt`, `etcd/peer.crt`):** Valid for **1 year**, and renewed automatically during `kubeadm upgrade apply`.
-- **Check expiration:** Run `sudo kubeadm certs check-expiration`.
-- **Manual renewal:** Run `sudo kubeadm certs renew all`, then restart the control-plane static pods. You can do that with `crictl stopp`, or by moving the manifests out of `/etc/kubernetes/manifests/` and back in.
 </details>
 
 <details>
@@ -1601,95 +841,9 @@ When a new worker runs `kubeadm join k8s-api.lab.local:6443 --token <id>.<secret
 </details>
 
 <details>
-<summary>8. What does `serverTLSBootstrap: true` in `KubeletConfiguration` do, and what happens if you forget to approve the resulting CSRs?</summary>
-
-By default, the `kubelet` generates a **self-signed** serving certificate for its HTTPS API on port `10250`. That means `kube-apiserver` or `metrics-server` cannot verify the kubelet's serving certificate cryptographically, unless you use `--kubelet-insecure-tls`. Setting **`serverTLSBootstrap: true`** tells each `kubelet` to submit a `CertificateSigningRequest` (`kubernetes.io/kubelet-serving`) that the cluster CA signs. Until you approve those CSRs, by running `kubectl get csr && kubectl certificate approve <csr-name>` or `kubelet-csr-approver`, **`kubectl logs`, `kubectl exec`, `kubectl port-forward` and `metrics-server` fail with TLS certificate verification errors**.
-</details>
-
-<details>
-<summary>9. In *Kubernetes: Up and Running* Chapter 4, how do you create and switch `kubectl` contexts, and how do you inspect the `last-applied-configuration` annotation?</summary>
-
-- **Create and switch contexts:** Run these two commands.
-
-  ```bash
-  kubectl config set-context my-context --namespace=mystuff
-  kubectl config use-context my-context
-  ```
-
-- **Inspect or edit the client-side `kubectl.kubernetes.io/last-applied-configuration` annotation:** Use one of these three commands.
-  - `kubectl apply -f myobj.yaml view-last-applied`
-  - `kubectl apply -f myobj.yaml edit-last-applied`
-  - `kubectl apply -f myobj.yaml set-last-applied`
-</details>
-
-<details>
-<summary>10. In *Kubernetes: Up and Running* Chapter 4, what is the difference between `kubectl exec` and `kubectl attach`?</summary>
-
-- **`kubectl exec -it <pod> -- /bin/sh`:** Starts a **brand-new process** inside the running container's namespaces and cgroups. It needs a shell or a binary such as `/bin/sh` in the container image, so it fails on `scratch` or `distroless` images.
-- **`kubectl attach -it <pod>`:** Attaches your terminal to the `stdin`, `stdout` and `stderr` streams of the **already-running PID 1 main container process**. It does not start a new binary inside the container.
-</details>
-
-<details>
-<summary>11. How does `kube-vip` provide a highly available control-plane endpoint on bare metal without an external hardware load balancer?</summary>
-
-`kube-vip` runs as a **Static Pod** (`/etc/kubernetes/manifests/kube-vip.yaml`) next to `kube-apiserver` on all 3 control-plane nodes: `cp1`, `cp2` and `cp3`. It uses Kubernetes Lease leader election in ARP/L2 mode, or BGP peering in L3 mode, to pick one leader. The elected leader binds the virtual IP (`10.0.0.100` / `k8s-api.lab.local`) to its network interface, and it answers ARP requests. On failover it sends a gratuitous ARP. If `cp1` goes down, `cp2` or `cp3` wins the Lease within seconds and claims `10.0.0.100` seamlessly.
-</details>
-
-<details>
-<summary>12. How does joining a second control-plane node (`cp2`) differ from joining a worker node (`w1`), and what happens if `--upload-certs` was run more than 2 hours ago?</summary>
-
-Joining a control-plane node needs **`--control-plane --certificate-key <64-char-hex-key>`**, on top of `--token` and `--discovery-token-ca-cert-hash`. `kubeadm` uses the certificate key to download and decrypt the cluster CA private key (`ca.key`), the `etcd/ca.key` and the ServiceAccount key (`sa.key`) from the `kube-system/kubeadm-certs` Secret. That lets `cp2` mint its own local static pod certificates and join the stacked `etcd` Raft cluster. For security, `kubeadm` deletes the `kubeadm-certs` Secret automatically after **2 hours**. If it has expired, run **`sudo kubeadm init phase upload-certs --upload-certs`** on `cp1` to generate a fresh 2-hour key.
-</details>
-
-<details>
 <summary>13. Why does `coredns` enter `CrashLoopBackOff` with `loop ... detected` on Ubuntu nodes running `systemd-resolved`, and how does `kubeadm` / `kubelet` handle it?</summary>
 
 On Ubuntu hosts that run `systemd-resolved`, `/etc/resolv.conf` points to the local stub resolver, **`nameserver 127.0.0.53`**. When `coredns` pods inherit that file from the node to forward external DNS queries, `127.0.0.53` inside the pod's own network namespace points back at the `coredns` pod itself. That creates an endless forwarding loop, which CoreDNS's `loop` plugin catches. The fix is to set `resolvConf: /run/systemd/resolve/resolv.conf` in `KubeletConfiguration`. `kubeadm` detects this automatically when `systemd-resolved` is active at init time.
-</details>
-
-<details>
-<summary>14. Why must every node in a Kubernetes cluster have a unique hostname, MAC address, and `/sys/class/dmi/id/product_uuid`?</summary>
-
-The `kubelet` and cloud or network plugins use the hostname, the primary interface MAC address and the SMBIOS `product_uuid` to identify each `Node` object. They use these values to allocate per-node Pod CIDR blocks and to track volume attachments. Suppose two VMs are cloned from the same template without regenerating the MAC addresses, `product_uuid` and `/etc/machine-id` (or hostnames). The second node then overwrites the first node's registration in `kube-apiserver`. The result is erratic `Ready`/`NotReady` flapping and broken Pod routing.
-</details>
-
-<details>
-<summary>15. Why must `apt-mark hold kubelet kubeadm kubectl` be run immediately after installing the Kubernetes packages?</summary>
-
-Without `apt-mark hold`, an unattended `apt-get upgrade` or a security patching job can silently upgrade `kubelet` and `kubeadm` to the latest patch or minor version in the repository. That breaks Kubernetes's version skew policy, which says `kubelet` must never be newer than `kube-apiserver`. It can also restart `kubelet` outside a controlled maintenance drain.
-</details>
-
-<details>
-<summary>16. What are the exact steps to add a bare-metal GPU worker node (`gpu1`) to a `kubeadm` cluster and protect it from CPU-only pods?</summary>
-
-1. Prepare the OS prerequisites: disable swap, load `overlay` and `br_netfilter`, set the sysctls, install chrony, and configure `containerd` with `SystemdCgroup = true`.
-2. Install the host **NVIDIA GPU driver** and confirm that `nvidia-smi` works. Install the **NVIDIA Container Toolkit**, then run `sudo nvidia-ctk runtime configure --runtime=containerd` and restart `containerd`.
-3. Run `sudo kubeadm join ...` to join the cluster.
-4. Taint the node with **`kubectl taint node gpu1 nvidia.com/gpu=present:NoSchedule`**.
-5. Deploy the **NVIDIA Device Plugin**, or the GPU Operator with `driver.enabled=false`. Then verify that `status.allocatable["nvidia.com/gpu"]` reports the expected GPU count.
-</details>
-
-<details>
-<summary>17. In *Production Kubernetes* Chapters 1 and 2, why is Kubernetes described as an "engine" or "foundation" rather than a finished PaaS like Heroku or Cloud Foundry?</summary>
-
-Prebuilt PaaS offerings such as `Heroku` and `Cloud Foundry` give developers a "move-in-ready apartment" for 12-factor web apps. They break down once you need custom GPU scheduling, RDMA networking, DaemonSets or stateful distributed operators. Kubernetes instead gives you a modular **foundation**, with standardized plug-in interfaces (**CRI, CNI, CSI, CPI, Device Plugins, Webhooks, CRDs**). Platform engineers can then build a custom application or AI platform that fits their exact hardware and organizational needs.
-</details>
-
-<details>
-<summary>18. In *Production Kubernetes* Chapter 2, what virtualization conveniences do you lose when running Kubernetes on bare metal, and what tools replace them?</summary>
-
-On bare metal, you lose cloud and hypervisor APIs for instant VM cloning, virtual networks, cloud load balancers (`Service type=LoadBalancer`) and elastic block storage. You replace them with these tools.
-
-- **PXE and image provisioning, with BMC control:** NVIDIA Base Command Manager (`BCM`), Canonical MAAS, Tinkerbell, Matchbox or Metal3 (`Cluster API Provider Metal3`), driving IPMI or Redfish.
-- **OS and node consistency:** Immutable golden images built with **Packer + Ansible**, or Talos Linux or Flatcar.
-- **Service load balancing:** **MetalLB**, **Cilium BGP or L2 announcements**, or **kube-vip**.
-- **Storage:** Local NVMe CSI (`topolvm`, `openebs-localpv`), plus distributed or parallel filesystems (`Ceph-CSI`, `Lustre`, `WEKA`, `VAST`).
-</details>
-
-<details>
-<summary>19. Why is running `sudo kubeadm reset -f` alone NOT sufficient to completely clean a node before re-initializing or switching CNI plugins?</summary>
-
-`kubeadm reset -f` stops `kubelet`, removes the static Pod containers, and cleans `/etc/kubernetes` and `/var/lib/kubelet`. It does **not** delete `/etc/cni/net.d/*`, the CNI virtual interfaces (`cali*`, `cilium_*`, `flannel.1`, `cni0`), or the `iptables` and IPVS rules. Leftover `/etc/cni/net.d/10-calico.conflist` files or stale `KUBE-SVC-*` iptables chains will break the next install. So always follow `kubeadm reset -f` with `rm -rf /etc/cni/net.d /var/lib/etcd $HOME/.kube`, flush `iptables` and `ipvsadm`, and restart `containerd` or reboot the node.
 </details>
 
 <details>
@@ -1713,50 +867,6 @@ Kubernetes creates the Service and picks a cluster address on its own. The exter
 
 - **Layer 2 mode:** One node at a time answers ARP for each external IP. If that node fails, another node takes over. It needs no router configuration, so it suits a flat lab network or a team that cannot change the router.
 - **BGP mode:** Each node announces the external IPs to a router with BGP. Traffic can spread across several nodes, and the router handles the choice of path. It needs the network team to configure the peer and accept the routes.
-</details>
-
-<details>
-<summary>23. Why must the MetalLB address pool stay clear of the API VIP and of the DHCP range?</summary>
-
-If the pool includes an address that another machine already holds, two machines answer for the same IP. Clients see the address flap between machines, and connections break in ways that look random. The API VIP is one of those addresses, so keep it out of the pool. DHCP hands out addresses on its own schedule, so a pool that overlaps its range can give one address to two devices.
-</details>
-
-<details>
-<summary>24. Compare local PVs, Rook-Ceph and NFS CSI for storage on bare metal. Which one survives the loss of a node, and why?</summary>
-
-- **Local PV:** Data sits on one node's disk. If that node dies, the volume is unavailable until the node returns or the data is restored. It does not survive a node loss by itself.
-- **Rook-Ceph:** Data is spread across several nodes with replication. It survives the loss of a node if the cluster has enough nodes and disks to keep its protection. It needs real operations effort.
-- **NFS CSI:** The data lives on the NFS server, not the node. A node loss does not lose data, but the NFS server is a single point of failure unless you make it redundant.
-</details>
-
-<details>
-<summary>25. Why does an immutable node image reduce join failures compared with installing packages at join time?</summary>
-
-A join that installs packages depends on the network, on the package repositories being up, and on each package install succeeding. Any one of those can fail, and the join takes minutes. An immutable image has every package already in place when the machine boots. The join then needs only the bootstrap step, which is short and easy to test once at build time.
-</details>
-
-<details>
-<summary>26. Why does an air-gapped kubeadm install need the sandbox image and the CNI images mirrored, and not only the control-plane images?</summary>
-
-Every pod on a node needs the pause sandbox image to start, and the runtime pulls it from the configured location. The CNI pods, the CoreDNS pods and the add-on pods each need their own images as well. If only the control-plane images are mirrored, the first pod on each node fails with an image pull error, and the network plugin cannot start. Mirror every image the cluster uses, and point each manifest at the mirror.
-</details>
-
-<details>
-<summary>27. Why does CoreDNS loop when the kubelet copies the node's `/etc/resolv.conf` that points to 127.0.0.53, and how do you fix it?</summary>
-
-Inside a pod, the address 127.0.0.53 refers to the pod's own network namespace, not the node's systemd-resolved stub. CoreDNS forwards queries to that address, and the query lands back on CoreDNS. The loop plugin detects the cycle and CoreDNS crashes. The fix is to point the kubelet's `resolvConf` setting at the upstream resolver file, usually `/run/systemd/resolve/resolv.conf`, so CoreDNS forwards to the real upstream servers.
-</details>
-
-<details>
-<summary>28. Why must the clock on every node be synced before you build the cluster, and which symptoms point to clock skew?</summary>
-
-Certificates have a valid-from and a valid-until date. A node whose clock runs behind sees a certificate as not yet valid, and it fails every handshake with the nodes whose clocks are right. etcd uses timing to decide when a member has failed, so skew can trigger false failovers. Symptoms include x509 "not yet valid" errors, TLS failures that come and go, and members that flap. Check with `chronyc tracking` and `timedatectl status`.
-</details>
-
-<details>
-<summary>29. Why does a GPU pod that asks for `nvidia.com/gpu: 1` stay Pending when the node shows zero allocatable GPUs, and which two checks find the cause?</summary>
-
-The scheduler places a pod only on a node that reports enough allocatable units of the requested resource. The device plugin reports the GPU count to the kubelet, and the kubelet puts it into the node's allocatable list. Zero allocatable means the plugin is missing or failing, or the driver and toolkit are broken below it. Check the device plugin pod on that node, and check `nvidia-smi` and the containerd runtime configuration on the host.
 </details>
 
 <details>

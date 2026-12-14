@@ -52,3 +52,4 @@ Rule from the owner: do NOT trim now. Build everything in full. Record here, per
 - k8s-01 fig 02: "kubectl get pods ~w" shows tilde instead of -w (image artefact).
 - net-04..07 and K8s 1-6 agent uncertainties: new commands (etcdutl restore flags, kubeadm certs renew, crictl socket, tshark field names, nstat counters, resolvectl syntax, dig/delv DNSSEC) were written from memory and not run on a live system; version facts (resync 10h, node-monitor-grace-period, kube-proxy hash jumps, kernel 5.x notes, CVE ids) kept from source unverified; K8s-04 uses `--subresource=log` in new text but `logs` in checkpoint 17, make consistent; k8s-03 GPU networking/Flannel/Calico sections have no checkpoints; `nc -zvu` unreliable for UDP.
 - k8s-02 fig 02 typo "untlerated" (should be tolerated); fig 05 typo "Endpoislice" (EndpointSlice). Regenerate if time.
+- k8s-03 fig 01 typo 'lisener' (listener) in 'Kernel forwards packets' box

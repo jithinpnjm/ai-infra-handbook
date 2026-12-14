@@ -79,10 +79,6 @@ Controllers use **informers** (list and watch, local cache) and work queues (obj
 
 Find the controller that owns the object you are debugging. A Deployment that never creates pods points at the Deployment or ReplicaSet controller. A Service without endpoints points at the EndpointSlice controller.
 
-#### cloud-controller-manager
-
-Separates out cloud-provider logic: the node controller deletes nodes whose VM is gone, the route controller handles routes, the service controller creates cloud load balancers for `Service type=LoadBalancer`, plus volume integrations. On bare metal or GPU clouds it may be absent; MetalLB, kube-vip or a provider controller may replace it. Check before planning load balancing, or a `Service type=LoadBalancer` stays pending forever.
-
 #### Static pods and manifests on a kubeadm node
 
 ![kubeadm node](/img/tr/k8s-01/06-kubeadm-node.jpg)
@@ -114,50 +110,6 @@ When the API server is down, `kubectl logs` cannot help you. Go to the node and 
 
 `crictl` talks to the container runtime directly, not to the API. So it still works when the API server is down. That is why it is the first tool on a broken control-plane node.
 
-#### Inspecting nodes (`Capacity` vs `Allocatable` and `Conditions`) and `kube-system`
-
-First commands every operator runs after connecting `kubectl`:
-
-1. **`kubectl version` and the version skew policy.** `kubectl` may be within one minor version of kube-apiserver in either direction. In an HA cluster, API servers may differ by at most one minor version during upgrades. Controller-manager, scheduler and cloud-controller-manager must not be newer than the API server and may be one minor older. The kubelet may be 2-3 minor versions older than the API server, never newer.
-2. **`kubectl get nodes` / `kubectl describe nodes <node>`:**
-   - **`Capacity`**: raw hardware the OS reports (`cpu`, `memory`, `ephemeral-storage`, `pods`, `nvidia.com/gpu`).
-   - **`Allocatable`**: what is available for scheduling Pods. `Allocatable = Capacity - kube-reserved - system-reserved - eviction-threshold` (a small Python model of this formula can be written in a few lines as `compute_node_allocatable()`). `kube-reserved` covers kubelet and containerd; `system-reserved` covers `sshd`, `systemd`, kernel daemons. Without reservations the node agent can starve and cause a `NotReady` outage.
-   - **Node `Conditions`**: `Ready` is `True` when healthy and moves to `Unknown` after about 40 s of missed heartbeats. Others: `MemoryPressure`, `DiskPressure`, `PIDPressure`, `NetworkUnavailable`.
-3. **Core `kube-system` components** (`kubectl get pods --namespace=kube-system`): control-plane static pods (`kube-apiserver-<node>`, `etcd-<node>`, `kube-controller-manager-<node>`, `kube-scheduler-<node>`), cluster DNS (`coredns`/`kube-dns` Deployment behind the `kube-dns` Service, resolving `<svc>.<ns>.svc.cluster.local`), and the `kube-proxy` DaemonSet (one pod per node).
-
-#### Reading one node with `kubectl describe nodes`
-
-```
-$ kubectl describe nodes kube1
-```
-
-- **Labels** come first (OS, architecture); `nodeSelector` and affinity match against them.
-- **`Conditions`** answer "is this node healthy?". Pressure checks `False` and `Ready` `True` means healthy. The network reason (`FlannelIsUp`) names the network plugin. A pressure condition `True` means the kubelet is short of that resource and may evict pods; check it first when pods vanish.
-- **`Capacity`/`Allocatable`**: the example reports `cpu: 4`, `memory: 882636Ki`, `pods: 110`. When the two blocks match exactly, nothing is reserved for the host, which is what the reservation settings are meant to prevent.
-- **System info**: runtime (`containerd://1.4.12`), kubelet and kube-proxy versions (`v1.22.4`), kernel, Pod CIDR. Verify the versions after any upgrade.
-- **Pods on the node** with a request and a limit per resource. A request is guaranteed; a limit is the most a Pod can use, and anything above the request is best effort.
-
-`Allocated resources` totals can exceed 100%, meaning the node is overcommitted: the scheduler checks requests, while limits can sum to more than the node has. It works only while pods do not all burst together, which is why a node looks fine until a busy hour. Compare totals with `Allocatable`.
-
-#### kube-proxy and DNS in practice
-
-kube-proxy must run on every node, often as a DaemonSet (a controller that runs one pod per matching node, so a new node gets one automatically):
-
-```
-$ kubectl get daemonSets --namespace=kube-system kube-proxy
-```
-
-DESIRED is how many copies should run and AVAILABLE how many serve; when they match (all `5` in the example), the proxy is healthy everywhere.
-
-DNS runs as a replicated Deployment (`coredns` or a variant), load-balanced by a Service:
-
-```
-$ kubectl get deployments --namespace=kube-system core-dns
-$ kubectl get services --namespace=kube-system core-dns
-```
-
-The example DNS Service address is `10.96.0.10`, written into every container's `/etc/resolv.conf`. When an app says "host not found" but the Service exists, read that file first.
-
 #### What talks to what
 
 The table below is the map to keep in your head. Every arrow ends at the API server, except the two arrows that go from the API server out to a node.
@@ -175,50 +127,6 @@ The table below is the map to keep in your head. Every arrow ends at the API ser
 | kubelet | CNI plugin | Gives each pod its network namespace and address |
 | kubelet | CSI node plugin | Mounts and unmounts volumes for the pod |
 
-### 3. Node components
-
-When a node flips to `NotReady`, the components on it are the first suspects.
-
-- **kubelet**: the node agent. It registers the node and sends heartbeats as Lease objects in `kube-node-lease` (roughly every 10 s) plus node status updates. It watches pods bound to its node and its static pod manifests directory, drives the runtime through CRI, mounts volumes with CSI node plugins, runs probes, manages cgroups and QoS, enforces eviction under pressure, and reports pod and node status. It serves an authenticated API on port 10250 for `exec`, `logs` and `/metrics/cadvisor`. It usually runs as a systemd service, not a pod, because it must start pods.
-- **Container runtime** (containerd or CRI-O, plus an OCI runtime). The kubelet calls it through the Container Runtime Interface (CRI). The runtime pulls images, creates the sandbox that holds a pod's namespaces and starts containers.
-- **kube-proxy** (or a replacement): programs Service virtual IPs with iptables, IPVS or nftables rules. An eBPF CNI such as Cilium can replace it.
-- **CNI plugin** (Container Network Interface): attaches pod network namespaces to the cluster network, gives pod-to-pod connectivity and optionally NetworkPolicy. Usually a DaemonSet agent, binaries under `/opt/cni/bin`, config in `/etc/cni/net.d`. A node with no CNI plugin stays NotReady.
-- **CSI node plugin** (Container Storage Interface): the driver that formats, mounts and unmounts volumes on the node when a pod that uses a PersistentVolumeClaim starts or stops. A pod stuck in `ContainerCreating` with a volume message usually points here.
-- **Node-level agents** are common in AI clusters: NVIDIA device plugin or DRA driver (advertise GPUs), GPU Feature Discovery and NFD (labels), DCGM exporter (metrics), node-problem-detector, log shippers, CSI node drivers, RDMA and SR-IOV device plugins, Multus, kata or sandbox runtime installers.
-
-#### Ports and trust
-
-Read this table before opening anything in a firewall. Each row says who should be allowed to connect.
-
-| Component | Port(s) | Authn/z | Notes |
-|---|---|---|---|
-| kube-apiserver | 6443 (HTTPS) | Client certs, tokens, OIDC | Front with a load balancer for HA; API access control is the cluster's security boundary |
-| etcd | 2379 client, 2380 peer | mTLS | Only API servers should be clients; restrict network access; encrypt secrets at rest via API server `EncryptionConfiguration` |
-| kubelet | 10250 (HTTPS), 10248 healthz (local), read-only 10255 (disabled by default) | Webhook authn/z against the API server | Disable anonymous auth; API server to kubelet must be mutually authenticated |
-| kube-scheduler | 10259 (HTTPS metrics/health) | Delegated authn | |
-| kube-controller-manager | 10257 (HTTPS) | Delegated authn | |
-| kube-proxy | 10256 (healthz), 10249 (metrics) | | |
-| NodePort Services | 30000-32767 on all nodes | | Firewall appropriately |
-| CoreDNS | 53 TCP/UDP, 9153 metrics | | |
-
-Control-plane traffic is TLS (encryption plus certificate identity). Certificates come from kubeadm or your installer. The API server is a client of etcd and of kubelets (logs, exec). etcd holds every secret and the kubelet can run commands in every container on its node, so a reachable port on either is a serious exposure.
-
-### 4. The declarative object model
-
-Every API object has `apiVersion`, `kind`, and `metadata` (name, namespace, uid, labels, annotations, ownerReferences, finalizers, resourceVersion, generation). `spec` is desired state (written by users and controllers); `status` is observed state (written by controllers and the kubelet). Properties that make it work:
-
-- **Level-triggered reconciliation**: controllers compare *current* with *desired* state and act on the difference, not on individual events. A missed event is caught by the next resync (a periodic full comparison), which is why Kubernetes self-heals after a controller restart.
-- **Watches**: a client lists once, then streams changes from a `resourceVersion` (a number marking a point in the object's history). Informers keep local caches, so controllers rarely call the API server directly.
-- **Optimistic concurrency**: each update carries a `resourceVersion`; if the object changed since you read it, the server returns 409 Conflict and the controller retries. **Server-side apply** tracks field ownership in managedFields so actors avoid conflicts.
-- **Ownership and garbage collection**: `ownerReferences` link dependents to owners (Pod to ReplicaSet to Deployment). Deleting an owner deletes dependents (foreground, background or orphan policy). **Finalizers** hold up deletion until a controller cleans up external resources.
-- **Labels and selectors** loosely couple objects (Services, ReplicaSets and NetworkPolicies select Pods; scheduling uses node labels). You can move a Service to new Pods just by changing labels.
-- **Namespaces** split names, RBAC and quotas. Cluster-scoped resources have no namespace: Nodes, PersistentVolumes, StorageClasses, CRDs, ClusterRoles.
-- **Events** are best-effort, short-lived records (default TTL 1 h). Read them with `kubectl describe` or `kubectl get events --sort-by=.lastTimestamp`, soon after an incident.
-
-A Deployment shows 3 desired and 2 ready. The Deployment controller finds the ReplicaSet matches the template and does nothing. The ReplicaSet controller sees 3 desired and 2 pods, creates one. The scheduler places it. The kubelet starts the container and reports Ready. Only then does the EndpointSlice controller add the pod's address to the Service. The step still "behind" is the one whose status has not caught up with its spec; inspect that one.
-
-When an object misbehaves, compare its `spec` with its `status`; the gap shows what controllers have not done yet.
-
 ### 5. From `kubectl apply` to a running container
 
 ![From apply to container](/img/tr/k8s-01/02-apply-to-container.jpg)
@@ -227,28 +135,7 @@ When an object misbehaves, compare its `spec` with its `status`; the gap shows w
 
 Where does a pod actually come from? A relay of components, none of which calls another directly. Each picks up work from the API server and writes its result back. The arrows always point at the API server, never between two workers: the kubelet does not hear from the scheduler, it hears from the API server that a pod now has its node name. So you debug a stuck pod by looking at object state.
 
-#### The steps in order
-
-1. `kubectl` reads your kubeconfig (the file that holds the server address and your credentials) and sends the Deployment manifest to kube-apiserver as a `POST`.
-2. The API server authenticates you, checks RBAC, runs admission, validates the object and writes it to etcd.
-3. The Deployment controller sees the new Deployment in its watch and creates a ReplicaSet object.
-4. The ReplicaSet controller sees the ReplicaSet, counts zero pods against three desired, and creates three Pod objects with an empty `spec.nodeName`.
-5. The scheduler sees the pending pods, filters and scores the nodes, and writes a Binding that sets `spec.nodeName`.
-6. The kubelet on that node sees its new pod. It asks the runtime to create the pod sandbox, asks the CNI plugin for an address, asks the CSI plugin for any volumes, pulls the image and starts the container.
-7. The kubelet runs the probes and writes pod status: `Running`, then `Ready: True` once the readiness probe passes.
-8. The EndpointSlice controller adds the ready pod address to the Service. kube-proxy on each node updates its rules, so traffic can reach the new pod.
-
-Watch it live with `kubectl get events -w` and `kubectl get pods -w -o wide`. See the REST calls with `kubectl apply -f x.yaml -v=8`. Count API requests with `kubectl get --raw /metrics | grep apiserver_request_total`. A stuck pod tells its story: the last step that happened is the step before the one that is stuck.
-
 ### 6. High availability and failure behaviour
-
-#### Topologies
-
-- **Stacked etcd**: etcd as static pods on the control-plane nodes (kubeadm default, 3 nodes). Simpler, but losing a node loses one API server and one etcd member together.
-- **External etcd**: dedicated nodes; more isolation and independent scaling, more machines to operate.
-- **API endpoint**: a load balancer (cloud LB, HAProxy with keepalived, kube-vip, or DNS round-robin with health checks) in front of N API servers; this is `controlPlaneEndpoint`.
-- **Scheduler and controller-manager**: run on each control-plane node; leader election via Lease objects in `kube-system` keeps one active, failover about 15 s.
-- **Managed control planes** (GKE, EKS, AKS, CoreWeave, Nebius managed Kubernetes): the provider runs API server and etcd; you run nodes and add-ons.
 
 #### What fails and what happens
 
@@ -268,20 +155,6 @@ Kubelet row in numbers: NotReady at 40 s, eviction once the 300 s toleration run
 
 The key lesson: running workloads do not depend on the control plane being up; only changes do. A control plane outage during a multi-day training run is often survivable; a node or network failure is not. Keep separate runbooks and alarms for each.
 
-### 7. Add-ons required for a functioning cluster
-
-Fresh cluster, healthy control plane, nodes stay NotReady: usually a missing add-on.
-
-1. **CNI**: without it nodes stay NotReady. Fix this first; a node with no network plugin cannot run any pod.
-2. **CoreDNS** (cluster DNS for service names).
-3. **kube-proxy** or an eBPF replacement.
-4. **CSI drivers and StorageClasses**.
-5. **Metrics-server** (`kubectl top`, HPA).
-6. **Ingress or Gateway controller and load balancer implementation**: MetalLB or a cloud LB.
-7. **Monitoring and logging**.
-8. **cert-manager, a policy engine, backup tooling** as needed.
-9. **For AI clusters**: NVIDIA GPU Operator (drivers, container toolkit, device plugin, DCGM exporter, MIG manager) or the provider equivalent; Network Operator (RDMA, Multus, SR-IOV, secondary networks); Kueue, Volcano and JobSet for batch scheduling; KubeRay, Kubeflow Training Operator and MPI Operator for distributed jobs; storage clients for parallel file systems; topology-aware scheduling; GPU observability.
-
 ### Common mistakes
 
 Most come from one wrong picture of the cluster; ask which of the two architecture rules from the big picture each one breaks.
@@ -294,19 +167,6 @@ Most come from one wrong picture of the cluster; ask which of the two architectu
 - Using the API as a database for high-churn data: huge Events, thousands of tiny objects, giant ConfigMaps.
 - Forgetting add-ons (CNI, DNS, metrics) in a "minimal" design.
 - Not planning for burst load from large batch jobs, which hits APF and scheduler throughput.
-
-### Interview angles
-
-Each asks you to trace the system in order, naming the component at each step.
-
-- "Walk through what happens when you create a Deployment." (API, etcd, controllers, scheduler, kubelet, runtime, CNI)
-- "Which components talk to etcd? Why only the API server?"
-- "What happens to running pods if the control plane goes down?"
-- "How does leader election work for the scheduler and controller manager?"
-- "Explain level-triggered reconciliation and why informers/watches are used."
-- "How do you make the control plane highly available? Stacked vs external etcd?"
-- "What are the extension points of Kubernetes? Give GPU-specific examples."
-- "How would you scale the control plane for 5,000 GPU nodes and bursts of thousands of pods?"
 
 ### How it fails
 
@@ -324,22 +184,7 @@ In simple words, these are the control-plane and node failures that show up most
 10. **`kubectl logs` or `kubectl exec` fails for one node only.** The API server cannot reach that kubelet on port 10250. Check the firewall rule and the kubelet's log.
 11. **Pods are created but nothing starts, and the kubelet log shows a certificate error.** The kubelet or control-plane certificate has expired or does not match. A full case is in the console section.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What three properties of Kubernetes drive high engineering velocity (and low MTTR)?</summary>
-
-1. **Immutability:** you build changes into immutable container images instead of changing live servers with ad-hoc scripts (which causes drift). Rollback means redeploying the previous image tag or digest.
-2. **Declarative configuration:** you declare the end state (`replicas: 3`, `image: vllm:v2`), not steps. Reverting the YAML in Git restores the previous state.
-3. **Online self-healing:** controllers watch live state, replace crashed pods, reschedule workloads off failed nodes and keep replica counts at the desired level.
-</details>
-
-<details>
-<summary>2. What are the two foundational communication rules of the Kubernetes architecture?</summary>
-
-1. **Only `kube-apiserver` reads and writes `etcd`.** Scheduler, controller-manager, kubelet, kube-proxy, operators and `kubectl` all go through it, giving one checkpoint for authentication, RBAC, admission, schema validation, optimistic concurrency and audit.
-2. **Coordination through API state and watches, not imperative calls.** The scheduler does not tell the kubelet to start a pod; it writes `spec.nodeName` on the Pod, and the target kubelet sees it through its watch.
-</details>
+### Checkpoint questions (8)
 
 <details>
 <summary>3. Walk through the request pipeline inside `kube-apiserver` for `POST /api/v1/namespaces/default/pods`.</summary>
@@ -351,15 +196,6 @@ In simple words, these are the control-plane and node failures that show up most
 5. **Schema validation** against OpenAPI v3.
 6. **Validating admission:** `ValidatingAdmissionPolicy` (CEL) and `ValidatingAdmissionWebhook`s.
 7. **Persistence and watch fan-out:** write to etcd (Protobuf for built-ins, JSON for CRDs), update the watch cache, return `201 Created`.
-</details>
-
-<details>
-<summary>4. How does `etcd` store Kubernetes objects, and why is a 4-member cluster worse than a 3-member one?</summary>
-
-- **Storage:** keys like `/registry/pods/default/train-0`. Raft requires every write to be committed to the WAL on a majority (quorum = floor(N/2) + 1).
-- **3 members:** quorum 2, tolerates **1** failure. **4 members:** quorum 3, still tolerates only **1**, with extra write overhead and a higher chance that 2 of 4 fail. **5 members:** quorum 3, tolerates **2**.
-
-Run an **odd number** (3 or 5) on dedicated low-latency NVMe.
 </details>
 
 <details>
@@ -390,50 +226,9 @@ Without `kube-reserved` (kubelet, containerd) and `system-reserved` (`sshd`, `sy
 </details>
 
 <details>
-<summary>8. What are the default ports for `kube-apiserver`, `etcd`, `kubelet`, `kube-scheduler`, `kube-controller-manager` and `NodePort` Services?</summary>
-
-- **kube-apiserver:** TCP **6443**
-- **etcd:** **2379** (client), **2380** (peer Raft)
-- **kubelet:** **10250** (authenticated API for logs, exec, metrics), **10248** (local `/healthz`)
-- **kube-scheduler:** **10259**
-- **kube-controller-manager:** **10257**
-- **NodePort Services:** **30000-32767** on all nodes
-</details>
-
-<details>
 <summary>9. When does `kube-apiserver` initiate an outbound connection TO a node's `kubelet` (`:10250`)?</summary>
 
 Normally the kubelet connects out to `kube-apiserver:6443`. The direction reverses for `kubectl logs`, `exec`, `attach`, `port-forward` and `kubectl proxy` to a node or pod: the API server acts as client to the kubelet on 10250. Where control plane and workers are separated by NAT or firewalls, this path may run through `konnectivity-agent` tunnels.
-</details>
-
-<details>
-<summary>10. What is the difference between `spec` and `status`, and why is `/status` a separate subresource?</summary>
-
-- **`spec`:** desired state; updating it increments **`metadata.generation`**.
-- **`status`:** observed state, reported by the reconciling controller or kubelet; `status.observedGeneration` records which generation was processed.
-
-`/status` (`PUT .../pods/<name>/status`) is separate so RBAC can let a kubelet or operator update `status` without changing `spec`, and so a `kubectl apply` on `spec` cannot overwrite `status`.
-</details>
-
-<details>
-<summary>11. Explain level-triggered vs edge-triggered reconciliation and how SharedInformers work.</summary>
-
-- **Edge-triggered:** reacts to a transition event ("Pod X crashed"). If the controller was restarting then, the change is lost for good.
-- **Level-triggered (Kubernetes):** compares full current state with desired ("wants 4, 3 exist, create 1"). A dropped event is fixed by the next relist or reconcile.
-- **SharedInformer:** a `Reflector` runs LIST at a `resourceVersion` and streams WATCH. Events go through a `DeltaFIFO` into a local in-memory **`Indexer`/`Store` cache**. Handlers enqueue only the `namespace/name` key onto a rate-limiting **`WorkQueue`** processed by worker goroutines.
-</details>
-
-<details>
-<summary>12. How does optimistic concurrency (`resourceVersion` and HTTP `409 Conflict`) work?</summary>
-
-Each object carries a monotonically increasing **`resourceVersion`** (the etcd key's `mod_revision`). A client reads at `"5012"`, changes the object and sends a `PUT`. If another actor already moved it to `"5013"`, the API server rejects the stale write with **`409 Conflict`**. The controller re-reads from its informer cache, re-applies its change and retries.
-</details>
-
-<details>
-<summary>13. Compare `ownerReferences` and `finalizers` during deletion.</summary>
-
-- **`ownerReferences` (garbage collection):** child points to parent (Pod to ReplicaSet). When the parent is deleted, the garbage collector deletes children by policy: `Background`, `Foreground` or `Orphan`.
-- **`finalizers` (pre-deletion hooks):** with a non-empty list (for example `kubernetes.io/pvc-protection`), `kubectl delete` does not remove the object from etcd. The API server sets **`deletionTimestamp`** and the object goes Terminating. The responsible controller cleans up external resources (or waits for mounting pods to exit) and removes its string. When the list is empty the object is removed.
 </details>
 
 <details>
@@ -451,42 +246,10 @@ Running Pods keep executing. Containers are managed locally by the shim and kube
 </details>
 
 <details>
-<summary>16. How does leader election work for `kube-scheduler` and `kube-controller-manager` in a 3-node HA control plane?</summary>
-
-API servers run active-active, but three active schedulers or controller-managers would cause conflicting bindings and duplicate ReplicaSets, so these run active-standby. They use leader election over `coordination.k8s.io/v1` `Lease` objects in `kube-system` (`kubectl get lease -n kube-system`). The leader renews every `2s` (`retryPeriod`); if it fails to renew within **`15s` (`leaseDuration`)**, a standby acquires the Lease.
-</details>
-
-<details>
 <summary>17. Compare stacked etcd vs external etcd HA topologies.</summary>
 
 - **Stacked (kubeadm default, 3 nodes):** each control-plane node runs the API server, controller-manager, scheduler and a local etcd member as static pods. Fewer hosts (3 instead of 6) but coupled failure domains: losing one host loses an API server and an etcd member, and a noisy API server can hurt etcd.
 - **External (3 control-plane + 3 etcd nodes):** etcd isolated on dedicated hosts with dedicated NVMe and its own blast radius. Recommended for large production clusters (over 1,000 nodes).
-</details>
-
-<details>
-<summary>18. What is the version skew policy, and in what order do you upgrade a cluster?</summary>
-
-- **Skew:** HA API servers within **1 minor** of each other; controller-manager, scheduler and cloud-controller-manager not newer than the API server and up to **1 minor** older; kubelet and kube-proxy not newer and up to **2-3 minor** older; kubectl **1 minor** either way.
-- **Order:** one minor version at a time, never skip. etcd or the first API server, the remaining API servers, controller-manager and scheduler, CoreDNS, kube-proxy and add-ons, finally worker kubelets drained in rolling batches.
-</details>
-
-<details>
-<summary>19. How do the Device Plugin API (`nvidia.com/gpu`) and Dynamic Resource Allocation (DRA) differ for GPUs?</summary>
-
-- **Device Plugin API:** hardware as a **simple integer count** (`nvidia.com/gpu: 8`). It cannot express rich device parameters, cross-node NVLink/IMEX sharing, or dynamic MIG slicing at schedule time without pre-created MIG profiles.
-- **DRA (`ResourceClaim`, `DeviceClass`, `ResourceSlice`):** drivers publish topology and attributes in `ResourceSlice`s, and pods request structured `ResourceClaim`s: share a GPU across containers, request a dynamic MIG profile, or co-allocate an H100 with its PCIe-peer ConnectX-7 NIC.
-</details>
-
-<details>
-<summary>20. What are the SIG-Scalability limits of one cluster, and the top 5 bottlenecks when launching 2,000-Pod training jobs?</summary>
-
-- **Limits:** **5,000 nodes**, **150,000 Pods**, **300,000 containers**, **110 Pods per node**.
-- **Bottlenecks and fixes:**
-  1. **etcd WAL fsync and DB size:** dedicated local NVMe (p99 `wal_fsync_duration_seconds` under 10 ms); split `/registry/events` into a separate etcd.
-  2. **API server overload and APF queueing:** tune `--max-requests-inflight`, `--max-mutating-requests-inflight` and `FlowSchema`s so submissions do not starve kubelet Lease heartbeats.
-  3. **Scheduler and gang throughput:** **Kueue** with **JobSet**, or **Volcano**, admit 2,000 pods only when quota exists.
-  4. **Controller client-go throttling:** raise `--kube-api-qps` and `--kube-api-burst` (defaults `20` and `30`).
-  5. **Image pull storms:** pull-through caches and P2P distribution (Spegel, Dragonfly).
 </details>
 
 ## 5.5 The API server and etcd: how a request becomes cluster state
@@ -506,25 +269,6 @@ A tiny example: `kubectl get pods -n shop` sends a request to a web address for 
 ### 1. The API surface
 
 Every object has an address in the API that follows a pattern. Once you can read it, a URL in a log becomes a sentence.
-
-#### Groups, versions, kinds, resources
-
-The core group sits under `/api/v1` (pods, nodes, services, configmaps, secrets, PVCs). Named groups sit under `/apis`: `apps/v1` (deployments, statefulsets, daemonsets), `batch/v1` (jobs, cronjobs), `networking.k8s.io/v1`, `rbac.authorization.k8s.io/v1`, `storage.k8s.io/v1`, `scheduling.k8s.io/v1`, `apiextensions.k8s.io/v1`, `node.k8s.io/v1`, `coordination.k8s.io/v1` (leases), `flowcontrol.apiserver.k8s.io/v1`. CRDs (CustomResourceDefinitions, which let you add your own object types) add their own groups (`kueue.x-k8s.io`, `nvidia.com`).
-
-A **kind** is the type (Deployment). A **resource** is the REST collection holding those objects (deployments). A **subresource** hangs off one object: `/status`, `/scale`, `/binding`, `/eviction`, `/log`, `/exec`, `/portforward`, `/token`, `/ephemeralcontainers`.
-
-```bash
-kubectl proxy --port=8001 &
-curl -s localhost:8001/ | jq '.paths | length'
-curl -s localhost:8001/api/v1 | jq '.resources[] | {name, namespaced, kind, verbs}' | head -40
-curl -s localhost:8001/apis/apps/v1/namespaces/default/deployments | jq '.items[].metadata.name'
-kubectl get --raw /apis | jq '.groups[].name' | head -40
-kubectl get --raw /openapi/v3 | jq '.paths | keys | length'
-kubectl api-resources --verbs=list --namespaced=false -o name | head
-kubectl explain deployment.spec.strategy --api-version=apps/v1
-```
-
-Each line shows a different slice of the same API. `kubectl proxy` starts a local server that forwards requests with your credentials.
 
 #### Kubeconfig, contexts and authentication
 
@@ -564,35 +308,6 @@ These commands cover most console tasks. Each one has a single purpose, so you c
 
 Each command gives you a different layer of the same story. `get` shows state, `describe` shows the reasons, `logs` shows what the program said, `events` shows what the cluster did, and `debug` gives you a shell where the problem is.
 
-#### Namespaces, labels and selectors in practice
-
-A namespace is a folder for names. Two pods called `web` can live in `shop` and `billing` without clashing. Namespaces also hold quotas and RBAC rules. Nodes and PersistentVolumes have no namespace, because they belong to the whole cluster.
-
-A label is a small key-value tag on an object, such as `app=web` or `team=search`. A selector is a query over labels. A Service with `selector: app=web` sends traffic to every ready pod with that label. Change the labels on a pod and it may leave the Service without being deleted.
-
-```bash
-kubectl get pods -n shop -l app=web --show-labels
-kubectl label pod web-7c9 canary=true              # add a label
-kubectl get svc -n shop web -o jsonpath='{.spec.selector}{"\n"}'
-```
-
-Owner references and finalizers are covered in the controllers section. Both are links between objects, and they decide what gets deleted and when.
-
-#### Verbs and HTTP mapping
-
-| Verb | HTTP | Notes |
-|---|---|---|
-| get | GET `/…/name` | |
-| list | GET `/…/resources` | `limit`, `continue` for pagination; `labelSelector`, `fieldSelector`; `resourceVersion` semantics matter (below) |
-| watch | GET `?watch=1&resourceVersion=N` | Streams events (ADDED, MODIFIED, DELETED, BOOKMARK, ERROR) |
-| create | POST | 201 or 409 AlreadyExists |
-| update | PUT | Full replace; needs current `resourceVersion` (else 409) |
-| patch | PATCH | JSON Patch, JSON Merge Patch, Strategic Merge Patch (built-ins), or **Apply** patch (`application/apply-patch+yaml`) for server-side apply |
-| delete / deletecollection | DELETE | Grace period, propagation policy, preconditions |
-| proxy, exec, attach, portforward, log | GET/POST/WebSocket/SPDY | Streaming subresources proxied to kubelet |
-
-`update` fails with 409 unless it carries the current `resourceVersion`, which protects you from overwriting someone else's change.
-
 ### 2. The request pipeline
 
 ![API server request pipeline](/img/tr/k8s-01/03-request-pipeline.jpg)
@@ -610,88 +325,11 @@ A request can be rejected at several points; knowing the order tells you where t
 7. **Persistence** writes to etcd in one transaction, conditional on `resourceVersion` for updates. Secrets can be encrypted at rest here (`EncryptionConfiguration` with AES-CBC/AES-GCM, or KMS v2 envelope encryption).
 8. **Response:** the etcd revision becomes the object's `resourceVersion`, and the watch cache pushes the change to every watcher.
 
-#### The path in one short list
-
-The same path, read as a checklist for a failed call:
-
-1. Can the server be reached and the certificate trusted? (kubeconfig and network)
-2. Who am I? (authentication, `kubectl auth whoami`)
-3. May I do this verb on this resource? (authorization, `kubectl auth can-i`)
-4. Is the request queued or rejected for load? (API Priority and Fairness, 429 responses)
-5. Did a webhook or built-in plugin change or refuse the object? (admission, webhook events and status)
-6. Does the object pass the schema and the policy rules? (validation, the error text names the field)
-7. Did the write reach etcd, and did the version match? (persistence, 409 on a stale write)
-8. Do controllers and kubelets see the change through their watch? (watch fan-out, 410 on a stale watch)
-
-Example: `kubectl scale deployment inference-api --replicas=<n>` becomes a PATCH on the `scale` subresource. The client certificate identifies the user; RBAC checks `deployments/scale`; APF queues the request in the user's flow; mutating admission may add defaults; schema validation checks the number; validating admission checks ResourceQuota; etcd gets a conditional write; the Deployment controller hears about it through its watch. Each step can stop the request, and the audit log records which.
-
-Admission webhooks are a common source of outages. If a webhook is slow or down with `failurePolicy: Fail`, every matching write is blocked, including node and system pods, which are the pods that would bring the webhook back, so the cluster can deadlock itself. Prevent it with a tight `timeoutSeconds`, `namespaceSelector`/`objectSelector` scoping (exclude `kube-system` and the webhook's own namespace), `failurePolicy: Ignore` for non-critical mutations, several replicas behind PodDisruptionBudgets, and monitoring of `apiserver_admission_webhook_rejection_count` and webhook duration.
-
-*Kubernetes: Up and Running* (the extensibility chapter, by Brendan Burns, Joe Beda, Kelsey Hightower and Lachlan Evenson) builds external admission webhooks for a custom resource (`apiVersion: beta.kuar.com/v1, kind: LoadTest`):
-
-1. **TLS first.** The API server calls webhooks only over HTTPS, so the webhook server needs a certificate signed by a CA trusted via `caBundle` in the webhook configuration. You can get one from the `certificates.k8s.io` API: submit a `CertificateSigningRequest`, run `kubectl certificate approve validating-controller.default`, and extract it with `.status.certificate | base64 -d > server.crt`.
-2. **AdmissionReview protocol.** A ValidatingWebhookConfiguration intercepting `CREATE` on `loadtests` through `validator.kuar.com` receives an AdmissionReview JSON with `request.object` and replies with `response.uid` (ties the answer to the question) and `response.allowed: true|false`, plus `status.message` on rejection. A mutating webhook (defaulting `spec.paths` to `["/index.html"]`) returns `response.allowed: true`, `response.patchType: "JSONPatch"` and a base64 JSONPatch array such as `[{"op": "add", "path": "/spec/paths", "value": ["/index.html"]}]`.
-3. **Three extension patterns.** *Just Data* (structured config in a CRD, validated by OpenAPI schema and webhooks); *Controllers* (watch a CRD like `LoadTest` and reconcile Pods and Services); *Compilers/Abstractions* (translate a high-level object into lower-level primitives). Pick the simplest that solves your problem.
-
-### 3. resourceVersion, generation and concurrency
-
-Two clients can read an object, change it and write it back; without a check the second write silently erases the first. `resourceVersion` is that check.
-
-`metadata.resourceVersion` is an opaque string (compare only for equality), changes on every write and derives from etcd's global revision. Jobs:
-
-1. **Optimistic concurrency:** an update with `resourceVersion=X` succeeds only if the stored object is still at X; otherwise `409 Conflict` ("the object has been modified; please apply your changes to the latest version"). Controllers retry with `retry.RetryOnConflict`. Optimistic means nothing is locked while you think; it is checked only at write time.
-2. Marks where a watch resumes.
-3. Keeps list results consistent with the cache.
-
-In practice: engineer A and B read the same ConfigMap. A saves first and the stored version moves on. B's save carries the old version, gets 409, re-reads, reapplies and saves again. Nobody's edit was lost.
-
-`metadata.generation` increments when `spec` changes (not `status` or metadata). Controllers write `status.observedGeneration`; generation 7 with observed 6 means the controller has not caught up. `kubectl rollout status` uses this.
-
-`metadata.uid` identifies one object instance; a recreated object gets a new UID even with the same name. ownerReferences use the UID so a controller does not adopt the wrong object.
-
-List semantics depend on the `resourceVersion` passed. Unset: most recent state via a quorum read from etcd (expensive). `"0"`: any version in the watch cache (cheap, maybe stale). `N` with `resourceVersionMatch=NotOlderThan` or `Exact`. Informers start with an initial list (RV=0 or latest) and watch from there. Fresh data costs an etcd round trip; cached data costs freshness.
-
-Pagination: `limit=500` returns a `continue` token valid for the compaction window (about 5 minutes). A large unpaginated list can exhaust API server memory, a classic outage cause; streaming lists (watch-list) reduce this in newer releases.
-
-A watch is a long stream of JSON or protobuf events, resumed from the last `resourceVersion` seen. History is bounded (watch cache and etcd compaction window). If a client falls too far behind, the server returns `410 Gone` ("too old resource version") and it must relist. With `allowWatchBookmarks=true` the server sends periodic BOOKMARK events carrying a recent `resourceVersion` so a reconnecting client stays in the window. client-go informers handle list, watch, resync, indexers and shared caches, and relist on 410. A loop running `kubectl get` is a full list each time, which an informer would avoid.
-
-`labelSelector` and `fieldSelector=spec.nodeName=...` filter on the server (kubelets watch only pods with their node name). Heavy clients should filter and use metadata-only watches (`PartialObjectMetadata`) where possible. Replace polling loops with informers.
-
-### 4. Writing objects: create, update, patch, apply
-
-| Operation | Semantics | When |
-|---|---|---|
-| `create` | Insert; fails if exists | Imperative creation |
-| `update` (PUT) | Replace entire object; needs RV | Controllers that own the whole object; beware lost updates |
-| `patch` (merge/strategic/JSON patch) | Partial change; strategic merge understands list merge keys for built-ins | `kubectl patch`, small edits |
-| **`apply` (server-side)** | Send the *fields you own*; server merges and tracks ownership in `managedFields` per field manager; conflicts reported when another manager owns a field (`--force-conflicts` deliberately) | GitOps tools, operators, `kubectl apply --server-side` |
-| Client-side `kubectl apply` | Three-way merge using the `last-applied-configuration` annotation | Legacy default; prefer server-side for large objects and CRDs |
-
-PUT is the bluntest tool: your full copy wins over someone else's changes. Patch changes only the fields you send. Apply sends the fields you own and the server records who owns each.
-
-Field managers matter when Argo CD, Terraform, the HPA and operators touch one object. The manager that last applied a field owns it. The HPA scales `spec.replicas`; an applied manifest that still sets it conflicts, so leave the field out of the manifest and the HPA is the only owner. Inspect with `kubectl get deploy x -o yaml --show-managed-fields`.
-
-`DELETE` takes a `propagationPolicy` (`Foreground`: dependents first then owner; `Background`: owner first, garbage collector cleans up; `Orphan`: dependents left ownerless) and `gracePeriodSeconds`. An object with finalizers gets a `deletionTimestamp` and stays until controllers remove them, a common cause of namespaces, PVCs and custom resources stuck in Terminating. `kubectl delete --force --grace-period=0` skips graceful termination and is dangerous for StatefulSets and shared storage: a second copy can start while the first still writes to the same disk.
-
 ### 5. etcd internals
 
 ![etcd](/img/tr/k8s-01/04-etcd.jpg)
 
 *Figure 5.5.2. etcd quorum, size limits and health commands.*
-
-#### Data model and Raft
-
-etcd is a replicated, linearizable key-value store using Raft. One leader accepts every write and appends it to its log (the WAL, write-ahead log: each change is recorded on disk before it takes effect so a crash can be replayed). It replicates entries to followers. Once a majority has persisted an entry (with an `fsync` per commit, forcing data to the physical disk), the leader commits it and applies it to the state machine, a bbolt B+tree (the embedded storage engine).
-
-Reads can be linearizable (through the leader or read index; the default for Kubernetes quorum reads, always seeing the newest committed write) or serializable (served locally, maybe stale). Heartbeat and election timeouts default to 100 ms and 1000 ms, so the network must be fast. If followers stop hearing the leader for the election timeout they start an election; a leader that cannot keep up triggers elections, which show up as API latency spikes.
-
-Quorum: three members tolerate one failure, five tolerate two, and an even count adds cost without tolerance. Never add a member before removing a dead one, because size and quorum rise while a member is down. Learner members are non-voting, so they catch up without counting toward the majority until promoted.
-
-#### What lives in etcd
-
-Keys live under `/registry/<resource>/...` (`/registry/pods/<ns>/<name>` for namespaced objects). Leases hold node heartbeats and leader election state. Events churn quickly and expire after one hour; many clusters move them to a separate etcd with `--etcd-servers-overrides=/events#https://...`. CRD objects live under `/registry/<group>/<resource>/...`.
-
-Objects can be up to about 1.5 MiB (the etcd request limit). Large ConfigMaps, Secrets and huge custom resources (Argo Workflows with a big status) hurt performance, as do huge Pod lists. Avoid storing blobs, logs or metrics in objects, updating status every second across tens of thousands of objects, and creating thousands of Events per second. etcd is built for small, careful writes.
 
 #### etcd health, members and the database size
 
@@ -733,36 +371,6 @@ Three points matter in an interview and on a real incident. First, `snapshot sav
 
 Take snapshots on a schedule, copy them off the control-plane node, and keep several generations. A snapshot on the same disk as the failed member is not a backup.
 
-#### Defragmentation, compaction and the quota
-
-Compaction removes old revisions of each key, and defragmentation gives the freed space back to the disk. The API server compacts history on its own, but the file on disk stays big until you defragment. Run defragmentation one member at a time, because it pauses that member:
-
-```bash
-etcdctl $ETCD_FLAGS defrag --endpoints=https://10.0.0.12:2379   # a follower first
-etcdctl $ETCD_FLAGS defrag --endpoints=https://10.0.0.13:2379   # then the next follower
-```
-
-Defragment the leader last, after you have moved leadership to a healthy member. Check the size again with `endpoint status -w table`.
-
-### 6. Diagnosing control-plane saturation
-
-| Symptom | Metrics/logs | Likely cause | Fix |
-|---|---|---|---|
-| `kubectl` slow/timeouts | `apiserver_request_duration_seconds{verb="LIST"}` high, API server CPU/memory | Unfiltered large LISTs, expensive webhooks, APF queues | Find client via audit/`apiserver_request_total` by user-agent; paginate/filter; APF |
-| 429 responses | `apiserver_flowcontrol_rejected_requests_total` | Priority level concurrency exhausted | Add levels/shares, throttle noisy client |
-| Pods Pending but nodes free | Scheduler logs; `scheduler_pending_pods`; API write latency | Scheduler throttled by client QPS; API/etcd slow; plugin latency | Raise scheduler QPS/burst; fix etcd; profile plugins |
-| Leader election flaps | `leader_election_master_status`, "leaderelection lost" | etcd/API latency above lease renew deadline | Fix disk/network; raise lease durations cautiously |
-| etcd "mvcc: database space exceeded" | `etcd_mvcc_db_total_size_in_bytes`, `alarm list` | Quota exceeded: churn without compaction/defrag; huge objects | Compact, defrag, disarm, raise quota, reduce churn |
-| etcd "took too long to execute" | WAL fsync p99 high | Slow disk, CPU steal, noisy neighbour | Move to NVMe, isolate, check `iostat` |
-| API server OOM | Memory graphs | Large watch caches, huge list responses, too many watchers | More RAM, watch cache sizing, limit list sizes, streaming lists |
-| Watch gaps, 410 Gone loops | Client logs | Clients lagging behind compaction/watch cache window | Bookmarks, informers, reduce lag |
-| `context deadline exceeded` to webhooks | `apiserver_admission_webhook_admission_duration_seconds` | Webhook slow/down | Timeouts, failurePolicy, scale webhook |
-| Event storms | etcd key counts for events; `kubectl get events` rate | Crash loops, flapping probes, scheduler failures | Fix root cause; separate events etcd; event rate limiting |
-
-Start from what users see and work to the metric in the matching row; if it points at a client, the audit log shows which. Several rows often share one root cause: a slow disk can look like slow `kubectl`, leader flapping and webhook timeouts at once, so fix it first and recheck the rest.
-
-Toolkit: `kubectl get --raw /metrics`, `/debug/pprof` (CPU and heap via `go tool pprof`), `/livez?verbose` and `/readyz?verbose`, audit logs, `kubectl top`, `etcdctl` checks, a short `-v=4` on the API server (turn it back down; verbose logs are expensive). kube-prometheus rules (`KubeAPIErrorBudgetBurn`, `etcdHighCommitDurations`, `etcdInsufficientMembers`) alert automatically.
-
 ### 7. Common mistakes
 
 Most work on a small cluster and fail only when load grows.
@@ -776,20 +384,6 @@ Most work on a small cluster and fail only when load grows.
 - Ignoring API deprecations until an upgrade breaks controllers.
 - A publicly exposed API server; anonymous auth on; unencrypted Secrets in etcd.
 - The client-go default QPS (5/10) on custom controllers handling thousands of objects.
-
-### 8. Interview angles
-
-Answer each out loud in two or three sentences.
-
-- "Describe the lifecycle of an API request in kube-apiserver."
-- "What are mutating and validating admission? What happens when a webhook is down?"
-- "Explain resourceVersion and optimistic concurrency. What causes a 409? What is a 410 Gone?"
-- "How do watches and informers reduce API server load?"
-- "How does etcd achieve consistency? What is quorum? Why odd member counts?"
-- "How do you back up and restore etcd? What are the consequences of a restore?"
-- "The API server is slow. How do you find out why?" (metrics, audit, APF, etcd fsync, noisy list clients)
-- "What is server-side apply and why do GitOps tools use it?"
-- "How would you prepare the control plane for a 5,000-node GPU cluster?"
 
 ### How it fails
 
@@ -805,34 +399,7 @@ In simple words, these are the API server and etcd failures that come up most of
 8. **An Event storm fills etcd.** A crash loop or a flapping probe writes events without end. Fix the root cause first, then look at the events etcd and the rate limits.
 9. **Restore brings back deleted objects, and new ones vanish.** The restored snapshot is older than the current state. Expect a rewind of everything since the snapshot.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. What is the difference between an API `Kind`, a `Resource` and a `Subresource`, and how do core and named API URL paths differ?</summary>
-
-- The core (legacy) group, with empty name `""`, is served under `/api/v1/...` (`/api/v1/namespaces/default/pods`).
-- Named groups (`apps`, `batch`, `networking.k8s.io`, CRDs) are served under `/apis/<group>/<version>/...` (`/apis/apps/v1/namespaces/default/deployments`).
-- A **Kind** is the PascalCase type name in `kind:` (`Deployment`). A **resource** is the lowercase plural in the URL (`deployments`).
-- A **subresource** (`/status`, `/scale`, `/logs`, `/exec`, `/binding`, `/eviction`) hangs off one object with its own RBAC and behaviour. `PUT /.../deployments/web/status` updates only `.status` and does not increment `.metadata.generation`.
-</details>
-
-<details>
-<summary>2. When a CRD or built-in resource serves three API versions (`v1alpha1`, `v1beta1`, `v1`), how many are stored in `etcd`?</summary>
-
-Exactly one, the version marked `storage: true`. Several versions can have `served: true`, so old and new clients each use the schema they prefer. The API server converts each object on the fly to the storage version before writing, using a `Webhook` conversion service or `None` (schema-only).
-</details>
-
-<details>
-<summary>3. Why do Mutating Admission plugins always run BEFORE Validating Admission?</summary>
-
-Mutating plugins can change the object (inject a sidecar, add `LimitRanger` defaults, set `runtimeClassName: nvidia`). Validating admission (`ValidatingAdmissionWebhook`, `ValidatingAdmissionPolicy`, `ResourceQuota`) must see the final mutated object, so a mutation cannot break security or quota policy. Schema validation also runs after mutation, so a broken webhook patch is caught immediately.
-</details>
-
-<details>
-<summary>4. How does a `MutatingAdmissionWebhook` return modifications to `kube-apiserver`?</summary>
-
-The API server POSTs an `AdmissionReview` over HTTPS; the webhook reads `request.object` and replies with an `AdmissionResponse` containing `allowed: true`, `patchType: "JSONPatch"` and `patch`, a base64-encoded RFC 6902 JSON Patch array such as `[{"op": "add", "path": "/spec/paths", "value": ["/index.html"]}]`.
-</details>
+### Checkpoint questions (8)
 
 <details>
 <summary>5. How can a misconfigured admission webhook take down a cluster, and what five safeguards prevent it?</summary>
@@ -852,54 +419,6 @@ A webhook with `failurePolicy: Fail` matching all namespaces and Pods: if its ow
 - `resourceVersion`: opaque string backed by etcd's MVCC `mod_revision`; changes on every write (metadata, spec or status); drives optimistic concurrency (409) and watch resumption.
 - `generation`: integer that increments only when `.spec` changes, never for `.status` or labels/annotations.
 - `status.observedGeneration`: written by the controller, the `generation` it last reconciled. Equal to `generation` means the status reflects the latest spec.
-</details>
-
-<details>
-<summary>7. What is the difference between a `LIST` with `resourceVersion` unset vs `"0"`?</summary>
-
-- **Unset:** linearizable quorum read from etcd (or a consistent read via the read index). Most up to date, costs an etcd round trip.
-- **`"0"`:** served from the API server's in-memory watch cache without touching etcd. Orders of magnitude cheaper, but the snapshot may be slightly behind.
-</details>
-
-<details>
-<summary>8. Why does a watch client receive `410 Gone`, and how do Watch Bookmarks prevent it?</summary>
-
-etcd and the watch cache keep only a sliding window of revisions (compaction about every 5 minutes). Reconnecting with `resourceVersion=1000` after that revision was compacted returns `410 Gone`, and the informer must do a full `LIST`.
-
-On quiet or heavily filtered watches the client's last-seen version can fall out of the window while the connection is down. With `allowWatchBookmarks=true` the server periodically sends lightweight `BOOKMARK` events carrying only the current head `resourceVersion`, keeping the resume point fresh so reconnects avoid 410.
-</details>
-
-<details>
-<summary>9. Compare client-side `kubectl apply` with Server-Side Apply.</summary>
-
-- **Client-side:** stores the previous manifest in the `kubectl.kubernetes.io/last-applied-configuration` annotation and computes a three-way merge in the client. It fails on objects over 256 KiB (large CRDs).
-- **SSA** (`--server-side`, `application/apply-patch+yaml`): sends declared intent; the server merges and records per-field ownership in `managedFields` (`manager: argocd`, `manager: kube-controller-manager`). Changing a field owned by another manager returns a 409 field conflict unless `--force-conflicts`, so controllers and GitOps tools cannot silently overwrite each other.
-</details>
-
-<details>
-<summary>10. How does API Priority and Fairness protect `kube-apiserver` from noisy tenants, and what is Shuffle Sharding?</summary>
-
-1. Each request matches a `FlowSchema` (user, ServiceAccount, namespace, verb, resource), which assigns a `PriorityLevelConfiguration` (`system`, `node-high`, `leader-election`, `workload-high`, `batch-controllers`, `global-default`) and a flow distinguisher (`ByUser` or `ByNamespace`).
-2. Each level gets a guaranteed slice of total concurrency (`nominalConcurrencyShares`) and can borrow via `lendablePercent`.
-3. In a queued level with `64` queues, **Shuffle Sharding** hashes the flow distinguisher to a pseudo-random subset of `handSize` queues (say `6` of `64`) and enqueues to the shortest. A buggy script in `team-a` fills only its 6 queues; the other 58 stay clear.
-</details>
-
-<details>
-<summary>11. How do you tell if a slow controller is throttled by server-side APF or client-side `client-go` rate limiting?</summary>
-
-- **Client-side** (most common on custom operators): logs show `Waited for 1.04s due to client-side throttling, not priority and fairness`. client-go defaults to `QPS = 5`, `Burst = 10`. Raise `cfg.QPS`/`--kube-api-qps` (50-100) and `cfg.Burst`/`--kube-api-burst` (100-200).
-- **Server-side:** `apiserver_flowcontrol_rejected_requests_total` (HTTP 429) and `apiserver_flowcontrol_request_wait_duration_seconds`.
-</details>
-
-<details>
-<summary>12. How does `etcd` execute a write with Raft, and why is `fsync` latency the top performance factor?</summary>
-
-1. The API server sends a gRPC write (`Put`/`Txn`), forwarded to the Raft leader.
-2. The leader appends to its WAL with `fsync`, then broadcasts `AppendEntries` to followers on `:2380`.
-3. Each follower appends and `fsync`s before acknowledging.
-4. Once a quorum (floor(N/2) + 1) has fsynced, the leader commits, applies to its `bbolt` B+tree and returns success.
-
-Every write needs a synchronous fsync on a majority. Slow disks (`etcd_disk_wal_fsync_duration_seconds` p99 above 10 ms) stall the whole control plane and trigger leader elections.
 </details>
 
 <details>
@@ -935,20 +454,6 @@ By default Secrets are stored unencrypted (protobuf/base64). Pass `--encryption-
 
 - **Verify:** `etcdctl get /registry/secrets/default/my-secret`; the raw value should start with `k8s:enc:kms:v2:` or `k8s:enc:aesgcm:v1:`, not plaintext.
 - **Encrypt existing Secrets:** `kubectl get secrets --all-namespaces -o json | kubectl replace -f -`.
-</details>
-
-<details>
-<summary>17. Why do large GPU clusters (over 1,000 nodes) run a separate `etcd` for `/registry/events`?</summary>
-
-A 2,000-pod training launch (image pulls, probes, network hiccups) can generate tens of thousands of Event writes per minute. Events are one-hour, non-critical telemetry, but on the main etcd they eat WAL fsync IOPS, inflate the MVCC revision counter (faster compaction, `410 Gone` watch resets on Pods and Nodes) and risk the `NOSPACE` alarm. `--etcd-servers-overrides=/events#https://etcd-events:2379` isolates Event churn on a dedicated etcd.
-</details>
-
-<details>
-<summary>18. What are the Audit Policy levels, and why not log `Secret`s or `TokenReview`s at `RequestResponse`?</summary>
-
-Levels: `None`, `Metadata` (user, timestamp, resource, verb, status; no bodies), `Request` (plus request body), `RequestResponse` (plus response body).
-
-Logging `secrets` or `tokenreviews` at `Request`/`RequestResponse` writes every Secret plaintext and bearer token in cleartext to `/var/log/kubernetes/audit.log` and your SIEM. `RequestResponse` on high-volume `watch`/`list` also saturates disk and CPU. Log `secrets` and `tokenreviews` at `Metadata` only.
 </details>
 
 <details>
@@ -1006,120 +511,6 @@ In slow motion: a worker pod is killed at 2 a.m. The informer sees the Pod delet
 
 Reconcile is deliberately small: given an object key, it returns nil, returns an error (retry with backoff) or requests a requeue after a delay. It re-reads the object, computes desired children, compares with observed children and makes minimal changes. When a controller undoes your manual change, edit the object that owns it; the controller is doing what its spec says.
 
-### 2. The machinery: informers and work queues
-
-Hundreds of controllers need the same objects; if each did a full LIST per decision the API server would drown. Informers turn many small questions into one long conversation and keep a local copy so every decision is a fast lookup.
-
-- `client-go` underlies controllers; `controller-runtime` builds on it (the Go framework most operators use). The **reflector** LISTs a resource, then WATCHes from the returned resourceVersion, handles reconnects and relists on `410 Gone` (see the watch section in the API server part). Changes flow into a **DeltaFIFO** (a queue of "added/updated/deleted plus object" items).
-- The **informer** consumes deltas, updates an in-memory **indexer** (thread-safe store with optional indexes such as pods by node name, so no scanning) and calls handlers `OnAdd`, `OnUpdate`, `OnDelete`. **Shared informers** are created once per resource type per process, so one watch serves many controllers.
-- A **lister** gives read-only access to the local cache. Reconcile reads from listers (cheap, possibly slightly stale) and writes to the API server. Stale reads are tolerated because writes are conditional on `resourceVersion`: a write from an old copy gets a conflict, and the next pass reads fresh.
-- **Resync** is a safety net that periodically re-delivers every cached object as an update (default 10 hours in kube-controller-manager's informers) in case a watch missed something.
-- Handlers enqueue the `namespace/name` key of the object (or its owner), not the object. The **work queue** deduplicates keys (many events collapse into one), keeps one worker per key at a time and supports rate-limited requeues with exponential backoff on error, bucket limiters and delayed adds.
-- N worker goroutines pop a key, call `Reconcile`, then `Forget` or `AddRateLimited`. Handlers map secondary resources to owners: a Pod change enqueues its ReplicaSet; a Node change enqueues affected pods or DaemonSets. This watch-children, reconcile-parent pattern is at the center of every operator.
-
-At 5,000 nodes and 150,000 pods, one watch per type per process and O(1) local reads are what make this scale. Follow the same split in your own controllers: read from listers, write to the API server. Most controller bugs trace back to breaking it.
-
-#### Leader election in practice
-
-Controllers and the scheduler often run as two or three replicas, so one of them can take over if the first one dies. Only one replica may act at a time. Otherwise two copies would create two sets of pods. Leader election solves this with a Lease object.
-
-1. Every replica tries to create or update the same Lease in `kube-system` (for example `kube-controller-manager`).
-2. The one that holds the Lease is the leader. It renews the Lease every `retryPeriod`, which is 2 s by default.
-3. The others wait. If the leader does not renew within `leaseDuration` (15 s by default), a standby takes the Lease over.
-4. A leader that cannot renew within `renewDeadline` (10 s by default) stops its work on purpose, so two leaders never act at once.
-
-```bash
-kubectl get lease -n kube-system                                 # one row per lease
-kubectl get lease -n kube-system kube-scheduler -o yaml          # holderIdentity, renewTime, leaseDurationSeconds
-kubectl get lease -n kube-system kube-controller-manager -o jsonpath='{.spec.holderIdentity}{"\n"}'
-```
-
-Read `renewTime` against the current time. A `renewTime` that is minutes old means the leader is stuck or gone, and no one is acting. A `holderIdentity` that changes often means the leader is flapping, which usually points to slow etcd or a slow disk.
-
-### 3. Built-in controllers (a tour)
-
-These ship in kube-controller-manager and the cloud controller manager. Knowing what each owns tells you where to look when an object changes without your input.
-
-#### Deployment → ReplicaSet → Pod
-
-The Deployment decides which version should exist and how fast to change; the ReplicaSet keeps a fixed number of identical pods alive; the Pod runs. That split is why rollback is fast: the old ReplicaSet still exists and is scaled back up.
-
-The Deployment controller keeps one ReplicaSet per unique pod template hash, named `<deployment>-<hash>`. When the template changes it creates a new ReplicaSet and shifts replicas according to the strategy: `RollingUpdate` (`maxSurge` = extra pods allowed, `maxUnavailable` = pods allowed missing, as counts or percentages) or `Recreate`. It tracks `progressDeadlineSeconds` and sets conditions `Progressing`, `Available`, `ReplicaFailure`. `revisionHistoryLimit` keeps old ReplicaSets for `kubectl rollout undo`. `minReadySeconds` delays counting a pod as available so one that crashes after a second is not treated as healthy.
-
-The ReplicaSet controller makes the number of pods matching its selector equal `spec.replicas`, creating from its template and deleting extras (preferring pods that are unscheduled, not ready, recently created, or on nodes with more replicas). It adopts or orphans pods via ownerReferences. It never talks to a node: it writes Pod objects and the rest of the system responds.
-
-```bash
-kubectl create deployment web --image=nginx:1.27 --replicas=3
-kubectl get deploy,rs,pods -l app=web -o wide
-kubectl get rs -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{" owner="}{.metadata.ownerReferences[0].name}{"\n"}{end}'
-kubectl set image deploy/web nginx=nginx:1.27.1      # new ReplicaSet, rolling shift
-kubectl rollout status deploy/web; kubectl rollout history deploy/web; kubectl rollout undo deploy/web
-kubectl delete pod -l app=web --wait=false           # ReplicaSet recreates them
-```
-
-The image change creates a new ReplicaSet; the old one is scaled to zero and kept, which is what makes `rollout undo` work.
-
-#### StatefulSet
-
-For workloads where each replica needs its own identity, network address and storage (database clusters). Pods are named `<name>-0` to `<name>-N-1`, each with a stable network ID through a headless Service (no virtual IP; DNS returns each pod's address) and its own PVCs from `volumeClaimTemplates`, which survive pod deletion so data stays with the identity.
-
-`podManagementPolicy`: `OrderedReady` creates and scales in order, waiting for each Ready; `Parallel` does not wait. Updates use `RollingUpdate` (reverse ordinal order, with `partition` for canaries: only ordinals at or above the number get the new version) or `OnDelete`. The controller never runs two pods with the same ordinal and never deletes PVCs automatically unless `persistentVolumeClaimRetentionPolicy` says so. Used for databases, Zookeeper, etcd, some distributed training coordinators.
-
-#### DaemonSet
-
-One pod per eligible node (eligibility from `nodeSelector` or affinity plus tolerations). The controller creates pods with node affinity per node and the default scheduler places them (since 1.12), handles node add/remove and rolling updates with `maxUnavailable` and `maxSurge`. In GPU clusters: NVIDIA device plugin, DCGM exporter, GPU feature discovery, CNI agents, log shippers, node-problem-detector. Per-node agents belong on every GPU node, not once per cluster.
-
-#### Job and CronJob
-
-The Job controller runs pods to completion. Settings: `completions`, `parallelism`, `backoffLimit`, `activeDeadlineSeconds`, `ttlSecondsAfterFinished`. With `completionMode: Indexed` each pod gets a `JOB_COMPLETION_INDEX` (a seat number for sharded work and training workers). `podFailurePolicy` treats specific exit codes or disruptions differently (for example node-drain evictions need not count toward backoff, so maintenance does not fail a training run). `suspend` lets queue managers such as Kueue create Jobs suspended and unsuspend on admission. `managedBy` and elastic scaling appear in newer releases.
-
-The CronJob controller creates Jobs on a schedule: `concurrencyPolicy` `Allow`, `Forbid` (skip when the previous is running) or `Replace`; also `startingDeadlineSeconds`, history limits, time zones. PyTorchJob, MPIJob, RayJob and JobSet build on these ideas with gang semantics (all workers of a job start together or not at all).
-
-#### Node lifecycle and eviction
-
-The node lifecycle controller watches Node leases and status. If heartbeats stop for `node-monitor-grace-period` (default 40 s) it sets `Ready` to `Unknown` and adds the taint `node.kubernetes.io/unreachable:NoExecute` (or `not-ready`). `NoExecute` also evicts pods that do not tolerate it.
-
-Pods tolerate those taints for `tolerationSeconds` (default 300 s, added by the `DefaultTolerationSeconds` admission plugin). After that, taint-based eviction deletes the pods so controllers recreate them elsewhere.
-
-For GPU training you often change this: elastic jobs may use shorter tolerations for quick recovery; longer ones ride out network flaps so a switch reboot does not kill a three-day run. Pods with local state need explicit handling because eviction deletes whatever is local.
-
-A deleted pod on an unreachable node stays `Terminating` until the kubelet returns, the node object is deleted, or someone force deletes it. StatefulSets do not replace such pods unless the node is confirmed gone (split-brain risk); newer releases handle non-graceful shutdown with the `node.kubernetes.io/out-of-service` taint.
-
-### 4. Owners, selectors, finalizers, conditions
-
-#### Reconciliation loops and the loose link to Pods
-
-A reconciliation loop compares desired state (three `kuard` Pods) with current state (two running) and acts to close the gap. The same loop handles a manual scale, a node failure and a node rejoining after an hour, with no special rule for each. It is goal driven and self-healing in a few lines of logic.
-
-The link between a ReplicaSet and its Pods is loose: it identifies Pods by label queries and creates them through the same Pod API you use, so you can move a pod out of its care without deleting it.
-
-#### Finalizers
-
-Strings in `metadata.finalizers` block deletion. The API server sets `deletionTimestamp` and keeps the object until its controller removes each finalizer after cleanup. Examples: `kubernetes.io/pv-protection`, `foregroundDeletion`, `batch.kubernetes.io/job-tracking`, an operator's `example.com/cleanup`.
-
-A resource stuck `Terminating` almost always has an unfulfilled finalizer. Fix the controller that should remove it, not only the list. Removing it by hand skips cleanup and can leak cloud disks, IPs and load balancers.
-
-#### Status and conditions
-
-By convention `status.conditions[]` entries carry `type`, `status` (`True`/`False`/`Unknown`), `reason` (CamelCase, machine-readable), `message`, `lastTransitionTime` and `observedGeneration`. `kubectl wait --for=condition=Available`, GitOps health checks and Kueue rely on them. A good controller sets Ready, Progressing or Degraded style conditions with actionable reasons and writes status through the `/status` subresource, so spec edits and status writes do not collide and the controller does not react to its own writes.
-
-### 5. Failure modes and diagnostics
-
-| Symptom | Likely cause | How to check |
-|---|---|---|
-| Object stuck, no events | Controller not running (leader missing), RBAC denies it, webhook blocks writes | Controller logs, `kubectl get lease`, API audit, admission webhooks |
-| Deployment rollout stuck | New pods Pending/CrashLoop, readiness never passes, `maxUnavailable: 0` with no capacity, quota exceeded | `kubectl rollout status`, `describe rs`, events, `ProgressDeadlineExceeded` condition |
-| Pod keeps being recreated | Controller reconciling a crash/eviction; or two controllers fighting over the same object | `ownerReferences`, controller logs, `managedFields` |
-| Reconcile hot loop | Controller updates the object every pass (non-idempotent write, status change triggers itself) | Write rate in audit, metrics, `resourceVersion` churn; add change detection, ignore status-only updates (predicates) |
-| Controller lag | Work queue depth high, too few workers, slow external calls | `workqueue_depth`, `workqueue_queue_duration_seconds`, `workqueue_work_duration_seconds` |
-| 409 Conflict errors in logs | Concurrent writers | Occasional is expected; excessive means fighting actors or stale cache; use patch/SSA |
-| Namespace stuck Terminating | Finalizers, unavailable aggregated API (metrics.k8s.io), blocked CRD instances | `kubectl get ns x -o json \| jq .status.conditions`, `kubectl api-resources` errors |
-| Pods Terminating forever on a dead node | kubelet unreachable | Wait for node deletion; force delete only if sure the node is down; `out-of-service` taint |
-| Replicas flap after HPA | HPA and manifest both set replicas (GitOps) | Omit `replicas` in GitOps manifests, or `ignoreDifferences` |
-| Orphans after delete | `--cascade=orphan`, missing ownerRefs in custom controllers | GC rules |
-
-If several rows fit, check the cheapest first (controller logs or the lease holder). controller-runtime exposes `controller_runtime_reconcile_total{result}`, `controller_runtime_reconcile_time_seconds`, `controller_runtime_active_workers`, `workqueue_*`, `rest_client_requests_total` and leader election gauges.
-
 ### 6. Common mistakes
 
 Most come from a controller remembering things instead of recomputing them, or a human editing the wrong object.
@@ -1134,17 +525,6 @@ Most come from a controller remembering things instead of recomputing them, or a
 - No leader election, or long lease durations that slow failover.
 - GitOps-declared replica counts mixed with HPA.
 - Using `kubectl delete pod` as a fix for something a controller will recreate identically.
-
-### 7. Interview angles
-
-- What is a controller? Explain the reconcile loop and why it is level-triggered.
-- How do informers, caches and work queues reduce API server load?
-- What happens when you delete a pod owned by a ReplicaSet? When a node dies?
-- How does a Deployment roll out a new version? What are `maxSurge` and `maxUnavailable`?
-- What are ownerReferences and finalizers? Why is your namespace stuck Terminating?
-- How does leader election work, and what happens during failover?
-- How would you design a controller that cordons unhealthy GPU nodes safely?
-- Why do we have both Deployment and ReplicaSet?
 
 ### How it fails
 
@@ -1229,40 +609,7 @@ What the output tells you: `check-expiration` lists `EXPIRED` for the API server
 
 The fix: take a backup of `/etc/kubernetes` first. On each control-plane node, one at a time, run `sudo kubeadm certs renew all`. Regenerate the kubeconfig for the admin user (`sudo kubeadm kubeconfig user --client-name=admin` on newer kubeadm, or copy the new `/etc/kubernetes/admin.conf` to `~/.kube/config`). Restart the control-plane static pods by moving their manifests out of `/etc/kubernetes/manifests/`, waiting for the pods to stop, and moving them back. For nodes that show TLS errors, check that the kubelet client certificate rotated. Then run `kubectl get nodes` and `kubeadm certs check-expiration` again. Put the expiry date in your calendar and alert 30 days before it next time.
 
-### Checkpoint questions (20)
-
-<details>
-<summary>1. Why does `Reconcile(ctx, req)` accept only a `namespace/name` key instead of the event payload?</summary>
-
-Passing only the key enforces **level-triggered reconciliation**:
-1. The object may change 5 more times between enqueue and a worker popping the key; the `WorkQueue` collapses them into one deduplicated key.
-2. `Reconcile(key)` reads the latest snapshot of the object and its children from the Informer `Lister` cache, compares with desired state and acts on the current difference. If the object is gone (`apierrors.IsNotFound(err)`) it was deleted and `Reconcile` returns `nil`.
-</details>
-
-<details>
-<summary>2. Trace a watch event through `client-go`: `Reflector` to `DeltaFIFO` to `SharedInformer` to `Indexer` to `ResourceEventHandler` to `WorkQueue` to `Worker`.</summary>
-
-1. `Reflector` lists at a `resourceVersion`, opens a `WATCH` and pushes `(DeltaType, Object)` into a `DeltaFIFO`.
-2. `SharedInformer` pops items, updates the thread-safe `Indexer` cache and fires handlers (`OnAdd`, `OnUpdate`, `OnDelete`).
-3. `ResourceEventHandler` extracts the `namespace/name` key of the object (or its owner via `ownerReferences`) and calls `queue.Add(key)` on the rate-limiting `WorkQueue`.
-4. `Worker` goroutines call `queue.Get()`, run `Reconcile(key)`, `queue.Done(key)`, then `queue.Forget(key)` on success or `queue.AddRateLimited(key)` on error (exponential backoff). Follow these hops to find where an event gets stuck.
-</details>
-
-<details>
-<summary>3. How does a `WorkQueue` prevent two workers reconciling the same object (`default/web`) at once?</summary>
-
-It keeps `dirty` and `processing` sets next to its FIFO `queue`.
-- `Add("default/web")` puts the key in `dirty`; if it is not in `processing` it is appended to `queue`. Adding it again while in `dirty` does nothing (deduplication).
-- `Get()` by Worker 1 moves the key from `dirty` to `processing`.
-- A new event for the key while Worker 1 runs puts it back in `dirty` but not in `queue`, since it is `processing`.
-- Only when Worker 1 calls `Done("default/web")` is the key re-appended to `queue`, for one more sequential pass.
-</details>
-
-<details>
-<summary>4. What is the "Watch Children, Enqueue Parent" pattern?</summary>
-
-A `ReplicaSet` controller reconciles ReplicaSets but must react at once when a child Pod crashes. It registers a handler on Pods that reads `pod.metadata.ownerReferences` where `controller: true`, finds the owning ReplicaSet's `namespace/name` and enqueues that key in the ReplicaSet work queue (`EnqueueRequestForOwner` in `controller-runtime`).
-</details>
+### Checkpoint questions (8)
 
 <details>
 <summary>5. Why does Kubernetes separate `Deployment` and `ReplicaSet` instead of having `Deployment` manage Pods directly?</summary>
@@ -1311,48 +658,6 @@ Once an admin or fencing automation confirms the host is powered off (IPMI/Redfi
 </details>
 
 <details>
-<summary>10. What are the three `Job` concurrency patterns, and how does `completionMode: Indexed` work for distributed training?</summary>
-
-- **One-shot** (`completions: 1, parallelism: 1`): one Pod to exit `0`.
-- **Parallel fixed completions** (`completions: N, parallelism: M`): up to M Pods at once until N successes.
-- **Work queue** (`completions` unset, `parallelism: M`): M workers pull from an external queue until empty.
-
-With `completionMode: Indexed` (multi-node PyTorch or MPI) each Pod gets a stable index `0` to `completions - 1` in `JOB_COMPLETION_INDEX` and hostname `<job>-<index>`, mapping to `RANK`/`NODE_RANK` without a StatefulSet.
-</details>
-
-<details>
-<summary>11. What is the difference between `restartPolicy: OnFailure` and `Never` in a Job, and what does `podFailurePolicy` add?</summary>
-
-- **`OnFailure`:** on non-zero exit the kubelet restarts the container in place on the same node with crash-loop backoff, until success or `backoffLimit`.
-- **`Never`:** the kubelet leaves the failed Pod (logs and placement kept for post-mortem) and the Job controller creates a replacement that the scheduler can place on a healthier GPU node.
-- **`podFailurePolicy`:** rules on exit codes (exit `42` = non-retryable config error, so `FailJob` at once without wasting GPU hours) and Pod conditions such as `DisruptionTarget` (node drain or spot preemption maps to `Ignore`, so infrastructure evictions do not use up `backoffLimit`).
-</details>
-
-<details>
-<summary>12. How does `suspend: true` on a Job (or JobSet/PyTorchJob) enable queue managers like Kueue?</summary>
-
-Kueue's mutating webhook sets `spec.suspend: true` at creation, and the Job controller creates zero Pods while it is true, so unqueued jobs do not flood the scheduler or partially claim GPUs (deadlock risk). Once Kueue verifies enough `ClusterQueue` GPU quota for the whole job (gang admission), it patches `suspend: false` and injects nodeSelector/flavor labels, and the Job controller creates all Pods at once.
-</details>
-
-<details>
-<summary>13. What fields belong in an `OwnerReference`, and what is the difference between `controller: true` and `blockOwnerDeletion: true`?</summary>
-
-Fields: `apiVersion`, `kind`, `name`, `uid`, `controller` and `blockOwnerDeletion` (both `*bool`).
-- `controller: true` marks the managing controller. Several ownerReferences are allowed for garbage collection, but at most one may have `controller: true`.
-- `blockOwnerDeletion: true` matters under Foreground deletion: the owner stays `Terminating` (under the `foregroundDeletion` finalizer) until every child with this flag is deleted.
-</details>
-
-<details>
-<summary>14. What causes a "reconcile hot loop" in a custom controller, and what two practices prevent it?</summary>
-
-`Reconcile(key)` writes to the object or its `.status` on every pass even when nothing meaningful changed (for example `status.lastChecked = time.Now()`, or re-applying a child spec with unsorted slices). Each write bumps `resourceVersion`, fires `OnUpdate` and re-enqueues the key in a tight loop.
-
-Prevent it by:
-1. Writing only when state differs; no wall-clock timestamps in `status`; update `lastTransitionTime` only when a condition's `status` flips.
-2. Using `GenerationChangedPredicate` (or ignoring status-only updates) on the primary watch; `/status` writes do not increment `generation`, so they no longer retrigger `Reconcile`.
-</details>
-
-<details>
 <summary>15. Why does a Namespace get stuck `Terminating`, and how do you diagnose and resolve it safely?</summary>
 
 The namespace controller must delete every resource inside before removing the `kubernetes` finalizer from `spec.finalizers`. Two causes:
@@ -1362,31 +667,12 @@ The namespace controller must delete every resource inside before removing the `
 </details>
 
 <details>
-<summary>16. What are the default `Lease` leader-election timings, and why does a leader deliberately `os.Exit(1)` if it loses its lease?</summary>
-
-- Defaults: `leaseDuration` 15 s, `renewDeadline` 10 s, `retryPeriod` 2 s.
-- If the leader hit a partition or GC pause and kept its workers running past `leaseDuration`, a standby would acquire the Lease and two leaders would reconcile at once (split-brain). Exiting as soon as `renewDeadline` expires stops all workers before the new leader takes over at 15 s.
-</details>
-
-<details>
 <summary>17. Which Prometheus metrics show a controller is falling behind?</summary>
 
 1. `workqueue_depth{name="<controller>"}`: keys waiting; should return to `0` after bursts, and a climbing depth means workers cannot keep up.
 2. `workqueue_queue_duration_seconds_bucket`: how long keys wait before a worker pops them.
 3. `workqueue_work_duration_seconds_bucket` (`controller_runtime_reconcile_time_seconds`): how long each `Reconcile` takes.
 4. `workqueue_retries_total` (`controller_runtime_reconcile_errors_total`): rate of failed reconciles triggering backoff requeues.
-</details>
-
-<details>
-<summary>18. What is the Informer `resyncPeriod` (default 10 hours in `kube-controller-manager`), and why not set it to 5 seconds?</summary>
-
-At each `resyncPeriod` the Informer fires synthetic `OnUpdate(oldObj, newObj)` events (with `oldObj == newObj`) for every cached object, as a safety net against bugs or missed external changes. At 5 seconds a large cluster re-reconciles every object every 5 seconds, burning CPU and API write QPS for nothing. Use watches for Kubernetes resources and a targeted `RequeueAfter` only for objects waiting on unwatchable external operations. If tempted to shorten resync to chase a bug, look for the bug in the watch logic.
-</details>
-
-<details>
-<summary>19. Why must an automated GPU node remediation controller enforce a global concurrency budget?</summary>
-
-A bad NCCL environment variable, a faulty DCGM exporter upgrade or a power/cooling spike can make 80% of a 500-node cluster (400 nodes) report a health alert at once. Without a blast-radius budget (never cordon or drain more than 2 nodes or 5% of the pool without human approval), a naive controller cordons and drains all 400, turning a false alarm into a total outage.
 </details>
 
 <details>

@@ -8,7 +8,7 @@ description: "Interview practice for the console round: text pipelines, percenti
 
 # The console round: text tools, systemd and everyday operations
 
-This chapter is the interview-practice version of the console part of the Nebius Senior SRE (Token Factory) loop. You sit at a shell, you run commands, and you say what you see. The chapter covers text pipelines, percentiles, the journal and systemd, processes and signals, cron, disk and user chores, file transfer one-liners and safe Bash. It also gives the basics for each part, a table of how candidates lose points, the worked tasks from the source material and five console practice cases at the end.
+This chapter is the interview-practice version of the console part of the Nebius Senior SRE (Token Factory) loop. You sit at a shell, you run commands, and you say what you see. The chapter covers text pipelines, percentiles, the journal and systemd, processes and signals, cron, disk and user chores, file transfer one-liners and safe Bash. It also gives the basics for each part, a table of how candidates lose points, four worked tasks and five console practice cases at the end.
 
 The Linux triage topics already cover triage method, file descriptors, CPU, memory, disk and networking. This chapter does not repeat those scenarios. Think of those topics as the map of the machine, and this chapter as the everyday toolkit you carry while you walk it.
 
@@ -35,14 +35,6 @@ Some terms come up again and again in this part.
 - Unit. A systemd object, such as a service or a timer. A unit file describes what runs, what it needs and when it starts.
 
 A tiny example: a log file has 3181 lines and you need the busiest client. You do not read 3181 lines by eye. You count the client field, sort the counts and read the top few. Each of those steps is a pipe.
-
-#### What the interviewer is testing
-
-The interviewer pastes a 5xx log into a shell and says: "Which client is hammering us, and when did it start? You have five minutes." Picture that moment. The clock is running, the file has far more lines than anyone wants to read by eye, and nobody on the call wants a lecture on regular expressions. This chapter serves the Linux console round. Nebius describes the first technical round as including "practical tasks in the Linux console", and says that standard console tools and utilities are assessed. The job posting also asks for experience with Linux and Unix, service management and networks.
-
-One candidate reported a one-hour Linux troubleshooting stage done through the command line. That is one report, and it tells you about the format and not about the content. Nebius has not published its tasks, so nobody outside the company can say which commands will appear. What you can train is the skill that every such task needs. You turn a messy text file into a number you can defend, quickly, with no script editor to hide behind. You also say out loud why each step of the pipeline is right, because the interviewer grades the reasoning as much as the answer.
-
-A realistic question in the interviewer's voice: "Here is an access log from our gateway. Give me the top five clients, the slowest request, the minute with the most 5xx, and the p95 latency. Then tell me which of those numbers you trust and why."
 
 ## Part 1. Text pipelines, percentiles and services
 
@@ -92,31 +84,6 @@ st=141
 The solutions below end with `awk 'NR<=5'` instead of `head -5` for this reason. The awk filter reads all of its input and ignores what it does not want. Nothing upstream receives a closed pipe, so nothing upstream dies with signal 13. You will see this choice in every solution in the chapter, so it is worth understanding once.
 
 Decide: use `$NF` when the tail is stable, a regular expression when the middle moves, and `sort | uniq -c` only as a pair. Each rule answers a different shape of line. Say which shape you are looking at before you choose the tool.
-
-#### 3. The Mac is not the interview box
-
-Your laptop runs BSD tools, and the interview shell is almost certainly GNU Linux. BSD and GNU are two families of the same basic command-line tools, and they differ in small but real ways. That gap is a real trap. Suppose you wrote a helpful one-liner on your Mac, and it worked, and then the same line failed on a server. Everything in this chapter ran twice for that reason. The first run was on macOS with `awk version 20200816`, `bash 3.2.57` and `openrsync`. The second was in a throwaway Ubuntu 24.04 container, image `ubuntu:24.04` (Ubuntu 24.04.5 LTS), kernel `6.18.37-0-virt` on aarch64, with GNU bash 5.2.21, GNU awk 5.2.1, GNU sed 4.9, GNU grep 3.11, GNU tar 1.35, GNU findutils 4.9.0, GNU coreutils sort 9.4, rsync 3.2.7, curl 8.5.0 and jq 1.7.
-
-The code folder was mounted read-only, and the container got no extra privileges. All twelve solutions printed byte-identical output on both systems, and the 17 tests passed on both. The differences in the table below are the ones that did show up. Read the table as a list of traps, because each row is a command that behaves differently in the two worlds.
-
-This matters for the interview because the box you are given is not your laptop. A one-liner that prints a clean answer on your Mac can print an error on a Linux server, and you will not know why unless you have seen the difference before. The table below is a short list of the differences that caught us, and it is worth reading once before the round.
-
-| Command | On the Mac | On Ubuntu with GNU tools |
-|---|---|---|
-| `date -d '2026-03-12' +%F` | `illegal option -- d` | `2026-03-12` |
-| `stat -c %s file` | `illegal option -- c` | `4` for a four-byte file. The BSD form is `stat -f`. |
-| `echo -n \| xargs echo hi` | printed nothing | printed `hi`. GNU `xargs` runs the command once on empty input. Add `-r` to stop that. |
-| `uniq -c` | counts are padded with spaces | padded too, to width 7 on the left. Normalise with `awk '{print $2, $1}'`. |
-| `sed -i s/x/y/ file` | needs a suffix argument, for example `sed -i ''` | works without one. A script that uses `sed -i ''` breaks on GNU. |
-| `((i++))` under `set -e` with `i=0` | script did not stop on bash 3.2 | script stops with exit 1 on bash 5.2.21. |
-| `grep -oP '\d+'` | not available in the BSD grep | prints each number. This is a GNU extension. |
-| default `awk` | one true awk, 20200816 | gawk when installed. A fresh Ubuntu has **mawk** 1.3.4 as awk. |
-
-The last row matters more than it looks. On a bare Ubuntu image, the command `awk` may be mawk and not gawk, so the same script can behave differently on a fresh box. The eleven file-argument solutions and the tests were run again with mawk selected, and every output was identical. The pipelines avoid gawk-only features such as `asort`, `gensub` and `strftime`. If you reach for one, say so aloud, because the interviewer may be running a different awk from yours.
-
-The `xargs` and `((i++))` rows are the ones that break scripts silently, and silent failures are the worst kind. The first row runs a command you did not expect, because GNU `xargs` runs it once even when the input is empty. The second stops a script that seemed to work on a Mac, and it stops it at a line you may not expect.
-
-Decide: write pipelines with only POSIX features, and say out loud when you use a GNU extension. POSIX is the common core that Unix-like systems promise to provide. Staying inside it means your pipeline runs on the interview box, whatever that box turns out to be.
 
 #### 4. Percentiles by hand
 
@@ -232,7 +199,7 @@ PID 1 inside a container is special. The pid_namespaces man page says other proc
 
 This test ran with Docker. A container started as `docker run -d ubuntu:24.04 sleep 1000` has `sleep` as PID 1. Its `/proc/1/status` shows `SigCgt` all zeros, so it has no signal handlers. `docker stop -t 4` took 4.1 seconds, the whole grace period, and then SIGKILL ended it. The same container started with `--init` has `docker-init` as PID 1, and `docker stop` took 0.1 seconds.
 
-The zombie half showed up on its own. In a long-lived working container, PID 1 was `sleep`. A count with the task 7 pipeline on live `ps -eo pid,ppid,stat,comm` gave `parent 1 zombies 16`, which are children of earlier commands that nothing reaped. The `--init` flag of `docker run` is one fix. In a pod, the other fix is a pod setting that shares the process namespace. Unverified: check the exact pod field name before you say it aloud.
+The zombie half showed up on its own. In a long-lived working container, PID 1 was `sleep`. A count of zombies with a pipeline on live `ps -eo pid,ppid,stat,comm` gave `parent 1 zombies 16`, which are children of earlier commands that nothing reaped. The `--init` flag of `docker run` is one fix. In a pod, the other fix is a pod setting that shares the process namespace. Unverified: check the exact pod field name before you say it aloud.
 
 Decide: for a stuck process, send TERM and wait, then KILL, and say what you lose by skipping the first step. The lost cleanup is the answer the interviewer wants to hear.
 
@@ -271,7 +238,7 @@ For users, `/etc/passwd` and `/etc/group` are colon-separated. The book shows th
 
 A single line in the passwd file reads like a row of labelled boxes separated by colons. The first box is the login name, the third is the user ID, and the seventh is the shell. Reading the file this way means you never guess at a column in a table that a human formatted. You count the colons, and you get the same answer on every machine.
 
-The commands `id`, `findmnt`, `lsblk` and `mount` work in the container, but a container shows an overlay root and no real disks, so the tasks keep their fixtures. Live `df -P` output was also fed to the task 8 pipeline. It printed one line, `95% /code`, which is the read-only code mount. The container's other filesystems were under 85 percent. The live `ps -eo pid,ppid,stat,comm` worked in task 7 as described above. Not run: `visudo`. The exact `visudo` workflow is not verified, because no source used here covers it.
+The commands `id`, `findmnt`, `lsblk` and `mount` work in a container, but a container shows an overlay root and no real disks. Not run: `visudo`. The exact `visudo` workflow is not verified.
 
 Decide: parse by delimiter and field number from a trusted file layout, never by guessing columns of human-formatted output. Human-formatted output changes width with the data, and a column that lined up yesterday can drift today.
 
@@ -330,31 +297,9 @@ In simple words, these are the console habits that cost points in this part. Eac
 | 9 | Fetch with no `-f` and no dry run | A script that reports success on an error page | Use `curl -f` with a time limit, and run `rsync --dry-run` first |
 | 10 | Trusting `set -e` as the only guard | A script that carries on past a failed step | Check the risky commands by hand and add a `trap` on `EXIT` |
 
-### How to answer out loud
-
-#### Question 1. "Top talkers and the 5xx burst from this log."
-
-The interviewer hands you the gateway log and asks for the top clients and the burst. Speak in this order. Look at the file and name the format. Say which field holds the client, the status and the request time. Narrow to the lines you need, extract one field, sort, count and rank. Give the numbers, then the cross-check. In the fixture the top client is `203.0.113.77` with 362 of 3181 requests, and the busiest 5xx minute is `10:42` with 140 errors, against 35 in the next minute. State the shape: one sharp burst, not a slow climb. Expect the follow-up "is it one client or many", which you answer by repeating the count for that minute only.
-
-#### Question 2. "What is your p95 and how do you know?"
-
-The interviewer asks for the p95 and then asks how you know it is right. Say you sort the times and take the value at rank ceil(0.95 × N). Give N, the rank and the value. Name the method as nearest rank. Say the mean would hide the tail, and give the mean of 1.606 against the p99 of 29.176 as proof. Expect "what about requests that never finished", and answer that a log of completed requests under-counts timeouts that were cut earlier, so you check the gateway metrics too.
-
-#### Question 3. "A service restarts every few seconds. What do you do?"
-
-A service restarts every few seconds, and the interviewer wants your first three moves. Run `systemctl status` for state and exit code. Read `journalctl -u` for the last failure. Check the restart counter and whether the start limit was hit. Look at `Restart=` and `RestartSec=`, and at limits such as `LimitNOFILE=`. Fix the cause, then run `systemctl reset-failed` before starting the unit by hand. Name the trade-off: `Restart=always` hides crashes, so alert on the restart counter. Not run here, so say you rely on the documentation for the flags.
-
-#### Question 4. "A process will not die. Walk me through it."
-
-A process will not die, and the interviewer asks you to walk through it. Send TERM and wait for the grace period. Check whether it is a zombie by looking at the state column. If so, deal with the parent. If it is stuck in uninterruptible sleep, KILL does not help, so name the wait and go to the disk latency topic. Otherwise send KILL and note that you skipped cleanup. In a container, say PID 1 only receives signals it has a handler for. Expect the follow-up "what exit code do you see": 143 or 137.
-
-#### Question 5. "Write a safe script to rotate and copy a directory."
-
-The interviewer asks for a short script that rotates and copies a directory, and wants it to be safe. Start with `set -euo pipefail`, quote everything, use `mktemp -d` and a `trap` on `EXIT`. Use `rsync --dry-run` first, and `curl -f` for any call. Say that you check exit codes explicitly where it matters, because `set -e` is switched off inside conditions.
-
 ### Worked scenarios
 
-Twelve tasks follow. Treat each as a timed drill with a budget of about four minutes, and stop when the time is up even if the answer is not perfect. Every fixture is **synthetic**. The fixtures were written by a generator script from a fixed seed. The generator uses only documentation IP ranges. The generator, the fixture files and the test file are not part of this chapter, so the scripts are shown inline. Task 9 uses a generated file tree because file times cannot be stored in git. Every solution ran on the Mac with BSD tools and again on Ubuntu 24.04 with GNU awk 5.2.1 and with mawk 1.3.4. The output shown is real and was identical on all three. The source test file computes each expected answer in plain Python and compares.
+Four tasks follow. Treat each as a timed drill with a budget of about four minutes, and stop when the time is up even if the answer is not perfect. Every fixture is synthetic and uses only documentation IP ranges. The solutions are portable across BSD and GNU tools.
 
 #### Task 1. Top five clients (fixture `access.log`)
 
@@ -386,64 +331,6 @@ Output:
 ```
 
 Why it works: `awk` keeps field one, `sort` brings equal addresses together, `uniq -c` counts each run, and the final sort ranks by count with the address as the tie break. Read the pipeline left to right and each stage does one job. Common wrong approach: `cut -d' ' -f1 access.log | uniq -c | sort -rn | head -3` skips the first sort. It printed `3 203.0.113.77` twice, because `uniq` counted only neighbouring lines.
-
-#### Task 2. Slowest requests (fixture `access.log`)
-
-Your on-call colleague wants the slowest requests with their status and path, so the team can see what the timeouts look like. Task: show the five slowest requests with status and path.
-
-Before typing, decide what counts as slow. The request time is the answer, and the status and path are context that the on-call engineer will want next to it.
-
-```bash
-# c07_t02_slowest_requests.sh
-#!/usr/bin/env bash
-# Task 2: the 5 slowest requests (request_time is the last field).
-# Portable: runs with BSD (macOS) and GNU tools. Fixture is synthetic (see c07_make_fixtures.py).
-set -euo pipefail
-F="${1:-$(dirname "$0")/c07_fixtures/access.log}"
-# $NF is the last field, so spaces inside the user-agent do not matter.
-# sort -rn is numeric. A text sort would put 9.5 above 61.004.
-awk '{print $NF, $9, $7}' "$F" | sort -k1,1nr | awk 'NR<=5'
-```
-
-Output:
-
-```text
-61.004 200 /v1/completions
-48.213 200 /v1/chat/completions
-33.900 200 /v1/chat/completions
-29.996 504 /v1/completions
-29.994 504 /v1/completions
-```
-
-Why it works: `$NF` is the last field however many words the user-agent has, and `sort -k1,1nr` is numeric and descending. The pipeline never has to guess where the request time sits. Common wrong approach: `sort | tail -3` on the same field. It printed `48.213`, `61.004` and `9.500` last, so a text sort put 9.5 on top of the list and hid the 61 second request.
-
-#### Task 3. The busiest error minutes (fixture `access.log`)
-
-A burst of server errors is on the dashboard, and someone asks when it peaked. Task: give the three minutes with the most 5xx responses.
-
-Before typing, decide what a burst means. Three minutes with the most errors is one clear answer, but the interviewer may also want the shape of the wave around it.
-
-```bash
-# c07_t03_error_bursts.sh
-#!/usr/bin/env bash
-# Task 3: the three busiest minutes of 5xx responses.
-# Portable: runs with BSD (macOS) and GNU tools. Fixture is synthetic (see c07_make_fixtures.py).
-set -euo pipefail
-F="${1:-$(dirname "$0")/c07_fixtures/access.log}"
-# $4 looks like [12/Mar/2026:10:42:07 so characters 2..18 are the date and the minute.
-# $9 is the status. The regex ^5 matches 500 to 599 and nothing else.
-awk '$9 ~ /^5/ {print substr($4,2,17)}' "$F" | sort | uniq -c | awk '{print $2, $1}' | sort -k2,2nr -k1,1 | awk 'NR<=3'
-```
-
-Output:
-
-```text
-12/Mar/2026:10:42 140
-12/Mar/2026:10:17 35
-12/Mar/2026:10:14 3
-```
-
-Why it works: the time field starts with a bracket, so characters 2 to 18 are the date and the minute, and the test `^5` on the status field matches only 500 to 599. Common wrong approach: `grep ' 5[0-9][0-9] '` found 241 lines when the true 5xx count was 207, because the bytes column also holds numbers that start with 5. Use the status field, never a bare pattern. Note that the 10:17 bump holds 504s with times near 30 seconds, a different failure from the 10:42 wave of 502 and 503.
 
 #### Task 4. Percentiles by hand (fixture `access.log`)
 
@@ -482,34 +369,6 @@ n=3181 p50=1.152 p95=2.857 p99=29.176
 
 Why it works: after a numeric sort, the nearest-rank value is the one at position ceil(p/100 × N). The loop only has to look up three positions in the sorted list. Common wrong approach: reporting the mean. The mean is 1.606 on the same file, and it hides the 504 timeouts that sit in the top one percent.
 
-#### Task 5. Failed SSH logins (fixture `auth.log`)
-
-Someone on the security side asks which source addresses are guessing passwords. Task: find the three source addresses with the most failed password attempts.
-
-Before typing, decide what the log line says for a failed login. The word that precedes the address is the reliable anchor, and the field position is not.
-
-```bash
-# c07_t05_ssh_failures.sh
-#!/usr/bin/env bash
-# Task 5: top 3 source IPs of failed SSH logins.
-# Portable: runs with BSD (macOS) and GNU tools. Fixture is synthetic (see c07_make_fixtures.py).
-set -euo pipefail
-F="${1:-$(dirname "$0")/c07_fixtures/auth.log}"
-# 'invalid user' lines have extra words, so field numbers shift. Match on the text
-# after the word "from" instead of counting fields.
-grep 'Failed password' "$F" | sed -E 's/.* from ([0-9.]+) port .*/\1/' | sort | uniq -c | awk '{print $2, $1}' | sort -k2,2nr -k1,1 | awk 'NR<=3'
-```
-
-Output:
-
-```text
-198.51.100.23 202
-198.51.100.99 128
-192.0.2.14 57
-```
-
-Why it works: it matches the text after the word `from`, so lines with `invalid user admin` and lines with `root` give the same capture. Common wrong approach: `awk '{print $11}'`. Valid-user lines have the address in field 11, but invalid-user lines shift it by two words. The wrong version printed counts for the words `admin` and `test` as if they were addresses, and gave 140 for the top address instead of 202.
-
 #### Task 6. Restart counters (fixture `journal.txt`)
 
 A service has been bouncing all night, and you want to know which units restarted most. Task: for each unit, the highest restart counter the journal shows.
@@ -537,63 +396,6 @@ node-exporter.service 2
 ```
 
 Why it works: systemd logs "Scheduled restart job, restart counter is at N" at each restart, so the maximum per unit is the number of restarts. A numeric comparison in `awk` keeps the largest value. The fixture also holds a line for `vllm.service` reading "Start request repeated too quickly", which is the start rate limit firing. Common wrong approach: `grep -c vllm`. It counts every line that mentions the unit, four per restart, and tells you nothing about the number of restarts.
-
-#### Task 7. Zombies and their parents (fixture `ps.txt`)
-
-The process table is full of defunct entries, and you need to know whose children they are. Task: list zombie processes grouped by parent.
-
-Before typing, decide what marks a zombie in the process table. The state column is the honest answer, and a name that happens to start with Z is not evidence of anything.
-
-```bash
-# c07_t07_zombies.sh
-#!/usr/bin/env bash
-# Task 7: zombie processes, grouped by the parent that failed to reap them.
-# Portable: runs with BSD (macOS) and GNU tools. Fixture is synthetic (see c07_make_fixtures.py).
-set -euo pipefail
-F="${1:-$(dirname "$0")/c07_fixtures/ps.txt}"
-# STAT is column 3. A zombie starts with Z. Matching the column avoids false hits on
-# names like ZMQ-broker. The fix is in the parent (column 2), not the zombie.
-awk 'NR>1 && $3 ~ /^Z/ {c[$2]++} END {for (p in c) print "parent", p, "zombies", c[p]}' "$F" | sort -k4,4nr -k2,2n
-```
-
-Output:
-
-```text
-parent 902 zombies 3
-parent 901 zombies 1
-parent 981 zombies 1
-```
-
-Why it works: it tests the STAT column, so a process named `ZMQ-broker` is not mistaken for a zombie. Parent 902 is the one to fix, because it is the process that failed to reap its children. Common wrong approach: `grep Z ps.txt` listed `ZMQ-broker` and `Zabbix-agent` as well, which are healthy. The other wrong move is `kill -9` on a zombie, which does nothing, because the process is already dead.
-
-#### Task 8. Nearly full filesystems (fixture `df.txt`)
-
-The disk alert says a volume is nearly full, and you need the list of filesystems that matter. Task: filesystems at 85 percent or more, ignoring tmpfs and overlay.
-
-Before typing, decide which filesystems are noise. Temporary and overlay mounts fill up for reasons that have nothing to do with the disk the alert is about.
-
-```bash
-# c07_t08_full_filesystems.sh
-#!/usr/bin/env bash
-# Task 8: filesystems at 85 percent or more, excluding tmpfs and overlay.
-# Portable: runs with BSD (macOS) and GNU tools. Fixture is synthetic (see c07_make_fixtures.py).
-set -euo pipefail
-F="${1:-$(dirname "$0")/c07_fixtures/df.txt}"
-# Mount points can contain spaces, so rebuild the mount from field 6 onward.
-# Capacity is field 5, like 98%. awk converts it to a number with +0.
-awk 'NR>1 && $1 != "tmpfs" && $1 != "overlay" && ($5+0) >= 85 {
-       m=$6; for (i=7; i<=NF; i++) m=m " " $i
-       print ($5+0) "% " m }' "$F" | sort -k1,1nr -k2
-```
-
-Output:
-
-```text
-98% /
-95% /mnt/model cache
-```
-
-Why it works: the mount point is rebuilt from the sixth field on, so the space in `/mnt/model cache` survives, and `+0` turns `98%` into a number. Note that `/data` at 84 percent is just below the line. Common wrong approach: `sort -k1` on the capacity text. It printed `95% /mnt/model`, cut at the space, and let the overlay row through as a second `98%` line.
 
 #### Task 9. Old big logs with spaces in the name (generated tree)
 
@@ -629,165 +431,6 @@ Output after generating the tree into a scratch folder:
 
 Why it works: `-print0` and `xargs -0` separate names with a NUL byte, `! -newer ref.stamp` compares against a fixed file instead of the clock, and the `awk` step removes the `total` line that `wc -c` adds. Common wrong approach: `find . -name '*.log' -size +100k | xargs wc -c`. It split `old requests.log` and `core dump.log` at the spaces, missed both, and included `svc/fresh.log`, which is newer than the stamp. Never pass names through `xargs` without `-0`, and never delete from such a list without printing it first.
 
-#### Task 10. Error codes in JSON lines (fixture `app.jsonl`)
-
-A JSON log from a service has errors with and without a code field, and the file is still being written. Task: count `error` lines per `code`, where the file ends in a half-written line and some errors have no code.
-
-Before typing, decide what to do with a line that does not parse. In a live log the last line is often the one still being written, and it should be skipped and not allowed to stop the count.
-
-```bash
-# c07_t10_jq_error_codes.sh
-#!/usr/bin/env bash
-# Task 10: count error codes in a JSON-lines log that ends in a half-written line.
-# Portable: runs with BSD (macOS) and GNU tools. Fixture is synthetic (see c07_make_fixtures.py).
-set -euo pipefail
-F="${1:-$(dirname "$0")/c07_fixtures/app.jsonl}"
-# fromjson? silently drops a line that does not parse, so the truncated last line does
-# not abort the run. // "unknown" names the errors that have no code field.
-jq -Rr 'fromjson? | select(.level=="error") | (.code // "unknown")' "$F" | sort | uniq -c | awk '{print $2, $1}' | sort -k2,2nr -k1,1
-```
-
-Output:
-
-```text
-kv_cache_full 45
-queue_timeout 21
-context_too_long 13
-rate_limited 6
-unknown 5
-```
-
-Why it works: `-R` reads raw lines, `fromjson?` drops any line that does not parse, and `// "unknown"` names the missing code. Common wrong approach: `jq -s`. It failed with `parse error: Unfinished string at EOF at line 502, column 0` and printed nothing useful. The test skips this task if `jq` is not installed. It ran with jq 1.6.
-
-#### Task 11. The percent sign in a crontab (fixture `crontab.txt`)
-
-A nightly job has been producing odd output, and you suspect a percent sign in the crontab. Task: report crontab entries that contain an unescaped percent sign.
-
-Before typing, decide which lines are commands at all. Comments and variable assignments are not jobs, and counting them would send you chasing false alarms.
-
-```bash
-# c07_t11_cron_percent.sh
-#!/usr/bin/env bash
-# Task 11: crontab entries that contain an unescaped percent sign.
-# Portable: runs with BSD (macOS) and GNU tools. Fixture is synthetic (see c07_make_fixtures.py).
-set -euo pipefail
-F="${1:-$(dirname "$0")/c07_fixtures/crontab.txt}"
-# In a crontab, an unescaped % in the command becomes a newline and the rest goes to stdin.
-# Skip comments, blanks and NAME=value lines. A @daily line has its command from field 2,
-# an ordinary line from field 6.
-awk '
-  /^[[:space:]]*(#|$)/ {next}
-  /^[A-Za-z_][A-Za-z0-9_]*=/ {next}
-  { s = ($1 ~ /^@/) ? 2 : 6
-    cmd = $s; for (i=s+1; i<=NF; i++) cmd = cmd " " $i
-    if (cmd ~ /(^|[^\\])%/) print "line " NR }' "$F"
-```
-
-Output:
-
-```text
-line 6
-line 9
-line 10
-```
-
-Why it works: it skips comments, blanks and `NAME=value` lines, takes the command from field six, or field two for an `@daily` line, and looks for a percent sign that is not preceded by a backslash. Line 7 uses `\%` correctly and is not reported. Common wrong approach: `grep -n % crontab.txt`. It listed the correct line 7 and a commented-out line 11, so it reported both false alarms.
-
-#### Task 12. Who can sudo (fixtures `passwd.txt` and `group.txt`)
-
-Before a change window, someone asks who can become root on this box, and whether any extra account has root's ID. Task: list login users in the `sudo` or `wheel` group, and flag any extra UID 0 account.
-
-Before typing, decide what makes an account a real login user. The ID range and the shell are the two clues, and you should say what you assumed about both.
-
-```bash
-# c07_t12_sudo_audit.sh
-#!/usr/bin/env bash
-# Task 12: who can sudo, and who else has UID 0?
-# Usage: c07_t12_sudo_audit.sh [PASSWD GROUP]    Fixtures are synthetic.
-# Portable: runs with BSD (macOS) and GNU tools.
-set -euo pipefail
-D="$(dirname "$0")/c07_fixtures"
-P="${1:-$D/passwd.txt}"
-G="${2:-$D/group.txt}"
-# Colon-separated files. In group, field 4 is a comma list of members.
-# A real login user has UID >= 1000 and a shell that does not end in nologin or false.
-awk -F: 'NR==FNR { if ($3 >= 1000 && $7 !~ /(nologin|false)$/) ok[$1]=1; next }
-         $1 == "sudo" || $1 == "wheel" { n=split($4, m, ","); for (i=1; i<=n; i++) if (m[i] in ok) s[m[i]]=1 }
-         END { for (u in s) print u }' "$P" "$G" | sort | awk 'BEGIN{printf "sudo:"} {printf " %s", $0} END{printf "\n"}'
-awk -F: '$3 == 0 && $1 != "root" {printf "uid0: %s\n", $1}' "$P"
-```
-
-Output:
-
-```text
-sudo: alice dave erin
-uid0: toor
-```
-
-Why it works: the first file passes load the set of real login users, those with an ID of at least 1000 and a shell not ending in `nologin` or `false`. Then the group file's member list is intersected with that set. `carol` is in `sudo` but has a `nologin` shell, and `svc-metrics` is in `wheel` but is a service account, so neither is listed. Common wrong approach: `grep sudo /etc/group` and reading the list by eye. It shows `carol` and misses the second root account `toor`.
-
-### Drill questions
-
-<details><summary>1. Why must `sort` come before `uniq -c`?</summary>
-
-`uniq` only merges equal lines that sit next to each other. Without a sort, the same value in two places is counted twice.
-
-</details>
-
-<details><summary>2. Why does a text sort rank 9.5 above 61.004?</summary>
-
-It compares characters from the left, and the character 9 is greater than 6. Use `sort -n` for numbers.
-
-</details>
-
-<details><summary>3. Which field do you use for request time when the user-agent has spaces, and why?</summary>
-
-The last one, `$NF`. The number of words before it changes from line to line, but the last field does not.
-
-</details>
-
-<details><summary>4. How do you find the p95 by hand?</summary>
-
-Sort ascending, count N, and take the value at position ceil(0.95 × N). Name the method as nearest rank.
-
-</details>
-
-<details><summary>5. What is the difference between `Requires` and `Wants` in a unit?</summary>
-
-`Requires` is strict. If the dependency fails, systemd also stops the dependent unit. `Wants` only asks for activation and ignores a failure.
-
-</details>
-
-<details><summary>6. A unit has hit its start limit. What clears it?</summary>
-
-`systemctl reset-failed` flushes the restart counter, according to the systemd.unit page. Fix the cause first or it will hit the limit again.
-
-</details>
-
-<details><summary>7. A container exited with code 137. What does that mean?</summary>
-
-It was killed by SIGKILL, because 128 plus 9 is 137. Common causes are the OOM killer or a grace period that ran out. Code 143 means SIGTERM with no handler.
-
-</details>
-
-<details><summary>8. Why can you not kill a zombie?</summary>
-
-It is already dead. Only its exit status is waiting for the parent to collect it. Fix or stop the parent.
-
-</details>
-
-<details><summary>9. Why does a cron job with `date +%Y%m%d` in it misbehave?</summary>
-
-Cron turns an unescaped percent sign into a newline and sends the rest to standard input. Write `\%`.
-
-</details>
-
-<details><summary>10. After logrotate, a service still writes to `app.log.1`. Why?</summary>
-
-Rotation renames the file, and the kernel does not tell a process that has it open. The service must reopen its log, which is what `postrotate` is for. `copytruncate` is the alternative, with a small risk of losing lines.
-
-</details>
-
 ### Common mistakes and weak answers
 
 - Reporting a number from one pipeline. Say which second method you used to confirm it, because one pipeline can be wrong without any warning.
@@ -803,7 +446,7 @@ Rotation renames the file, and the kernel does not tell a process that has it op
 
 In simple words, each case gives you a symptom, the checks in order, what the output means and a fix. Work through the checks before you change anything. Start with the symptom, look at the wide picture first, get evidence, then fix the smallest thing you can, and finally check that the symptom is gone. Say each step out loud, as you would in the round.
 
-The five cases below follow the pattern of typical console tasks. They were written for practice and were not run in the source material. Commands marked `(not verified here)` have not been run in this material, so check their flags on your own system before you rely on them. The full list is at the end of this section.
+The five cases below follow the pattern of typical console tasks. They were written for practice and were not run in the source material. Commands marked `(not verified here)` have not been run in this material, so check their flags on your own system before you rely on them.
 
 #### Case 1: nginx is not listening on port 80
 
@@ -914,17 +557,3 @@ The fix: correct the path or the user in the unit file, then run `systemctl daem
 A unit past its start limit will not restart. The reset clears the failure counter, so the next start is a real test of the fix.
 
 </details>
-
-### Not verified here
-
-The list below holds the commands and claims in this chapter that were not run in the source material. Check each one on your own system before you rely on it in the round.
-
-- `journalctl -g` needs a build with a particular library, and some distributions lack it.
-- Drop-in files and `systemctl edit` are not covered by the sources used for this chapter.
-- The exact `visudo` workflow is not verified.
-- The pod field that shares the process namespace is not verified. Check the exact name before you say it aloud.
-- The `ss`, `nginx`, `dig`, `getent`, `namei`, `lsof`, `systemctl reset-failed` and `cat -A` commands in the five practice cases were not run in this material.
-- The `du`, `find` and `df -i` flags in case 2 were not run in this material.
-- The `chmod 750` example in case 3 is an example mode and not a tested change.
-- The `/etc/nsswitch.conf` lookup order in case 4 is stated from general knowledge and not from a test run here.
-- The SadServers-style task format described in the Basics section is a general pattern and not a verified description of any one site.

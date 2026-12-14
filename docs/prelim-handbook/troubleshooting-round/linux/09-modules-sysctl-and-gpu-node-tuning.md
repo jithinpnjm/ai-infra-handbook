@@ -3,7 +3,7 @@ id: "tr-linux-09"
 title: "Kernel modules, sysctl and GPU node tuning"
 sidebar_label: "9. Modules, sysctl and GPU nodes"
 sidebar_position: 9
-description: "Kernel modules, DKMS, Secure Boot, initramfs and sysctl, then tuning and validating a Linux GPU node from bring-up to fleet."
+description: "Kernel modules, DKMS, Secure Boot, initramfs and sysctl, then the layers of a tuned GPU node."
 ---
 
 # Kernel modules, sysctl and GPU node tuning
@@ -236,83 +236,6 @@ systemd-analyze cat-config sysctl.d                  # merged view with sources
 
 Read the commands in pairs. `sysctl NAME` and `cat` of the file show the same value, so you can use either to check. `sysctl -a` prints every key. `-r` filters the output by a regular expression. `sysctl --system` reloads every file in the standard places, and it prints each setting as it applies it. That output tells you which file set each value. `sysctl -p FILE` loads a single file, which is handy while you test.
 
-#### Precedence: which file wins
-
-In simple words, more than one file can set the same key, and a rule decides which value is left.
-
-Three directories hold sysctl files. `/usr/lib/sysctl.d/` holds the distribution defaults. `/run/sysctl.d/` holds files created at run time. `/etc/sysctl.d/` holds the files that an administrator writes. The files from all three are read in one sorted order by file name. A file that comes later in that order overrides the earlier ones. If two files have the same name, the copy in `/etc` wins over `/run`, and `/run` wins over `/usr/lib`. On systemd systems, `/etc/sysctl.conf` is also read, so keep one place for each value and avoid a second file that sets the same key.
-
-```bash
-grep -r 'vm.swappiness' /etc/sysctl.conf /etc/sysctl.d /run/sysctl.d /usr/lib/sysctl.d 2>/dev/null
-systemd-analyze cat-config sysctl.d | grep -n swappiness
-tuned-adm active                                     # a tuned profile can also write sysctl values at start
-```
-
-A tuned profile is a set of tuning rules that the `tuned` service applies. If a profile sets a key, it can overwrite your file. Run `tuned-adm active` when a value keeps changing back.
-
-**Order matters.** Some parameters exist only after a module is loaded. For example, `net.netfilter.*` and `net.bridge.*` need `br_netfilter`. A sysctl file that is applied before that module loads fails silently, because the `/proc/sys` file does not exist yet. Load the module earlier through `modules-load.d`, or apply the settings from a service that runs after the module.
-
-Many sysctls are **namespaced**. Network keys are per network namespace, and `kernel.shm*` and `fs.mqueue.*` are per IPC namespace. Containers can set only the "safe" namespaced keys. Kubernetes uses `securityContext.sysctls` for those, and it needs `--allowed-unsafe-sysctls` for the rest. Node-level values are the defaults that containers inherit. Change one thing at a time, measure the effect, and record the reason in the file comments.
-
-#### The tunables that matter on GPU and HPC nodes
-
-In simple words, these are the kernel settings that a GPU or HPC node is most likely to need. Each row says what the setting does, what to choose, and why. Check the current value first, and record it before you change it.
-
-| Key or setting | Typical default | Choice for GPU and HPC nodes | Why and caution |
-|---|---|---|---|
-| `vm.swappiness` | `60` | `1`, or `0` with swap off | Swapping a page that a GPU copy needs adds large delays. A low value keeps the kernel from swapping unless it must. |
-| `vm.overcommit_memory` | `0` (heuristic) | Keep `0` unless policy says otherwise | Mode `1` always allows a request. Mode `2` is strict, and it can make large virtual reservations fail, such as the big address ranges that some CUDA and JVM setups request. Test CUDA start-up before you change it. |
-| `vm.max_map_count` | `65530` | `262144` to `1048576` for loader and mmap-heavy jobs | Each memory mapping counts. The default can run out with many data-loader workers or memory-mapped shards. The symptom and its fix are in item 12 of How it fails, and in checkpoint 16. |
-| `vm.nr_hugepages` | `0` | Set only when an application asks for a fixed pool | Reserved huge pages are taken from memory and cannot be used by other programs. Check `HugePages_Total` and `HugePages_Free` in `/proc/meminfo`. |
-| Transparent huge pages (`/sys/kernel/mm/transparent_hugepage/enabled`) | Distribution default | Pick `madvise` or `never` after a test | `always` can cause compaction stalls, where the kernel pauses to build huge pages. Watch the `thp_*` and `compact_stall` counters in `/proc/vmstat`. |
-| `net.core.rmem_max`, `net.core.wmem_max` | `212992` | `134217728` on TCP-heavy storage or control paths | These set the upper limit for socket buffers. They do not change RDMA verbs traffic, which skips the socket stack. |
-| `net.ipv4.tcp_rmem`, `net.ipv4.tcp_wmem` | Three numbers, min, default, max (commonly `4096 131072 6291456`) | Raise the max value to match the buffer limit | Applies to TCP only. Raise it for the paths that need it, and measure. |
-| `fs.file-max` | Depends on RAM | `2097152` for many-file workloads | This is the system-wide limit on open files. Per-process limits are set with `ulimit` and are a separate control. |
-| `fs.inotify.max_user_watches` | Depends on RAM | `524288` when tools watch many files | Each watch uses kernel memory. Too few watches make file-watching tools fail with an error about the limit. |
-| `kernel.pid_max` | `32768` on older defaults, larger on newer 64-bit kernels | Raise for nodes that run thousands of threads or pods | The highest process or thread ID. A low limit makes `fork()` fail when many threads are running. Check the current value first. |
-| `kernel.numa_balancing` | `1` on most distributions | `0` when processes are pinned explicitly | The kernel's automatic page migration adds page faults when the placement is already set by hand. Section 1.28 covers this in detail. |
-| `net.ipv4.conf.all.rp_filter` | `1` (strict) | `2` (loose) on multi-homed fabric nodes | Strict filtering drops packets whose reply would leave another interface. Section 1.28 explains the trade-off. |
-
-Two items are not sysctl keys, and you must set them with other tools. The first is the per-process memory lock limit, which is `ulimit -l`. The second is the per-process file limit, which is `ulimit -n`. The limits section below covers them.
-
-#### Applying settings as code
-
-In simple words, keep the values in a configuration tool so that each node gets the same ones. A value that exists only on one node is a value that you will forget.
-
-Keep values in configuration management so every node gets the same ones.
-
-```yaml
-# Ansible (roles/gpu_node/tasks/sysctl.yml)
-- name: GPU node sysctls
-  ansible.posix.sysctl:
-    name: "{{ item.key }}"
-    value: "{{ item.value }}"
-    sysctl_file: /etc/sysctl.d/90-gpu-node.conf
-    sysctl_set: true
-    state: present
-    reload: true
-  loop: "{{ gpu_node_sysctls | dict2items }}"
-```
-
-Limits set only in the login shell are not seen by services, so set defaults in systemd.
-
-```ini
-# /etc/systemd/system.conf.d/limits.conf  (limits for systemd services; PAM limits.d is for login sessions)
-[Manager]
-DefaultLimitNOFILE=1048576
-DefaultLimitMEMLOCK=infinity
-```
-
-Pinned memory and RDMA need `memlock unlimited`. Check it with `ulimit -l`. The source of the limit depends on how the process starts. Login sessions read `/etc/security/limits.d/*.conf`. Services read `LimitMEMLOCK=infinity` from their unit or from the manager defaults. Docker takes `--ulimit memlock=-1`. Pods take the defaults of the container runtime. Slurm uses `PropagateResourceLimits` and the limits of `slurmd`. Check the value inside the job itself, with `ulimit -a` in an `srun` step and in a pod. Limits do not propagate the way people assume. Record every parameter's current value before you change it, and record why.
-
-```bash
-ulimit -l ; ulimit -n                              # in this shell (login session limits)
-systemctl show slurmd -p LimitMEMLOCK -p LimitNOFILE   # what the service itself gets
-cat /proc/$(pgrep -n -x slurmd)/limits 2>/dev/null | egrep 'locked|open files'   # the running process
-```
-
-The last command reads the limits of a running process. It is the most direct check, because it shows what the process really got, whatever file the value came from.
-
 ### 7. Common mistakes
 
 - Installing a new kernel and rebooting without checking that the GPU and NIC modules exist for it.
@@ -324,16 +247,6 @@ The last command reads the limits of a running process. It is the most direct ch
 - Persisting sysctls that depend on modules that are not loaded yet.
 - Assuming that `/etc/security/limits.conf` applies to systemd services or containers.
 - Tuning by copying settings from a blog, with no baseline, no measurement and no rollback. Treating one benchmark on one node as proof for the whole fleet.
-
-### 8. Interview angles
-
-- "After a kernel patch, half the nodes boot with no GPUs. Walk through the investigation." Start with DKMS status, the headers, `make.log`, Secure Boot, the initramfs, nouveau and Fabric Manager.
-- "Why do you ban DKMS on production GPU fleets, and what do you use instead?"
-- "How do you upgrade the NVIDIA driver on 1,000 nodes safely?" Cover cordon, drain, canary, validation with DCGM and NCCL, rollout in waves, and a rollback image.
-- "Open versus proprietary NVIDIA kernel modules?"
-- "What are `nvidia-persistenced`, Fabric Manager, `nvidia_peermem` and `nvidia_uvm`?"
-- "Which sysctls do you set on a GPU training node, and why? Which do you refuse to change?"
-- "How does Secure Boot interact with out-of-tree drivers?"
 
 ### How it fails
 
@@ -361,24 +274,6 @@ A loadable kernel module is object code the kernel links into itself at run time
 </details>
 
 <details>
-<summary>2. What is the difference between `insmod` and `modprobe`, and what does `depmod -a` do?</summary>
-
-`insmod /path/to/foo.ko` loads one file by path, with no dependency resolution and no `/etc/modprobe.d/` processing. `modprobe foo` looks up `foo` in `/lib/modules/$(uname -r)/modules.dep` (generated by `sudo depmod -a`), loads every prerequisite first, and applies the options and blacklists in `/etc/modprobe.d/*.conf`.
-</details>
-
-<details>
-<summary>3. How do modules get loaded automatically when hardware is detected or at boot?</summary>
-
-When the kernel finds a PCI or USB device it sends a `uevent` with a `MODALIAS` string, and `systemd-udevd` runs `modprobe` on that alias (matched against `modules.alias`). Modules listed in `/etc/modules-load.d/*.conf` load early at boot through `systemd-modules-load.service`. Root-storage and boot-network drivers are packed inside the `initramfs`.
-</details>
-
-<details>
-<summary>4. Why is `blacklist nouveau` alone sometimes not enough, and why must you rebuild the `initramfs` after adding it?</summary>
-
-`blacklist` stops only automatic loading through aliases, so a module that depends on `nouveau` can still pull it in. Add `install nouveau /bin/false` to close the gap. Early boot loads graphics and KMS drivers from the `initramfs` before the root filesystem mounts, so run `sudo update-initramfs -u` (or `sudo dracut -f`) or the blacklist is not included.
-</details>
-
-<details>
 <summary>5. Why does `rmmod nvidia` fail with `Module nvidia is in use`, and what is the exact sequence to unload it cleanly?</summary>
 
 The kernel refuses to unload a module while a process holds an open descriptor to `/dev/nvidia*` or dependent modules are loaded (check `cat /sys/module/nvidia/refcnt` and `holders`). Stop all user-space consumers (workloads, `dcgm`, `nvidia-fabricmanager`, `nvidia-persistenced`; find them with `sudo lsof /dev/nvidia*`), then unload in order: `sudo rmmod nvidia_drm nvidia_modeset nvidia_peermem nvidia_uvm nvidia`.
@@ -391,45 +286,9 @@ DKMS keeps module source under `/usr/src/<module>-<version>/` and on each kernel
 </details>
 
 <details>
-<summary>7. Why do large GPU fleets avoid compiling drivers with DKMS on compute nodes, and what do they use instead?</summary>
-
-Compiling on 1,000+ nodes at once causes boot storms, slow node readiness, and drift when a few fail. Fleets build once in CI against a pinned kernel and deploy **precompiled `kmod` packages** (RHEL `kABI` `kmod-nvidia`, Ubuntu `linux-modules-nvidia-*`), **immutable golden images** (Packer or BCM), or prebuilt **GPU Operator driver containers**.
-</details>
-
-<details>
-<summary>8. Explain the role of each kernel module in the NVIDIA stack: `nvidia`, `nvidia_uvm`, `nvidia_modeset`, `nvidia_drm`, `nvidia_peermem`, and `nvidia-fs`.</summary>
-
-`nvidia` is the core GPU driver (`/dev/nvidia0..N`, `/dev/nvidiactl`). `nvidia_uvm` implements CUDA Unified Virtual Memory and page migration (`/dev/nvidia-uvm`). `nvidia_modeset` and `nvidia_drm` provide display, KMS and DRM support. `nvidia_peermem` registers GPU `HBM` with the InfiniBand or RoCE RDMA stack (`ib_core`), enabling **GPUDirect RDMA**. `nvidia-fs` enables **GPUDirect Storage (GDS)**.
-</details>
-
-<details>
-<summary>9. What are `nvidia-fabricmanager` and `nvidia-persistenced`, and what happens if either is stopped or mismatched?</summary>
-
-`nvidia-fabricmanager` is a user-space daemon on NVSwitch servers (HGX, DGX) that trains and configures NVLink routing across the GPUs, and its version must match the driver exactly. If not, multi-GPU CUDA or NCCL jobs fail to set up peer access even though `nvidia-smi` lists all 8 GPUs. `nvidia-persistenced` keeps driver state initialised while the GPU is idle, saving `1–2 seconds` of cold initialisation per job and preserving clock and power settings.
-</details>
-
-<details>
-<summary>10. What is the difference between NVIDIA's open GPU kernel modules and proprietary kernel modules?</summary>
-
-The open modules move most hardware management into signed firmware on the GPU's on-die **GSP** (*GPU System Processor*), and avoid tainting the kernel with a proprietary licence flag. The open flavour (`nvidia-open`) is dual MIT/GPL and is the recommended or required path for modern datacenter architectures (Turing, Ampere, Hopper, Blackwell, Grace). The user-space CUDA and NVML libraries stay proprietary and are identical in both.
-</details>
-
-<details>
 <summary>11. What causes `Failed to initialize NVML: Driver/library version mismatch`, and how do you fix it?</summary>
 
 A package upgrade (`apt upgrade`) replaced the user-space NVML and driver libraries (`libnvidia-ml.so.1`, `nvidia-smi`) on disk with a newer version while the older `nvidia.ko` stays loaded in RAM. Drain the node, then reload the `nvidia*` modules or reboot.
-</details>
-
-<details>
-<summary>12. How do CUDA runtime versions inside containers (`CUDA 12.x`, `CUDA 13.x`) relate to the host's NVIDIA driver branch (`R525`, `R580`), and what are `CUBIN` and `PTX`?</summary>
-
-Only the kernel driver (`nvidia.ko`) and the matching user-space driver library (`libcuda.so.1`) come from the host. The CUDA runtime (`libcudart.so`) lives in the container. The host driver must meet the minimum branch for that CUDA major (`R525+` for CUDA `12.x`, `R580+` for `13.x`) unless the `cuda-compat` libraries are installed. `nvcc` bundles native **`CUBIN`** binaries (`SASS`) and virtual **`PTX`** assembly in a fatbinary, so future GPU architectures can JIT-compile the `PTX`.
-</details>
-
-<details>
-<summary>13. How do `nvidia-smi -lgc`, `nvidia-smi -ac`, `PYTORCH_ALLOC_CONF`, and `TF_FORCE_GPU_ALLOW_GROWTH=true` tune GPU behavior?</summary>
-
-`nvidia-smi -lgc` locks the GPU core clocks and `nvidia-smi -ac <mem>,<gfx>` locks memory and graphics clocks, removing thermal and boost jitter that makes benchmark runs differ. `PYTORCH_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128` reduces fragmentation in the PyTorch caching allocator. `TF_FORCE_GPU_ALLOW_GROWTH=true` stops TensorFlow pre-allocating 100% of VRAM at startup.
 </details>
 
 <details>
@@ -442,30 +301,6 @@ Generate an X.509 keypair (`openssl req -new -x509 -newkey rsa:2048 -keyout MOK.
 <summary>15. How do `sysctl` keys map to `/proc/sys/`, how are they persisted, and why can a `/etc/sysctl.d/*.conf` setting fail silently at boot?</summary>
 
 Dots become slashes (`vm.swappiness` is `/proc/sys/vm/swappiness`). Persist in `/etc/sysctl.d/90-gpu-node.conf` and apply with `sudo sysctl --system`. A setting fails silently at boot when its module is not loaded yet: if `systemd-sysctl.service` runs first, the `/proc/sys/` file does not exist (`br_netfilter` is an example). List the module in `/etc/modules-load.d/` so it loads first.
-</details>
-
-<details>
-<summary>16. Why must `vm.max_map_count` be raised on GPU training nodes, and what symptom appears when the default (`65530`) is hit?</summary>
-
-PyTorch `DataLoader` workers, memory-mapped dataset shards (`safetensors`, `mmap`), CUDA unified and pinned mappings, and JVMs create tens of thousands of virtual memory areas. At `65530`, `mmap()` or `malloc()` fails with `ENOMEM` ("Cannot allocate memory") even with hundreds of GiB of RAM free. Raise `vm.max_map_count` to `262144` or `1048576`.
-</details>
-
-<details>
-<summary>17. Do `net.core.rmem_max`, `wmem_max`, and `net.ipv4.tcp_rmem` affect InfiniBand or RoCEv2 RDMA verbs traffic?</summary>
-
-No. RDMA verbs (`ibv_post_send`, `ibv_post_recv`, as NCCL uses) bypass the Linux TCP/IP socket stack and move data directly between registered user or GPU memory buffers. `rmem_max` and `tcp_rmem` tune only kernel TCP and UDP sockets (S3 downloads, HTTP, TCP storage).
-</details>
-
-<details>
-<summary>18. Why should multi-homed GPU nodes set `net.ipv4.conf.all.rp_filter = 0` or `2` (loose) and raise `net.ipv4.neigh.default.gc_thresh1/2/3`?</summary>
-
-GPU nodes often have several NICs on overlapping or asymmetric routing fabrics, and strict reverse-path filtering (`rp_filter = 1`) silently drops incoming packets whose return route leaves through a different interface. `0` or `2` (loose) avoids that. On large flat cluster subnets with thousands of nodes and pods the ARP table overflows (`neighbour: arp_cache: neighbor table overflow`) unless you raise `gc_thresh1/2/3`.
-</details>
-
-<details>
-<summary>19. How do you ensure `LimitNOFILE=1048576` and `LimitMEMLOCK=infinity` actually take effect for both SSH users and `systemd` services / containers?</summary>
-
-`/etc/security/limits.d/*.conf` is read by `pam_limits.so` and applies only to PAM login sessions such as SSH. `systemd` services (`kubelet`, `containerd`, `slurmd`) ignore `limits.conf`, so set `DefaultLimitNOFILE=1048576` and `DefaultLimitMEMLOCK=infinity` in `/etc/systemd/system.conf.d/limits.conf` or in per-unit `[Service]` drop-ins, and also set them in the container runtime's default ulimits.
 </details>
 
 <details>
@@ -495,40 +330,6 @@ Here are the terms this part uses.
 
 Here is a tiny example. Two nodes were bought together, and one trains 8% slower. The first step is not to guess. You compare the settings and the baseline of the two nodes, and you find the one difference that matters.
 
-### Why this matters for AI infrastructure
-
-In simple words, one slow node can slow down a whole training run, so every node must match the rest.
-
-Picture a training run that was fast last week and crawls today. The code has not changed, so the on-call engineer has to stop reading logs and start looking at the machine itself. This part is about the work that keeps such a machine fast. It is about making a Linux server with GPUs deliver the hardware's full capability, proving that it does, and keeping it that way across a fleet.
-
-This part is the capstone of the troubleshooting round for Linux. Every earlier chapter contributes a piece of the answer. Processes came first, then memory and NUMA, then scheduling and cgroups, namespaces, security, kernel modules and `sysctl`. Later chapters added methods, tracing, benchmarking and virtualisation. Here those pieces come together in one practical task, the kind you will meet again and again in your career. **Take a Linux server with GPUs, make it deliver the hardware's capability predictably, prove it, and keep it that way across a fleet.**
-
-The cost logic behind that task is blunt. A single DGX or HGX class node costs hundreds of thousands of dollars, and it draws kilowatts of power. In a synchronous distributed training job, the slowest rank sets the speed of every other rank. One node with a throttled GPU, a badly placed data loader, a degraded PCIe link, a `vm.max_map_count` that is too low, or a NIC on the wrong NUMA node costs the whole job. Tuning is not about heroics on one machine. It is about making all nodes identical, within a tolerance you can measure, and finding the ones that are not.
-
-Here are some situations you are likely to meet.
-
-- NCCL all-reduce bandwidth varies by 20% between runs. After weeks of debugging, the cause turns out to be `numa_balancing` migrating pinned-memory pages, IOMMU translation in the DMA path, and a C-state wake-up in one data-loader thread.
-- Throughput drops 6% after an OS image update, because THP, the CPU governor and a kernel parameter all reverted.
-- A new rack of nodes passes `nvidia-smi` but fails `dcgmi diag -r 3`. Three GPUs run on a PCIe x8 link, and one runs on Gen3.
-- A container job is OOM-killed three days into training, because a memory limit counted pinned buffers and page cache.
-- Half the fleet trains 8% slower, because GRUB parameters were applied by hand on only some nodes.
-
-This part gives you a layered node tuning playbook. It starts at BIOS and firmware, then moves through boot parameters, the kernel, OS services, memory, CPU and IRQs, storage, network, the GPU driver and runtime. It ends with containers and schedulers. Alongside the playbook you get a verification suite that runs in minutes, the configuration-as-code pattern that keeps a fleet consistent, and a retold performance case study. The case study shows how a careful method solves a real mystery. The part also has a lab in which you build your own node audit.
-
-### Prerequisites and outcomes
-
-You should know the earlier sections of this round first, because this part leans on all of them. The most important are memory and NUMA, CPU and cgroups, namespaces, security, kernel modules and `sysctl` (the first part of this chapter), and the method and tool sections on benchmarking and tracing. Slurm, Kubernetes, NCCL and the fabric get their own detail elsewhere. Here they appear only as the users of a well-tuned node.
-
-When you finish this part, you should be able to do the following.
-
-- Describe the hardware topology of a GPU server: sockets, NUMA nodes, PCIe switches, GPUs, NICs, NVMe, and NVLink or NVSwitch. Read it with `lscpu`, `numactl -H`, `lstopo`, `lspci -tv` and `nvidia-smi topo -m`.
-- Apply a tuning stack and justify each choice. The stack covers BIOS and firmware settings, kernel boot parameters (`iommu`, `numa_balancing`, THP, C-states, isolation), `sysctl` and `ulimit` settings, the CPU governor and IRQ affinity, memory (huge pages, pinned memory, swap, dirty ratios), storage, network, GPU driver settings (persistence mode, clocks, ECC, MIG and MPS), the container runtime, Kubernetes (CPU Manager, Topology Manager, device plugin, GPU Operator) and Slurm (cgroup, binding, GRES).
-- Bind processes, threads, memory, NICs and GPUs consistently to the right NUMA domains, in scripts, launchers and frameworks. PyTorch `DataLoader` workers are included.
-- Decide which tuning knobs have contested or workload-dependent values, and settle them with A/B measurement rather than folklore.
-- Build a node audit script, record a golden baseline, and detect drift. Express the configuration as code, using kickstart, autoinstall, cloud-init, golden images, Ansible, `tuned` and systemd, and roll it out safely with canaries.
-- Retell and apply a methodology-driven investigation of an unexplained performance difference, the "unexplained win" case.
-- Troubleshoot the classic node problems: PCIe downtraining, wrong NUMA binding, thermal and power throttling, fabric fallback, driver and module mismatch, memory limits, noisy neighbours, and drift.
-
 ### 1. The tuning stack, top to bottom
 
 ![Tuning stack](/img/tr/linux-09/05-tuning-stack.jpg)
@@ -540,22 +341,6 @@ In simple words, a GPU node is a stack of layers. You build and check the bottom
 A procurement team orders two identical GPU nodes, and the invoices agree down to the part numbers. Months later, one of them trains slower than the other, and nobody can say why. The answer usually hides in a layer of the machine that was never set on purpose. It helps to picture a GPU node as a stack of layers, with your workload at the top and the physical hardware at the bottom. Each layer has its own settings, and each one can hide a problem.
 
 The order matters for two practical reasons. First, a lower layer cannot be fixed from above. An operating system cannot repair a PCIe link that negotiated at x8, and it cannot undo a BIOS setting that hides NUMA. Second, each layer must be verified before the next one is tuned. Otherwise you tune around a fault. So build and verify bottom-up, and diagnose symptoms top-down. Build from the bottom, and when something goes wrong in production, start from what the job sees and work down.
-
-#### Guiding principles
-
-1. Measure, then tune, then measure again. Take a baseline first (see the baseline discussion in section 11), change one thing at a time, and keep a rollback ready.
-2. Keep things local. Keep the chain of storage, CPU memory, CPU thread, GPU and NIC inside one NUMA domain and under one PCIe switch wherever possible. Each cross-domain hop adds latency and uses interconnect bandwidth. Remote DRAM access can be roughly 1.5 to 2 times slower than local access. For example, one measured system showed about 80 ns for local access and about 140 ns for remote.
-3. Prefer determinism over peak speed. Remove the sources of jitter, such as frequency scaling, deep C-states, THP compaction, NUMA balancing, swap, background daemons, IRQ migration and surprise power capping. In synchronous training, the slowest rank, which is the tail across ranks, is the metric that matters.
-4. Keep the fleet uniform. Identical firmware, kernel, driver and settings matter. Variation is a defect, and the audit is how you find it.
-5. Prefer no tuning to unexplained tuning. Every setting needs a recorded reason, a source and a test. A setting copied from another hardware generation is someone else's medicine, and it may not fit your patient.
-6. Security is not optional. Keep the mandatory access control (MAC) system enabled, sign your kernel modules for Secure Boot, and apply least privilege. Document every exception.
-7. Grace-class superchips put the CPU and GPU on one package, joined by a coherent link. That reduces locality problems but does not remove them. Linux still models CPU DRAM and GPU memory as separate pools. So keep threads on the local CPU, and configure huge pages and pinning.
-
-#### Tune continuously and reduce bottlenecks across the stack
-
-System tuning is not a one-time job, and it never really finishes. Workloads change, a new model arrives, and the CPU affinity or batch size that was best last quarter may not be best now. So monitor the key metrics on a regular schedule. Adjust CPU affinities, batch sizes and prefetch settings as the workload changes. Small gains add up over time.
-
-The goal is for every layer to work in harmony, from the operating system and CPU up to the GPU driver and runtime. A slow memory allocation on the CPU can starve a GPU just as surely as a slow driver start. Find the bottleneck, fix it, and then look for the next one. Each fix removes some friction from data transfer and some waiting, so the hardware gets closer to its full potential.
 
 ### 2. Know the machine: topology first
 
@@ -588,137 +373,14 @@ Aim for GPU and NIC pairs at `PIX` or `PXB`, which is the best path for GPUDirec
 
 Write these facts down for every node. Note the GPU-to-NUMA map, the NIC-to-NUMA map, the NVMe-to-NUMA map, and the CPU list for each NUMA node, including the SMT siblings. SMT (simultaneous multithreading, also called hyper-threading) means one physical core runs two hardware threads. Check the PCIe link speed and width of each device. Every GPU should run at its maximum generation and x16, and every NIC at its maximum. Confirm that all memory channels are populated, because missing DIMMs cost bandwidth. Confirm that all NVLink links are up. Keep this map with the baseline, since every later step depends on it.
 
-#### Superchips such as Grace Blackwell
-
-A superchip is a single package that holds both the CPU and the GPU. The Grace-based designs, such as GH200 and GB200, join the two with NVLink-C2C. That link gives coherent access between CPU and GPU memory, at up to about 900 GB/s in total bandwidth. Coherence removes many of the copy steps you would otherwise need.
-
-Linux still treats the CPU DRAM and the GPU HBM (high-bandwidth memory) as two separate memory pools. So you still bind CPU threads to the local CPU NUMA node, and you keep the data near the CPU that feeds the GPU. The coherent link lowers the software overhead, but it does not remove the need for locality. Huge pages, prefetching and pinned memory still matter on these systems.
-
-### 3. Firmware and BIOS
-
-In simple words, firmware is the code on the board that runs before Linux starts. It decides what Linux is allowed to see. A setting in the BIOS can hide NUMA from the operating system, or it can leave deep sleep states on.
-
-A node can boot cleanly, pass every GPU check, and still be throttled by a firmware option that was never set. Firmware sits below the operating system, and it decides what the operating system is even allowed to see. A BIOS that hides NUMA, or leaves deep C-states switched on, costs you performance that no amount of kernel tuning can win back. Firmware settings are chosen once per hardware generation, through vendor tooling, Redfish or the cluster manager (BCM). The audit then checks them on every node. Always follow the server vendor's reference profile for your model. The table below gives the concept behind each setting.
-
-| Setting | Typical for GPU training nodes | Why / caution |
-|---|---|---|
-| Power/performance profile | Maximum performance / "HPC" profile | Disable aggressive CPU power saving; consistent clocks |
-| C-states / package C-states | Limit deep states (C0/C1) | Wake-up latency causes jitter and GPU bubbles; costs idle power |
-| SMT / hyper-threading | Vendor/workload-dependent (often on; some sites off or use one thread per core) | Test; affects per-thread performance and core counts for pinning |
-| NUMA exposure | NUMA enabled; sub-NUMA clustering/NPS per vendor guidance; do **not** interleave sockets (no "node interleaving") | The OS and tools need real topology |
-| IOMMU / VT-d / AMD-Vi | Enabled if virtualisation/SR-IOV/security needed; combine with `iommu=pt` | See section 4 |
-| PCIe: ACS, ATS, Above-4G decoding, Resizable BAR, link speed | Per vendor guidance for GPUDirect RDMA and P2P: ACS often needs to be disabled on PCIe switches between GPU and NIC for P2P without hairpinning through the root complex; large BARs on | Verify with `nvidia-smi topo -m` and `ib_write_bw --use_cuda`; security trade-off (ACS isolates devices) |
-| Memory | All channels populated, ECC on, appropriate memory mode, patrol scrub per vendor | Bandwidth and reliability |
-| Turbo/boost | On unless deterministic benchmarking is required | Record the setting |
-| SR-IOV | On if used | |
-| Secure Boot | On if policy requires (then module signing pipeline, in the first part of this chapter) | |
-| Firmware versions | Pinned, identical across fleet: BIOS, BMC, NIC (ConnectX), GPU VBIOS, NVSwitch, PSU, CPLD, drives | Mixed versions cause "identical node" differences |
-| Boot mode | UEFI; network boot (PXE/HTTP Boot) enabled in the right order | Boot chapter of this round |
-| Serial console / BMC SOL | On | Debugging and remote management |
-
-Two rows deserve a second look. The PCIe row carries a security trade-off, because ACS is the feature that isolates devices from each other. The firmware row warns that mixed versions cause "identical node" differences, so pin every version and keep them identical across the fleet. Read the table once with the vendor's guide open beside you, and let the audit enforce it forever after.
-
-### 4. Kernel boot parameters
-
-In simple words, boot parameters are settings that you pass to the kernel on its command line, through the boot loader. They take effect at boot, and they are hard to change by accident once they are in the right place.
-
-The kernel command line is one of the quietest places a fleet can drift. Someone edits it by hand on the node in front of them, the node reboots, and the change never reaches the image that built it. So change boot parameters only through the distribution's supported mechanism. On RHEL-family systems with BLS entries, use `grubby`. On Ubuntu, edit `/etc/default/grub` and run `update-grub`. For image builds, use your image tooling. Then verify the result with `cat /proc/cmdline`, and keep the parameters under version control.
-
-```text
-# Example baseline for a bare-metal HGX-class node (adapt; flags are workload and platform dependent)
-console=tty0 console=ttyS0,115200n8
-iommu=pt                    # IOMMU on, identity mapping for host-owned devices (lower DMA translation overhead); omit if you need strict isolation
-numa_balancing=disable      # stop automatic NUMA page migration when you pin explicitly
-transparent_hugepage=madvise   # or never/always: decided by measurement (below)
-processor.max_cstate=1 intel_idle.max_cstate=1    # Intel; AMD: BIOS C-state control is more reliable
-cpufreq.default_governor=performance
-intel_pstate=passive        # or per vendor guidance
-hugepagesz=1G hugepages=<N> default_hugepagesz=2M   # only if applications use explicit huge pages (DPDK, some inference stacks)
-isolcpus=managed_irq,domain,<list> nohz_full=<list> rcu_nocbs=<list> irqaffinity=<housekeeping>   # only for jitter-critical designs
-systemd.unified_cgroup_hierarchy=1     # cgroup v2
-audit=1 crashkernel=<size>             # per distribution default
-pcie_aspm=off                          # only on vendor advice (links dropping)
-mitigations=...                        # leave default unless risk-accepted and measured
-module_blacklist=nouveau               # also blacklist in modprobe.d + rebuild initramfs
-```
-
-In the block, `<N>`, `<list>`, `<size>` and `<housekeeping>` are placeholders. Replace each one with a real value for your node.
-
-Several of these items are genuinely contested, and experienced engineers disagree about them. Settle each one with an A/B test on your own workload. An A/B test runs the same job twice, once with each setting, in alternating order, and compares the results.
-
-- `iommu=pt`. With a default translation-enabled IOMMU, every device DMA needs IOMMU and IOTLB handling. DMA is the direct transfer of data between a device and memory. The IOTLB is the cache that speeds up that translation. Passthrough mode keeps the IOMMU available for VFIO and SR-IOV, but it uses identity mapping for host devices. Reports of better stability and bandwidth for RDMA and GPUDirect are common. Some GPUDirect configurations have their own IOMMU and ACS requirements. Do not use this setting where DMA isolation of untrusted devices is required.
-- `numa_balancing=disable`. Automatic NUMA balancing unmaps pages to detect remote access, and then migrates them. With explicit pinning, through `numactl`, Slurm or Kubernetes binding, it only adds page faults and migration jitter. For unpinned workloads, it may help.
-- THP. `always` can cause compaction stalls, when khugepaged or direct compaction pauses a process to build huge pages. `never` loses TLB efficiency for large-memory processes. The TLB is the CPU's cache of address translations. `madvise` lets applications that ask for huge pages benefit, and some allocators do ask. Training throughput often gains a few percent with huge pages. Latency-sensitive inference prefers deterministic behaviour. Check `/proc/vmstat` for the `thp_*` counters and `compact_stall`.
-- C-states. Lower deep sleep means lower wake-up latency, but more idle power. For GPU nodes, you typically accept the extra power.
-- `mitigations`. This is a security decision. Measure before you relax it, and keep the mitigations on multi-tenant hosts.
-- Isolation (`isolcpus`, `nohz_full`). This is worth the effort for real-time or jitter-critical designs and for dedicated communication cores. For ordinary training, pinning plus cgroup cpusets, with housekeeping cores left free, is usually enough.
-
-Choose each value by measurement, not by copying it from another machine. A setting that helped a neighbour's cluster tells you only that it did not hurt theirs.
-
-### 5. Sysctl, limits and services
-
-In simple words, this layer covers the kernel settings from the first part of this chapter, the resource limits, and the services that must run. A node can pass every boot-parameter check and still kill a long job, because a service limit was never raised.
-
-Below the boot parameters sits the rest of the operating system layer. It holds kernel settings, resource limits and services. These are the files people copy from a blog post and then forget for three years. Every line in them needs a reason and a test. The first part of this chapter explains the mechanics of `sysctl`, and the table of tunables there gives the meaning of each key.
-
-```ini
-# /etc/sysctl.d/90-gpu-node.conf   (every line needs a reason and a test; see the sysctl tunables table earlier in this chapter)
-vm.swappiness = 1                      # or 0 with swap off; cgroup memory.swap.max for jobs
-vm.max_map_count = 1048576             # dataloader/mmap heavy jobs
-vm.dirty_background_bytes = 1073741824 # prefer bytes forms on 1-2 TB RAM nodes
-vm.dirty_bytes = 8589934592
-vm.zone_reclaim_mode = 0
-kernel.numa_balancing = 0
-kernel.pid_max = 4194304
-fs.file-max = 2097152
-fs.inotify.max_user_watches = 524288
-net.core.rmem_max = 134217728          # TCP paths only; RDMA unaffected
-net.core.wmem_max = 134217728
-net.ipv4.tcp_rmem = 4096 262144 134217728
-net.ipv4.tcp_wmem = 4096 262144 134217728
-net.core.netdev_max_backlog = 250000
-net.ipv4.conf.all.rp_filter = 2        # loose, multi-homed fabric nodes
-kernel.yama.ptrace_scope = 1
-kernel.core_pattern = /var/crash/core.%e.%p.%t
-```
-
-The `vm.dirty_*` settings control how much written data may sit in memory before the kernel forces it to disk. Setting them in bytes, as this file does, is clearer on big-memory nodes, because the percentage forms then mean very large amounts. `kernel.yama.ptrace_scope = 1` limits which processes may attach a debugger to others. `kernel.core_pattern` sets where core dumps go.
-
-```ini
-# /etc/security/limits.d/90-hpc.conf (login sessions) and systemd unit/manager defaults (services, Slurm, containers)
-*  soft  memlock  unlimited
-*  hard  memlock  unlimited
-*  soft  nofile   1048576
-*  hard  nofile   1048576
-*  soft  stack    unlimited
-# systemd: DefaultLimitMEMLOCK=infinity DefaultLimitNOFILE=1048576   (and LimitMEMLOCK/LimitNOFILE in slurmd.service and containerd.service)
-```
-
-Check limits where the job actually runs, not where you happen to be typing. Run `ulimit -a` inside `srun`, inside a pod, or in a systemd service, and you will see what the job gets. Login-session limits do not apply to services or containers, so a value that looks correct in your shell can still be missing from the job.
-
-Services need the same care and the same written reason. Enable and order `nvidia-persistenced`. Enable `nvidia-fabricmanager` as well, and make it start before GPU workloads on NVSwitch systems. Run `dcgm` or `nv-hostengine` with an exporter. Keep `chronyd` running for tight time sync in logs and some protocols. Use `irqbalance` only with a ban mask, or disable it and pin IRQs by hand. Enable `tuned` with a profile, along with `rasdaemon`, `node_exporter`, `sshd`, `slurmd` or `kubelet`, and `containerd`.
-
-Disable what you do not need, and write down why. Examples are a display manager that grabs the GPU, `cups`, `avahi`, mDNS, and unneeded timers such as `apt-daily` on managed images. Decide deliberately about `systemd-oomd`, because it can fight job limits. Then run `swapoff`, or limit swap. Mask services that run periodic `nvidia-smi` calls unless you need them, because those calls contend on driver locks.
-
-A systemd drop-in file lets you order `slurmd` after the GPU services. The block below is illustrative.
-
-```ini
-# /etc/systemd/system/slurmd.service.d/gpu-order.conf (illustrative ordering)
-[Unit]
-After=nvidia-persistenced.service nvidia-fabricmanager.service
-Requires=nvidia-persistenced.service
-```
-
-Treat the `sysctl` file and the limits file as code. Each change should come with the test that proves it helped, and a note that says what would make you remove it.
-
-### 6. Memory: pinning, huge pages, allocation policy
+### 3. Memory: pinning, huge pages, allocation policy
 
 In simple words, memory problems are quiet. A job still runs, but slower than it should. Or it dies days later, when a limit is finally reached. Nobody sees the cause at the moment it happens. The settings below prevent both kinds of failure.
 
 - Local allocation. By default, a process allocates memory from the NUMA node of the CPU it runs on. Memory allocated before pinning, or by threads that have since moved, may be remote. Bind at launch with `numactl --cpunodebind=N --membind=N`, or with the Slurm or Kubernetes equivalents.
 - Policy inheritance is not always reliable. A `numactl` policy is inherited by `fork`ed children, but not necessarily by `spawn`ed or `exec`ed workers. It is also not guaranteed for threads that some Python frameworks create, or for processes started by container runtimes. Re-assert the binding in every worker, as section 7 shows. Verify it with `numastat -p PID`, `/proc/PID/numa_maps` and `taskset -cp`.
 - Pinned memory, also called page-locked memory, is memory the operating system promises not to move or swap. Allocations such as `cudaHostAlloc`, or PyTorch's `pin_memory=True` paired with `non_blocking=True` on host-to-device copies, allow true asynchronous DMA. Pinned copies are often measured at 2 to 3 times the host-to-device PCIe throughput of pageable memory. The size of the gap depends on the platform, so measure it yourself with `bandwidthTest --memory=pinned` and `bandwidthTest --memory=pageable`. Pinned memory is a limited resource. Raise `RLIMIT_MEMLOCK` with `ulimit -l`. Pinned memory also counts against cgroup memory limits, and it cannot be swapped.
-- Huge pages. Use the THP policy from section 4, or explicit huge pages for pinned buffers and RDMA registrations. The gain is typically a few percent, from fewer page faults and TLB misses, and it depends on the workload.
+- Huge pages. Use a transparent huge pages (THP) policy that suits the job, or explicit huge pages for pinned buffers and RDMA registrations. The gain is typically a few percent, from fewer page faults and TLB misses, and it depends on the workload.
 - Allocators. For data-pipeline processes that allocate heavily, tune `jemalloc` with `MALLOC_CONF="narenas:8,background_thread:true,dirty_decay_ms:10000,muzzy_decay_ms:10000"`, or tune `tcmalloc` with larger thread caches. This keeps freed memory from being returned to the system and faulted in again and again. Measure the result.
 - Swap. Avoid it. A page that has been swapped out, and then sits behind a GPU copy, costs far more time. If swap exists for safety, set low swappiness and per-job `memory.swap.max=0`.
 - Page cache and checkpoints. Large checkpoint writes fill the page cache, and then they stall. Use the `dirty_*_bytes` settings, `O_DIRECT` or `io_uring`, and `posix_fadvise(DONTNEED)` after writes. Asynchronous or distributed checkpointing helps too. Or write to fast local NVMe, then copy the result later.
@@ -727,224 +389,11 @@ In simple words, memory problems are quiet. A job still runs, but slower than it
 
 Pick a memory policy for each job, and measure before you keep it.
 
-#### The OOM killer and memory limits
-
-In simple words, the OOM killer is the kernel's emergency step when memory runs out. It picks a process to kill, and the choice may not be the process that caused the trouble.
-
-A memory limit protects the host, but it can also end your job. Without limits, one greedy container can take too much host memory. The host then starts to swap, and the Linux OOM (out-of-memory) killer may step in. The OOM killer is the kernel's emergency procedure for freeing memory, and it picks its victims with heuristics. It may choose your large training job, even when another process caused the pressure.
-
-For this reason, many teams leave memory limits off training and inference containers. The job can then use all the memory it needs. If you do set a limit, put it above the peak you expect, and leave headroom. Watch usage with monitoring and alerts. A limit that is too tight can kill a job three days into a long run, and the log will not tell you why. To find out which limit killed a process, read `memory.events` in the cgroup, and read `dmesg` for the OOM report.
-
-### 7. CPU placement and interrupts
-
-In simple words, a process should run on the CPU cores that sit next to its GPU, and the device interrupts should be handled on cores that are near the device too.
-
-Here is the failure this section prevents. A data loader runs on a CPU socket that sits far from the GPU it feeds. Every batch crosses the interconnect before it can reach the card. The GPU waits, the step time wobbles, and nothing in the profiler says "wrong NUMA node". The fix is placement. Each training process should run on the CPUs of the NUMA node that holds its GPU. The simplest pattern is one process per GPU, bound to that GPU's NUMA domain. The launcher below reads the GPU's NUMA node from sysfs, which is more robust than parsing the text of `nvidia-smi topo`. Then it binds the process with `numactl`.
-
-The launcher sets `CUDA_DEVICE_ORDER=PCI_BUS_ID`. That line matters. By default, CUDA numbers its devices from the fastest to the slowest. `nvidia-smi` numbers them by PCI bus order. Without the setting, the GPU index that the launcher looks up and the GPU index that CUDA uses can point at different cards.
-
-```bash
-#!/usr/bin/env bash
-# launch_bound.sh <gpu_index> -- <command...>     (illustrative; test on your platform)
-set -euo pipefail
-gpu="$1"; shift; [[ "${1:-}" == "--" ]] && shift
-busid=$(nvidia-smi --query-gpu=pci.bus_id --format=csv,noheader -i "$gpu")   # e.g. 00000000:3B:00.0
-bdf=${busid,,}; bdf=${bdf:4}                                                  # -> 0000:3b:00.0
-node=$(cat /sys/bus/pci/devices/$bdf/numa_node); [[ $node -lt 0 ]] && node=0
-echo "GPU $gpu ($bdf) -> NUMA node $node" >&2
-export CUDA_DEVICE_ORDER=PCI_BUS_ID                 # match CUDA's numbering to nvidia-smi's PCI order
-export CUDA_VISIBLE_DEVICES="$gpu"
-exec numactl --cpunodebind="$node" --membind="$node" "$@"
-```
-
-The scheduler can do this for you, and that is often the better choice. Slurm offers `--gpus-per-task`, `--gpu-bind=closest` and `--cpu-bind=cores`, with `gres.conf` set to `AutoDetect=nvml` or to explicit `Cores=`. Kubernetes offers the CPU Manager with the `static` policy, the Topology Manager, and the device plugin described in section 9. When the scheduler does not handle it, set the affinity inside the framework, for the process and its workers:
-
-```python
-# in each training process (before creating DataLoader workers); worker_init_fn re-applies it
-import os, psutil, ctypes
-def numa_cpus(node):   # parse /sys/devices/system/node/node<N>/cpulist
-    cpus = []
-    for part in open(f"/sys/devices/system/node/node{node}/cpulist").read().strip().split(","):
-        a, _, b = part.partition("-"); cpus += range(int(a), int(b or a) + 1)
-    return cpus
-def bind(node):
-    psutil.Process().cpu_affinity(numa_cpus(node))
-    libnuma = ctypes.CDLL("libnuma.so.1"); libnuma.numa_run_on_node(node); libnuma.numa_set_preferred(node)
-# DataLoader(..., num_workers=N, persistent_workers=True, pin_memory=True, worker_init_fn=lambda wid: bind(node))
-# do not call CUDA APIs inside worker_init_fn; pass the node by closure/env var
-```
-
-The `worker_init_fn` in that block re-applies the binding inside each DataLoader worker. A DataLoader is the PyTorch component that prepares batches, and its workers are the processes it starts to do that work. Do not call CUDA APIs in `worker_init_fn`. Pass the node number by closure or by environment variable instead.
-
-The full helper, `get_gpu_numa_node(device)`, finds a GPU's NUMA node through an explicit fallback chain. It tries three tiers, in order.
-
-1. NVML (`pynvml`, preferred). Normalise the GPU's PCI bus ID, taken from `torch.cuda.get_device_properties(device).pci_bus_id`, to an 8-hex-digit domain (`nvmlDeviceGetHandleByPciBusId_v2`). Then query the NUMA node directly with `nvmlDeviceGetNumaNodeId(handle)`, if the driver exposes it. If it does not, read the GPU's CPU-affinity bitmask with `nvmlDeviceGetCpuAffinity(handle, elems)`, and map those CPUs against `/sys/devices/system/node/node*/cpulist`. The majority NUMA node wins.
-2. sysfs fallback. Read `/sys/bus/pci/devices/<bdf>/numa_node`. If the value is negative, return `0`.
-3. CLI or process fallback. In shell scripts, parse `nvidia-smi topo -m -i $GPU | awk '/NUMA Affinity/ {print $NF}'`. Otherwise, fall back to the preferred node that `numactl --show` reports.
-
-The `numa_run_on_node` call restricts CPU placement. The `numa_set_preferred` call biases allocations. Stricter memory binding uses `set_mempolicy` or `numa_bind`. Check that libnuma is available on your distribution, and check its version and soname too.
-
-Set `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_PROC_BIND` and `OMP_PLACES`, so that each rank's thread pool matches the cores you gave it. Oversubscription is a common silent loss, and it happens when more threads run than there are cores. Removing cross-NUMA traffic and migrations gains several percent. The bigger benefit is lower jitter from run to run.
-
-SMT is the next choice. For per-core predictability, some sites give each rank one hardware thread per core, pinned to one sibling. Others disable SMT in the BIOS. Test both before you choose.
-
-Set the governor with `cpupower frequency-set -g performance`, or use a tuned profile such as `throughput-performance`, `accelerator-performance` or `latency-performance`. Profile names differ by distribution. Check the real clocks with `turbostat`, and confirm there is no thermal or power-cap throttling in `dmesg` or the BMC.
-
-```bash
-cpupower frequency-info | egrep 'driver|governor'          # which driver and governor each core uses
-cpupower idle-info                                          # which C-states exist and which are enabled
-cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor   # quick check of one core
-turbostat --quiet --show Busy%,Bzy_MHz,PkgWatt,CoreTmp -i 5 # real clocks, power and temperature under load
-```
-
-GPU, NIC and NVMe interrupts should be served on cores in the same NUMA node as the device, and away from the cores that do the training work. You can also spread them across the cores local to the device.
-
-```bash
-grep -E 'mlx5|nvme|nvidia' /proc/interrupts | head                          # which IRQs, per-CPU counts
-cat /proc/irq/<N>/smp_affinity_list ; echo <cpus> > /proc/irq/<N>/smp_affinity_list
-set_irq_affinity.sh <ifname>   # vendor scripts distribute NIC IRQs on local cores (mlnx_affinity / set_irq_affinity_bynode.sh)
-ethtool -l <if> ; ethtool -L <if> combined <n>                               # queues
-systemctl disable --now irqbalance   # or configure IRQBALANCE_BANNED_CPUS
-mpstat -P ALL 1 | egrep ' (soft|irq)'                                        # a CPU stuck at high %soft/%irq is an IRQ hot spot
-```
-
-Reserve housekeeping cores for kernel threads, `kubelet`, `containerd`, monitoring agents and IRQs. Use systemd `CPUAffinity=`, `kubelet --reserved-cpus`, Slurm `CoreSpecCount`, or `isolcpus` to do it. Verify every binding with the tools from section 6 before you trust a throughput number.
-
-#### Keeping the CPU ahead of the GPU
-
-The CPU does host-side work that the GPU cannot do for itself. It loads each batch from disk, tokenises and transforms the data, dispatches GPU kernels, and coordinates threads and processes. If that work is slow, or the OS schedules it badly, the GPU sits idle. Keep the cores that feed the GPU free of unrelated work. Set the CPU affinity so the right cores handle the right data, and move background daemons and OS tasks onto their own cores.
-
-#### Scheduler priority and core isolation
-
-Linux uses the Completely Fair Scheduler by default, and it works well for most jobs. A very latency-sensitive thread that feeds the GPU can get a real-time priority, using FIFO or round-robin scheduling. That thread then runs without being preempted by normal threads. Use this with care, because real-time threads can starve other processes.
-
-If the thread already has a dedicated core, you often do not need a real-time priority. Core isolation is another tool. `cset`, the `isolcpus` and `nohz_full` kernel parameters, or a cgroup `cpuset` can leave cores free for your work. Then the scheduler keeps other work off those cores.
-
-#### Finding a GPU's NUMA node in Python
-
-The helper below finds a GPU's NUMA node. It tries NVML first, then sysfs, and then the process's current preferred node. Call it once at startup, before the process binds itself to CPUs. The code keeps each fallback step in this order. The CPU list parser accepts both the comma-separated sysfs form and the space-separated form that `numactl --show` prints.
-
-```python
-import glob, os, re, subprocess
-import psutil
-import torch
-try:
-    import pynvml as nvml  # pip install nvidia-ml-py
-    _HAS_NVML = True
-except Exception:
-    _HAS_NVML = False
-
-def parse_physical_cpu_list(phys_str: str):
-    """Parse '0-3,8-11' or '0 1 2 3 8' -> [0,1,2,3,8,9,10,11] (commas or spaces)."""
-    cpus = []
-    if not phys_str:
-        return cpus
-    for part in re.split(r'[,\s]+', phys_str.strip()):
-        if not part:
-            continue
-        if '-' in part:
-            start, end = map(int, part.split('-'))
-            cpus.extend(range(start, end + 1))
-        else:
-            cpus.append(int(part))
-    return cpus
-
-def get_numa_cpus_and_memory():
-    """Return (current_cpu_mask, preferred_node) from numactl --show."""
-    out = subprocess.run(["numactl", "--show"],
-                         capture_output=True, text=True).stdout
-    phys = re.search(r"physcpubind:\s*([\d \t]+)", out).group(1)
-    cpus = parse_physical_cpu_list(phys)
-    m = re.search(r"preferred node:\s*(-?\d+)", out)   # prints "(none)" when no node is preferred
-    node = int(m.group(1)) if m else -1
-    return cpus, node
-
-def get_gpu_numa_node(device: int) -> int:
-    """NVML first, then sysfs, then the current preferred node."""
-    if _HAS_NVML:
-        try:
-            nvml.nvmlInit()
-            props = torch.cuda.get_device_properties(device)
-            pci = props.pci_bus_id  # '0000:03:00.0' or '00000000:03:00.0'
-            domain, bus, devfn = pci.split(':')
-            pci8 = f"{domain.rjust(8, '0')}:{bus}:{devfn}"
-            try:
-                handle = nvml.nvmlDeviceGetHandleByPciBusId_v2(pci8)
-            except AttributeError:
-                handle = nvml.nvmlDeviceGetHandleByPciBusId(pci8)
-            # Direct NUMA ID, if the driver exposes it
-            try:
-                numa_id = nvml.nvmlDeviceGetNumaNodeId(handle)
-                if isinstance(numa_id, int) and numa_id >= 0:
-                    return numa_id
-            except Exception:
-                pass
-            # Otherwise, derive it from the GPU's CPU affinity mask
-            cpu_count = psutil.cpu_count(logical=True)
-            elems = (cpu_count + 63) // 64
-            mask = nvml.nvmlDeviceGetCpuAffinity(handle, elems)
-            cpus = []
-            for i, m in enumerate(mask):
-                m = int(m)
-                for b in range(64):
-                    if m & (1 << b):
-                        cpu_id = i * 64 + b
-                        if cpu_id < cpu_count:
-                            cpus.append(cpu_id)
-            # Build a CPU-to-NUMA map from sysfs and choose the majority node
-            cpu2node = {}
-            for node_path in sorted(glob.glob("/sys/devices/system/node/node*")):
-                node_id = int(os.path.basename(node_path).replace("node", ""))
-                with open(os.path.join(node_path, "cpulist"), "r") as f:
-                    for c in parse_physical_cpu_list(f.read().strip()):
-                        cpu2node[c] = node_id
-            counts = {}
-            for c in cpus:
-                n = cpu2node.get(c)
-                if n is not None:
-                    counts[n] = counts.get(n, 0) + 1
-            if counts:
-                return max(counts.items(), key=lambda kv: kv[1])[0]
-        except Exception:
-            pass
-    # sysfs fallback
-    try:
-        pci = torch.cuda.get_device_properties(device).pci_bus_id
-        with open(f"/sys/bus/pci/devices/{pci}/numa_node", "r") as f:
-            val = int(f.read().strip())
-        return val if val >= 0 else 0
-    except Exception:
-        pass
-    # last resort: the current preferred node
-    _, node = get_numa_cpus_and_memory()
-    return node if node >= 0 else 0
-```
-
-The NVML path is the most direct answer. If the driver exposes the NUMA node, the helper uses it. If not, it reads the GPU's CPU affinity mask and maps those CPUs to NUMA nodes, and the node that holds most of them wins. The sysfs file is the next fallback. The `numactl --show` output is the final resort. The sysfs PCI address in the fallback must use the same format as the sysfs directory name, which is the four-digit domain form. If a call fails on one of these paths, the helper moves to the next path instead of stopping, so check which path your node actually used.
-
-### 8. Storage, network and the GPU driver
+### 4. Storage, network and the GPU driver
 
 In simple words, storage, network and the GPU driver are three places where a slow result can start. Each one has settings that you must choose on purpose, and the reasons matter as much as the values.
 
 Three very different things can all present as "the GPU is slow": slow local disks, a slow fabric, or a driver that nobody configured. This section covers local and network storage, the host side of the network, and the GPU driver and runtime.
-
-#### Local storage and filesystems
-
-- Start with the disk layout. A typical layout puts the OS on a mirrored pair (RAID1) of small NVMe or SATA devices. Use the remaining NVMe drives as scratch, either striped (md RAID0 or an LVM stripe) or individually. Do not use parity RAID for scratch. Scratch holds the dataset cache, the container layers (`/var/lib/containerd` and the enroot cache) and checkpoint staging. Use the mount options `noatime` and `nodev,nosuid`, as your policy allows. Modern kernels default to `relatime`, which updates access times less often. Use XFS or ext4, aligned to the stripe, and enable `fstrim.timer`, which trims unused blocks on SSDs and NVMe on a schedule. Put container storage on its own partition, so that it cannot fill the root filesystem.
-- Tune only after you have measured. Adjust queue depth, the I/O scheduler (`none` for NVMe), `read_ahead_kb` and `nr_requests`. Also check the NUMA locality of each NVMe drive to the workers that read it, and watch for thermal throttling under sustained load. Use `fio` for the measurements.
-- Never mirror or parity the scratch unless durability requires it. Durability for checkpoints comes from copying them to shared or object storage.
-- Network filesystems such as Lustre, GPFS, NFS and WekaFS need their mount options and client settings tuned as well. These include readahead, RPCs in flight, `nconnect` for NFS, client cache sizes and stripe counts. Metadata-heavy access patterns need attention too. Avoid many small files by packing datasets into shards. Validate the result with IOR and mdtest at job scale.
-- Keep container image layers and writable layers on fast NVMe. Keep large mutable data on bind-mounted volumes, not in the overlay writable layer.
-
-#### Network (host side)
-
-- Start with the interfaces. A GPU node usually has three networks. The management network runs at 1 GbE or 10 GbE, and the BMC sits on a separate out-of-band path. The storage or front-end Ethernet carries storage and control traffic. The compute fabric, InfiniBand or RoCE, often has one NIC per GPU. Check each link's speed and width, and its firmware, with `mlxlink`, `mlxfwmanager` or `flint`, and with `ibstat`. Set the MTU end to end: jumbo frames on Ethernet and RoCE, and an IB MTU of 4096. For RoCE, configure PFC and ECN, and validate the lossless classes on both the NICs and the switches. PFC is priority flow control, and ECN is explicit congestion notification. Both keep a RoCE fabric from dropping packets under load. For InfiniBand, check Subnet Manager health.
-- On the software side, pin the MOFED and DOCA versions together with the kernel and driver, as one release train. MOFED is the Mellanox OpenFabrics driver stack for the NICs. Make sure `nvidia_peermem` is loaded for GPUDirect RDMA, and use `rdma-core`. Verify the path with `ib_write_bw --use_cuda`. Set the NCCL environment with `NCCL_IB_HCA`, `NCCL_SOCKET_IFNAME`, `NCCL_NET_GDR_LEVEL`, and `NCCL_TOPO_FILE` when topology detection is incomplete in VMs.
-- TCP still carries storage, the control plane and parameter services. Apply the buffer and congestion settings from the sysctl section of this chapter. Keep the RSS and RPS queues local to the NIC's NUMA node, and set the IRQ affinity to match. Check offloads with `ethtool -k`, ring sizes with `ethtool -g`, and the pause and flow-control policy.
-- The firewall needs its own decision. InfiniBand traffic bypasses the host firewall, so protect it with fabric partitions. Where you firewall Ethernet fabric interfaces, allow RoCE v2 on UDP port 4791.
-- For time, point chrony at a local source. Use PTP where you need tracing correlation.
-
-Multinode training depends on the network as much as on the GPUs. Use an RDMA-enabled fabric, such as InfiniBand or Ethernet with RoCE, for traffic between nodes. Then tune the host side as well. TCP buffers, MTU and interrupt affinity all affect throughput during distributed training and inference. Check them with the fabric tools before you trust a benchmark.
 
 #### GPU driver and runtime settings
 
@@ -985,23 +434,6 @@ python3 -c "import torch; print(torch.version.cuda)"   # CUDA runtime that PyTor
 
 The "CUDA Version" in the `nvidia-smi` header is not the toolkit you installed. It is the newest CUDA runtime that this driver can run. A container built for a newer CUDA than that will fail to start its CUDA calls. Compare the two numbers before you debug the application.
 
-#### MIG basics
-
-In simple words, MIG (Multi-Instance GPU) cuts one physical GPU into several smaller GPUs. Each piece has its own memory and its own compute units, and the pieces are isolated from each other. MIG suits small inference jobs and shared development use. It does not suit one large training job that needs every GPU.
-
-The steps run in order. You enable MIG mode on the GPU, which needs a reset. You create GPU instances from a profile, and then compute instances inside them. Each piece then appears to CUDA as its own device.
-
-```bash
-sudo nvidia-smi -i 0 -mig 1                        # enable MIG mode on GPU 0 (may need a GPU reset)
-nvidia-smi mig -lgip                               # list the GPU instance profiles this GPU supports
-sudo nvidia-smi mig -cgi 1g.5gb,1g.5gb -C          # create two GPU instances, and a compute instance in each
-nvidia-smi -L                                      # the MIG devices now show with their own UUIDs
-sudo nvidia-smi mig -dci && sudo nvidia-smi mig -dgi   # destroy the compute and GPU instances
-sudo nvidia-smi -i 0 -mig 0                        # turn MIG mode off again
-```
-
-Plan the partitions before you create them. Changing them later means you must stop everything that uses the GPU. Also note the limits that the table lists. NCCL cannot span MIG instances, and CUDA IPC does not cross them. A multi-GPU training job therefore needs the whole GPU, not slices of it.
-
 #### Fabric Manager and NVSwitch
 
 In simple words, on servers with NVSwitch, the GPUs talk to each other through a switch. Fabric Manager is the service that sets up that switch. If it is down, or the wrong version, the GPUs may show up in `nvidia-smi` and still fail to talk to each other.
@@ -1018,19 +450,11 @@ tail -n 50 /var/log/fabricmanager.log             # the reason for a failed star
 
 A fabric with a down link shows `inactive` in `nvidia-smi nvlink -s` for that link. A mismatch between the fabric manager and the driver usually shows up in the log as a start failure. Fix the version first, and then check the links again.
 
-### 9. Containers, Slurm and Kubernetes as consumers of the tuned node
+### 5. Containers, Slurm and Kubernetes as consumers of the tuned node
 
 In simple words, the tuning you did on the node is kept only if the software above it keeps it too. A container runtime that injects the wrong libraries, or a scheduler that ignores the binding you set, can quietly undo your work.
 
 You can tune a node perfectly and then lose all of it one layer higher up. A container runtime that injects the wrong libraries, or a scheduler that ignores the binding you set, will quietly undo your work. A tuned node is only useful if the software on top keeps its settings. This section covers the container runtime, Kubernetes and Slurm.
-
-#### Container runtime
-
-- Use the NVIDIA Container Toolkit, with CDI preferred. CDI is the Container Device Interface, a standard way to describe devices to a runtime. The toolkit injects the host driver libraries (`libcuda.so`, `libnvidia-ml.so`) and the device nodes (`/dev/nvidia0`, `/dev/nvidiactl`, `/dev/nvidia-uvm`, `/dev/nvidia-modeset`) into the container. The CUDA runtime (`libcudart.so`) comes from the image. With a properly configured container environment, performance stays within `< 2%` of bare-metal host execution. Red Hat's `MLPerf Inference v5.0` submission on OpenShift and Kubernetes matched bare-metal efficiency and latency.
-- For NCCL over InfiniBand, use host networking (`--network=host` or `hostNetwork: true`), or an RDMA device plugin or SR-IOV CNI. An overlay network adds latency and NAT. If you are forced to use one, control the ports and interfaces with `NCCL_SOCKET_IFNAME` and the ephemeral port range.
-- Set `--ipc=host` or a large `--shm-size` for DataLoader and NCCL shared memory, and add `--ulimit memlock=-1`. Do not bake the driver into images, and pin image digests.
-- Keep data off the overlay writable layer. Use bind mounts to NVMe or parallel filesystem paths instead.
-- Run cgroup v2 with the systemd driver. Then verify that the runtime enforces the GPU device cgroup entries.
 
 #### Kubernetes
 
@@ -1058,120 +482,7 @@ When you write a job script, use `--gpus-per-node`, `--ntasks-per-node`, `--cpus
 
 Prolog and epilog scripts, along with node health scripts, clean up the state a job leaves behind. A prolog runs before a job starts, and an epilog runs after it ends. They kill leftover processes, apply your `drop_caches` policy, reset GPUs after failures, and verify clocks.
 
-### 10. Configuration as code and fleet operations
-
-In simple words, a fleet stays uniform only when every node is built the same way. That is a pipeline problem, not a matter of discipline. Hand-built consistency lasts until the first busy week. The pipeline takes a change from Git through a canary to the whole fleet, in waves. A canary is one node, or a small group, that gets the change first, so that a problem is caught early.
-
-A failed canary rejects the image. Drift or a fault sends the node back for diagnosis.
-
-#### Provisioning pipeline
-
-- Start with bare-metal provisioning. Nodes can boot over PXE or HTTP, using DHCP options, TFTP or HTTP, and UEFI. Kickstart handles RHEL-family systems, and Autoinstall with cloud-init handles Ubuntu. You can also stream or `dd` a golden image (`.qcow2`, `.raw`, `.squashfs`), or use BCM-managed images. A golden image is a prebuilt disk image that every node starts from. The storage layout is mirrored OS disks and unmirrored scratch. Set hostnames, SSH keys and host keys uniquely for each node. Regenerate the host keys and `machine-id` on first boot.
-- Then decide what belongs in a golden image and what belongs in runtime configuration. Put the heavy, version-sensitive components in the image: the kernel, the GPU driver modules, MOFED and the toolkit. Build them once in CI against the pinned kernel, so that no node compiles DKMS modules. Apply per-node and site parameters at boot, with cloud-init, Ansible or BCM.
-- The Ansible role is where most of this becomes repeatable. A skeleton role has tasks for each part of the node. It sets GRUB arguments with `grubby`, or with `lineinfile` plus `update-grub`, and a handler rebuilds and reboots. It sets `sysctl` through `ansible.posix.sysctl` with a `sysctl_file`. It also sets limits, services and their ordering, the tuned profile, persistence and the fabric manager, IRQ scripts, node-exporter and DCGM, and the audit script. A final `assert` task runs the audit and fails the play if the audit fails. Run the role with `--check --diff` in CI, and apply it with `serial:` so it rolls through the fleet. Never reboot the whole fleet in one batch.
-- Then watch for idempotence and drift. Idempotent means that running the role again changes nothing. Run the role again on a schedule in check mode, and report any differences. Alert on any change in `/proc/cmdline`, `sysctl -a`, module versions, firmware versions or PCIe link status. Keep the audit result for each node in a database or metrics system.
-- Then handle updates. The kernel, driver, MOFED and firmware move together. Hold their packages with `apt-mark hold` or `dnf versionlock`. Roll out the canary first, then the waves, and keep the previous image bootable for rollback.
-
-#### Fleet health checks (what to automate)
-
-1. Boot-time audit (section 11). It checks topology, links, settings and versions. It fails closed, so a failing node stays drained.
-2. Prolog and epilog. The prolog verifies that GPUs are visible and healthy, ECC is clean, there has been no Xid since the last job, clocks are nominal, no leftover processes exist, memory is free and scratch space is available. Xid is the NVIDIA error code that the driver writes to the kernel log when the GPU reports a fault. The epilog resets that state.
-3. Periodic checks. Run the quick `dcgmi diag -r 1` often, and run `-r 2` or `-r 3` on a schedule or after an incident. Run `nccl-tests` pair and ring tests across the fabric on a schedule. Also watch the InfiniBand and Ethernet error counters, PCIe AER and corrected-error rates, EDAC, SMART and NVMe health, temperatures and fans from the BMC, and power. PCIe AER is the PCIe advanced error reporting feature. EDAC is the kernel's error detection and correction reporting for memory.
-4. Statistical outlier detection. Compare each node's reference-step time, NCCL bus bandwidth (busbw), GPU clocks and temperatures with the fleet median. Flag outliers beyond 3 MAD (median absolute deviation) for investigation. Stragglers are the expensive failure.
-
-### 11. The node audit and baseline (verification suite)
-
-In simple words, the audit is a script that checks a node against the settings you chose. It prints PASS or FAIL for each check. A baseline is a saved snapshot of a healthy node, so that a later node can be compared with it.
-
-Before a node joins the pool, someone has to say yes to it, and that yes should come from a script rather than a feeling. The audit is also the part of this chapter you will come back to most often, so keep it small. Write one short script that prints PASS or FAIL for each check, and exits non-zero when any check fails. Adapt the expected values to your platform, including the GPU count, link speeds, kernel version string, cmdline tokens and `sysctl` values. Here is an illustrative skeleton. It is untested, so adapt it before use.
-
-```bash
-#!/usr/bin/env bash
-# node_audit.sh - quick GPU node audit. Usage: node_audit.sh [expected_gpus] ; exit code = number of failures
-exp_gpus=${1:-8}; fail=0
-chk() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then echo "PASS  $name"; else echo "FAIL  $name"; fail=$((fail+1)); fi; }
-val() { local name="$1" want="$2" got="$3"; if [[ "$got" == "$want" ]]; then echo "PASS  $name ($got)"; else echo "FAIL  $name (got '$got', want '$want')"; fail=$((fail+1)); fi; }
-
-echo "== identity =="; uname -r; hostnamectl --static; cat /etc/os-release | head -2
-echo "== kernel cmdline =="; for t in iommu=pt numa_balancing=disable; do chk "cmdline has $t" grep -qw "$t" /proc/cmdline; done
-echo "== sysctl =="; val swappiness 1 "$(sysctl -n vm.swappiness)"; val max_map_count 1048576 "$(sysctl -n vm.max_map_count)"
-val numa_balancing 0 "$(sysctl -n kernel.numa_balancing)"
-echo "== memory =="; val THP "madvise" "$(sed 's/.*\[\(.*\)\].*/\1/' /sys/kernel/mm/transparent_hugepage/enabled)"
-swapon --show --noheadings | wc -l | { read n; [[ $n -eq 0 ]] && echo "PASS  no swap" || echo "WARN  swap devices: $n"; }
-echo "== limits =="; val memlock unlimited "$(ulimit -l)"
-echo "== cpu =="; val governor performance "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)"
-echo "== gpus =="; n=$(nvidia-smi -L | wc -l); val gpu_count "$exp_gpus" "$n"
-val persistence Enabled "$(nvidia-smi --query-gpu=persistence_mode --format=csv,noheader | sort -u | tr '\n' ' ' | sed 's/ $//')"
-nvidia-smi --query-gpu=index,pcie.link.gen.current,pcie.link.gen.max,pcie.link.width.current,pcie.link.width.max,ecc.errors.uncorrected.volatile.total,clocks_throttle_reasons.active --format=csv,noheader |
-while IFS=, read -r i gc gm wc wm ecc thr; do
-  [[ "${gc// /}" == "${gm// /}" && "${wc// /}" == "${wm// /}" ]] && echo "PASS  GPU$i PCIe gen${gc// /} x${wc// /}" || echo "FAIL  GPU$i PCIe gen${gc// /}/${gm// /} x${wc// /}/${wm// /}"
-  [[ "${ecc// /}" =~ ^(0|\[N/A\])$ ]] || echo "FAIL  GPU$i uncorrected ECC: $ecc"
-done
-chk "fabric manager active (NVSwitch systems)" systemctl is-active --quiet nvidia-fabricmanager
-chk "no recent Xid errors" bash -c '! journalctl -k --since "-1 day" | grep -q "NVRM: Xid"'
-echo "== network =="; command -v ibstat >/dev/null && ibstat | egrep 'State|Rate' | sort | uniq -c
-echo "== modules =="; for m in nvidia nvidia_uvm nvidia_peermem; do chk "module $m" bash -c "lsmod | grep -q '^$m '"; done
-echo "failures: $fail"; exit $fail
-```
-
-Three details in this script need care. The `ulimit -l` line reports the limit of the audit's own shell, not the limit of services. Check limits in the real environments, as section 5 explains. The module checks use `bash -c` so that the grep runs inside the check. A pipe written after `chk` would run outside it, and the check would then always pass. The fabric manager check fails on a node that has no NVSwitch, so turn that check off for PCIe-only nodes.
-
-Collect the baseline once for each node generation or image, and store it with the image version. The commands below do that.
-
-```bash
-mkdir -p baseline/$(hostname); cd baseline/$(hostname)
-{ uname -a; cat /proc/cmdline; lscpu; numactl -H; lspci -vv; nvidia-smi -q; nvidia-smi topo -m; ibstat; ibv_devinfo; ethtool -i <if>; sysctl -a; \
-  systemctl list-unit-files --state=enabled; dmidecode; lsmod; modinfo nvidia | egrep 'version|license|vermagic'; } > env.txt 2>&1
-dcgmi diag -r 2 > dcgm_r2.txt 2>&1 ; ./nccl-tests/build/all_reduce_perf -b 8 -e 8G -f 2 -g 8 > nccl_single.txt
-```
-
-Later, compare new nodes and later snapshots against this baseline, using `diff` or structured checks. Also compare them against the fleet distribution.
-
-#### Node bring-up validation checklist
-
-In simple words, this checklist is the order of steps for a new or repaired node. Each step must pass before you move to the next one. A node that fails any step stays drained.
-
-1. Hardware and firmware. Check that every DIMM is populated, every GPU and NIC is listed by `lspci`, and the firmware versions match the fleet record.
-2. Topology and links. Run the commands from section 2. Each GPU and NIC should run at its maximum PCIe generation and width. All NVLink links should be up.
-3. Kernel and boot. Check `uname -r` against the image, and `cat /proc/cmdline` against the approved list. Check that the module tree exists for the running kernel, with `dkms status` if the node builds its own modules.
-4. Kernel modules and Secure Boot. Load the `nvidia`, `nvidia_uvm` and `nvidia_peermem` modules, and check that they are signed when Secure Boot is on. Check that nouveau is not loaded.
-5. Services. Start `nvidia-persistenced`, then `nvidia-fabricmanager` on NVSwitch systems. Then start `dcgm` or `nv-hostengine`.
-6. Settings. Apply the sysctl values, the limits and the clock, power and MIG policies. Check each one against the baseline.
-7. GPU health. Run `nvidia-smi`, then `dcgmi diag -r 1` for a quick check, and `dcgmi diag -r 2` for a fuller one on a new node. Check the Xid log for recent errors.
-8. Fabric. Run `ib_write_bw --use_cuda` between two nodes, and the single-node and two-node `nccl-tests` runs.
-9. Audit and baseline. Run `node_audit.sh` with exit code 0, and save the baseline bundle for the node.
-10. Join the pool. Only now start `slurmd` or `kubelet`, or mark the node schedulable.
-
-### 12. A case study: the unexplained 3 to 4 times win
-
-In simple words, sometimes a system gets faster for reasons nobody can explain. That is exactly when you need a method rather than a guess. This case study shows the method on a real mystery, retold from Brendan Gregg's *Systems Performance*. The platform is a cloud, not a GPU node, but the technique is the one you will use on nodes.
-
-Sometimes a system gets faster for reasons nobody can explain, and that is exactly when you need a method rather than a hunch. The earlier sections of this round gave you one, so here it is applied to a real mystery, retold from Gregg's *Systems Performance*, chapter 16. The case is a service that moved platforms and suddenly ran several times faster, and nobody on the team trusted the number. The platform is a cloud rather than a GPU node, but the technique is the one you will use on nodes.
-
-
-Every investigation starts with the problem statement. A microservice that computes recommendations was moved from VM instances to a new container platform. One of its two components took 3 to 4 seconds per request on the VMs, and 1 second on the containers. A 3 to 4 times gain "sounded too good to be true". The question was whether the gain was permanent, or an artefact of the test.
-
-The team had two initial hypotheses. One was better CPU cache use, because the component now ran alone. The other was bursting into idle CPU on the container platform.
-
-The strategy was a fair comparison. A load balancer split traffic between the two environments at the same time. The analyst logged in to both hosts at once and ran identical commands. That compared the same time of day, with the same traffic mix. Access to the container *host*, not just the container, allowed any tool. The method was the 60-second checklist, then the USE method, then drill-down. The USE method checks the utilisation, saturation and errors of each resource.
-
-Start with `uptime`. The load average was 85 on the VM, which had 48 CPUs, and 18 on the container host, which had 64 CPUs. The VM's load was about twice its CPU count. Next, `mpstat` showed the VM at about 2% idle, with about 98% user plus system time, and about 8% system time. The container host was about 78% idle. Each core has two hardware threads here. Going above 50% utilisation implies hyper-thread contention, so the VM's per-thread speed was degraded. The `vmstat` run queues matched the load averages, so the load was CPU-based. `iostat` and `sar` showed little disk and network activity.
-
-The arithmetic gives the size of the CPU problem. The VM spent about 77% of its time waiting for a CPU, which is 85 / 48 − 1. Removing that wait would explain about a 4 times difference. But why was the load so different?
-
-The static configuration check gave a partial answer. `/proc/cpuinfo` showed different processor generations. The VM had a 2.5 GHz base clock and a 33 MB last-level cache. The container host had 2.3 GHz and a 45 MB LLC. Cache size can matter a great deal, depending on the workload, so the analyst moved on to the hardware counters.
-
-The counters told a sharper story. A PMC tool for the cloud, reading architectural counters, showed an IPC of about 0.57 on the VM and about 1.52 on the container. IPC means instructions per cycle, and a higher number means the CPU does more work per tick. That is a ratio of 2.6 times. The last-level-cache hit ratio was about 30% on the VM and about 90% on the container. Low IPC with a poor LLC hit ratio means the CPU is stalling on main memory. The VM's poor hit ratio had three contributing causes: its smaller LLC, the full workload running on it (with more instruction text and data) instead of one subcomponent, and heavy context switching.
-
-Software events measured the rate of those switches. `perf stat -e cs -a -I 1000` showed about 2 million context switches per second on the VM. The container's process had about 1,000 per second.
-
-Tracing showed the distribution. With BCC `cpudist`, threads on the VM typically ran for less than 10 µs on CPU before they left. The involuntary switches were confirmed by `nonvoluntary_ctxt_switches` and by `sched_switch` stacks. On the container, threads ran for 2 to 4 ms each time. Short slices prevent caches from warming up, so the VM's threads never got the chance.
-
-The conclusion has three parts. First, there were no neighbours on the container host. The one container had all the caches and no contention. That condition will not last in production, once other tenants arrive. Second, the LLC size and workload differed. The VM's IPC was 2.6 times lower, driven by a 30% versus 90% LLC hit ratio, with a smaller cache, a bigger workload, many context switches and hyper-thread contention. Third, the VM was driven to saturation, with a load of 85 on 48 CPUs. That caused 2 million context switches per second and run-queue latency of about 4 times.
-
-The lessons carry over to GPU nodes. State the problem first. Compare two systems at the same time. Use the checklist and the USE method to find the resource. Check the static configuration, such as the CPU model, cache sizes and SMT. Use PMCs for efficiency, looking at IPC and cache misses. Use software events for rates, and tracing for distributions such as on-CPU time and run-queue latency. Finally, state what will not persist, such as the advantage of running without neighbours. The result of this method is several quantified contributing factors, not a single cause.
-
-### 13. Troubleshooting map
+### 6. Troubleshooting map
 
 In simple words, this map starts from what you see, and it lists the likely causes and the first checks for each symptom.
 
@@ -1187,32 +498,13 @@ When a node misbehaves, you rarely get to choose the question. The symptom choos
 | `mmap`/`ENOMEM` with free RAM | `vm.max_map_count`, `ulimit -l`, cgroup limit | `sysctl`, limits in the job environment |
 | OOM kill in a long job | Memory limit counted pinned/cache; leak; QoS BestEffort/Burstable | `memory.events`, `dmesg`, QoS, limits above peak |
 | Node fine after boot, degrades later | Thermal, memory fragmentation/THP, clocks, errors accumulating, leaked pinned memory | Time series of clocks/temp, `/proc/buddyinfo`, `/proc/vmstat`, error counters |
-| Fleet differs after update | Image/GRUB/`sysctl`/driver drift | Run audit, diff against baseline |
+| Fleet differs after update | Image/GRUB/`sysctl`/driver drift | Diff against a known-good baseline node |
 | Fabric Manager/NVLink issues | Version mismatch, service not started before jobs | `nvidia-smi nvlink -s`, `systemctl status nvidia-fabricmanager`, logs |
 | Secure Boot module failure | Unsigned module after kernel update | `dmesg`, signing pipeline (first part of this chapter) |
 
 Start with the first checks in the row that matches what you see. Only then move on to the other causes in that row.
 
-### 14. Hands-on lab: tune, audit, and prove
-
-In simple words, this lab turns the chapter into practice on a machine you can afford to break. Do the steps in order, and write down every value you change.
-
-Begin with the self-checking Python lab, and run it on your own machine, if you have the lab file from the source material. It verifies the `sysfs` `cpulist` range parsing (`0-3,8,12-14`). It checks the three-tier `get_gpu_numa_node` fallback chain (NVML, then sysfs, then `nvidia-smi topo -m`), and the `node_audit.sh` verification suite. It also covers the straggler math for synchronous distributed training, and the quantitative findings of Gregg's Chapter 16 case study (*The Unexplained Win*).
-
-Next, move to a disposable GPU VM or bare-metal GPU node. The interactive node commands below were not run on live hardware, so treat the steps as a plan to validate. Work through them in order.
-
-1. Build a topology report. Run the commands from section 2, and draw the topology by hand or from `lstopo` output. Fill in a table with the GPU, its PCI address, its NUMA node and its NIC. Add the PCIe links (current and max), and the DIMM population.
-2. Capture the baseline before you tune anything. Save the baseline bundle from section 11. Run `dcgmi diag -r 2`, `nvbandwidth` or `bandwidthTest` (both pinned and pageable), and a single-node `all_reduce_perf`. Then run a reference training step: a fixed small model, a fixed seed, 200 steps, discarding the first 20. Record the step-time distribution, and the GPU clocks and temperature over time.
-3. Apply the tuning in stages, one setting at a time, with A/B measurement and a rollback for each. Work through these in order: (a) governor performance; (b) `numa_balancing` off; (c) THP `never`, `madvise` and `always`, compared; (d) the `sysctl` set; (e) persistence mode; (f) a NUMA-bound launcher compared with an unbound one; (g) DataLoader worker affinity; (h) IRQ affinity for the NIC; (i) `iommu=pt`, on bare metal only, which needs a reboot. Record the effect of each setting on step time, on variance (the coefficient of variation, CoV, which is the standard deviation divided by the mean) and on NCCL busbw. Use at least 5 interleaved runs per setting, and compare the spread of the results, not only the average. Keep a table of settings and their observed effects, and remove any setting that shows no effect.
-4. Break the node on purpose, and then detect the fault. Pin the process to the wrong NUMA node. Set `ulimit -l` low, and watch a pinned allocation fail. Set `vm.max_map_count` low, and trigger `mmap` failures. Drop the PCIe link speed if you can, or use a different slot. Limit the GPU clocks with `-lgc`, and watch the straggler effect on multi-GPU runs. Use the audit and the tools to detect each fault.
-5. Write the audit script from section 11 for your platform. Run it on a healthy configuration and on a broken one. Then extend it with two checks of your own.
-6. Encode the tuned settings as an Ansible role. The role covers GRUB arguments, `sysctl`, limits, services, `tuned`, persistence, and the audit install and assert. Run it in check mode first, then apply it, reboot, and audit again. Show idempotence: the second run should report no change.
-7. Run the reference step in a container with the NVIDIA runtime, and compare it with the bare host. Try `--network=host`, `--ipc=host`, `--shm-size`, `--ulimit memlock=-1`, and CPU pinning with `--cpuset-cpus` and `--cpuset-mems`.
-8. On Slurm (optional), run the same job with and without `--gpu-bind=closest --cpu-bind=cores`. On Kubernetes, compare a `Guaranteed` pod, with CPU Manager static and Topology Manager `single-numa-node`, against a Burstable pod. Check `cpuset.cpus` and `numa_maps` of the processes.
-9. On a copy of the node, change one `sysctl` and one GRUB argument. Run the audit and the diff, and confirm that they catch the change. Then add that check to a cron job or systemd timer that exports a metric.
-10. Run the case-study exercise. Using the method of section 12, investigate a deliberate difference between two nodes, for example one node with a CPU hog or with a different THP setting. Write a problem statement. Collect the 60-second checklist from both nodes at the same time, then run USE, a static config diff, `perf stat` for IPC and `cs` rates, and `runqlat` and `cpudist`. Finish with a conclusion that quantifies each contributing factor.
-
-### 15. Common mistakes
+### 7. Common mistakes
 
 - Tuning before you verify the topology and links, or copying settings from another hardware generation.
 - Binding the main process but not its DataLoader workers or children, or assuming that `numactl` policy is inherited everywhere.
@@ -1223,32 +515,7 @@ Next, move to a disposable GPU VM or bare-metal GPU node. The interactive node c
 - Using `GPU-Util` as the success metric, tuning without A/B statistics, or ignoring variance. `GPU-Util` only says that a kernel was running at some point in the sample, not how much work was done.
 - Leaving `irqbalance` at its default on pinned designs, or not isolating housekeeping cores.
 - Placing performance-critical jobs on shared nodes that mix training and inference.
-- Not draining nodes that fail the audit, and letting stragglers into jobs.
-
-### 16. Interview angles
-
-- "You inherit 200 GPU nodes with inconsistent throughput. What do you do?" Cover the audit, the baseline, outlier detection, configuration as code and canary rollouts.
-- "Walk me through tuning a new HGX server for multi-node training, bottom to top."
-- "Which settings do you consider contested, and how would you decide them?" Think about THP, SMT, `iommu=pt`, C-states and mitigations, and use A/B tests with variance.
-- "How do you make PyTorch data loading NUMA-aware?" Cover the GPU-to-NUMA mapping, process and worker affinity, pinned memory and persistent workers.
-- "What does Topology Manager do, and what are its limits?"
-- "A GPU is slow on one node only. What do you check?" Look at throttle reasons, the PCIe link, ECC, clocks, NUMA, thermal behaviour and neighbours.
-- "How would you validate a fabric and a node before putting them in service?" Walk through the bring-up checklist in section 11.
-- "Explain the unexplained 3 to 4 times win, and say what methodology it demonstrates."
-
-### Exercises
-
-1. Build the stack bottom-up, and do the straggler math. (a) Explain why you build and verify a GPU node bottom-up (Hardware, then Firmware/BIOS, then Kernel/GRUB, then OS, then Driver, then Runtime, then Containers and Schedulers), but diagnose symptoms top-down. (b) Work out the effective step time and the cluster slowdown percentage when 63 ranks complete a step in `100.0 ms`, and 1 straggler rank on a degraded node takes `125.0 ms`. A synchronous step ends when the slowest rank finishes, so the effective step time is `125.0 ms`. That is a slowdown of 25% for the whole cluster, caused by one rank.
-
-2. Work through the BIOS/UEFI settings and the contested kernel boot parameters. State the purpose and trade-off of each of the following on an HGX GPU node. (a) The BIOS Maximum Performance profile, the C-state limits (`processor.max_cstate=1 intel_idle.max_cstate=1`), Above-4G Decoding and Resizable BAR, and disabling PCIe ACS on GPU-NIC switches. (b) The kernel boot parameters `iommu=pt`, `numa_balancing=disable` and `transparent_hugepage=madvise`.
-
-3. Trace the three-tier GPU NUMA fallback chain and DataLoader worker binding. (a) Trace `get_gpu_numa_node()` through its three tiers (NVML, then sysfs, then `nvidia-smi topo -m` or `numactl --show`), and explain how the sysfs `numa_node` value of `-1` is handled. It is treated as node `0`. (b) Trace the CPU list `0-3,8,12-14` through the parser. Then explain why PyTorch `DataLoader` needs `worker_init_fn` to re-apply the CPU and NUMA affinity inside each worker process. Explain why it also needs `pin_memory=True` (compare `bandwidthTest --memory=pinned` with `pageable`) and `persistent_workers=True`.
-
-4. Work through GPU driver daemons, clock locking, allocators and scheduler integration. (a) State the required boot startup order, from kernel module load to `slurmd` or `kubelet` readiness. Explain how `jemalloc` (`MALLOC_CONF="narenas:8,background_thread:true,dirty_decay_ms:10000"`) and `PYTORCH_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128` help with host and GPU memory allocation. (b) State the Kubernetes settings (`Guaranteed` QoS, `cpuManagerPolicy: static`, `topologyManagerPolicy: single-numa-node`) and the Slurm settings (`--gpu-bind=closest`, `--cpu-bind=cores`, `--mem-bind=local`) that enforce NUMA-aligned placement of GPU, CPU and memory.
-
-5. Audit a node and plan a fleet rollout. Run the `node_audit.sh` checks on a healthy 8-GPU node and on a drifted node, and compare the two outputs. The script performs the 14 settings checks listed in checkpoint 18, plus the three module checks. Then explain how golden images, Ansible check-mode drift detection and `3 * MAD` statistical outlier gates keep a 1,000-node fleet uniform.
-
-6. Walk through Gregg's chapter 16 case study, *The Unexplained 3 to 4 times Win*. Explain how Gregg investigated why a recommendation service took `3 to 4 seconds` on a `48`-CPU VM but `1 second` on a `64`-CPU container host. Cite the exact numbers from `uptime` (`85` versus `18`), `/proc/cpuinfo` (`33 MB` versus `45 MB` LLC), PMC data (`IPC 0.57` versus `1.52`, `LLC% 30%` versus `90%`), `perf stat -e cs` (`2,000,000` versus `1,000` cs/s), and `cpudist` (`less than 10 µs` versus `2 to 4 ms` on-CPU slices). Then explain which part of the win was an artefact that would disappear once neighbour tenants arrived.
+- Not draining nodes that fail health checks, and letting stragglers into jobs.
 
 ### How it fails
 
@@ -1270,69 +537,9 @@ In simple words, these are the failures that show up most often on a GPU node. E
 ### Checkpoint questions (20)
 
 <details>
-<summary>1. Why does a single slow node degrade an entire 1,024-GPU synchronous training job, and why must tuning focus on fleet uniformity rather than hero-node peak numbers?</summary>
-
-In synchronous distributed training, each step waits at collective communication barriers, such as `AllReduce`, `AllGather` and `ReduceScatter`, until the **slowest rank** arrives. One node that is 20% slower therefore slows all 1,024 GPUs by 20%. That is why fleet engineering aims to make every node identical within a tight, audited tolerance, and to drain outliers automatically.
-</details>
-
-<details>
-<summary>2. Why do you build and verify a GPU server bottom-up (Hardware -> Firmware -> Kernel -> OS -> Driver -> Workload), but diagnose symptoms top-down?</summary>
-
-Software in a higher layer cannot repair a lower one. No `sysctl` or PyTorch flag can fix a GPU PCIe link negotiated at `x8` Gen3, or a missing DIMM channel. So provisioning and verification have to check from the hardware upward. When you investigate a live slowdown, start at the workload metric, such as `tokens/s` or the step-time breakdown. That way you only drill into the resources that sit on the critical path.
-</details>
-
-<details>
 <summary>3. How do you read `nvidia-smi topo -m`, and which GPU-to-NIC topology code is required for full-speed GPUDirect RDMA?</summary>
 
 The topology legend runs from fastest to slowest: `NV#` (`#` NVLink lanes), `PIX` (at most one PCIe switch), `PXB` (multiple PCIe switches), `PHB` (crossing a PCIe Host Bridge within one NUMA node), `NODE` (crossing NUMA nodes within a socket), and `SYS` (crossing the inter-socket UPI or xGMI link). For full-speed GPUDirect RDMA, each GPU and its paired RDMA NIC should sit at **`PIX`**, sharing the same PCIe switch, on the same NUMA node.
-</details>
-
-<details>
-<summary>4. List seven critical BIOS/UEFI settings for bare-metal GPU training servers.</summary>
-
-The seven settings are: (1) the Maximum Performance or HPC power profile; (2) C-states restricted to `C0` and `C1`, to remove wake-up jitter from the cores; (3) NUMA enabled, with node interleaving disabled; (4) Above-4G Decoding and Resizable BAR (`ReBAR`) enabled, for large GPU memory apertures; (5) the IOMMU (`VT-d` or `AMD-Vi`) enabled, paired with `iommu=pt` on bare metal; (6) PCIe ACS disabled on the GPU-NIC switch ports, following the vendor's GPUDirect RDMA guidance for P2P; and (7) identical, pinned firmware for the BIOS, BMC, GPU VBIOS, NVSwitch and ConnectX NIC across all nodes.
-</details>
-
-<details>
-<summary>5. Explain the rationale and trade-offs of the kernel boot parameters `iommu=pt`, `numa_balancing=disable`, and `transparent_hugepage=madvise`.</summary>
-
-`iommu=pt` keeps the IOMMU active for SR-IOV and VFIO. It sets up a 1:1 identity mapping for host-owned DMA devices, which avoids IOTLB translation overhead on high-rate RDMA, NVMe and GPU DMA. `numa_balancing=disable` stops the kernel from periodically unmapping pages and migrating them across sockets, which matters once ranks and workers are explicitly pinned. `transparent_hugepage=madvise` reduces the chance of synchronous compaction stalls, because huge pages are built only for regions that ask for them, while still allowing opt-in `2 MiB` huge pages.
-</details>
-
-<details>
-<summary>6. How do you verify that `memlock unlimited` (`ulimit -l`) and `nofile 1048576` (`ulimit -n`) are actually active inside your training job?</summary>
-
-Running `ulimit -a` in an interactive root SSH shell only tests PAM's `/etc/security/limits.d/*.conf`. Services such as `slurmd`, `containerd` and `kubelet` ignore PAM `limits.d`. So you must also set `DefaultLimitMEMLOCK=infinity` and `DefaultLimitNOFILE=1048576` in `/etc/systemd/system.conf.d/`, along with the container runtime `ulimit` settings. Then verify with `srun ... bash -c 'ulimit -l -n'` or `kubectl exec ... -- sh -c 'ulimit -l -n'`, run inside the actual job container.
-</details>
-
-<details>
-<summary>7. Trace the 3-tier fallback chain used by `get_gpu_numa_node(device)` in chapter 3 of *AI Systems Performance Engineering* to find a GPU's home NUMA node.</summary>
-
-The chain has three steps. (1) NVML (`pynvml`, the primary method): normalize the GPU's PCI bus ID to an 8-digit domain (`nvmlDeviceGetHandleByPciBusId_v2`), then query `nvmlDeviceGetNumaNodeId(handle)` directly. Or read `nvmlDeviceGetCpuAffinity(handle)` and match the CPU bitmask against `/sys/devices/system/node/node*/cpulist`. (2) sysfs fallback: read `/sys/bus/pci/devices/<bdf>/numa_node`, and treat `-1` as `0`. (3) CLI or process fallback: parse `nvidia-smi topo -m -i $GPU`, or use `numactl --show`.
-</details>
-
-<details>
-<summary>8. Why is launching a training script under `numactl` sometimes not enough for PyTorch `DataLoader` workers, and how do you fix it?</summary>
-
-When `DataLoader` spawns worker processes, especially with the `spawn` or `forkserver` start method, or when native thread pools start up, the CPU affinity or memory policy can be reset. Pass a **`worker_init_fn`** to `DataLoader` that binds each worker's CPU affinity, with `psutil.Process().cpu_affinity(...)` or `os.sched_setaffinity`, and binds the `libnuma` policy to the GPU's NUMA node. Use `persistent_workers=True` so the workers survive across epochs, and set `pin_memory=True` with `non_blocking=True`.
-</details>
-
-<details>
-<summary>9. How much faster are host-to-device PCIe transfers from pinned memory compared to pageable memory, and what tool measures both directly?</summary>
-
-Pinned transfers, from `cudaMallocHost` or `pin_memory=True`, are often measured at **`2x` to `3x`** the speed of pageable transfers in both directions. The exact gap depends on the platform. Pageable memory must first be copied by the CPU into an internal driver staging buffer. Pinned memory also allows true asynchronous overlap with GPU compute. Measure both directly on the host with `bandwidthTest --memory=pinned` and `bandwidthTest --memory=pageable`, or with `nvbandwidth`.
-</details>
-
-<details>
-<summary>10. How should NIC, NVMe, and GPU hardware interrupts (`IRQs`) and housekeeping daemons be placed on a GPU server?</summary>
-
-Stop `irqbalance` from moving interrupts onto training cores. Either disable `irqbalance` and run `set_irq_affinity_bynode.sh`, or write `/proc/irq/<N>/smp_affinity_list` directly, so that each NIC's and NVMe's IRQs land on cores in its own NUMA node. Or set `IRQBALANCE_BANNED_CPUS`. Confine host housekeeping daemons, such as `kubelet`, `containerd`, `slurmd` and exporters, to reserved housekeeping cores. Use `systemd` `CPUAffinity=`, `kubelet --reserved-cpus`, or Slurm `CoreSpecCount` to do that.
-</details>
-
-<details>
-<summary>11. How should local NVMe drives be configured on a GPU compute node?</summary>
-
-Use a small mirrored pair (RAID1) for the OS root filesystem. Stripe the remaining fast NVMe drives with `mdadm` RAID0 or an LVM stripe, and never use parity RAID 5 or 6. Format them with XFS or ext4, mounted with `noatime`, run `fstrim.timer`, and set the I/O scheduler to `none`. The result is high-bandwidth, ephemeral scratch for dataset caching, container `/var/lib/containerd` storage, and local checkpoint staging before an asynchronous upload to shared or object storage.
 </details>
 
 <details>
@@ -1340,64 +547,6 @@ Use a small mirrored pair (RAID1) for the OS root filesystem. Stripe the remaini
 
 (1) Load the kernel modules (`nvidia`, `nvidia_uvm`, `nvidia_peermem`, `nvidia-fs`, `mlx5_core` and `mlx5_ib`). (2) Start `nvidia-persistenced.service`. (3) Start `nvidia-fabricmanager.service` on NVSwitch systems. (4) Apply the clock, power and MIG policies. (5) Start `dcgm` or `nv-hostengine`. (6) Run the boot-time `node_audit.sh` health gate. (7) Only if `node_audit.sh` passes with `exit 0`, start `slurmd.service` or `kubelet.service`. Otherwise, keep the node drained.
 </details>
-
-<details>
-<summary>13. How do `nvidia-smi -lgc`, `nvidia-smi -ac`, `PYTORCH_ALLOC_CONF`, `TF_FORCE_GPU_ALLOW_GROWTH=true`, and `jemalloc` tune runtime behavior?</summary>
-
-`nvidia-smi -lgc` and `-ac <mem>,<gfx>` lock the GPU clocks, which makes benchmarks deterministic. `PYTORCH_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128` reduces PyTorch VRAM fragmentation. `TF_FORCE_GPU_ALLOW_GROWTH=true` stops TensorFlow from grabbing 100% of VRAM at startup. On the host CPU side, preloading `jemalloc` with `MALLOC_CONF="narenas:8,background_thread:true,dirty_decay_ms:10000,muzzy_decay_ms:10000"` prevents arena bloat and page-fault churn in multi-threaded data loaders.
-</details>
-
-<details>
-<summary>14. What is the CPU/GPU performance overhead of running AI workloads in containers with the NVIDIA Container Toolkit versus bare metal?</summary>
-
-Containers share the host kernel, and they reach `/dev/nvidia*` and `/dev/infiniband/*` directly, using the host-injected `libcuda.so.1`. So the runtime overhead is **`< 2%`** compared with bare metal. Red Hat's `MLPerf Inference v5.0` submission on OpenShift and Kubernetes matched bare-metal throughput and latency. It paired host networking or SR-IOV, `--ipc=host` or a large `--shm-size`, and `--ulimit memlock=-1`.
-</details>
-
-<details>
-<summary>15. Which Kubernetes `kubelet` policies and Pod QoS settings are required to get exclusive, NUMA-aligned CPUs, memory, and GPUs?</summary>
-
-Run the Pod in the **`Guaranteed` QoS class**, where `requests` equal `limits` for both CPU and memory, with an integer CPU request. The `kubelet` must be configured with **`cpuManagerPolicy: static`**, **`topologyManagerPolicy: single-numa-node`** (or `restricted`), **`memoryManagerPolicy: Static`**, and `--reserved-cpus` for system daemons.
-</details>
-
-<details>
-<summary>16. Which Slurm configuration settings and `srun` flags enforce NUMA-local CPU, memory, and GPU binding?</summary>
-
-In `slurm.conf` and `cgroup.conf`, set `ProctrackType=proctrack/cgroup`, `TaskPlugin=task/cgroup,task/affinity`, `SelectType=select/cons_tres`, `ConstrainCores=yes`, `ConstrainRAMSpace=yes` and `ConstrainDevices=yes`. In `gres.conf`, set `AutoDetect=nvml`. At job launch, use `srun` with `--gpus-per-node=8`, `--ntasks-per-node=8`, `--gpu-bind=closest`, `--cpu-bind=cores` and `--mem-bind=local`.
-</details>
-
-<details>
-<summary>17. What belongs inside a baked Golden Image versus boot-time configuration management, and why?</summary>
-
-Bake the heavy, kernel-coupled parts into the golden image once, in CI: the pinned Linux kernel, the precompiled NVIDIA driver `.ko` modules, the MOFED or DOCA RDMA stack, the NVIDIA Container Toolkit, and the monitoring and observability tools. Doing this in CI avoids DKMS compile storms on the nodes and avoids drift. Apply the per-node identity at boot, such as the hostname, IP address, regenerated SSH host keys and `/etc/machine-id`, along with site configs, through cloud-init, Ansible or BCM.
-</details>
-
-<details>
-<summary>18. What 14 items does `node_audit.sh` check before allowing a GPU node into the scheduling pool?</summary>
-
-`node_audit.sh` runs these 14 checks: (1) `iommu=pt` in `/proc/cmdline`; (2) `numa_balancing=disable` in `/proc/cmdline`; (3) `vm.swappiness == 1`; (4) `vm.max_map_count == 1048576`; (5) `kernel.numa_balancing == 0`; (6) THP mode `madvise`; (7) zero active swap devices; (8) `ulimit -l == unlimited`; (9) CPU `scaling_governor == performance`; (10) the expected GPU count is present (`8`); (11) GPU persistence mode is `Enabled`; (12) every GPU's PCIe link gen and width equal its maximum, with `0` uncorrected ECC errors; (13) `nvidia-fabricmanager` is active; and (14) there are zero `NVRM: Xid` errors in `journalctl -k` over the last 24 hours. The script also runs three module checks (`nvidia`, `nvidia_uvm`, `nvidia_peermem`), which are not part of the 14.
-</details>
-
-<details>
-<summary>19. In Gregg's Chapter 16 Case Study (*The Unexplained 3 to 4x Win*), what three quantified factors explained why the container ran `3 to 4x` faster than the VM?</summary>
-
-(1) **No neighbours on the container host.** The container host was `78%` idle, with a load of `18` on `64` CPUs. The VM was saturated, at `2%` idle and a load of `85` on `48` CPUs, which means `85/48 - 1 = 77%` of its time was spent waiting for a CPU. That explains the `~4x` delay. (2) **A larger LLC and a smaller working set.** The container host had a `45 MB` LLC against `33 MB` on the VM, and it ran only one subcomponent. It reached a **`90%` versus `30%` LLC hit ratio** and an **`1.52` versus `0.57` IPC (`2.6x`)**. (3) **Context-switch thrashing on the VM.** The overloaded VM suffered **`2,000,000` context switches per second**, with `< 10 µs` on-CPU bursts (from `cpudist`). The container had `1,000` cs/s and `2–4 ms` bursts.
-</details>
-
-<details>
-<summary>20. Why was it critical in the Chapter 16 Case Study to warn management that part of the `3 to 4x` container speedup would not last?</summary>
-
-A large part of the container's advantage came from running **alone on an empty 64-CPU host**, with full access to the `45 MB` L3 cache and no run-queue wait. Once production tenants, who are neighbours on the same host, move onto the container host, LLC contention and CPU scheduling wait will return.
-</details>
-
-### Sources and review notes
-
-- Sources used for this part:
-  - AI Systems Performance Engineering, chapter 3 (OS, Docker and Kubernetes tuning for GPU environments). It covers NUMA awareness and CPU pinning, the three-tier NUMA lookup, pinned and pageable memory, huge pages, scheduler and interrupt affinity, swapping, filesystem caching, CPU frequency and C-states, host allocators, the GPU driver settings and their effects, the container runtime overhead, CUDA driver compatibility, and the Kubernetes CPU, Topology and Memory Managers.
-  - Systems Performance, second edition, by Brendan Gregg, chapter 16 (case study *An Unexplained Win*). It compares a 48-CPU VM at load 85 with a 64-CPU container host at load 18.
-  - Supercomputers for Linux SysAdmins, by Sergey Zhumatiy (Slurm and HPC node practices, and housekeeping-core guidance).
-  - The operating system provisioning and hardening notes of the NVIDIA DevOps book, volume 10. They cover kernel and GRUB parameters, `sysctl`, PXE and Kickstart, golden images, DKMS compared with prebuilt modules, and Ansible role patterns.
-- Parts that are the author's synthesis, not a quotation from a source: the `node_audit.sh` script, the `launch_bound.sh` wrapper, the provisioning-to-canary pipeline, and the bring-up checklist. Treat them as a starting point for your own platform.
-- None of the interactive commands in this part were run on live hardware. Validate them on a canary node before any fleet rollout.
 
 ### Console troubleshooting practice
 

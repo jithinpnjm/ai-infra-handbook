@@ -25,11 +25,7 @@ Some terms come up again and again in this part.
 - Event. A short message that Kubernetes writes when something happens, such as a scheduling failure.
 - Worker and rank. A worker is one process that trains on its own GPUs. Its rank is its number in the group, starting at 0. The world size is the total number of workers.
 - Rendezvous. The meeting point where all workers check in before training starts. It works like a roll call.
-- Collective. A step where every worker sends data to the others and receives data back. AllReduce is one common collective. It adds up or averages values across all workers, such as gradients.
-- Gradient. The numbers that tell a model how to change after each batch of data.
 - Gang. A group of pods that must start together or not at all.
-- etcd. The database that stores the state of the Kubernetes cluster.
-- kube-apiserver. The front door of the Kubernetes control plane. Every create, read or update goes through it.
 
 A tiny example shows the main risk. A job needs 8 pods, and the cluster has room for only 7 of them. The scheduler places 7 pods and leaves the eighth one pending. The 7 running pods reach the rendezvous and wait for the eighth one forever. The dashboard shows 7 running pods, and the GPUs sit at 0% use. Nothing crashes, and nothing trains.
 
@@ -44,8 +40,6 @@ Imagine the scheduler places seven of the eight pods in a training job. Each run
 Distributed training frameworks such as PyTorch DDP, FSDP, DeepSpeed and Megatron-LM all start with a rendezvous. DDP means DistributedDataParallel, and FSDP means Fully Sharded Data Parallel. DeepSpeed and Megatron-LM are libraries for large models. The rendezvous works like a roll call before a trip. The bus does not leave until every student answers.
 
 Each worker connects to one shared endpoint, set by the environment variables `MASTER_ADDR` and `MASTER_PORT`. The endpoint is a c10d TCP store or etcd. c10d is PyTorch's communication layer, and a TCP store is a small key-value server that the workers use to find each other. The store waits until every expected worker has registered, from rank 0 up to `world_size - 1`. Then an atomic barrier holds each worker inside `torch.distributed.init_process_group()` until all `world_size` workers arrive. An atomic barrier releases everyone together, when the last worker arrives. It never releases a partial group.
-
-The rendezvous is only the start. Every training step runs collectives across the whole group. Data parallelism runs AllReduce to average gradients, which can be tens of gigabytes. Tensor parallelism and FSDP run AllGather and ReduceScatter for each layer. If one worker is missing or slow, every other worker waits at the collective.
 
 The flowchart below shows the two paths side by side. The top path has no gang scheduling, and the bottom path holds all eight pods until the whole set fits.
 
@@ -70,23 +64,9 @@ The problem gets worse on a shared cluster. Suppose a cluster has 12 nodes, whic
 
 #### Gang scheduling and the PodGroup contract
 
-Picture a job that lands on only some of its nodes. Those GPUs are paid for, but they sit idle and cannot run the job. Other teams cannot use them either, because the held nodes look busy. A tenant is a team or customer that shares the cluster. Partial placement wastes money and blocks other tenants. The scheduler therefore has to treat a group of training pods as one unit.
-
 Gang scheduling, also called coscheduling, enforces an all-or-nothing rule for a group of pods. A gang is like a team that boards a bus together or waits at the stop. The scheduler holds every pod in the group in a pending or reserved state. It binds the pods only when the whole minimum group fits at the same time, within a set timeout.
 
-Four gang-scheduling options are in use for Kubernetes today. A custom resource definition, or CRD, is a way to add a new object type to Kubernetes. The upstream KEP-4671 proposal sits beside them. KEP means Kubernetes Enhancement Proposal, which is the formal design document for a change to Kubernetes. KEP-4671 proposes a native Workload API.
-
-The table compares the four options. Read the layer column first. It tells you whether a tool replaces the scheduler or works beside it.
-
-| Solution | Architectural layer | Gang and topology mechanism | Best fit |
-|---|---|---|---|
-| Coscheduling plugin (`PodGroup` CRD, `scheduling.x-k8s.io/v1alpha1`) | Scheduler extension plugin inside `kube-scheduler` (`scheduler-plugins`) | Groups pods with the label `scheduling.x-k8s.io/pod-group: <name>`. Holds binding until `minMember` pods fit, within `scheduleTimeoutSeconds: 300`. No native topology or quota management. | Existing clusters that want simple all-or-nothing scheduling without replacing `kube-scheduler`. |
-| Kueue (`kueue.x-k8s.io/v1beta2`) | Job-level admission controller and queue manager, sitting above the scheduler | Suspends jobs until a `ClusterQueue` or `LocalQueue` has quota. Checks ordered `ResourceFlavor` entries, such as `gpu-nvlink-infiniband` before `gpu-standard-ethernet`. Supports cohort borrowing, with `nominalQuota: 10` and `borrowingLimit: 22`. | Multi-tenant GPU-as-a-service that needs nested quotas, borrowing and priority preemption. Works with `kube-scheduler`, KAI or Volcano. |
-| NVIDIA KAI Scheduler (`kai.run.ai/v1`) | Full alternative GPU scheduler, open-sourced from Run:ai by NVIDIA | Native gang scheduling (`schedulerName: kai-scheduler`), `Project` quotas (`gpuQuota: 8`), fractional and time-sliced GPUs, and placement that follows NVLink, NVSwitch and InfiniBand topology. | Large NVIDIA GPU clusters, with hundreds to thousands of GPUs, that need one gang scheduler, fractional sharing and topology placement. |
-| Volcano (`batch.volcano.sh/v1alpha1`) | Batch scheduler (`schedulerName: volcano`) | Replaces or adds to `kube-scheduler`, with `Job`, `PodGroup` (`minAvailable: 8`), `Queue`, `RestartJob` policies on `PodEvicted`, backfill and topology plugins. | HPC-style Kubernetes clusters that run mixed PyTorch, MPI, Ray and Spark batch work. |
-
-In a real cluster, these tools are often stacked. A team may run Kueue as the admission layer, and a gang-aware scheduler or a workload operator handles placement. An operator is a controller that knows how one kind of job should run. Common examples are Kubeflow PyTorchJob, Kubeflow TrainJob, and LeaderWorkerSet for sharded LLM inference. The split of work is simple. Kueue decides which job gets in and which hardware tier it may use. Once Kueue unsuspends the job, the scheduler places its pods together. Unsuspending means clearing the flag that tells the job controller to hold off on creating pods. Placement within one rack keeps the pods of a job close on the network.
-
+Four tools are in common use for gang scheduling. The coscheduling plugin (a `PodGroup` object with `minMember` and `scheduleTimeoutSeconds`) runs inside kube-scheduler and holds binding until the whole minimum group fits. Kueue is a job-level admission controller that keeps the job suspended until quota exists, and it works with any scheduler. Volcano is a batch scheduler with its own `Job`, `PodGroup` (`minAvailable`) and `Queue` objects. NVIDIA KAI Scheduler is a full GPU scheduler with native gang scheduling and topology-aware placement.
 
 ### How it fails
 
@@ -95,7 +75,6 @@ When a multi-node job misbehaves, start with what you can see. Each row pairs a 
 | # | Failure mode | Symptom and evidence | Root cause | Fix |
 |---|---|---|---|---|
 | 1 | 7-of-8 partial allocation, rendezvous deadlock (56 GPUs at 0%) | An 8-pod job shows 7 pods Running (56 GPUs) and 1 pod Pending with `Insufficient nvidia.com/gpu`. GPU utilization is 0% on all 56 GPUs. Rank 0 logs say it waits for 1 more peer in the c10d TCP store. | The default scheduler placed 7 pods alone. The rendezvous barrier waits for all 8 ranks. | Turn on gang scheduling, with a PodGroup `minMember: 8`, Kueue, Volcano `minAvailable: 8`, or kai-scheduler. Then no pod binds until all 64 GPUs are free. |
-| 6 | Pods in a gang restart in a loop after one worker is evicted | Every eviction of one worker restarts the whole job from the last checkpoint. The loss of work grows with each restart. | No PDB protects the gang, or the Volcano policy is RestartJob on every eviction. | Add a PDB with `minAvailable` equal to the gang size. Check which events trigger a restart, and keep the restart only for real failures. |
 | 7 | Gang never starts, but all pods show Running on the scheduler | Some pods sit at the rendezvous with no GPU use. The scheduler log shows the gang timed out and released its hold. | `scheduleTimeoutSeconds` is too short for the cluster's queue wait. The gang gave up before the full set could fit. | Raise `scheduleTimeoutSeconds` if the wait is expected. Otherwise add capacity, or let Kueue hold the job before any pod exists. |
 | 8 | Free GPUs stay scattered, and large jobs stay pending | Small jobs use one GPU each, and every node holds a few of them. A 4-GPU or 8-GPU job waits, even though the total free GPU count is high. The cluster autoscaler never removes a node. | The default LeastAllocated spread leaves each node partly used. | Use a binpack-scheduler profile with MostAllocated, GPU weight 5, and CPU and memory weight 1. Add the Descheduler only with a matching strategy. |
 | 10 | Pods wait at the barrier, even though every node has free GPUs | Rank 0 waits for peers, and the peers never connect. Their logs show a connection refused or timeout on the rendezvous port. | The rendezvous endpoint is wrong, the port is blocked by a network policy, or the pods are on the wrong network. | Check `MASTER_ADDR` and `MASTER_PORT` in each pod. Check the network policy. Confirm that the pods reach each other on the intended network, not only the default cluster network. |
@@ -136,27 +115,18 @@ In simple words, a shared GPU cluster has many teams and many jobs. Something mu
 
 Some terms come up again and again in this part.
 
-- Scheduling framework. The set of named steps inside kube-scheduler, such as Filter and Score. A plugin is a small add-on that hooks into one or more of those steps.
-- Filter and Score. Filter removes nodes that cannot run a pod. Score ranks the nodes that remain.
-- Permit. A step where the scheduler can hold a pod, approve it, or reject it. Holding is called waiting.
-- Unreserve. The cleanup step that releases a tentative hold when a pod or group is rejected.
 - Queue. A line where waiting jobs sit until they can run.
-- Quota. The number of GPUs a team is allowed to use.
 - Nominal quota. The share a team is guaranteed. It is the number that team can always count on.
 - Borrowing. Using another team's unused quota for a while.
 - Cohort. A group of queues that may lend unused quota to each other.
 - Preemption. Stopping a running job so that another job can take its resources.
 - Workload. The object that Kueue creates to track one job's place in the queue.
 - Suspend. A flag that tells a job controller to hold off on creating pods.
-- Admission controller. A component that decides whether a job may enter the cluster now.
 - etcd. The database that stores all cluster state. A quorum is the majority of etcd members that must agree before a change is saved.
-- API Priority and Fairness, or APF. The part of kube-apiserver that sorts incoming requests into queues, so one busy client cannot starve the others.
-
-A tiny example shows why this matters. A team submits 1,000 pods, and the cluster has room for only 16. If the scheduler creates all 1,000 pending pods in etcd, the database slows down, and every team feels it. If Kueue keeps the job suspended as one small object until room exists, etcd stays calm.
 
 ### 2. Kueue architecture in depth
 
-Kueue (`kueue.x-k8s.io/v1beta2`) was developed by Kubernetes SIG Scheduling. SIG means special interest group. Kueue closes all three gaps. It is a job-level admission controller and queue manager that sits above the scheduler. When a user submits a job, Kueue's mutating webhook sets `spec.suspend: true` straight away. A mutating webhook is a check that can change an object before it is saved. Because of that flag, zero pods are created in etcd while the job waits. The job exists, but it sleeps until Kueue says it may run.
+Kueue (`kueue.x-k8s.io/v1beta2`) was developed by Kubernetes SIG Scheduling. SIG means special interest group. It is a job-level admission controller and queue manager that sits above the scheduler. When a user submits a job, Kueue's mutating webhook sets `spec.suspend: true` straight away. A mutating webhook is a check that can change an object before it is saved. Because of that flag, zero pods are created in etcd while the job waits. The job exists, but it sleeps until Kueue says it may run.
 
 ```mermaid
 flowchart TD
@@ -169,49 +139,27 @@ flowchart TD
     Inject --> Sched["7. Underlying Scheduler (kube-scheduler / KAI / Volcano) binds Pods"]
 ```
 
-Read the diagram as one path. The job is suspended first, then queued, and its pods appear only after quota is reserved. Kueue owns the first five steps, and the underlying scheduler owns the last one. That split is why Kueue can sit on top of any of the schedulers in this part.
-
 Walk the path with one job in mind. A data scientist applies a PyTorchJob to the team's namespace. The job object appears, but its suspend flag is already set, so the job controller does nothing yet. Kueue writes a Workload object that records what the job asks for, such as 8 GPUs of the `nvidia.com/gpu` kind. The LocalQueue passes that Workload to its ClusterQueue. The ClusterQueue checks the nominal quota and the cohort. If there is room, it reserves the quota, and Kueue records the flavor it chose. Only then does Kueue clear the suspend flag. The job controller creates the pods, and the scheduler places them on nodes that carry the flavor's labels. If there is no room, the Workload waits with the `InsufficientQuota` reason. The data scientist then sees a frozen job with no pods at all. That frozen look is expected, which is why troubleshooting starts with the Workload rather than the pods.
 
 #### The four core Kueue resources and the split of roles
 
 Consider two people on the same cluster. A platform administrator decides which GPUs exist, how many each team may use, and which hardware tier is preferred. A data scientist wants to submit a training run and does not want to know those details. Kueue is built around that split. Platform administrators work at the cluster level, and they define hardware tiers and quotas once. Data scientists work in their own namespaces. They add one queue label (`kueue.x-k8s.io/queue-name`) to their manifests, and they never hardcode node selectors.
 
-| Kueue resource | Scope and owner | Operational purpose | Example from the source material |
-|---|---|---|---|
-| ResourceFlavor | Cluster-scoped, platform admin | Defines one hardware or topology tier with node labels and tolerations | `gpu-nvlink-infiniband` (nvlink, infiniband, nvidia-h100) versus `gpu-standard-ethernet` (pcie, ethernet) |
-| ClusterQueue | Cluster-scoped, platform admin | Governs a pool of resources across ResourceFlavors. Sets `nominalQuota`, `borrowingLimit`, cohort, `flavorFungibility` and preemption. | `topology-aware-cluster-queue` (16 NVLink and InfiniBand GPUs, 32 PCIe and Ethernet GPUs). `team-a-queue` in `shared-gpu-cohort` (10 nominal, 22 borrowing). `cluster-queue-h100` (1000 CPU, 4000Gi RAM, 128 H100 GPUs). `gpu-training` (32 H100s) and `gpu-development` (8 GPUs). |
-| LocalQueue | Namespace-scoped. Admin creates it, data scientist targets it. | A namespace pointer to a ClusterQueue. Workloads bind through the label `kueue.x-k8s.io/queue-name: team-queue`. | `team-queue` points to `topology-aware-cluster-queue`. `team-a-training-queue` points to `team-a-queue`. |
-| Workload and WorkloadPriorityClass | Namespace-scoped (Workload). Cluster-scoped (WorkloadPriorityClass). | Tracks admission state (`QuotaReserved` or `InsufficientQuota`), `podSetAssignments` (head 1, worker 1) and job priority. | `production-priority` (value 10000), used through the label `kueue.x-k8s.io/priority-class: production-priority`. |
-
-Look at the scope column first. The cluster-scoped rows belong to the platform team, and the namespace-scoped rows are what each team touches. That split lets one platform team serve many teams without reviewing every job by hand. A ResourceFlavor describes the hardware. A ClusterQueue describes how much of it a group may use. A LocalQueue is the door a team walks through.
-
-Two units matter when you read the quota numbers. In Kueue, `nominalQuota` for `nvidia.com/gpu` counts whole GPU devices. So `nominalQuota: 16` means 16 GPUs. A borrowing limit counts the same way. A team with `nominalQuota: 10` and `borrowingLimit: 22` can hold up to 32 GPUs in total. The number is never a fraction of a GPU or a size in memory.
-
-When you use the Kubeflow Trainer TrainJob API (`trainer.kubeflow.org/v1alpha1`) with Kueue or KAI Scheduler, the data scientist puts `kueue.x-k8s.io/queue-name` on the TrainJob metadata. The platform administrator sets the low-level pod fields in the ClusterTrainingRuntime or TrainingRuntime template. Those fields include `schedulerName`, Multus network annotations and NCCL environment variables. Multus is a tool that adds extra network interfaces to a pod. The split keeps the data scientist's file short, and it keeps network and scheduler details in one place that the platform team can review.
+Kueue has four main objects. A ResourceFlavor describes one hardware tier through node labels. A ClusterQueue sets how much of each flavor a group may use (`nominalQuota`, `borrowingLimit`, cohort, preemption). A LocalQueue is the namespace-level door that points to a ClusterQueue, and the team selects it with the label `kueue.x-k8s.io/queue-name`. A Workload is the object that tracks one job's admission state (`QuotaReserved` or `InsufficientQuota`), and a WorkloadPriorityClass sets its priority. Platform admins own the first two, and each team touches only the LocalQueue label.
 
 ### How it fails
 
-Picture an on-call page late at night. A PyTorchJob shows no pods, a Volcano job hangs with seven pods waiting, and etcd reports trouble on a control-plane node. Each symptom points at a different layer. So the first step is to match the symptom to a row. Each row starts with a symptom you can see on screen and traces it to the layer where the cause lives. The first two rows both look like a job that is not running, but their causes sit in different places.
+Each row starts with a symptom you can see on screen and traces it to the layer where the cause lives. Match the symptom to the layer before you touch anything. Restarting pods does not fix a suspended Workload.
 
 | # | Failure mode | Symptom and command evidence | Root cause boundary | Fix |
 |---|---|---|---|---|
 | 1 | PyTorchJob or TrainJob creates 0 pods and looks frozen | The user submits a PyTorchJob. `kubectl get pods -n team-a` shows no pods at all, and `kubectl get pytorchjob` shows Suspended. | Kueue holds the job. The reason is `InsufficientQuota`, or the LocalQueue is missing. Kueue set `spec.suspend: true` on submission. `kubectl get workloads -n team-a -o yaml` shows the reason. | Check `kubectl get workloads -n <ns>` first. Confirm the LocalQueue exists. Check which ClusterQueue the job uses, and how many borrowed GPUs it holds. |
-| 3 | A PodGroup cycles from Reserve to Rejected every 300 seconds | Three of four pods in `llm-training-group` pass Filter and Score, wait 300 seconds in `WaitOnPermit`, and are rejected with Unreserve. The fourth pod fails node affinity or topology filters. | Permit gate timeout (`scheduleTimeoutSeconds: 300`). The cluster has no fourth node that matches the pod's selector, taint or resource needs, so the group holds three nodes for 5 minutes on each retry. | Check the FailedScheduling event on the fourth pod (`llm-training-3`). Or put Kueue ResourceFlavor checks in front of the PodGroup, so the group is not released until four matching nodes exist. |
 | 4 | An evicted Volcano worker leaves 7 sibling pods hanging until NCCL times out | One node reboots under an 8-pod Volcano training job. The evicted pod is not recreated as a full gang reset, so the other 7 pods hang in AllReduce. | The Volcano Job spec has no `PodEvicted` to `RestartJob` policy, and no `PodFailed` policy. | Add `event: PodEvicted` and `event: PodFailed`, each with `action: RestartJob`, to `VolcanoJob.spec.policies`. A single-rank failure then restarts the whole gang. |
 | 6 | Kueue admits a job, but its pods never become Ready | The workload shows admitted, yet the pods stay pending or unready. The queue behind it grows. | Quota counts admitted requests, not node health. Cordoned or NotReady nodes still count in the quota. | Enable `waitForPodsReady`, so Kueue requeues the job after a timeout. Compare the quota with the number of healthy nodes. |
-
-Two habits help when you work through these rows. First, write down the symptom exactly as you see it, including the reason string or the event message. A vague note such as "the job is stuck" hides which layer owns the problem. Second, check the layer that owns the symptom before you touch anything else. Restarting pods does not fix a suspended Workload. Editing a flavor does not fix a Volcano policy. Matching the symptom to the layer saves you from fixing the wrong thing.
 
 ### Checkpoint questions (part 6.20)
 
 The questions below help you test yourself. Try each one before you open the answer.
-
-<details>
-<summary>3. What is the difference between a Kubernetes PriorityClass and a Kueue WorkloadPriorityClass?</summary>
-
-A Kubernetes PriorityClass, such as `critical-inference` with value 1000000, works at the pod scheduling and kubelet layer. It controls queue order in QueueSort, pod-level preemption on nodes in PostFilter, and the order of node-pressure eviction. A Kueue WorkloadPriorityClass, such as `production-priority` with value 10000, works at the job admission layer. It orders queued Workloads and triggers quota preemption, and it does not change pod eviction priority on nodes.
-</details>
 
 <details>
 <summary>4. Walk through the seven steps of the Kueue job admission lifecycle, from job submission to pod creation.</summary>
@@ -253,100 +201,48 @@ Some terms come up again and again in this part.
 
 - Deployment. A Kubernetes object that keeps a set of identical pods running. It is built for web servers, where every replica can be replaced at any time.
 - Job. A Kubernetes object that runs pods until they finish. Its exit code tells the Job whether the work succeeded.
-- StatefulSet. An object that gives each pod a stable name and stable storage.
 - Headless Service. A Service with no virtual IP address of its own. DNS returns the address of each pod directly.
-- DNS. The name system. A pod name such as `job-master-0` is looked up through DNS to find an IP address.
-- CoreDNS. The DNS server that runs inside the cluster.
 - Rank. A pod's number in a distributed job, starting at 0.
 - World size. The total number of workers in the job.
 - MASTER_ADDR and MASTER_PORT. Two environment variables. They give every worker the address and port of the rank-0 coordinator.
-- Environment variable. A named value that a program reads when it starts.
 - SSH. A secure remote login protocol. A server called sshd accepts the logins.
 - mpirun. The MPI command that starts many processes, often on many machines.
 - Hostfile. A text file that lists the machines and the number of process slots on each one.
 - Slot. A place to run one process.
-- LoRA. Low-Rank Adaptation, a way to fine-tune a model by training a few small added matrices, while the base weights stay frozen.
-- Checkpoint. A saved snapshot of the training state, so a job can resume later.
-
-A tiny example shows why these operators exist. Four pods must find one coordinator. If each pod gets a random name, nobody knows which pod is rank 0. The operator fixes that. It creates a stable name for the coordinator, injects the same address into every pod, and gives each pod its own rank.
 
 ### 1. Why native Job and Deployment primitives fall short, and how PyTorchJob works
 
-The five workload APIs covered in this part each pair a role layout with a discovery method. Discovery is how a pod learns the address of its peers. Each API handles it in its own way.
+Each operator below answers one question. Who are my peers, and how do I find them? PyTorchJob (`kubeflow.org/v1`) runs one Master and N-1 Workers, with a headless Service for `master-0` and the variables `MASTER_ADDR`, `MASTER_PORT`, `WORLD_SIZE` and `RANK`. JobSet (`jobset.x-k8s.io/v1alpha2`) runs a group of different Indexed Jobs under one network and one failure policy. LeaderWorkerSet runs multi-node inference as groups of one leader and several workers. MPIJob (`kubeflow.org/v2beta1`) runs one Launcher and N Workers over SSH. Kubeflow Trainer v2 compiles a Python training spec into a JobSet, so data scientists do not write the YAML.
 
-| Workload API and group | Primary target workload | Role topology | Discovery and coordination mechanism |
-|---|---|---|---|
-| Kubeflow PyTorchJob (`kubeflow.org/v1`) | Distributed PyTorch DDP, FSDP2 and DeepSpeed training | Master (1) and Worker (N-1) | Headless Service DNS for `master-0`, plus the environment variables `MASTER_ADDR`, `MASTER_PORT`, `WORLD_SIZE` and `RANK` |
-| Kubeflow Trainer TrainJob (`trainer.kubeflow.org/v1alpha1`) | Multi-framework LLM fine-tuning (`torch`, `deepspeed`, `mlx`, `mpi`) | ClusterTrainingRuntime and JobSet `replicatedJobs` | Shared JobSet headless DNS, plus Python SDK function serialization in `v2.1.0` |
-| JobSet (`jobset.x-k8s.io/v1alpha2`) | Multi-template batch training and HPC pipelines | A coordinated group of Indexed Jobs (`replicatedJobs`) | A shared headless Service across child Jobs, plus one startup and failure policy |
-| LeaderWorkerSet (`leaderworkerset.x-k8s.io/v1`) | Multi-node sharded LLM inference serving | `replicas` groups of 1 leader and `size` minus 1 workers | Per-group headless DNS. The ingress Service targets leaders only, and a failure restarts only the affected group. |
-| Kubeflow MPIJob (`kubeflow.org/v2beta1`) | MPI workloads, `nccl-tests` (`all_reduce_perf`) and Horovod | Launcher (1) and Worker (N, with `slotsPerWorker: 8`) | Ephemeral SSH keys, a generated `/etc/mpi/hostfile`, and `mpirun -np 16` execution |
-
-Notice that each API handles discovery in its own way. Read the table as a set of answers to one question. Who are my peers, and how do I find them? The rest of this part shows how these controllers work. It covers the YAML contracts they expose, and how Kubeflow Trainer separates platform runtime templates from the Python code a data scientist writes. It also covers how to diagnose DNS, SSH and rank-synchronization failures across the controllers. Rank synchronization is the agreement among workers about who is who. It fails when one of them cannot find the others.
-
-Suppose you run a four-node distributed PyTorch job on a standard Kubernetes Deployment. The job fails right away, either at startup or at the end. Distributed data parallel (DDP) and fully sharded data parallel (FSDP) scripts need two things. They need peer discovery that is fixed in advance, and they need a run-to-completion lifecycle. Stateless web controllers provide neither. A stateless controller assumes that every replica can be replaced at any time without anyone noticing. A training job is the opposite.
+A four-node PyTorch job on a plain Deployment fails for two reasons.
 
 The first gap is peer discovery. PyTorch distributed setup, through `torch.distributed.init_process_group`, needs each pod to know four things. It needs the exact DNS name or IP address of rank 0, a shared port, the world size, and its own unique rank. A Deployment gives its pods random hashes. It has no fixed rank index and no DNS record for rank 0. Without those, each pod has no reliable way to know which pod is the coordinator, or which slot it fills.
 
 The second gap is the end of the job. Training is a batch workload, and it must finish cleanly after the last epoch. An epoch is one full pass over the training data. When the script exits with code zero after that last epoch, a Deployment treats the clean exit as a crash. It restarts the training loop again and again. The job never ends, and it keeps using GPUs for work that is already done.
 
-### 2. Kubeflow Trainer v2, JobSet and PEFT/LoRA
-
-Picture a data scientist with a working training script on a laptop. They want the same run on the cluster by tomorrow morning. The cluster asks for a Kubernetes manifest, a container image with the right CUDA version, and a scheduler name. CUDA is NVIDIA's programming platform for GPUs. A container image bundles the libraries a program needs. PyTorchJob has been the standard Kubernetes training controller for years. Even so, data scientists still struggle to write complex Kubernetes YAML, and they still have to rebuild Docker images for every code change. Kubeflow Trainer v2 solves this. It separates the cluster infrastructure template from the Python training code. Then it compiles both into a Kubernetes JobSet.
-
-#### Why JobSet is the unified batch building block
-
-A native batch Job in Indexed mode gives each identical pod a completion index, so the pods can tell themselves apart. It cannot coordinate several different pod templates under one network and failure boundary. Complex AI pipelines often need a dataset initializer, a parameter server or leader, and a set of workers. A parameter server holds the shared model state that workers read and update. These jobs must start in order and fail together. A dataset initializer that is still downloading data should not let the trainer start early. A trainer that dies should not leave the initializer running alone.
+### 2. JobSet
 
 JobSet is a standalone Kubernetes custom resource from SIG Apps. SIG Apps is the Kubernetes special interest group for application workloads. A JobSet manages a coordinated group of Indexed Jobs, defined under `spec.replicatedJobs`. Each entry in that list is one kind of child Job. Each child can run a different container and a different number of replicas.
 
 JobSet creates one shared headless Service across all the child `replicatedJobs`. Every pod gets a fixed DNS hostname that follows the pattern `<jobset>-<replicatedJob>-<jobIndex>-<podIndex>.<subdomain>`. The pattern is built from the names you chose, so you can work out a pod's address from its role and index. JobSet also sets the startup order, so an initializer finishes before the trainer nodes launch.
 
-JobSet also treats the whole set as one failure domain. A failure domain is the boundary that a failure can spread across. If any child Job fails beyond its backoff limit, JobSet tears down and recreates all child `replicatedJobs` together. That keeps the ranks in step. Without it, one part of the job would restart while another part kept an old view of the group.
-
 ### 3. LeaderWorkerSet for multi-node inference and the MPIJob operator
-
-PyTorchJob and JobSet are built for batch training jobs that run to completion and exit. LLM inference is different. It is a long-running service behind a Kubernetes Service or a Gateway API Inference Extension. A Gateway API Inference Extension is an add-on that routes requests to model servers based on their load. Serving must stay up. A restart in the middle of a request is a visible outage.
 
 #### The Kubeflow MPIJob operator
 
-Many HPC benchmarks, such as `nccl-tests`, and MPI-based frameworks, such as Horovod or DeepSpeed, start their ranks with `mpirun` over SSH. The Message Passing Interface (MPI) is the standard way those programs start and coordinate processes. They do not use a TCP rendezvous store. If you set this up by hand, you must create passwordless SSH keys, set file permissions, discover the dynamic pod IPs, and write an OpenMPI hostfile yourself.
-
 The Kubeflow MPIJob Operator automates the whole MPI lifecycle. It runs one Launcher pod next to several GPU Worker pods. The Launcher starts the job, and the Workers do the GPU work. Picture a conductor and an orchestra. The conductor does not play an instrument, and the orchestra cannot start without the conductor's signal.
 
-First, the controller creates a Kubernetes Secret that holds an ephemeral SSH keypair. A Secret is an object that stores sensitive values. An ephemeral keypair lives only as long as the job. The controller mounts the Secret into the Launcher and all the Workers, with `0600` file permissions. Those permissions mean only the owner can read the key.
-
-Second, the controller generates a ConfigMap, which is mounted at `/etc/mpi/hostfile` inside the Launcher. A ConfigMap holds plain configuration data. The file lists every Worker pod DNS name with its `slotsPerWorker` count. A slot is one place to run one process, and `slotsPerWorker` sets how many slots each Worker offers.
-
-Third, the controller waits until all Worker pods run `sshd`. The `sshd` process is the SSH server that lets the Launcher reach each Worker. Then it runs the `mpirun` command inside the Launcher container. When `cleanPodPolicy: Running` is set, the controller terminates all Worker pods once the Launcher exits with code zero. Without that setting, the Workers keep their SSH loop running and keep holding GPUs after the work is done.
-
-The generated hostfile and the launch command look like this, for two Workers with eight slots each. Read the hostfile first, because it tells mpirun where to place processes. Then read the launch line, which sets the total number of ranks.
-
-```text
-# Generated OpenMPI hostfile (/etc/mpi/hostfile) for slotsPerWorker: 8 and 2 Workers:
-mpi-nccl-test-worker-0 slots=8
-mpi-nccl-test-worker-1 slots=8
-
-# Executed Launcher command across 2 Workers x 8 GPUs = 16 total MPI ranks:
-mpirun -np 16 /opt/nccl-tests/build/all_reduce_perf -b 8 -e 128M -f 2
-```
-
-Each Worker contributes eight slots, so the launch asks for sixteen ranks. A rank is one process in the MPI job. With one GPU per rank, sixteen ranks use sixteen GPUs across the two Workers.
-
-If you write an MPIJob, give the Launcher CPU and memory only. Request GPUs on the Workers. The Launcher runs `mpirun` over SSH and uses no GPUs. It is coordination work, and it has no reason to hold a GPU that a training rank could use.
+The controller creates a Secret with an ephemeral SSH keypair (mounted with `0600` permissions) in the Launcher and every Worker, and a ConfigMap hostfile at `/etc/mpi/hostfile` that lists each Worker with its `slotsPerWorker` count (for 2 Workers with 8 slots, `mpirun -np 16`). It waits until every Worker runs `sshd`, then runs `mpirun` in the Launcher. With `cleanPodPolicy: Running`, the Workers are terminated after the Launcher exits with code zero. Otherwise they keep holding GPUs after the work is done.
 
 ### How it fails
 
-Picture an on-call page at night. The workers of a PyTorchJob show Running, and then they crash after logging a timeout. A misconfigured multi-node controller can fail in several visible ways. Jobs can hang at startup barriers, crash while Python functions are deserialized, or waste idle GPU nodes. The table maps each symptom to its root cause boundary and its fix. Read each symptom as a question you can ask the cluster. The row tells you which layer to check next.
+The table maps each symptom to its root cause boundary and its fix.
 
 | # | Failure mode | Exact symptom and command evidence | Root cause boundary | Fix |
 |---|---|---|---|---|
 | 1 | PyTorchJob workers fail with `c10d::socketTimeout` or `Name or service not known` for `MASTER_ADDR` | Worker pods show Running, then crash after logging `connect() timed out` or `gaierror: Name or service not known` for `<job>-master-0`. | Headless Service, CoreDNS or a pending `master-0`. Either `master-0` is stuck in Pending because gang scheduling is off, or a NetworkPolicy blocks DNS on port 53 or the `MASTER_PORT` (`23456`). | Turn on gang scheduling with PodGroup, Kueue or KAI, so workers never start before `master-0`. Allow DNS on port 53, and allow TCP traffic inside the job. |
 | 3 | The MPIJob Launcher hangs, or shows `Permission denied (publickey)` | `mpi-nccl-test-launcher` starts `mpirun -np 16`, then hangs. Or it exits with `ssh: connect to host mpi-nccl-test-worker-0 port 22: Connection refused` or `Permission denied`. | The Worker's sshd or SecurityContext. The worker image has no OpenSSH server, the process runs as a non-root user that cannot bind port 22, or a NetworkPolicy blocks port 22. | Make sure the worker image runs sshd on the configured port. Check that the mounted SSH Secret has `0600` permissions. Allow SSH inside the job, and allow the ephemeral MPI ports. |
-| 5 | Every worker in a PyTorchJob reports rank 0, or two pods share a rank | The rendezvous never completes. Logs show duplicate ranks, or the job waits for a peer that never checks in. | The injected `RANK` values are wrong. This can follow a manual edit of the pod spec. | Compare `RANK` and `WORLD_SIZE` in each pod. Do not hand-edit injected values. Recreate the job through the operator. |
 | 9 | A JobSet child Job fails, and the whole set restarts | One child Job reaches its backoff limit. The other child Jobs restart too, even though they did not fail on their own. | This is JobSet's single failure domain at work. Any child failure beyond its backoff limit recreates all child `replicatedJobs` together. | Read the failing child's logs first. Set the backoff limit to suit your job. Expect the whole set to restart, because the ranks must stay in step. |
-
-The first two rows are about getting the job started. The later rows are about keeping it correct once it runs. A job that never starts rarely needs a change to its training code.
 
 ### Checkpoint questions (part 6.21)
 
@@ -383,19 +279,17 @@ Two Worker pods with eight slots each give sixteen MPI ranks, so each rank gets 
 
 In simple words, each case gives you a symptom, the checks in order, what the output means, and a fix. Work through the checks before you change anything. Start with the symptom. Look at the wide picture first, collect evidence, fix the smallest thing you can, and then check that the symptom is gone.
 
-Commands marked `(not verified here)` are standard Kubernetes or Linux tools whose exact flags were not run in the source material. Check the flags against your own versions before you run them.
-
 #### Case 1: a gang job started half and deadlocked
 
 Situation: an 8-pod PyTorch training job was submitted to the cluster this morning. The dashboard shows 7 pods Running, and the GPU graphs read 0%. The eighth pod is Pending. The on-call engineer wants to restart all the pods, and a colleague suggests adding a node.
 
 What you check first:
 
-1. `kubectl get pods -n ml-team-a -o wide` (not verified here) to see which pods run and which one is Pending, and on which nodes the running pods sit.
-2. `kubectl describe pod <pending-pod> -n ml-team-a` (not verified here) and read the Events section, clause by clause.
-3. `kubectl get podgroup -n ml-team-a` (not verified here) to see whether the gang object exists, and what its `minMember` is. If the job has no PodGroup or Workload, gang scheduling is off.
-4. `kubectl logs <rank-0-pod> -n ml-team-a` (not verified here) and look for a line that says the job is waiting for more peers at the rendezvous.
-5. `nvidia-smi` (not verified here) on one of the running nodes, to confirm that GPU use is 0% and not a slow start.
+1. `kubectl get pods -n ml-team-a -o wide` to see which pods run and which one is Pending, and on which nodes the running pods sit.
+2. `kubectl describe pod <pending-pod> -n ml-team-a` and read the Events section, clause by clause.
+3. `kubectl get podgroup -n ml-team-a` to see whether the gang object exists, and what its `minMember` is. If the job has no PodGroup or Workload, gang scheduling is off.
+4. `kubectl logs <rank-0-pod> -n ml-team-a` and look for a line that says the job is waiting for more peers at the rendezvous.
+5. `nvidia-smi` on one of the running nodes, to confirm that GPU use is 0% and not a slow start.
 
 What the output tells you: if the event says `Insufficient nvidia.com/gpu`, the cluster had room for only 7 of the 8 pods, and the default scheduler placed the 7 alone. The rendezvous log confirms the deadlock. If there is no PodGroup or Workload object, gang scheduling was never turned on for this job. The 7 running pods are not broken. They are waiting for a peer that cannot be placed.
 
@@ -407,11 +301,11 @@ Situation: a team reports that its PyTorchJob has been sitting for 40 minutes, w
 
 What you check first:
 
-1. `kubectl get pytorchjob -n team-a` (not verified here) to confirm the job is Suspended and has no pods.
-2. `kubectl get workloads -n team-a` (not verified here) and then `kubectl get workload <name> -n team-a -o yaml` (not verified here). Read the Admitted condition and its reason.
-3. `kubectl get localqueue -n team-a` (not verified here) to confirm that the LocalQueue named in the job's `kueue.x-k8s.io/queue-name` label exists.
-4. `kubectl describe clusterqueue <cluster-queue-name>` (not verified here) to read the nominal quota, the borrowing limit and the usage for each flavor.
-5. `kubectl get resourceflavor` (not verified here) and `kubectl describe resourceflavor <name>` (not verified here) to confirm that the flavor labels match the nodes you expect.
+1. `kubectl get pytorchjob -n team-a` to confirm the job is Suspended and has no pods.
+2. `kubectl get workloads -n team-a` and then `kubectl get workload <name> -n team-a -o yaml`. Read the Admitted condition and its reason.
+3. `kubectl get localqueue -n team-a` to confirm that the LocalQueue named in the job's `kueue.x-k8s.io/queue-name` label exists.
+4. `kubectl describe clusterqueue <cluster-queue-name>` to read the nominal quota, the borrowing limit and the usage for each flavor.
+5. `kubectl get resourceflavor` and `kubectl describe resourceflavor <name>` to confirm that the flavor labels match the nodes you expect.
 
 What the output tells you: a reason of `InsufficientQuota` means the ClusterQueue has no free quota in any acceptable flavor. If the usage column shows the first flavor full and borrowing blocked, check the `flavorFungibility` setting. A missing LocalQueue means the label points to a queue that does not exist, so the workload is never admitted. If the quota looks free but the reason is still `InsufficientQuota`, check the flavor the workload asks for, and whether its nominal quota is zero in that flavor. Free GPUs on the dashboard do not count when they sit outside the flavor the ClusterQueue uses.
 
@@ -423,11 +317,11 @@ Situation: a PyTorchJob with one Master and three Workers starts. The three Work
 
 What you check first:
 
-1. `kubectl get pods -n llm-training -o wide` (not verified here) to see whether `llm-training-master-0` is Running, and whether it has an IP address.
-2. `kubectl get svc -n llm-training` (not verified here) to confirm that the headless Service exists, and that `CLUSTER-IP` shows `None`.
-3. `kubectl exec <worker-pod> -n llm-training -- nslookup llm-training-master-0` (not verified here) to test whether a Worker can resolve the Master name.
-4. `kubectl exec <worker-pod> -n llm-training -- env | grep -E 'MASTER_ADDR|MASTER_PORT|WORLD_SIZE|RANK'` (not verified here) to read the injected values in each Worker.
-5. `kubectl get networkpolicy -n llm-training` (not verified here) to check whether any policy blocks DNS on port 53, or the rendezvous port 23456.
+1. `kubectl get pods -n llm-training -o wide` to see whether `llm-training-master-0` is Running, and whether it has an IP address.
+2. `kubectl get svc -n llm-training` to confirm that the headless Service exists, and that `CLUSTER-IP` shows `None`.
+3. `kubectl exec <worker-pod> -n llm-training -- nslookup llm-training-master-0` to test whether a Worker can resolve the Master name.
+4. `kubectl exec <worker-pod> -n llm-training -- env | grep -E 'MASTER_ADDR|MASTER_PORT|WORLD_SIZE|RANK'` to read the injected values in each Worker.
+5. `kubectl get networkpolicy -n llm-training` to check whether any policy blocks DNS on port 53, or the rendezvous port 23456.
 
 What the output tells you: if the Master is Pending, the Workers started first, and they are looking for a coordinator that does not exist yet. If `nslookup` fails, the headless Service or the DNS path is wrong, or a policy blocks port 53. If the lookup works, but the connection times out, check the port and the network policy. A duplicate `RANK` value, or a `WORLD_SIZE` that does not match the number of pods, tells you the injected environment is wrong.
 
@@ -439,11 +333,11 @@ Situation: a JobSet with a dataset initializer and a trainer runs overnight. In 
 
 What you check first:
 
-1. `kubectl get jobset -n ml-team-a` (not verified here) and `kubectl describe jobset <name> -n ml-team-a` (not verified here). Read the conditions and the failure reason.
-2. `kubectl get jobs -n ml-team-a` (not verified here) to see each child Job, its replicas and its status. Find the one that failed.
-3. `kubectl logs job/<failed-child-job> -n ml-team-a` (not verified here), or the logs of its failed pod, to find the first error.
-4. `kubectl describe job <failed-child-job> -n ml-team-a` (not verified here) and read the backoff limit and the failed count.
-5. Check the JobSet `spec.failurePolicy`, if one is set, to see which rules the set uses for restarts (not verified here).
+1. `kubectl get jobset -n ml-team-a` and `kubectl describe jobset <name> -n ml-team-a`. Read the conditions and the failure reason.
+2. `kubectl get jobs -n ml-team-a` to see each child Job, its replicas and its status. Find the one that failed.
+3. `kubectl logs job/<failed-child-job> -n ml-team-a`, or the logs of its failed pod, to find the first error.
+4. `kubectl describe job <failed-child-job> -n ml-team-a` and read the backoff limit and the failed count.
+5. Check the JobSet `spec.failurePolicy`, if one is set, to see which rules the set uses for restarts.
 
 What the output tells you: if the trainer's child Job passed its backoff limit, the JobSet treats the whole set as one failure domain. It tears down and recreates every child `replicatedJob`. That is why the initializer restarted, even though it did nothing wrong. If the trainer failed for a short reason, such as a bad path, a single restart is not the answer. The first error in the trainer log is the real cause.
 
@@ -455,12 +349,12 @@ Situation: an MPIJob for an `all_reduce_perf` test has been running for 20 minut
 
 What you check first:
 
-1. `kubectl get mpijob mpi-nccl-test -n mpi-test -o yaml` (not verified here) to confirm `slotsPerWorker`, the Launcher replicas, and the `cleanPodPolicy` value.
-2. `kubectl get pods -n mpi-test -o wide` (not verified here) to see the Launcher and the two Workers, and their node names.
-3. `kubectl logs mpi-nccl-test-launcher -n mpi-test` (not verified here) and read the first ssh error.
-4. `kubectl exec mpi-nccl-test-worker-0 -n mpi-test -- ps aux | grep sshd` (not verified here) to confirm that the SSH server runs in the Worker.
-5. `kubectl exec mpi-nccl-test-launcher -n mpi-test -- cat /etc/mpi/hostfile` (not verified here) to confirm the hostfile names the Workers, with `slots=8` each.
-6. `kubectl describe secret <mpi-ssh-secret> -n mpi-test` (not verified here) to see that the key is present. Do not print the key itself.
+1. `kubectl get mpijob mpi-nccl-test -n mpi-test -o yaml` to confirm `slotsPerWorker`, the Launcher replicas, and the `cleanPodPolicy` value.
+2. `kubectl get pods -n mpi-test -o wide` to see the Launcher and the two Workers, and their node names.
+3. `kubectl logs mpi-nccl-test-launcher -n mpi-test` and read the first ssh error.
+4. `kubectl exec mpi-nccl-test-worker-0 -n mpi-test -- ps aux | grep sshd` to confirm that the SSH server runs in the Worker.
+5. `kubectl exec mpi-nccl-test-launcher -n mpi-test -- cat /etc/mpi/hostfile` to confirm the hostfile names the Workers, with `slots=8` each.
+6. `kubectl describe secret <mpi-ssh-secret> -n mpi-test` to see that the key is present. Do not print the key itself.
 
 What the output tells you: `Connection refused` on port 22 means sshd is not running, or it listens on another port. `Permission denied (publickey)` means the key in the Launcher does not match what the Worker trusts, or the key file mode is wrong. A hostfile that names the wrong host means the DNS name or the Service is wrong. If the Worker image has no OpenSSH server, or runs as a user that cannot bind port 22, the fix belongs in the image or the SecurityContext.
 
@@ -472,11 +366,11 @@ Situation: a 4-node job, with 8 GPUs per node, is admitted by Kueue. Its pods ar
 
 What you check first:
 
-1. `kubectl get pods -n ml-team-a -o wide` (not verified here) to see which pods are Pending and what the events say.
-2. `kubectl describe pod <pending-pod> -n ml-team-a` (not verified here) and read the event. A line such as `Insufficient nvidia.com/gpu` on each node tells you the placement failed on capacity.
-3. `kubectl describe node <node-name>` (not verified here) on several nodes, and read the Allocated resources table. Count the free `nvidia.com/gpu` units on each node.
-4. `kubectl get nodes -L <label-key>` (not verified here) to confirm which nodes carry the flavor labels the job asks for.
-5. Check the scheduler profile in use, with the `schedulerName` field of the pods, to see whether it uses MostAllocated or LeastAllocated bin packing (not verified here).
+1. `kubectl get pods -n ml-team-a -o wide` to see which pods are Pending and what the events say.
+2. `kubectl describe pod <pending-pod> -n ml-team-a` and read the event. A line such as `Insufficient nvidia.com/gpu` on each node tells you the placement failed on capacity.
+3. `kubectl describe node <node-name>` on several nodes, and read the Allocated resources table. Count the free `nvidia.com/gpu` units on each node.
+4. `kubectl get nodes -L <label-key>` to confirm which nodes carry the flavor labels the job asks for.
+5. Check the scheduler profile in use, with the `schedulerName` field of the pods, to see whether it uses MostAllocated or LeastAllocated bin packing.
 
 What the output tells you: if each node has 2 or 3 free GPUs, but no node has the 8 that one pod needs, the free GPUs are fragmented. Admission was correct, because quota counts total GPUs, but placement needs whole nodes. If the scheduler uses LeastAllocated, small jobs have spread across the nodes, and each one holds a few GPUs. That is the common cause of fragmentation.
 

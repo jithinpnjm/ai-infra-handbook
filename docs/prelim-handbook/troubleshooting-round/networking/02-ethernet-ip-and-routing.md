@@ -32,49 +32,6 @@ A tiny example. Your server at 10.23.2.4 wants to talk to 10.23.2.9, which is on
 
 Ethernet was invented at Xerox PARC in the early 1970s and is now the dominant link layer. It defines physical signalling (bits onto copper, fibre or a backplane), media access control (who may transmit and when) and station addressing. The standard is IEEE 802.3, with the 802.1 family (bridging, VLANs, priority flow control) alongside.
 
-#### Shared medium and CSMA/CD
-
-In the original design every host shared one cable and heard everything. Stations used CSMA/CD (Carrier Sense Multiple Access with Collision Detection): transmit only when the wire is idle; if two transmit at once, each detects the collision by listening to its own signal, sends a jam signal, and waits a random back-off (binary exponential back-off) before retrying. The 64-byte minimum frame exists so a sender is still transmitting when a collision from the far end of the cable reaches it.
-
-Today each host has its own link to a switch port, with separate transmit and receive pairs, so both ends send at once: **full duplex**, no collisions, no CSMA/CD. Half duplex survives only as a misconfiguration. A **duplex mismatch** (one side auto-negotiated half, the other forced full) causes late collisions, CRC errors and terrible throughput. The shared medium lives on as the **broadcast domain**, the set of ports that receive each other's broadcasts.
-
-#### What Ethernet does for you, and what it does not
-
-Ethernet does four jobs. It transports frames between stations on one link. It multiplexes traffic by MAC address, EtherType and VLAN tag. It detects errors with a 32-bit CRC (high-speed PHYs add FEC, forward error correction, which fixes small bit errors before the CRC check). It can apply flow control (PAUSE and priority-based PFC frames).
-
-A frame with a bad FCS (frame check sequence, the CRC at the end) is silently discarded, with no retransmission. Ethernet notices damage but does not repair it. The upper layers, such as TCP, notice the missing data and resend it. When troubleshooting a link, first ask whether it is switched and full duplex, in which case there is no collision to chase.
-
-### 2. MAC addresses
-
-A **MAC address** is 48 bits, written as six hex octets such as `52:54:00:12:34:56`. It identifies a network interface, not a host: a server with four NICs has four MACs, and virtual NICs add more.
-
-```text
- octet 1                       octets 1-3                    octets 4-6
- bit 0 (LSB) = I/G             OUI (assigned by IEEE)        NIC-specific (assigned by manufacturer)
-   0 = individual (unicast)    bit 1 = U/L
-   1 = group (multicast)         0 = universally administered (burned-in)
-                                 1 = locally administered (set by software/admin)
- ff:ff:ff:ff:ff:ff  = broadcast (all ones, a group address)
- 01:00:5e:xx:xx:xx  = IPv4 multicast mapping;  33:33:xx:xx:xx:xx = IPv6 multicast mapping
-```
-
-- The first three octets are the **OUI** (organisationally unique identifier) naming the vendor (NVIDIA/Mellanox, Intel, Broadcom). `ip link` shows the address, and an OUI lookup or `/usr/share/ieee-data/oui.txt` translates it, often the quickest clue to what a mystery device on a port is.
-- The least significant bit of the first octet is the **I/G bit** (0 unicast, 1 multicast or broadcast). The next is the **U/L bit** (1 means locally assigned). Virtual NICs from hypervisors and container runtimes usually carry locally administered MACs: `02:`, `52:54:00` (QEMU/KVM), `02:42:` (Docker), `fa:16:3e` (OpenStack).
-- The 46 usable bits give about 7×10¹³ unicast addresses. EUI-64 is a 64-bit format used for IPv6 interface identifiers.
-- A MAC has meaning only on one link or broadcast domain, and routers rewrite it at every hop (the routing part of this chapter explains how). Duplicates, from careless cloning of VMs or NICs or manual assignment, cause intermittent connectivity and **MAC flapping** (a switch keeps relearning the same MAC on different ports).
-- A NIC accepts frames for its own MAC, broadcast, and multicast groups it has joined, using a small hardware filter table. **Promiscuous mode** copies everything (routers, bridges and `tcpdump` use it, at a CPU cost).
-
-```bash
-ip -br link                                  # interface names, state, MACs
-ip link show dev eth0                        # flags: BROADCAST,MULTICAST,UP,LOWER_UP ; link/ether MAC ; mtu
-cat /sys/class/net/eth0/address ; cat /sys/class/net/eth0/addr_assign_type    # 0 = permanent, 3 = set by user
-sudo ip link set dev eth0 address 02:00:00:aa:bb:cc      # change MAC (interface must usually be down)
-ip maddr show dev eth0                       # multicast MAC filters joined
-sudo ip link set dev eth0 promisc on         # (tcpdump does this for you)
-```
-
-Check a MAC before cloning a VM or NIC: a duplicate is the usual cause of MAC flapping.
-
 ### 3. The Ethernet frame
 
 ![Ethernet frame](/img/tr/net-02/01-ethernet-frame.jpg)
@@ -147,10 +104,6 @@ Any design with two paths between switches needs spanning tree, a loop-free desi
 
 Switching forwards on destination MAC and leaves the frame unchanged. Routing strips the L2 header, looks up the destination IP, decrements the TTL and builds a new L2 header for the next hop. You route because it connects dissimilar link types, limits state (L2 tables grow per host, IP prefixes aggregate) and contains broadcast domains (routers do not forward broadcasts). Most data-centre switches are really L3 switches, and modern fabrics push routing down to the top-of-rack switch to avoid large L2 domains.
 
-#### Store-and-forward and cut-through
-
-Two switching styles appear in datasheets. **Store-and-forward** receives the whole frame, checks the FCS, and only then sends it on. It drops corrupt frames but adds the full serialisation delay at every hop. **Cut-through** starts sending as soon as it has read the destination MAC. It is faster, but it cannot drop a corrupt frame before it has left. Most data-centre switches can run in either mode, and the choice shows up when you see CRC errors that appear downstream of a switch rather than on the port that caused them.
-
 ### 5. VLANs and 802.1Q trunks
 
 ![VLANs](/img/tr/net-02/03-vlan.jpg)
@@ -162,15 +115,6 @@ Two switching styles appear in datasheets. **Store-and-forward** receives the wh
 In simple words, a VLAN is a label on a frame that says "this belongs to network number N". One physical switch can then carry several separate networks, and frames from one VLAN never reach the ports of another VLAN unless a router joins them.
 
 Think of one office building with one set of cables. A VLAN is like a colour of name badge. Only people wearing the same colour can talk in the same room, even though they share the building.
-
-#### How the tag works
-
-A VLAN-tagged frame carries a 4-byte **802.1Q tag** inserted after the source MAC. The tag holds three fields:
-
-- **TPID** (tag protocol identifier), always `0x8100`. This is the EtherType value that tells the receiver a tag follows.
-- **PCP** (priority code point), 3 bits for the 802.1p priority. Switches use it for QoS queues and it is one of the inputs to PFC.
-- **DEI** (drop eligible indicator), 1 bit. It marks a frame that may be dropped first when a queue is full.
-- **VID** (VLAN identifier), 12 bits. It gives 4096 values, but `0` and `4095` are reserved, so the usable range is `1` to `4094`.
 
 #### Access ports and trunk ports
 
@@ -201,38 +145,6 @@ Hosts address packets with IP but send frames with MAC, so something must transl
 Before sending, the host ANDs its own address and the destination with its subnet mask. If the results match, the destination is on-link and the host ARPs for it directly. Otherwise it sends the frame to the default gateway's MAC.
 
 A wrong mask breaks this in either direction. Too wide: the host treats off-link addresses as on-link and ARPs for them, nobody answers, and you get "no route to host". Too narrow: on-link traffic goes to the router instead, which works but is inefficient and may trigger ICMP redirects.
-
-#### IPv4 ARP (Address Resolution Protocol)
-
-An ARP request is an Ethernet broadcast: "who has 203.0.113.12? tell 203.0.113.10". The owner replies unicast with its MAC, and the requester stores the mapping in the ARP cache (Linux calls it the neighbour table). Other hosts that see the request may also learn the sender's mapping.
-
-An ARP packet is 28 bytes after the Ethernet header (EtherType 0x0806):
-
-```text
-ARP packet (28 bytes after the Ethernet header, EtherType 0x0806):
- hardware type (Ethernet=1) | protocol type (IPv4=0x0800) | HLEN 6 | PLEN 4 | opcode (1=request, 2=reply)
- sender MAC | sender IP | target MAC (00:00:.. in request) | target IP
-```
-
-In a request the target MAC is `00:00:..` because the requester does not know it yet.
-
-- **Cache entries age out.** Linux entry states: `INCOMPLETE` (request sent), `REACHABLE` (confirmed recently, about 30 s), `STALE` (usable but revalidated on use), `DELAY` and `PROBE` (the unicast probes that follow), `FAILED` (resolution did not succeed), plus `PERMANENT` and `NOARP`. Timing is controlled by `base_reachable_time_ms` and `gc_stale_time` under `/proc/sys/net/ipv4/neigh/<if>/`. A shorter timeout reacts faster to moves, a longer one cuts ARP chatter.
-- **Gratuitous ARP** is an unrequested announcement (sender IP equals target IP). It updates neighbours' caches and switch tables at once after a failover or VM migration (VRRP, keepalived, load balancers, live-migrated VMs), and works as duplicate address detection: if somebody replies, the address is in use (`arping -D`).
-- **Proxy ARP** means a router answers ARP requests on behalf of hosts it can reach. Most systems disable it. It appears in legacy subnetting, cloud network emulation and some Kubernetes CNIs, and it hides misconfigured masks and enlarges ARP tables.
-- **Security.** ARP has no authentication, so spoofing or poisoning can redirect traffic. Defences: dynamic ARP inspection and DHCP snooping on switches, static entries for critical hosts, 802.1X, private VLANs.
-- **Scale.** The neighbour table has size limits (`net.ipv4.neigh.default.gc_thresh1/2/3`, defaults 128, 512, 1024). In large flat networks, or on Kubernetes nodes and routers with many peers, the kernel logs "neighbour table overflow", and you raise the limits.
-
-```bash
-ip neigh show                                   # table with states
-ip -s neigh show ; ip neigh show nud stale      # filter by state; counters
-sudo ip neigh add 10.0.0.9 lladdr 02:00:00:00:00:09 dev eth0 nud permanent      # static entry (rarely needed)
-sudo ip neigh del 10.0.0.9 dev eth0 ; sudo ip neigh flush dev eth0
-sudo arping -I eth0 10.0.0.1 -c 3               # who has / reply; round-trip at L2
-sudo arping -D -I eth0 -c 2 10.0.0.15           # duplicate address detection for MY address
-sudo arp-scan -l                                # enumerate the local segment (needs arp-scan)
-sudo tcpdump -nn -e -i eth0 arp                 # watch requests/replies
-sysctl net.ipv4.neigh.default.gc_thresh{1,2,3}
-```
 
 #### Reading `ip neigh`
 
@@ -296,54 +208,6 @@ In simple words, link aggregation joins several physical links into one logical 
 
 A **bond** is the Linux name for the logical link. A **bond member** is one physical NIC inside the bond. **LACP** (Link Aggregation Control Protocol, IEEE 802.3ad) is the protocol the host and the switch use to agree on which links form the group.
 
-#### Bonding modes
-
-- **active-backup** (mode 1): one link carries traffic, and the others wait. When the active link fails, another takes over. No switch configuration is needed. This is the safest mode for management networks.
-- **balance-rr** (mode 0): round-robin, packets spread across links. Packets of one flow can arrive out of order, which hurts TCP.
-- **802.3ad / LACP** (mode 4): both ends negotiate an aggregation group, and the switch needs a matching port-channel. Traffic is spread by a hash of each flow, so packets of one flow stay in order.
-- **balance-xor** (mode 2) and **balance-tlb** (mode 5) and **balance-alb** (mode 6): hash-based or adaptive variants that need no LACP negotiation.
-
-The hash policy, set with `xmit_hash_policy` (`layer2`, `layer2+3` or `layer3+4`), decides which fields pick a member link. Layer 3+4 hashes the IP addresses and ports, which spreads flows best.
-
-#### What one flow gets
-
-With LACP, one TCP connection or one RDMA queue pair is hashed onto one member link. Its speed is capped at that one link's speed, even when the bond has four links. The total bandwidth grows only when many flows are running at once. This surprises people who expect a single large transfer to use the whole bond. If one big copy seems stuck at 25 Gb/s on a 100 Gb/s bond, check whether it is one flow.
-
-#### Configuring a bond on Ubuntu
-
-```yaml
-# /etc/netplan/61-bond.yaml   (apply: sudo netplan try; sudo netplan apply)
-network:
-  version: 2
-  ethernets:
-    ens1f0: {}
-    ens1f1: {}
-  bonds:
-    bond0:
-      interfaces: [ens1f0, ens1f1]
-      addresses: [10.20.0.45/24]
-      parameters:
-        mode: 802.3ad
-        lacp-rate: fast
-        mii-monitor-interval: 100
-        transmit-hash-policy: layer3+4
-```
-
-The switch side needs a port-channel with a matching LACP mode. If the host says `active` and the switch says `passive`, the group forms. If the host uses LACP and the switch port is a plain access port, one side stays down or the port flaps.
-
-```bash
-cat /proc/net/bonding/bond0          # mode, MII status per member, LACP partner MAC, aggregator ID
-ip -d link show bond0                 # bond mode and hash policy
-ethtool bond0                         # speed and link state of the bond
-ip -br link                           # members should show as UP and SLAVE/MASTER
-```
-
-In `/proc/net/bonding/bond0`, check three things. Each member should say `MII Status: up`. The `Partner Mac Address` should not be `00:00:00:00:00:00`, because that means LACP did not form. The `Aggregator ID` should be the same for every member that should be in the group.
-
-### 9. Practical L2 summary: what each layer answers
-
-In plain words, each layer answers one question. Frame and MAC: which card on this link should receive it. Switch table: which port leads to that card. VLAN: which network the frame belongs to. ARP: which MAC holds this IP on this link. Bond: which physical wire carries it. When a link problem looks confusing, ask these questions one layer at a time. The first layer that gives a wrong answer is the one to fix.
-
 ### How it fails
 
 In simple words, these are the layer 2 failures seen most often, with the cause and the fix for each.
@@ -359,22 +223,6 @@ In simple words, these are the layer 2 failures seen most often, with the cause 
 9. **Intermittent failures on a multi-NIC server.** A second NIC answers ARP for an address that belongs to the first. Apply `arp_ignore=1` and `arp_announce=2` and check the switch MAC table.
 10. **Kernel logs "neighbour table overflow".** The L2 domain is large and `gc_thresh` values are too small for the number of peers. Raise the thresholds.
 
-### 10. Failure modes and diagnosis
-
-| Symptom | Likely cause | First checks |
-|---|---|---|
-| Link down / flapping | Cable, optic, seating, dirty fibre, speed/FEC mismatch, power, switch port | `ethtool`, `dmesg -T`, `carrier_changes`, `ethtool -m` (DOM), swap cable/optic |
-| Link up at lower speed | Cable/optic rated lower, lane failure, auto-neg limits, switch config | `ethtool eth0`, `ethtool -m`, switch port status |
-| CRC / FEC errors, slow throughput | Dirty/marginal fibre, bad DAC, bent fibre, wrong cable type, EMI | Counters over time, clean connectors, replace |
-| Duplex mismatch | One side forced, the other auto | `ethtool`, late collision/runt counters |
-| Intermittent connectivity, "works for some hosts" | Duplicate IP/MAC, MAC flapping, ARP cache poisoning, stale ARP after failover | `arping -D`, `ip neigh`, switch MAC-flap logs, `tcpdump arp` |
-| "No route to host" on local subnet | ARP unanswered: host down, wrong VLAN, port security, filter, wrong mask | `ip neigh` shows FAILED/INCOMPLETE, `tcpdump arp` both ends |
-| Network melts down | L2 loop / broadcast storm | Switch CPU/port rates, STP topology changes, `tcpdump -c` shows repeating broadcasts, unplug suspicious links |
-| Large frames dropped | MTU mismatch on some hop | `ping -M do -s 8972`, switch MTU configs, `ip link` |
-| Wrong NIC answers | Linux weak-host ARP on multi-NIC host | `arp_ignore`/`arp_announce`, `ip neigh` on peers, switch MAC table |
-| RDMA retransmits / stalls | Lossy class, PFC/ECN missing, congestion, pause storm | Switch PFC counters, `ethtool -S` pause/ECN counters, topology |
-| Neighbour table overflow messages | Large L2 domain, small gc_thresh | `dmesg`, raise `gc_thresh*` |
-
 ### 11. Common mistakes
 
 - Treating link-up as healthy and ignoring FEC and CRC counters and flap counts. A link can be up and still losing bits.
@@ -387,52 +235,7 @@ In simple words, these are the layer 2 failures seen most often, with the cause 
 - Building an LACP bond without a matching switch port-channel, or expecting one flow to use every member link.
 - Treating Wi-Fi's nominal PHY rate as throughput.
 
-### 12. Interview angles
-
-- "Walk through how a switch forwards a frame; what happens with an unknown destination?"
-- "What is the difference between a collision domain and a broadcast domain?"
-- "Explain ARP. What is gratuitous ARP and when is it used? What is proxy ARP?"
-- "How does IPv6 replace ARP? What is DAD and SLAAC? Why solicited-node multicast?"
-- "A server has two NICs on the same subnet and traffic is asymmetric. Why? How do you fix it?" (`arp_ignore/announce`, policy routing.)
-- "A 400G link is up at 100G. How do you diagnose?" (cable/optic/lane/FEC/negotiation.)
-- "Why is there no TTL in Ethernet and what does that imply?" (L2 loops/storms, STP.)
-- "What makes RoCE need a lossless Ethernet configuration, and what can go wrong?"
-- "A bond of four 100G links gives one transfer only 100G. Why, and how do you get more?" (one flow per hash, many flows.)
-
 ### Checkpoint questions (20)
-
-<details>
-<summary>1. How did CSMA/CD work on shared coaxial Ethernet, why is the minimum frame 64 bytes, and why is CSMA/CD unused on modern switched links?</summary>
-
-Stations listened before transmitting. On a collision they sent a jam signal and backed off a random binary-exponential delay. The `64`-byte minimum ensures the sender is still transmitting when a collision from the far end returns. Modern Ethernet uses switched, point-to-point, **full-duplex** links with separate TX and RX paths, so collisions cannot occur.
-</details>
-
-<details>
-<summary>2. Decode the structure of a 48-bit MAC address (`OUI`, `I/G` bit, and `U/L` bit).</summary>
-
-The first 3 octets are the IEEE-assigned **OUI** (vendor), the last 3 the interface serial number. In the first octet, bit 0 is the **`I/G` bit** (`0` unicast, `1` multicast or broadcast such as `ff:ff:ff:ff:ff:ff`) and bit 1 is the **`U/L` bit** (`0` burned-in, `1` locally administered, as with `52:54:00:...` in QEMU).
-</details>
-
-<details>
-<summary>3. List the fields of an Ethernet II frame in wire order and state why the Destination MAC comes before the Source MAC.</summary>
-
-7-byte Preamble, 1-byte `SFD` (`0xAB`), 6-byte Destination MAC, 6-byte Source MAC, optional 4-byte `802.1Q` tag (`0x8100`), 2-byte EtherType, 46–1500-byte Payload, 4-byte `FCS` (CRC-32), then the 12-byte Inter-Frame Gap. The destination comes early so a NIC or cut-through switch ASIC can decide after 6 bytes whether to accept or forward.
-</details>
-
-<details>
-<summary>4. What happens when a NIC or switch detects a Frame Check Sequence (`FCS`) CRC-32 error, and how does `RS-FEC` interact with it on 50G/100G-per-lane links?</summary>
-
-Ethernet has no L2 NAK or retransmission: the frame is dropped silently and `rx_crc_errors` rises. On `50G`/`100G`-per-lane **PAM4** links, Reed-Solomon FEC (**RS-FEC**) corrects bit errors before the `FCS` check. Watch both: corrected codewords warn that an optic or cable is degrading, and uncorrected ones become drops.
-</details>
-
-<details>
-<summary>5. Decode the Ethernet standard names `25GBASE-SR`, `100GBASE-CR4`, `400GBASE-DR4`, and `400GBASE-LR4`, and name the transceiver form factors.</summary>
-
-- `25GBASE-SR`: `25 Gb/s`, one NRZ lane, short-reach `850 nm` multi-mode fibre, `100 m` on `OM4`, SFP28.
-- `100GBASE-CR4`: `100 Gb/s`, four `25G` NRZ lanes on passive twinax `DAC`, `3–5 m`, QSFP28.
-- `400GBASE-DR4`: `400 Gb/s`, four `100G` PAM4 lanes on parallel single-mode fibre, `500 m`, QSFP-DD or OSFP.
-- `400GBASE-LR4`: `400 Gb/s` using WDM over duplex single-mode fibre, `10 km`, QSFP-DD or OSFP.
-</details>
 
 <details>
 <summary>6. Which Linux commands inspect a NIC's negotiated speed, FEC counters, optical transceiver DOM power/temperature, link flap count, and connected switch port?</summary>
@@ -453,33 +256,9 @@ On a full-duplex switch every port is its own collision-free link, while the **b
 </details>
 
 <details>
-<summary>9. Compare Store-and-Forward switching with Cut-Through switching, and calculate the serialization delay of a `1500`-byte frame at `100 Gb/s` versus `1 Gb/s`.</summary>
-
-**Store-and-forward** buffers the whole frame and checks the `FCS` before forwarding (drops corrupt frames, adds full serialisation delay per hop). **Cut-through** forwards once it reads the destination MAC (about `300 ns–1 µs` regardless of size) but cannot drop a corrupt frame beforehand. A `1500`-byte frame is `12,000` bits: **`120 ns`** at `100 Gb/s`, **`12 µs`** at `1 Gb/s`.
-</details>
-
-<details>
-<summary>10. What are the four steps of packet movement inside a network device, and how do Virtual Output Queues (`VOQ`s) and `iSLIP` prevent Head-of-Line (`HOL`) blocking?</summary>
-
-(1) Clock bits off the wire into an RX ring buffer, (2) look up the header in the `FDB` or `FIB` and apply policy, (3) move the packet across the crossbar or shared-memory fabric to the egress port, (4) schedule it through `QoS` queues and clock it out of the TX ring. With one FIFO per input, a head packet waiting for a congested output blocks everything behind it (**HOL blocking**). **VOQs** keep a separate queue per destination at every input, and **iSLIP** iteratively matches them across the crossbar.
-</details>
-
-<details>
-<summary>11. What are the four general patterns for interlayer identifier discovery?</summary>
-
-(1) **Static or well-known configuration** (`/etc/hosts`, `/etc/services`); (2) a **central mapping database with a query protocol** (`DNS`, `DHCP`); (3) **direct peer advertisement or query on the link** (`ARP`, `NDP`); (4) **algorithmic calculation** of one identifier from the other (IPv6 EUI-64, multicast MAC `33:33:...`).
-</details>
-
-<details>
 <summary>12. How does a host decide whether to ARP for the destination IP itself or for its default gateway, and what happens if its subnet mask is too wide or too narrow?</summary>
 
 It ANDs its own IP and the destination with the mask. A match means ARP for the destination directly, otherwise ARP for the default gateway. A mask too wide (`/16` instead of `/24`) makes off-subnet hosts look on-link, nobody replies, and you get `No route to host` (unless the router runs Proxy ARP).
-</details>
-
-<details>
-<summary>13. What are Gratuitous ARP and Proxy ARP, and when is each used?</summary>
-
-**Gratuitous ARP** is an unprompted announcement (`sender IP == target IP`), sent when an interface comes up or a virtual IP fails over (`VRRP`, `keepalived`) so peers and switches update caches at once, and before binding an IP to detect duplicates (`arping -D`). **Proxy ARP** is a router answering ARP on behalf of hosts on another subnet, so senders without a proper route can still reach them.
 </details>
 
 <details>
@@ -492,36 +271,6 @@ It ANDs its own IP and the destination with the mask. A match means ARP for the 
 <summary>15. Why does Linux's default weak-host ARP model cause trouble on multi-NIC GPU servers, and how do `arp_ignore=1` and `arp_announce=2` fix it?</summary>
 
 With the defaults (`0`, `0`), IPs belong to the host, so `eth0` will answer an ARP request for `eth1`'s IP using `eth0`'s MAC. `arp_ignore=1` replies only if the target IP is on the incoming interface, and `arp_announce=2` makes requests use the best source address of the outgoing interface. With `rp_filter=2` and policy routing, each rail NIC is isolated cleanly.
-</details>
-
-<details>
-<summary>16. Name the five ICMPv6 Neighbor Discovery (`NDP`) message types (`133`–`137`) and explain why Solicited-Node Multicast (`ff02::1:ffXX:XXXX`) is better than broadcast ARP.</summary>
-
-- `133` **Router Solicitation**, to `ff02::2` (all routers).
-- `134` **Router Advertisement**, to `ff02::1` (all nodes): prefixes, `A`/`M`/`O` flags, gateway lifetime, MTU.
-- `135` **Neighbor Solicitation**: MAC lookup, DAD, reachability.
-- `136` **Neighbor Advertisement**: the MAC reply.
-- `137` **Redirect**.
-
-An `NS` goes to `ff02::1:ffXX:XXXX` and multicast MAC `33:33:ff:XX:XX:XX`, built from the low 24 bits of the target address, so NIC hardware filters on most hosts ignore it. A broadcast would disturb every host in the VLAN.
-</details>
-
-<details>
-<summary>17. How does an IPv6 host form a link-local address (`fe80::/64`), run Duplicate Address Detection (`DAD`), and configure a global address via `SLAAC`?</summary>
-
-It combines `fe80::/64` with a 64-bit interface identifier: modified EUI-64 from its MAC (flip the U/L bit, insert `ff:fe`) or an RFC 7217 privacy hash. **DAD** sends a Neighbor Solicitation from `::` to the address's solicited-node group, and no `NA` means the address is unique. When a Router Advertisement arrives with the `A` flag on a `/64` prefix, the host combines the prefix with its interface ID: **SLAAC**.
-</details>
-
-<details>
-<summary>18. Why does 802.11 Wi-Fi use `CSMA/CA` with explicit ACKs (and optional `RTS/CTS`) instead of `CSMA/CD`?</summary>
-
-A radio's own signal overwhelms its receiver, so it cannot detect collisions while sending, and the **hidden node problem** means stations A and C can reach AP B but not each other. So 802.11 uses collision avoidance with random back-off, requires a link-layer **ACK** for every unicast frame, and can optionally exchange short `RTS`/`CTS` reservation frames.
-</details>
-
-<details>
-<summary>19. What Layer 2 features are required on an Ethernet fabric carrying RoCE v2?</summary>
-
-A **lossless queue** on every NIC and switch port: **Priority Flow Control (`PFC`, 802.1Qbb)** on the RDMA priority (for example 3) so a congested receiver pauses the sender, plus **`ECN`** marking with `DCQCN`. Also consistent **DSCP-to-PCP trust and mapping**, an end-to-end jumbo MTU (`4096` RDMA MTU inside `9000` Ethernet MTU), and tuned switch buffer headroom.
 </details>
 
 <details>
@@ -571,102 +320,11 @@ The AND keeps the bits where the mask is 1, like a stencil over the address.
 
 In a normal subnet the all-zeros host part is the **network address** and the all-ones host part is the **directed broadcast address**, so *h* host bits give 2^h − 2 usable addresses (a /24 has 254). Exceptions: a **/31** is a point-to-point link under RFC 3021 with 2 usable addresses and no network or broadcast, and a **/32** is a single host route (loopbacks and service addresses). Clouds add reservations (GCP reserves the first two and last two addresses of each primary range), so check your provider before sizing a subnet.
 
-#### Fast subnetting: the block-size method
-
-For a prefix from /24 to /30 the split falls in the last octet. The block size is 256 minus the mask octet (also 2^(32 − p)). Subnets start at multiples of the block size, so the network address is the largest multiple at or below the host octet, and the broadcast is the next network minus 1.
-
-Example `192.168.10.77/27`: mask 255.255.255.224, block size 32, multiples 0, 32, 64, 96. The host octet 77 falls in the 64 block, so network 192.168.10.64, broadcast 192.168.10.95, usable .65 – .94 (30 hosts).
-
-For /8 to /23, apply the same idea to the octet where the split happens, keeping earlier octets and zeroing later ones. Example `172.20.133.9/21`: mask 255.255.248.0, third-octet block size 8, and 133 falls in the 128 block. Network 172.20.128.0, next network 172.20.136.0, broadcast 172.20.135.255, usable 172.20.128.1 – 172.20.135.254 (2^11 − 2 = 2,046 hosts).
-
-#### Worked examples: /24, /26 and /20
-
-Three more examples, worked the same way. Find the block size, find the block that holds the host octet, then read off the rest.
-
-- **/24, `10.7.9.130/24`.** The split is in the third octet, and the mask is 255.255.255.0. Only the last octet is for hosts, so the block size in the last octet is 256. The network is `10.7.9.0` and the broadcast is `10.7.9.255`. Usable hosts are `10.7.9.1` to `10.7.9.254`, which is 254 hosts.
-- **/26, `10.10.4.200/26`.** The mask is 255.255.255.192, so the block size in the last octet is 64 (256 − 192). The blocks start at 0, 64, 128 and 192. The host octet 200 falls in the 192 block. The network is `10.10.4.192`, the broadcast is `10.10.4.255`, and usable hosts are `10.10.4.193` to `10.10.4.254`, which is 62 hosts (2^6 − 2).
-- **/20, `10.8.48.9/20`.** The mask is 255.255.240.0, so the split is in the third octet with block size 16 (256 − 240). The blocks start at 0, 16, 32, 48 and so on. The third octet 48 falls in the 48 block (48 to 63). The network is `10.8.48.0`, the broadcast is `10.8.63.255`, and usable hosts run from `10.8.48.1` to `10.8.63.254`, which is 4094 hosts (2^12 − 2).
-
-#### Reference table
-
-Each extra prefix bit halves the number of addresses.
-
-| Prefix | Mask | Addresses | Usable hosts | Typical use |
-|---|---|---|---|---|
-| /8 | 255.0.0.0 | 16,777,216 | 16,777,214 | Large private block (10/8) |
-| /12 | 255.240.0.0 | 1,048,576 | 1,048,574 | 172.16/12 private |
-| /16 | 255.255.0.0 | 65,536 | 65,534 | VPC, large site, pod range |
-| /20 | 255.255.240.0 | 4,096 | 4,094 | Large subnet, GKE node subnet |
-| /21 | 255.255.248.0 | 2,048 | 2,046 | |
-| /22 | 255.255.252.0 | 1,024 | 1,022 | |
-| /23 | 255.255.254.0 | 512 | 510 | |
-| /24 | 255.255.255.0 | 256 | 254 | Classic LAN/rack subnet |
-| /25 | 255.255.255.128 | 128 | 126 | |
-| /26 | 255.255.255.192 | 64 | 62 | |
-| /27 | 255.255.255.224 | 32 | 30 | |
-| /28 | 255.255.255.240 | 16 | 14 | |
-| /29 | 255.255.255.248 | 8 | 6 | Small server group |
-| /30 | 255.255.255.252 | 4 | 2 | Legacy point-to-point |
-| /31 | 255.255.255.254 | 2 | 2 (RFC 3021) | Point-to-point |
-| /32 | 255.255.255.255 | 1 | 1 | Loopback / host route |
-
-The **wildcard mask** is the inverse of the subnet mask (used in OSPF `network` statements and ACLs): /24 is 0.0.0.255, /27 is 0.0.0.31.
-
 #### Same subnet or not?
 
 Two addresses share a subnet when `(A AND mask) == (B AND mask)`. Example: `10.20.37.130` against `10.20.36.0/22`. The third-octet mask is 252, block size 4, so the network covers third-octet values 36 to 39 (10.20.36.0 to 10.20.39.255). 37 is inside, but `10.20.40.1` (third octet 40) is outside.
 
 Every host runs this check for every packet to decide between sending directly (ARP) or to the gateway (see the Ethernet part and the routing part of this chapter). If two hosts are on different subnets with no router between them, they cannot talk.
-
-### 2. VLSM, supernetting and summarisation
-
-Groups of different sizes should not all get the same size block. **VLSM** (variable-length subnet masks) matches each subnet to its need. Four rules: allocate the largest subnets first, align each subnet at a multiple of its block size, never overlap, and keep contiguous free space for growth.
-
-Example: divide `10.50.0.0/22` (1,024 addresses, 10.50.0.0 to 10.50.3.255) for A with 400 hosts, B 200, C 100, D 50, and E two point-to-point links. For each, the smallest power of two that holds the need:
-
-- A: 512 addresses, `/23`: `10.50.0.0/23` (10.50.0.0 – 10.50.1.255).
-- B: 256, `/24`: `10.50.2.0/24`.
-- C: 128, `/25`: `10.50.3.0/25` (.0 – .127).
-- D: 64, `/26`: `10.50.3.128/26` (.128 – .191).
-- E: two `/31`s `10.50.3.192/31` and `10.50.3.194/31` (or /30s). `10.50.3.196 – .255` stays free for growth.
-
-**Summarisation** replaces several contiguous, aligned prefixes with one shorter prefix. `192.168.4.0/24` to `192.168.7.0/24` have third-octet values 4 to 7, a block of four starting at a multiple of four, so they become `192.168.4.0/22`. But `192.168.5.0/24` and `192.168.6.0/24` cannot become one /23, because 5 is not a multiple of 2 (a /23 would be 192.168.4.0/23 or 192.168.6.0/23). To find a summary, write the third octets in binary, count shared leading bits, and add the bits from earlier octets.
-
-Summarisation shrinks routing tables and hides churn, which is why address plans are hierarchical (a region gets a /12, a site a /16, a rack a /24). A fragmented plan cannot be summarised and costs forwarding-table entries. BGP in data centres relies on rack and pod prefixes that aggregate cleanly. Longest-prefix match, the opposite rule, makes the more specific route win (covered in the routing part below).
-
-```bash
-ipcalc 10.50.0.0/22                    # (package ipcalc/sipcalc) network, broadcast, ranges, wildcard
-sipcalc 10.50.3.128/26
-python3 - <<'EOF'
-import ipaddress as ip
-n = ip.ip_network("10.50.0.0/22")
-print(list(n.subnets(new_prefix=24)))                       # split
-print(list(ip.collapse_addresses([ip.ip_network(f"192.168.{i}.0/24") for i in range(4,8)])))   # summarise
-a = ip.ip_interface("172.20.133.9/21"); print(a.network, a.network.broadcast_address, a.network.num_addresses - 2)
-print(ip.ip_address("10.20.37.130") in ip.ip_network("10.20.36.0/22"))
-print(ip.ip_network("10.0.0.0/8").address_exclude(ip.ip_network("10.1.0.0/16")).__next__())
-EOF
-```
-
-When you design a plan, number racks and pods so each level summarises with one prefix.
-
-### 3. Special-purpose IPv4 ranges
-
-Recognise these on sight (169.254.x.x in a log means "this host failed to get an address").
-
-| Range | Meaning | Notes |
-|---|---|---|
-| `0.0.0.0/8` | "This network"; `0.0.0.0` = unspecified/any | `0.0.0.0` as a listen address = all interfaces; as a route = default |
-| `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` | **Private (RFC 1918)** | Not routable on the public Internet; reused by everyone, so overlaps are common |
-| `100.64.0.0/10` | **Shared address space / CGNAT (RFC 6598)** | Used by ISPs and by some clouds and Kubernetes designs to avoid RFC 1918 clashes |
-| `127.0.0.0/8` | **Loopback** | Entire /8 is the host itself; `127.0.0.1` conventionally; systemd-resolved stub on `127.0.0.53` |
-| `169.254.0.0/16` | **Link-local (APIPA)** | Self-assigned when DHCP fails; cloud metadata server `169.254.169.254` |
-| `192.0.0.0/24`, `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` | Documentation (TEST-NET) | Use in examples; never on real networks |
-| `198.18.0.0/15` | Benchmarking | Used in test labs |
-| `224.0.0.0/4` | **Multicast** | `224.0.0.1` all hosts, `224.0.0.5/6` OSPF, `224.0.0.18` VRRP, `239/8` administratively scoped |
-| `240.0.0.0/4` | Reserved (Class E) | `255.255.255.255` = limited broadcast |
-
-Use RFC 1918 space for nodes and fabrics, and never let ranges overlap if they might ever be connected (on-prem networks, VPNs, cloud VPCs and peerings, Kubernetes pod and service CIDRs, container bridge defaults, labs). Docker's default 172.17.0.0/16 can clash with corporate use of 172.16/12. Keep a central address registry (IPAM: NetBox, phpIPAM, Infoblox, cloud IPAM), and check every new range against VPN and peering plans.
 
 ### 4. NAT, briefly
 
@@ -679,12 +337,6 @@ IPv4 space ran out, so private networks share public addresses: many hosts share
 IPv6 was designed in the 1990s because IPv4 ran out of room. It has 128-bit addresses (3.4 × 10³⁸), a simpler header, no in-network fragmentation, Neighbor Discovery and multicast instead of ARP and broadcast (see the Ethernet part), built-in autoconfiguration (SLAAC) and restored end-to-end addressing, so NAT is unnecessary.
 
 Most deployments run **dual-stack** (IPv4 and IPv6 side by side), with applications choosing (Happy Eyeballs). AI clusters mostly run IPv4 internally today, but IPv6 is becoming a requirement: large Kubernetes clusters can run out of IPv4 pod space, public-sector mandates exist, and some back-ends are IPv6-only.
-
-#### Notation
-
-Write eight 16-bit groups (hextets) of four hex digits separated by colons: `2001:0db8:0a0b:12f0:0000:0000:0000:8b6e`. Two compression rules: drop leading zeros in each group (`0db8` becomes `db8`), and replace one longest run of all-zero groups with `::` (only once per address, or the count would be ambiguous). The example becomes `2001:db8:a0b:12f0::8b6e`.
-
-Prefixes use CIDR style (`2001:db8:a0b:12f0::/64`). In a URL wrap a literal address in brackets (`http://[2001:db8::10]:8080/`) so colons are not read as the port separator. A link-local address needs an interface scope (`fe80::1%eth0`). To see the full form: `python3 -c "import ipaddress as i; print(i.ip_address('2001:db8::1').exploded)"`.
 
 #### Address types
 
@@ -702,10 +354,6 @@ Prefixes use CIDR style (`2001:db8:a0b:12f0::/64`). In a URL wrap a literal addr
 
 There is **no broadcast** in IPv6, multicast does that job.
 
-#### Global and link-local addresses
-
-Every IPv6 host normally has at least two addresses. The **global unicast** address works across the Internet (`2000::/3`, so it starts with 2 or 3). The **link-local** address works only on the local link: always `fe80::/10`, then an all-zero 54-bit network ID and a 64-bit interface ID, so every link-local address sits in `fe80::/64`. In `ip -6 address show`, `scope link` is link-local and `scope global` is the Internet-facing address.
-
 #### Structure and the /64 convention
 
 A global unicast address has a routing prefix, a subnet ID and a 64-bit interface ID:
@@ -721,17 +369,6 @@ Providers hand out prefixes in layers: a /32 to a provider network, a /48 to a s
 
 The interface ID can be set by hand (`::1`, `::10`), built by **EUI-64** from the MAC (flip the U/L bit and insert `ff:fe`; for `52:54:00:12:34:56`, 0x52 becomes 0x50, giving `5054:00ff:fe12:3456`), **stable privacy** hash-based per network (RFC 7217, the common Linux default), **temporary privacy** addresses rotating for outgoing connections (RFC 4941), or DHCPv6.
 
-#### SLAAC, DAD and Router Advertisements
-
-In simple words, SLAAC (stateless address autoconfiguration) lets a host build its own global address without a DHCP server. The router does the announcing, and the host does the rest.
-
-1. The router sends a Router Advertisement (type 134) to `ff02::1`, with the prefix, such as `2001:db8:100:1::/64`, and the `A` flag that says "use this prefix for SLAAC".
-2. The host takes the prefix and adds its own 64-bit interface ID, as set by EUI-64 or a privacy hash. That gives its global address.
-3. Before the host uses the address, it runs **Duplicate Address Detection (DAD)**. It sends a Neighbor Solicitation from `::` to the address's solicited-node group. If nobody answers, the address is unique and becomes usable. If someone answers, the address is marked `dadfailed` and the host does not use it.
-4. The host also learns its default router from the same advertisement. The router's source address is a link-local `fe80::` address, which is why the default route points at it.
-
-Two useful commands follow from this. `ip -6 addr show` shows an address with the flag `tentative` while DAD runs, and `dadfailed` if it lost. `rdisc6 eth0` (from the `ndisc6` package) sends a solicitation and prints the advertised prefixes. A host with a link-local address but no global address usually has no Router Advertisement reaching it, or its `accept_ra` setting is off.
-
 #### Configuration and inspection
 
 ```bash
@@ -744,49 +381,7 @@ ping -6 -c3 2001:db8:100:1::1 ; ping -6 -c3 fe80::1%eth0
 
 A default route with a link-local next hop needs `dev`, because a link-local address means nothing without its interface. Shortcuts: pinging `ff02::1%eth0` reaches every node on the link, and `getent ahostsv6 name` checks how a name resolves over IPv6. On a dual-stack host, check the /64 and the link-local address before blaming the application.
 
-#### Running IPv4 and IPv6 side by side
-
-In a dual-stack network the two protocols are independent, like two postal systems serving the same house. The application decides which to use (a browser chooses at connect time), and an old IPv4-only application has no IPv6 by default. Layers above the network layer are unchanged, so adding IPv6 to code is small, and most important applications support it. Check both families with `ip -4 address show` and `ip -6 address show`.
-
 ### 6. The IP headers
-
-#### IPv4 header (20 bytes minimum)
-
-```text
- 0                   1                   2                   3
- 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|Version|  IHL  |    DSCP   |ECN|         Total Length          |
-+-------+-------+-----------+---+-----+-------------------------+
-|        Identification         |Flags|     Fragment Offset     |
-+---------------+---------------+-----+-------------------------+
-|      TTL      |   Protocol    |        Header Checksum          |
-+---------------+---------------+---------------------------------+
-|                       Source Address                            |
-+-----------------------------------------------------------------+
-|                    Destination Address                          |
-+-----------------------------------------------------------------+
-|                    Options (rare) ...                           |
-```
-
-- **Version** is 4. **IHL** is the header length in 32-bit words (5 means 20 bytes).
-- **DSCP** is a 6-bit QoS code point. **ECN** is 2 bits for explicit congestion notification: 00 not-ECT, 01 or 10 ECT, 11 CE. **Total Length** can reach 65,535 bytes.
-- **Identification, Flags and Fragment Offset** handle fragmentation (Flags hold DF, Don't Fragment, and MF, More Fragments).
-- **TTL** drops by one at each router; at 0 the router drops the packet and sends ICMP Time Exceeded. This is how `traceroute` finds each hop.
-- **Protocol** names the payload: 6 TCP, 17 UDP, 1 ICMP, 47 GRE, 50 ESP, 89 OSPF.
-- The **header checksum** is recomputed at every hop because the TTL changes.
-
-#### IPv6 header (40 bytes, fixed)
-
-```text
- Version(4) | Traffic Class(8 = DSCP6 + ECN2) | Flow Label(20)
- Payload Length(16) | Next Header(8) | Hop Limit(8)
- Source Address (128)
- Destination Address (128)
- [extension headers chained via Next Header: hop-by-hop, routing, fragment, destination options, AH, ESP]
-```
-
-It is a tidier envelope: no checksum (link and transport layers cover errors), no fragmentation fields in the base header (fragmentation uses an extension header, and only the source host may do it), a Traffic Class byte with DSCP and ECN, and a 20-bit **flow label** that helps routers keep a flow on one path when ECMP spreads traffic. The fixed header keeps hardware parsing simple, extension headers keep the design flexible, and the hop limit plays the TTL role.
 
 #### Fragmentation and path MTU
 
@@ -850,39 +445,6 @@ sudo nmcli connection up "Wired connection 1"
 
 After any change check three things that fail quietly: subnets must not overlap on the host (ambiguous routing), the mask must match the network's (a /16 on a /24 network makes the host ARP for off-link addresses), and only one DHCP server should answer per subnet. Addresses on different interfaces can coexist, and the kernel picks the interface by longest prefix match, then metric (covered in the routing part below).
 
-### 8. Practice problems (with answers)
-
-Work these by hand, then check with `ipcalc` or Python. Almost every wrong answer comes from the wrong block size.
-
-1. Convert 203.0.113.77 to binary. **A:** `11001011.00000000.01110001.01001101`.
-2. Convert 10101100.00010000.00000001.00000101 to dotted decimal. **A:** 172.16.1.5.
-3. What prefix length does the mask 255.255.240.0 give? **A:** /20 (8+8+4).
-4. What is the mask for /27? **A:** 255.255.255.224.
-5. For `192.168.10.77/27`, find the network, broadcast, usable range and host count. **A:** 192.168.10.64 / .95 / .65–.94 / 30.
-6. For `172.20.133.9/21`, find the network, broadcast and host count. **A:** 172.20.128.0 / 172.20.135.255 / 2,046.
-7. Find the network and broadcast of `10.1.200.15/18`. **A:** Mask 255.255.192.0 (third octet block 64): 200 in 192–255 → network 10.1.192.0, broadcast 10.1.255.255.
-8. Are `10.20.37.130` and `10.20.40.5` in the same /22? **A:** 37 is in 36–39, 40 is in 40–43: different subnets.
-9. How many /26 subnets fit in a /22, and how many hosts in each? **A:** 16 subnets, 62 hosts each.
-10. What is the smallest prefix that holds 500 hosts? **A:** /23 (510 usable).
-11. Give the broadcast address of 192.168.1.130/25. **A:** Block 128: network .128, broadcast 192.168.1.255.
-12. A /29 has how many usable addresses? Network and broadcast for 10.0.0.37/29? **A:** 6 usable; network 10.0.0.32, broadcast 10.0.0.39.
-13. Summarise 172.16.8.0/24 through 172.16.15.0/24. **A:** Third octets 8–15 = 8 blocks aligned on 8 → 172.16.8.0/21.
-14. Can 10.0.2.0/24, 10.0.3.0/24 and 10.0.4.0/24 be summarised into one prefix? **A:** Not exactly: 2–3 form 10.0.2.0/23; 4 is separate; the single covering prefix 10.0.0.0/21 would also include 10.0.0.0, 10.0.1.0, 10.0.5–7 (over-summarisation).
-15. Split 192.168.0.0/24 into four equal subnets. **A:** .0/26, .64/26, .128/26, .192/26.
-16. Using VLSM, allocate from 10.9.0.0/24 a subnet for 100 hosts, one for 50, one for 25, and two point-to-point links. **A:** /25 → 10.9.0.0/25; /26 → 10.9.0.128/26; /27 → 10.9.0.192/27; two /31 → 10.9.0.224/31, 10.9.0.226/31; free 10.9.0.228 – .255.
-17. Identify 169.254.12.9, 100.64.3.4, 192.0.2.8, 224.0.0.5 and 127.0.1.1. **A:** Link-local, CGNAT shared space, documentation, OSPF multicast, loopback.
-18. Compress `2001:0db8:0000:0000:0000:ff00:0042:8329`. **A:** `2001:db8::ff00:42:8329`.
-19. Expand `fe80::1`. **A:** `fe80:0000:0000:0000:0000:0000:0000:0001`.
-20. How many /64 subnets fit in a /48? In a /56? **A:** 65,536; 256.
-21. What type is fd12:3456:789a::10? **A:** ULA (fd00::/8).
-22. Form the link-local address for MAC 00:1a:2b:3c:4d:5e using EUI-64. **A:** Flip the U/L bit (00 becomes 02), insert ff:fe → `fe80::21a:2bff:fe3c:4d5e`.
-23. Is 2001:db8:100:1::10 inside 2001:db8:100::/48? Inside 2001:db8:100:2::/64? **A:** Yes; no.
-24. What is the TCP MSS with IPv6 at MTU 1500? **A:** 1500 − 40 − 20 = 1440.
-25. A Kubernetes cluster must support 500 nodes with 110 pods each. Size the pod CIDR. **A:** /24 per node → 500 × 256 = 128,000 addresses → /15 (131,072); round to /15 or /14 for growth.
-26. Why can't one host carry 10.0.0.5/24 and 10.0.0.9/24 on two interfaces attached to different physical networks? **A:** Overlapping connected prefixes make routing ambiguous (the kernel picks by metric/order); use distinct subnets or policy routing.
-27. A host has 192.168.1.50/24 but its gateway is 192.168.0.1. What happens? **A:** The gateway is not on-link, so the route cannot be installed ("Nexthop has invalid gateway") or the host fails to ARP.
-28. A host is given 10.0.0.10/16 on a network whose real mask is /24. **A:** It believes 10.0.1.x is on-link and ARPs for it (no answer), so off-link destinations in that /16 fail; it may also answer ARP for the wrong range.
-
 ### How it fails
 
 In simple words, these are the addressing failures seen most often, with the cause and the fix for each.
@@ -906,27 +468,7 @@ In simple words, these are the addressing failures seen most often, with the cau
 - Subnetting a /64 smaller, which breaks SLAAC, and forgetting IPv6 link-local next hops need `dev` or a scope.
 - Assuming NAT will fix overlaps without understanding what breaks, or assuming 100.64/10 or link-local addresses are routable across your WAN.
 
-### 10. Interview angles
-
-Say your reasoning aloud, because interviewers listen for the method as much as the number.
-
-- "Subnet 10.0.0.0/16 into 100 subnets of equal size; give a few subnets and host counts." A /23 gives 128 subnets with 510 hosts each.
-- "What is the broadcast address of 172.16.5.77/27? Is 172.16.5.100 in the same subnet?" Broadcast 172.16.5.95, and no, because 172.16.5.100 sits in the 96–127 block.
-- "How would you design the IP plan for a new 512-node GPU cluster with 8 rails and Kubernetes? What do you reserve for growth?"
-- "Why is the pod CIDR hard to change later? How do you avoid overlaps with on-prem and with VPC peering?"
-- "How many addresses are in a /64? Why not subnet below /64?"
-- "What is a link-local address, and why does the default gateway use it in IPv6?"
-- "Explain CIDR and summarisation. Why does the Internet need them?"
-- "What is path MTU discovery, and what happens when ICMP is blocked?"
-- "Why use /31 on point-to-point links? What about unnumbered interfaces?"
-
 ### Checkpoint questions (20)
-
-<details>
-<summary>1. How many bits are in an IPv4 address versus an IPv6 address, and what are the nine valid mask octet values?</summary>
-
-IPv4 has **32 bits** (four octets in dotted decimal), IPv6 has **128 bits** (eight 16-bit hextets in hex). A mask is a run of leading `1` bits, so each mask octet is one of `{0, 128, 192, 224, 240, 248, 252, 254, 255}`.
-</details>
 
 <details>
 <summary>2. Why do standard IPv4 subnets provide `2^h - 2` usable host addresses, and what are the exceptions (`/31`, `/32`, and cloud subnets)?</summary>
@@ -935,78 +477,9 @@ The **all-zeros** host address is the **network address** and the **all-ones** h
 </details>
 
 <details>
-<summary>3. Explain the fast "block-size" method for finding the network and broadcast addresses of `192.168.10.77/27` and `172.20.133.9/21`.</summary>
-
-For `/27`, the fourth-octet mask is `224`, so block size `256 - 224 = 32`, multiples `0, 32, 64, 96`, and `77` falls in `64`: network `192.168.10.64`, broadcast `192.168.10.95`, `30` hosts (`.65`–`.94`). For `/21`, the split is in the third octet (mask `248`), block size `8`, and `133` falls in `128`: network `172.20.128.0`, broadcast `172.20.135.255`, `2,046` hosts.
-</details>
-
-<details>
 <summary>4. How do you test whether two IPv4 addresses (`10.20.37.130` and `10.20.40.5`) belong to the same `/22` subnet, and what is a wildcard mask?</summary>
 
 AND each with `255.255.252.0` (third-octet block size `4`). `37` falls in `36..39` (`10.20.36.0/22`), `40` in `40..43` (`10.20.40.0/22`), so they are in different subnets. A **wildcard mask** is the bitwise inverse of the subnet mask (`/22` is `0.0.3.255`), used in OSPF `network` statements and ACLs.
-</details>
-
-<details>
-<summary>5. What is Variable-Length Subnet Masking (`VLSM`), and what are its four allocation rules?</summary>
-
-**VLSM** divides a parent block into subnets of different prefix lengths sized to each segment. Rules: allocate the **largest subnets first**, **align** each start to a multiple of its block size, never **overlap**, and leave contiguous free blocks for growth.
-</details>
-
-<details>
-<summary>6. What is route summarization (aggregation), why does it matter in data-center BGP fabrics, and why can `10.0.1.0/24` + `10.0.2.0/24` NOT be summarized into a `/23`?</summary>
-
-It replaces several contiguous, block-aligned prefixes with one shorter prefix (`192.168.4.0/24` through `7.0/24` become `192.168.4.0/22`), shrinking FIB tables and hiding flap churn inside a rack or pod. A `/23` has third-octet block size `2` and must start on an **even** number, but `10.0.1.0/24` and `10.0.2.0/24` straddle the boundary between `10.0.0.0/23` and `10.0.2.0/23`.
-</details>
-
-<details>
-<summary>7. List the three RFC 1918 private IPv4 ranges, the RFC 6598 CGNAT range, the loopback range, and the APIPA link-local range.</summary>
-
-- **RFC 1918:** `10.0.0.0/8`, `172.16.0.0/12` (`172.16.0.0`–`172.31.255.255`), `192.168.0.0/16`.
-- **RFC 6598 CGNAT:** `100.64.0.0/10`, often used for large Kubernetes Pod CIDRs when RFC 1918 space is scarce.
-- **Loopback:** `127.0.0.0/8` (`127.0.0.1` localhost, `127.0.0.53` the `systemd-resolved` stub).
-- **Link-local (APIPA):** `169.254.0.0/16`, including `169.254.169.254`, the cloud metadata server.
-</details>
-
-<details>
-<summary>8. State the two IPv6 address compression rules and why literal IPv6 addresses in URLs require square brackets.</summary>
-
-Drop **leading zeros** in each group (`0db8` becomes `db8`), and replace at most **one** run of all-zero groups with `::` (twice is ambiguous). In a URL the colon separates the port, so a literal address goes in brackets: `http://[2001:db8::10]:8080/`.
-</details>
-
-<details>
-<summary>9. Match the key IPv6 prefixes to their address types: `::1/128`, `2000::/3`, `fc00::/7` (`fd00::/8`), `fe80::/10`, `ff00::/8`, `2001:db8::/32`, and `64:ff9b::/96`.</summary>
-
-- `::1/128`: loopback.
-- `2000::/3`: global unicast (starts with `2` or `3`).
-- `fc00::/7` (`fd00::/8`): Unique Local Address (`ULA`), private with a random 40-bit Global ID in a `/48`.
-- `fe80::/10`: link-local, automatic per interface, needs a `%iface` scope.
-- `ff00::/8`: multicast (`ff02::1` all nodes, `ff02::2` all routers).
-- `2001:db8::/32`: documentation.
-- `64:ff9b::/96`: NAT64 well-known prefix.
-</details>
-
-<details>
-<summary>10. Why are IPv6 LAN subnets almost always `/64` (except `/127` p2p and `/128` loopback), and how many `/64` subnets are in a `/48` site allocation?</summary>
-
-SLAAC, Neighbor Discovery and RFC 7217 privacy addresses are built around a 64-bit interface identifier. A `/48` leaves `64 - 48 = 16` subnet bits: **`2^16 = 65,536` `/64`s** (a `/56` gives `256`). Point-to-point links use `/127` (RFC 6164), which helps prevent Neighbor Cache exhaustion attacks.
-</details>
-
-<details>
-<summary>11. Why do IPv6 routing protocols and Router Advertisements use the router's `fe80::` link-local address as the default gateway next hop?</summary>
-
-A link-local address is bound to the link and does not change when the site's global or ULA prefix is renumbered, so adjacencies and host default routes stay stable.
-</details>
-
-<details>
-<summary>12. Compare the 20-byte IPv4 header and the 40-byte IPv6 header.</summary>
-
-IPv4 is variable (`20`–`60` bytes via `IHL`), carries a header checksum recomputed per hop, and has fragmentation fields (`ID`, `DF`/`MF`, `Fragment Offset`). IPv6 is a fixed `40` bytes with **no header checksum** (relying on the L2 FCS and L4 checksums), **no router fragmentation** (the source fragments via an extension header), and a 20-bit **Flow Label** used with the 5-tuple in ECMP hashes.
-</details>
-
-<details>
-<summary>13. Where are the `DSCP` and `ECN` bits located in IPv4 and IPv6 headers, and how do AI RDMA fabrics use them?</summary>
-
-Both live in one 8-bit byte (TOS in IPv4, Traffic Class in IPv6). The first `6` bits are **DSCP**, sorting traffic into QoS queues (RoCEv2, storage, management). The last `2` are **ECN**: `00` non-ECT, `01`/`10` ECT, `11` **CE**. Switches set CE when queue depth passes a threshold, and NICs slow down through DCQCN before buffers overflow.
 </details>
 
 <details>
@@ -1025,30 +498,6 @@ Transient: `sudo ip addr add 10.23.2.4/24 dev ens4`, `sudo ip link set ens4 mtu 
 <summary>16. What happens if a host is configured with `192.168.1.50/24` and default gateway `192.168.0.1`?</summary>
 
 The gateway is outside the connected `192.168.1.0/24` subnet, so the kernel cannot reach it at Layer 2 and rejects the route with `Error: Nexthop has invalid gateway`.
-</details>
-
-<details>
-<summary>17. How do you size a Kubernetes cluster's Pod CIDR and Service CIDR for a 1,024-node GPU cluster?</summary>
-
-With `maxPods = 110`, each node gets a **`/24` (`256` IPs)**. For `1,024` nodes that is `262,144` IPs, a **`/14`** (such as `10.64.0.0/14`), and a `/13` leaves 2x headroom. The Service ClusterIP CIDR needs its own non-overlapping `/16` (`65,534` IPs, such as `10.96.0.0/16`).
-</details>
-
-<details>
-<summary>18. How are GKE VPC-native Pod and Service IPs allocated in Google Cloud, and why must you plan secondary ranges carefully?</summary>
-
-Node IPs come from the subnet's primary range, and Pod and Service IPs from **alias IP secondary ranges**. GKE reserves a `/24` (`256` IPs) per node from the Pod range at the default 110 pods per node, so a `/20` secondary range (`4,096` IPs) caps the cluster at `16` nodes.
-</details>
-
-<details>
-<summary>19. How should the 8 GPU back-end NICs ("rails") on an 8-GPU server be numbered in a rail-optimized AI fabric?</summary>
-
-Give each rail `r` in `0..7` its own deterministic block, such as `10.100.<rail>.<node>/24`, a `/21` per rail with per-rack `/26`s, or `/31` host-to-leaf links, with GPU `r` on every node connecting to rail `r` leaf switches. Then `10.100.5.42` in a log means **Rail 5 (GPU 5), Node 42**.
-</details>
-
-<details>
-<summary>20. What are the seven golden rules of cluster IP address planning (IPAM)?</summary>
-
-(1) **Hierarchical and aligned** on power-of-two boundaries so routes summarize. (2) **Strictly non-overlapping** with corporate LANs, VPNs, peered VPCs and container defaults. (3) **One dedicated purpose per block** (OOB BMC, in-band management, storage, per-rail compute, Pods, Services, loopbacks, `/31` links). (4) Size for **4x growth**. (5) **Deterministic encoding** of rack, rail and node in the octets. (6) A **single source-of-truth IPAM** such as NetBox. (7) **Dual-stack or IPv6-ready** where Pod and container scale demands.
 </details>
 
 ## 2.5 Routing on a host: routing tables, default gateways and forwarding
@@ -1200,23 +649,6 @@ ip route show type blackhole
 
 The difference is what the sender hears back: nothing for blackhole, ICMP unreachable or administratively prohibited for the other two.
 
-#### ICMP errors that report a routing failure
-
-ICMP is the control message protocol that routers and hosts use to report problems. A routing failure produces one of a few standard messages. The table lists the ones you will see most often.
-
-| ICMP message | Sent by | Means |
-|---|---|---|
-| Destination unreachable, network (type 3, code 0) | A router | It has no route to the destination network |
-| Destination unreachable, host (type 3, code 1) | The last router | The network is known, but the host did not answer ARP |
-| Destination unreachable, port (type 3, code 3) | The destination host | Nothing listens on that UDP port. `traceroute` depends on this to stop |
-| Fragmentation needed (type 3, code 4) | A router | The packet is too big and DF is set. It carries the next-hop MTU |
-| Administratively prohibited (type 3, code 13, typically) | A firewall or a `prohibit` route | A rule rejected the packet on purpose |
-| Time exceeded (type 11, code 0) | A router | TTL reached 0. `traceroute` uses this to list each hop |
-
-IPv6 has the same idea in ICMPv6 type 1 (destination unreachable) with codes for no route, address unreachable and port unreachable, and type 2 for Packet Too Big.
-
-The key difference is local versus remote. When the local kernel has no route, it returns `Network is unreachable` at once, and no packet ever leaves the host, so no ICMP is involved. When a router along the path has no route, the packet leaves, and an ICMP error comes back. Read the message in the error to tell which side produced it.
-
 #### Loopback, VIPs and dummy interfaces
 
 `lo` carries `127.0.0.1/8` and `::1`, is always up, and any `127.x.y.z` address is local (systemd-resolved uses 127.0.0.53). Hosts often add service or router-ID addresses as `/32` on `lo` or a `dummy` interface (`ip link add dummy0 type dummy; ip addr add 10.255.0.45/32 dev dummy0`). They stay up whatever happens to physical links, which is why BGP designs advertise them. To see local addresses: `ip route show table local`.
@@ -1270,57 +702,6 @@ sudo sysctl -w net.ipv4.conf.all.log_martians=1        # log packets with imposs
 
 Fix the routing with policy routing before you relax `rp_filter`.
 
-### 6. Static routes and persistence
-
-Routes added with `ip route add` live only in kernel memory and disappear on reboot or interface reconfiguration. To keep one, put it in your distribution's network manager. This Netplan file sets a default route and a static route on `eno1`, and gives `ens1f0` its own table with a source rule:
-
-```yaml
-# Netplan (Ubuntu): /etc/netplan/60-routes.yaml
-network:
-  version: 2
-  ethernets:
-    eno1:
-      addresses: [10.20.0.45/24]
-      routes:
-        - to: default
-          via: 10.20.0.1
-        - to: 10.30.0.0/16
-          via: 10.20.0.254
-          metric: 50
-    ens1f0:
-      addresses: [10.100.0.45/24]
-      routing-policy:
-        - from: 10.100.0.45
-          table: 101
-      routes:
-        - to: default
-          via: 10.100.0.1
-          table: 101
-```
-
-```bash
-sudo nmcli connection modify eno1 +ipv4.routes "10.30.0.0/16 10.20.0.254 50"      # NetworkManager
-sudo nmcli connection modify eno1 ipv4.never-default no ; sudo nmcli connection modify ens1f0 ipv4.never-default yes   # keep a NIC from installing a default route
-# systemd-networkd:  [Route] Destination=10.30.0.0/16 Gateway=10.20.0.254 Metric=50   in /etc/systemd/network/*.network
-# DHCP-learned routes: dhclient / NM take them from DHCP options (3 router, 121 classless static routes)
-```
-
-On a cluster, push the same routes with configuration management (Ansible templates for netplan or a `systemd-networkd` role), and check them after every boot, because one forgotten node fails later. Dynamic routing daemons such as FRR and BIRD install routes with their own `proto` and replace static configuration at scale.
-
-Runtime commands (these change only the running system):
-
-```bash
-ip route add 10.30.0.0/16 via 10.20.0.254            # add
-ip route change 10.30.0.0/16 via 10.20.0.253         # change next hop
-ip route replace 10.30.0.0/16 via 10.20.0.253 dev eno1 metric 50      # add or replace (preferred in scripts)
-ip route del 10.30.0.0/16                            # delete (no need to specify gateway)
-ip route flush dev ens1f0                            # remove all routes of a device (careful)
-ip route add 10.31.0.0/24 dev ens2f0 src 10.100.1.45                 # on-link route with source pin
-ip route add 10.32.0.0/24 via 10.100.1.254 onlink dev ens2f0         # gateway not in a connected subnet (cloud, /32 hosts)
-ip -6 route add 2001:db8:200::/48 via fe80::1 dev eno1               # IPv6 needs dev with link-local next hop
-ip monitor route                                      # watch route changes live (netlink events)
-```
-
 ### 7. Linux as a router: forwarding
 
 By default a Linux host does not forward packets between its interfaces, so it behaves as an end system. To make it a router, turn forwarding on:
@@ -1341,25 +722,6 @@ sudo nft add rule ip nat postrouting oifname "eno1" masquerade
 ```
 
 Forwarding shows up as a lab-subnet gateway, a bastion or NAT instance, a VPN or WireGuard concentrator, or a software router running FRR. Kubernetes nodes forward pod traffic through the kernel: kubeadm and the runtimes require `ip_forward=1`, and `br_netfilter` with `net.bridge.bridge-nf-call-iptables=1` lets iptables see bridged pod traffic. At high packet rates a software router needs NIC multi-queue and IRQ affinity, and often XDP/DPDK or hardware.
-
-#### ICMP redirects and source routing
-
-A router sends an ICMP Redirect when it forwards a packet out the same interface it arrived on, to a next hop on the sender's own subnet ("the better door is next to you"). The host may install a cached host route marked `proto redirect`. Redirects are a legacy feature that complicates security and troubleshooting, so production hosts turn them off with `net.ipv4.conf.all.accept_redirects=0`, `send_redirects=0` and `secure_redirects=0`, and disable IP source routing with `accept_source_route=0`. Check with `sysctl -a | grep -E 'redirects|source_route'`.
-
-### 8. Multipath (ECMP) routes
-
-When two links of equal cost lead to the same destination, a multipath route uses both. The kernel picks one next hop per flow with a hash, so the packets of a flow stay in order. This is called **ECMP** (equal-cost multipath).
-
-```bash
-sudo ip route add 10.200.0.0/16 \
-   nexthop via 10.100.0.1 dev ens1f0 weight 1 \
-   nexthop via 10.100.1.1 dev ens2f0 weight 1
-ip route show 10.200.0.0/16
-sysctl net.ipv4.fib_multipath_hash_policy    # 0 = L3 (src/dst IP), 1 = L4 (5-tuple), 2 = inner L3 for encapsulated, 3 = custom fields
-sysctl net.ipv4.fib_multipath_use_neigh      # skip next hops whose neighbour is failed
-```
-
-The hash policy decides which packet fields feed the calculation. L3-only hashing (policy 0) sends every connection between the same two hosts down the same path, because there is no port entropy (variety in the hash inputs). That is why data-centre fabrics hash on the full **5-tuple** (policy 1). In AI clusters with RDMA, the UDP source port varies per queue pair to give the fabric entropy, and NCCL, the GPU collective library, sets multiple QPs per connection for the same reason. Host-level ECMP across NICs is usually done with a bond (see the LACP section of the Ethernet part) or per-rail routing, and a default multipath route is not the usual choice unless the design wants L3 ECMP with BGP to the host.
 
 ### 9. Containers, VMs and Kubernetes: more routing tables than you think
 
@@ -1394,36 +756,12 @@ In simple words, these are the routing failures seen most often, with the cause 
 - Strict `rp_filter` on multi-homed hosts (silent drops), ICMP redirects left on in production, and enabling forwarding without reviewing the FORWARD policy, NAT and `rp_filter`.
 - Debugging with `ping` alone, which hides the interface and source address used, and forgetting that containers and namespaces have their own routing tables.
 
-### 12. Interview angles
-
-- How does a Linux host decide where to send a packet? What if two routes match? (Longest prefix, metric, policy rules and tables.)
-- What does `default via 10.0.0.1 dev eth0` mean? What requirement does the gateway meet?
-- A server has two NICs on two subnets and the reply goes out the wrong one. Why, and how do you fix it? (Weak host model, asymmetric routing, policy routing, `rp_filter`.)
-- What does `ip_forward` do? What else do you need for a NAT router?
-- What is `rp_filter` and why does it drop legitimate packets sometimes?
-- Explain `ip route get` output. What is the `src` field?
-- How do pods reach other nodes' pods in your CNI? Where are the routes?
-- What are ICMP redirects and why disable them?
-- What is a blackhole route and when would you use one? (Summary-route anchors, DDoS mitigation, avoiding loops.)
-
 ### Checkpoint questions (20)
 
 <details>
 <summary>1. In what exact order does the Linux kernel select a route from a routing table?</summary>
 
 Inside one table the kernel applies Longest-Prefix Match (`LPM`) first: a `/32` beats a `/24`, a `/24` beats a `/16`, and a `/16` beats the `/0` default, whatever the metric. Only when two routes have the same prefix length does it use the lowest metric.
-</details>
-
-<details>
-<summary>2. What is the difference between a connected (`scope link`) route and an indirect (`via`) route at the ARP/NDP layer?</summary>
-
-With a connected route (`10.0.0.0/24 dev ens4 proto kernel scope link src 10.0.0.15`) the kernel ARPs for the destination's own MAC. With an indirect route (`default via 10.0.0.1 dev ens4`) it ARPs for the gateway's MAC, addresses the frame to the gateway, and the IPv4 header keeps the final destination IP.
-</details>
-
-<details>
-<summary>3. What rule must a gateway IP (`via <gw>`) satisfy, and what does the `onlink` flag do?</summary>
-
-The gateway must sit inside a connected (`scope link`) subnet on that interface, otherwise the kernel rejects the route with `Error: Nexthop has invalid gateway`. `onlink` tells the kernel to treat the gateway as directly attached and ARP for it, used when the host's own address (such as a `/32` cloud address) does not cover the gateway's prefix.
 </details>
 
 <details>
@@ -1439,24 +777,6 @@ The gateway must sit inside a connected (`scope link`) subnet on that interface,
 - **`blackhole`**: drops silently with no ICMP reply; used on summary-route anchors to prevent loops and for DDoS mitigation.
 - **`unreachable`**: drops and sends ICMP Host or Network Unreachable; local sockets fail at once with `EHOSTUNREACH` or `ENETUNREACH`.
 - **`prohibit`**: drops and sends ICMP Administratively Prohibited; local sockets fail with `EACCES`.
-</details>
-
-<details>
-<summary>6. Why do routers and GPU nodes assign `/32` (or `/128`) addresses to the loopback interface (`lo`) or a `dummy0` interface?</summary>
-
-A physical NIC goes down when its cable or switch port flaps, and its IP goes with it. `lo` and `dummy` interfaces are virtual and stay `UP` while the kernel runs, so they make a steady router ID, BGP session source, or health-check or anycast VIP that any active uplink can reach.
-</details>
-
-<details>
-<summary>7. Why must an IPv6 route with a link-local next hop (`fe80::1`) always include `dev <iface>`?</summary>
-
-Every IPv6-enabled interface uses the same `fe80::/64` prefix, so `fe80::1` alone is ambiguous. `dev ens4` or `fe80::1%ens4` tells the kernel which link the neighbor is on.
-</details>
-
-<details>
-<summary>8. What are the three default Linux routing tables (`255`, `254`, `253`) and their `ip rule` priorities (Networking and Kubernetes, chapter 2)?</summary>
-
-Priority `0` points to the `local` table (`255`: local interface IPs and broadcast routes), priority `32766` to `main` (`254`: connected, static and DHCP routes that `ip route show` lists), and priority `32767` to `default` (`253`: a normally empty fallback). Rules are checked in ascending priority order.
 </details>
 
 <details>
@@ -1485,48 +805,6 @@ Linux treats IP addresses as belonging to the host as a whole, and the FIB looku
 - `2` (loose): accepted if the source is reachable through any interface.
 
 `effective_rp_filter = max(net.ipv4.conf.all.rp_filter, net.ipv4.conf.<if>.rp_filter)`, so lower both `all` and `<if>`. Check drops with `nstat -az | grep -iE 'InAddrErrors|ReversePath'`.
-</details>
-
-<details>
-<summary>13. What four steps are required to make a Linux host act as a router between two networks (How Linux Works, chapter 9)?</summary>
-
-(1) Enable forwarding: `sysctl -w net.ipv4.ip_forward=1` and `net.ipv6.conf.all.forwarding=1`. (2) Make sure the `nftables` or `iptables` `FORWARD` chain lets traffic pass between the interfaces. (3) Point downstream hosts at the router and give upstream routers a return route, or add `MASQUERADE` SNAT for a private downstream network. (4) Tune `rp_filter` and disable ICMP redirects with `send_redirects=0` and `accept_redirects=0`.
-</details>
-
-<details>
-<summary>14. What is an ICMP Redirect, and why should `accept_redirects` and `send_redirects` be disabled (`0`) on servers?</summary>
-
-A router sends a Redirect when it sees a host forward a packet to it although a better next-hop router sits on the same LAN subnet. Accepting redirects lets an attacker or misconfigured router inject host routes into the routing cache, so production servers set `accept_redirects=0` and `send_redirects=0`.
-</details>
-
-<details>
-<summary>15. How does Equal-Cost Multipath (`ECMP`) work on a Linux host, and why must you set `net.ipv4.fib_multipath_hash_policy = 1`?</summary>
-
-A multipath route lists several `nexthop via ... dev ... weight ...` entries for one prefix. The legacy default `fib_multipath_hash_policy = 0` hashes only source and destination IP, so all TCP connections between two hosts land on one link. Policy `1` hashes the full 5-tuple (source IP, destination IP, protocol, source port, destination port), spreading parallel connections across all uplinks. Pair it with `fib_multipath_use_neigh = 1` to skip next hops whose ARP neighbour has failed.
-</details>
-
-<details>
-<summary>16. Why is per-packet round-robin load balancing across two links avoided for TCP and RDMA flows?</summary>
-
-Consecutive packets on different paths can arrive out of order. In TCP that triggers triple duplicate ACKs and false fast-retransmit rate cuts. In RoCEv2/InfiniBand using `RC` QPs without adaptive routing, it triggers sequence-error drops and go-back-N retransmissions. Hashing on the 5-tuple keeps each flow in order on one path.
-</details>
-
-<details>
-<summary>17. How do you persist static routes and policy-routing rules in `Netplan` (Ubuntu) and `NetworkManager` (`nmcli`, RHEL/Rocky)?</summary>
-
-In `/etc/netplan/*.yaml` add `routes:` (`to:`, `via:`, `metric:`, `table:`) and `routing-policy:` (`from:`, `table:`, `priority:`) under the interface, and test with `sudo netplan try`. In NetworkManager: `nmcli connection modify <conn> +ipv4.routes "10.200.0.0/16 10.0.0.254" +ipv4.routing-rules "priority 100 from 10.100.0.0/24 table 100"`. To stop a secondary NIC adding default routes set `ipv4.never-default yes`.
-</details>
-
-<details>
-<summary>18. What does a Kubernetes node's routing table look like under an overlay CNI versus a direct-routing / BGP CNI?</summary>
-
-Both enable `net.ipv4.ip_forward=1`, and each local Pod has a `/32` host route into its `veth` (`10.244.1.5 dev cali1234 scope link`). For remote Pods, a direct-routing or BGP CNI (Calico, Cilium native routing) installs `/24` routes pointing at each peer node's underlay IP (`10.244.2.0/24 via 10.0.0.16 dev ens4`), while an overlay CNI routes the remote `/24`s into a tunnel device such as `flannel.1` or `cilium_vxlan`.
-</details>
-
-<details>
-<summary>19. On an 8-GPU server with management (`eno1`), storage (`eno2`), and 8 RoCE rail NICs (`ens1f0..ens8f0`), how should routing be structured?</summary>
-
-(1) Exactly one default route in `main`, on `eno1`, with `ipv4.never-default yes` on all other NICs. (2) A specific static route for storage, `10.30.0.0/16 via 10.30.4.1 dev eno2`. (3) Each rail NIC on its own subnet `10.100.R.0/24`; if rails are L3-routed across leaf and spine, add per-rail policy tables with `ip rule add from 10.100.R.N/32 table 10R`. (4) Set `rp_filter=2`, `arp_ignore=1` and `arp_announce=2`.
 </details>
 
 <details>

@@ -42,22 +42,6 @@ Understand the business purpose too, and be honest about trade-offs. If the busi
 
 A network is hardware (devices, cables, optics, power, cooling), software (operating systems, drivers, firmware), a control plane (protocols and policy), the specifications and designs it was built to, and the requirements of applications and the business. Nobody can hold every combination of these in their head. The remedy is abstraction by models. Before you test anything, write down the purpose and one measurable target for it.
 
-### 2. Models
-
-You never see the whole system at once. You work from a model, a simplified picture like a map of a city. A map showing every brick is useless, and one omitting one-way streets sends you the wrong way. Every model hides detail, so pick the right one for your question and know what it leaves out. A black box you are not allowed to understand cannot be troubleshot.
-
-#### What models (the state of your system)
-
-What models describe what is normal in your own system: the signal path of each application (how packets flow, queue and get processed), and the baseline (traffic by time of day, SPF run times, jitter and delay per application, ECMP balance, PFC and ECN rates, temperatures, optic power). The normal configuration lives in a source of truth. The normal reaction to events (expected convergence time, expected loss when a link fails) and your security boundaries belong here too.
-
-A baseline is the what model in practice: write down the normal retransmit rate, latency and load on one leaf switch, and when a number moves you have a fact to compare. You learn these models only by observing repeatedly, ideally under real conditions. You cannot recognise broken without knowing normal.
-
-Every tool has blind spots. A radar technician replaced a resistor that tested shorted and went home satisfied, which cost a second day. The real failure was an inductor in parallel with it. On a DC ohmmeter an inductor always reads as a short, so the instrument could not see it.
-
-#### Accurate models
-
-Accuracy means fit to purpose, not completeness. The OSI model is good for describing interfaces and building a stack, but poor for understanding what happens where and why. A model organising functions by problem fits troubleshooting better: RINA treats error control, flow control and multiplexing as things that recur at each scope. Different questions need different models: path, control plane, queues, energy and thermal, application protocol. A model should show the parts that carry the symptom and leave out the rest until the evidence asks for them.
-
 ### 3. Half-split, manipulation and simplification
 
 ![Bisecting a path](/img/tr/net-07/02-bisect-path.jpg)
@@ -89,10 +73,6 @@ In simple words, bisecting a path means testing the two ends, then testing the m
 #### Manipulation: from correlation to causation
 
 Sometimes a symptom coincides with an event, such as jitter starting each time SPF runs on router E. Correlation is not causation. To establish cause, **manipulate one variable while holding the others constant**: reproduce the suspected trigger on purpose (flap the same link to cause the SPF event, or replay the same traffic) and measure the signal. If the effect follows, you have a lever. If not, the correlation was a coincidence or a symptom of a deeper cause. Manipulation also teaches how a model behaves (change QoS on a test flow path and watch the application). Reality is messier: causes interact and some cannot be reproduced, so you sometimes accept a correlation and try changes in order of safety and likelihood. The closer you stay to controlled manipulation, the faster and more certain the diagnosis.
-
-#### Simplify before testing
-
-With many parallel paths, variables and layers, remove components until the problem goes away or only a minimal working set remains: disable ECMP to one path, drain a spine, turn off an optional feature, shift traffic to a single rail, bypass the load balancer, test on loopback or in a namespace. If the problem disappears early you have two suspects: the removed component, or a positive feedback loop or control-plane state velocity. Add components back one at a time until the problem returns (a built-in manipulation test). If it persists to the minimum, you have narrowed it hugely. Reducing redundancy during an outage feels wrong, so do it only where safe: drain rather than cut, under change control, and restore what you removed.
 
 ### 4. A practical workflow
 
@@ -242,39 +222,11 @@ Small queries succeed, large ones hang. `ping` and `telnet port` work, so the pa
 
 Fix: align the MTUs, allow ICMP type 3 code 4 (and ICMPv6 type 2), clamp the MSS at the edge, set `tcp_mtu_probing=1`. Lesson: test with `ping -M do -s` and look for the ICMP in the capture (the packet-capture recipes below).
 
-#### Case 3: Conntrack table full
-
-Busy Kubernetes nodes show intermittent timeouts for new connections while CPU and bandwidth look fine, the signature of a filling state table. `dmesg` shows `nf_conntrack: table full, dropping packet`, `conntrack -C` equals `nf_conntrack_max`, and `conntrack -S` shows insert_failed. The 5-day established timeout keeps dead flows forever and the table is too small for the load. Established connections keep working, which is why only new ones fail.
-
-Fix: raise the max and hash size, lower timeouts, find the chatty clients, use `notrack` for DNS and east-west flows. Lesson: capacity limits in state tables look like random packet loss.
-
 #### Case 4: ARP flux and reverse-path filtering on a multi-homed host
 
 Two hosts on the same subnet cannot communicate. `ip neigh` shows INCOMPLETE (a link address was requested but not answered). Captures show ARP requests and replies, yet the host ignores them. A host with several interfaces on one subnet answers ARP for any local IP on any interface (ARP flux), so replies leave from the wrong NIC, and strict `rp_filter` drops the asymmetric traffic.
 
 Fix: `arp_ignore=1`, `arp_announce=2`, `rp_filter=2`, and source-based routing with a routing table per interface (`ip rule` entries that match the source address). Better: one subnet per NIC. Lesson: Linux's weak host model surprises multi-NIC designs.
-
-#### Case 5: UDP receive buffer overflow (StatsD/syslog)
-
-Metric graphs show gaps under load, yet the servers do not crash. UDP has no flow control and no retransmissions, so when the receiver's socket buffer (`rmem_default`) overflows the kernel drops packets silently, counting them in `UdpRcvbufErrors`. The drop is permanent and the server looks healthy.
-
-Fix: monitor `nstat` and `ss -ump`, raise buffers (`SO_RCVBUF`, `rmem_max`), add receivers with `SO_REUSEPORT`, batch metrics, use TCP where loss matters. Lesson: silent loss needs counters, so always chart drops.
-
-#### Case 6: veth CPU bottleneck in a pod
-
-A pod with heavy network I/O tops out near 15 Gb/s on a 100G host, with one core at 100% softirq. Each flow crossing a veth pair is processed in softirq on a single CPU, which sets the ceiling for the pod even though the physical NIC has room.
-
-Fix: host networking, ipvlan or macvlan, SR-IOV, RDMA secondary interfaces, or an eBPF host-routing CNI. Lesson: the pod network is a different, slower data path than the host NIC.
-
-#### Case 7: TCP zero window stalls
-
-A file transfer between two nodes stalls for 5 to 10 seconds, then resumes. The capture shows `TCP Window Size: 0` from the receiver: its buffer is full because the application is not reading fast enough (disk or CPU limits). The sender waits, sending small probes. The network is fine and the fix belongs on the receiving host (its I/O, CPU or buffering). Lesson: a zero window points at the receiver's application, not the path.
-
-#### Case 8: DNS 5-second delays in Kubernetes
-
-External calls show an occasional 5-second latency. Parallel A and AAAA queries leave from one source port, conntrack and NAT race the two queries and one is dropped, and the stub resolver waits out its default 5-second timeout. `ndots:5` multiplies the number of queries.
-
-Fix: `single-request-reopen`, NodeLocal DNSCache, lower `ndots`, or a newer kernel that carries the fix for the A and AAAA race. Lesson: an exact N-second delay is a timer, so match it to a default.
 
 ### 8. Reading packet captures: recipes
 
@@ -283,15 +235,6 @@ Fix: `single-request-reopen`, NodeLocal DNSCache, lower `ndots`, or a newer kern
 *Figure 2.30.6. Seven packet capture recipes.*
 
 In simple words, a packet capture records each packet that crosses an interface, with its time, its addresses and its TCP flags. It shows what really went over the wire, which is more reliable than what an application logs. Capturing has a cost. It uses disk and CPU, and the payload may hold private data. So keep the filter narrow, keep the snap length small, and stop the capture when you have enough.
-
-#### Capture safely
-
-```bash
-sudo tcpdump -ni eth0 -s 128 -c 500 'host 10.0.0.5 and port 443' -w /var/tmp/one.pcap
-sudo tcpdump -ni eth0 -s 128 -C 100 -W 20 -w /var/tmp/ring.pcap 'host 10.0.0.5'
-```
-
-The first line takes 500 packets and writes them to one file. The `-s 128` option keeps only the headers, which is enough for addresses, ports, flags and sequence numbers, but not for the payload. The second line is a ring buffer for an intermittent fault. `-C 100` starts a new file every 100 million bytes, and `-W 20` keeps only the last 20 files, so the capture runs for a long time without filling the disk.
 
 #### Recipe 1: did the SYN leave, and did an answer come back?
 
@@ -316,48 +259,6 @@ tshark -r /var/tmp/one.pcap -Y 'icmp.type == 3 && icmp.code == 4' -T fields -e i
 
 The first command watches live. The second reads a saved file and shows which router reported the MTU and what value it gave. If large packets are retransmitted and this command returns nothing, the ICMP is being dropped somewhere, and you have a black hole. Fix it at the place that drops ICMP.
 
-#### Recipe 3: retransmissions and zero windows
-
-```bash
-tshark -r /var/tmp/one.pcap -Y 'tcp.analysis.retransmission' -T fields -e frame.time_relative -e ip.src -e tcp.seq
-tshark -r /var/tmp/one.pcap -Y 'tcp.analysis.zero_window' -T fields -e frame.time_relative -e ip.src
-```
-
-Retransmissions with the same sequence number, close together in time, point to loss. Retransmissions that come from the same sender but only in bursts point to a timer or a queue. A zero window from the receiver points to the receiving application, as the zero window case shows. Count them over time, because a few are normal.
-
-#### Recipe 4: resets
-
-```bash
-tshark -r /var/tmp/one.pcap -Y 'tcp.flags.reset == 1' -T fields -e frame.time_relative -e ip.src -e tcp.srcport -e tcp.dstport
-```
-
-A reset during the handshake means the connection was refused or a firewall rejected it. A reset after data has flowed means the application closed with unread data, the peer crashed, or an idle timeout in a NAT or load balancer removed the state. Look at the time of the reset in the application log.
-
-#### Recipe 5: DNS
-
-```bash
-tshark -r /var/tmp/one.pcap -Y 'dns' -T fields -e frame.time_relative -e dns.qry.name -e dns.flags.rcode -e dns.time
-```
-
-A response code of 0 is success, 2 is SERVFAIL and 3 is NXDOMAIN. A query with no response at all is a timeout, and the `dns.time` field shows how long the answer took. If the same name is asked again at exactly 5 seconds, a resolver timeout is the likely cause.
-
-#### Recipe 6: TLS handshake
-
-```bash
-tshark -r /var/tmp/one.pcap -Y 'tls.handshake.type == 1' -T fields -e frame.time_relative -e ip.dst -e tls.handshake.extensions_server_name
-tshark -r /var/tmp/one.pcap -Y 'tls.alert_message' -T fields -e frame.time_relative -e tls.alert_message.desc
-```
-
-The first command lists each ClientHello with the server name it asks for. If the ClientHello appears but no ServerHello follows, the server or a middlebox dropped it. The second command lists TLS alerts. An alert such as "unknown CA" or "bad certificate" points to the trust store or the certificate chain, not the network.
-
-#### Recipe 7: totals for each conversation
-
-```bash
-tshark -r /var/tmp/one.pcap -q -z conv,tcp
-```
-
-This prints one line per TCP conversation, with the packets and bytes in each direction. Use it to see which flow carried the traffic and whether the reply direction carried any data at all. A flow with bytes going out and none coming back is a one-way problem.
-
 ### 9. Common mistakes
 
 - Starting with tools before knowing the purpose or a measurable symptom.
@@ -369,19 +270,6 @@ This prints one line per TCP conversation, with the packets and bytes in each di
 - Having no baselines, so "abnormal" cannot be recognised.
 - Debugging the network when the application, host or storage is the real bottleneck, or the reverse.
 - Not capturing evidence before the symptom disappears. A reboot erases evidence held in memory and counters, so capture first even when a reboot is quicker.
-
-### 10. Interview angles
-
-A good answer touches purpose, symptom, models, half-split, measurement, manipulation, fix and learning.
-
-- "Walk me through how you troubleshoot a network problem you've never seen."
-- "Users report slowness. What do you do in the first five minutes?"
-- "A connection works for small payloads but hangs for large ones."
-- "Training throughput dropped 30% overnight with no alarms; where do you look?"
-- "How do you decide whether it's the network or the application?"
-- "Describe the worst outage you debugged: what misled you, what finally revealed the cause, what changed afterwards?"
-- "How do you prove causation rather than correlation?"
-- "What is the difference between an immediate and a permanent fix, and why does it matter?"
 
 ### How it fails
 
@@ -396,36 +284,6 @@ In simple words, these are the troubleshooting mistakes that cost the most time.
 7. **Silent drops with no alert.** Nobody charts the counters that rise when packets are lost, such as UdpRcvbufErrors or rx_missed. Check: read `nstat` and the NIC counters twice, a minute apart, and chart the difference.
 
 ### Checkpoint questions (20)
-
-<details>
-<summary>1. What defines whether a network system is "working", and what lesson does the wind-speed cable splice story teach?</summary>
-
-A system is working only when it achieves its intended end-to-end purpose for the application and the business. Green gauges on each component are not enough. In the wind-speed story the splice passed DC continuity and resistance checks but had high **capacitive crosstalk**, which corrupted the AC signal the instrument needed. In an AI cluster, "all ports UP and BGP Established" means little if `AllReduce` collectives stall at 10% of line rate.
-</details>
-
-<details>
-<summary>2. Why is it impossible for any engineer to hold the entire state of a modern network in their head, and how do Models solve this?</summary>
-
-A modern network mixes hardware (ASICs, optics, cables, power and thermal), software (NOS, drivers, firmware), distributed control planes, topology designs and application workloads, creating a **combinatorial explosion of interaction surfaces**. A model is a simplified abstraction that hides irrelevant detail so you can reason about one aspect at a time.
-</details>
-
-<details>
-<summary>3. Contrast *How* Models, *What* Models, and *Accurate* Models in network troubleshooting.</summary>
-
-**How models** explain why mechanisms work (TCP sliding windows, BGP best-path, DCQCN ECN and PFC). **What models** describe what is normal in your production network: each application's exact signal path, baseline latencies, queue depths, ECMP balance, optic power levels, expected convergence times, learned only by repeated observation and documentation. **Accurate models** fit the question at hand: for microburst debugging a queue or buffer model, or RINA's recurring error, flow and multiplexing model, fits better than the 7-layer OSI chart.
-</details>
-
-<details>
-<summary>4. What lesson does the storm-radar inductor-vs-resistor story teach about diagnostic tools?</summary>
-
-The technician replaced a burnt resistor in parallel with an inductor, measured `0 Ω` across the pair with a DC ohmmeter, and went home. The radar failed again because the inductor had also shorted, and a DC ohmmeter always reads an inductor as `0 Ω` whether healthy or shorted. **Every diagnostic tool has blind spots**: `ping` cannot see a TCP port block or MTU black hole, and host `tcpdump` cannot see kernel-bypassed RDMA or NIC ring drops. Know what your instrument cannot see.
-</details>
-
-<details>
-<summary>5. What is the "Model Tree", and what is the most common mistake engineers make when navigating it?</summary>
-
-The **model tree** arranges mental models from abstract (the end-to-end application path) at the top to concrete at the bottom, with branches such as the control plane (BGP, OSPF, convergence) and data plane (queues, QoS, physical optics). The classic mistake is diving deep into one branch (hours on QoS queue jitter) and never climbing back to the root when new evidence arrives. A flapping control-plane route or a broadcast storm from a misconfigured server may be what fills the queue.
-</details>
 
 <details>
 <summary>6. State the 5-step Half-Split (Binary Search) troubleshooting method along a signal path.</summary>
@@ -484,48 +342,9 @@ Random hardware errors do not keep exact durations, so suspect software or proto
 </details>
 
 <details>
-<summary>13. Summarize the root cause and fix of the SNAT Port Exhaustion case and the `nf_conntrack` Table Full case.</summary>
-
-- **SNAT Port Exhaustion:** about 5,000 containers behind one NAT public IP open connections to the same external database IP:port and exhaust the roughly 60,000 ephemeral source ports for that source IP, destination IP and destination port tuple, even though `nf_conntrack` is not full. Fix: multiple SNAT IPs in the pool, a connection pooler (`PgBouncer`), keep-alives.
-- **`nf_conntrack` Table Full:** total tracked flows across all destinations hit `nf_conntrack_max`, bloated by the 5-day default established TCP timeout (432,000 s), with `nf_conntrack: table full, dropping packet` in `dmesg`. Fix: shorten timeouts to `3600 s`, raise `nf_conntrack_max` and `hashsize`, `notrack` for stateless high-rate flows.
-</details>
-
-<details>
 <summary>14. Summarize the root cause and fix of the multi-NIC ARP flux and `rp_filter` case.</summary>
 
 Linux uses the weak host model, so a server with several NICs on one subnet answers ARP for any of its local IPs from whichever NIC handles the broadcast first (ARP flux), and routes replies using only the default gateway in the `main` table. Strict `rp_filter = 1` then silently drops incoming packets (counted in `IPStatsInAddrErrors`). Fix: give each NIC its own subnet and routing table (`ip rule from <ip> lookup <table>`), and set **`arp_ignore = 1`**, **`arp_announce = 2`**, **`rp_filter = 2`** (loose).
-</details>
-
-<details>
-<summary>15. Summarize the root cause and fix of the UDP Receive Buffer Overflow case and the TCP Zero Window case.</summary>
-
-- **UDP receive buffer:** UDP has no flow control and no retransmissions. When a telemetry or logging daemon (StatsD, syslog, gNMI or NetFlow collector) cannot `recvfrom()` fast enough during a burst, the socket buffer (`rmem_default`) fills and the kernel silently drops datagrams, counted in **`UdpRcvbufErrors` in `nstat -az`**. Fix: raise `net.core.rmem_max` and `SO_RCVBUF`, scale workers with **`SO_REUSEPORT`**.
-- **TCP zero window:** the capture shows `win 0` from the receiver (`tcp.analysis.zero_window`): the network delivers bytes faster than the receiving application reads them, perhaps blocked on disk I/O, garbage collection or a CPU lock.
-</details>
-
-<details>
-<summary>16. In the TCP checksum offload bug case, how do you distinguish a real hardware/driver checksum bug from the normal benign `[bad tcp cksum]` seen in `tcpdump`?</summary>
-
-On the sending host `[bad tcp cksum]` is normal with TX checksum offload, because `AF_PACKET` taps the packet before the NIC computes the checksum. Run `tcpdump` on the receiving host instead. If bad checksums still appear there, after crossing the sender's NIC and the wire, and `TcpInCsumErrors` rises in `nstat -az` on the receiver, the sender's NIC driver or firmware has a real TX offload bug. Mitigate with `sudo ethtool -K <dev> tx off`, then update firmware and driver.
-</details>
-
-<details>
-<summary>17. Summarize the root cause and fix of the PFC storm that collapsed an `NCCL` job.</summary>
-
-A multi-node RoCEv2 job runs at full speed for 5 minutes, then a synchronized collective incast hits a switch whose ECN thresholds `Kmin` and `Kmax` are set higher than its PFC `XOFF` threshold. ECN and CNP should slow the sending QPs gently, but the buffers reach `XOFF` first. The switch sends link-level PFC pause frames (millions/s in `ethtool -S rx_pause`) that freeze whole priority classes hop by hop across the leaf-spine fabric. Fix: enforce `XON < ECN Kmin < ECN Kmax < PFC XOFF`, verify DSCP-to-priority trust on all NICs and switches, and enable the PFC watchdog.
-</details>
-
-<details>
-<summary>18. Summarize the root cause and fix of the veth CPU bottleneck case and the asymmetric host-BGP ECMP reordering case.</summary>
-
-- **Pod veth bottleneck:** a single high-throughput TCP flow crossing a container `veth` pair pins one core at 100% `NET_RX_SOFTIRQ`, capping the flow near 15 Gb/s. Fix: `hostNetwork: true`, Cilium eBPF host routing, `ipvlan`, or `SR-IOV` or RDMA secondary interfaces.
-- **ECMP reordering:** a host advertises a VIP over BGP to two ToRs, and per-packet hashing (`balance-rr`) or miskeyed hashing spreads one TCP flow across paths of unequal latency. Packets arrive out of order and trigger triple duplicate ACKs, cutting the rate. Fix: consistent 5-tuple flow hashing (`layer3+4` or `fib_multipath_hash_policy=1`) and equal-cost paths.
-</details>
-
-<details>
-<summary>19. Summarize the root cause and fix of the silent corruption and "slow rail" case in a 4,000-GPU cluster.</summary>
-
-In synchronous training, `AllReduce` makes every rank wait for the slowest GPU or rail. A dirty or degrading optical transceiver on one port of one node shows low DOM `Rx power` in `ethtool -m`, causing a high pre-FEC bit error rate (`rx_corrected_bits`), then uncorrectable FEC codewords, CRC drops and RDMA go-back-N retransmissions. The link never goes DOWN, so alerts stay green, yet step times drop 15% across all 4,000 GPUs. Fix: alert on rising FEC and CRC error rates, low DOM optical power and per-rail RDMA retransmission counters, then cordon and drain the node and clean or replace the transceiver or fiber.
 </details>
 
 <details>

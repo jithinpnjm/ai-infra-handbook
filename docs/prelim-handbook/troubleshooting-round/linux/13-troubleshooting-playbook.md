@@ -154,7 +154,7 @@ In simple words, each row has one symptom. The commands are read-only except whe
 
 | Symptom | First commands | Usually means | Scenario |
 |---|---|---|---|
-| Service is down | `systemctl status NAME --no-pager`, then `journalctl -u NAME -n 50 --no-pager` | Bad config, a missing file, a crash at start, or a failed dependency | 1, 13, 14 |
+| Service is down | `systemctl status NAME --no-pager`, then `journalctl -u NAME -n 50 --no-pager` | Bad config, a missing file, a crash at start, or a failed dependency | 13, 14 |
 | Service starts, then stops again | `systemctl show NAME -p NRestarts,Result,ExecMainStatus`, then the journal | A crash loop, with the start limit reached if the Result says start-limit-hit | 14 |
 | Port is not listening | `ss -tlnp`, then `systemctl status NAME` | Service stopped, or it listens on another port or address | 2, 3 |
 | Port is in use and the new service cannot start | `ss -tlnp 'sport = :8080'`, then `journalctl -u NAME -n 20` | An old process or another service holds the port | 3 |
@@ -165,39 +165,39 @@ In simple words, each row has one symptom. The commands are read-only except whe
 | Space is missing after a delete | `sudo lsof +L1` | A process still holds a deleted file open | 11 |
 | High load with idle CPU | `uptime`, `vmstat 1 5`, `ps -eo stat,pid,comm` and look for D | Processes stuck waiting on I/O, often a hung NFS mount | 19 |
 | Process is OOM-killed | `dmesg -T`, then `journalctl -k -b` for the oom-kill lines | The kernel killed a process to free memory | 25, 35 |
-| System feels frozen, swap is busy | `free -m`, `vmstat 1 5`, `cat /proc/pressure/memory` | Swap thrash, so the node is paging all the time | 26 |
+| System feels frozen, swap is busy | `free -m`, `vmstat 1 5`, `cat /proc/pressure/memory` | Swap thrash, so the node is paging all the time | table only, see the notes below |
 | Disk is slow | `iostat -xz 1 3`, `dmesg -T`, `smartctl -a` or `nvme smart-log` | A failing device, or a saturated queue | table only, see the notes below |
-| Permission denied on a file | `id`, `ls -l`, `namei -l PATH` | A parent directory without x, a wrong owner, an ACL, or a label | 6, 7, 8, 39 |
+| Permission denied on a file | `id`, `ls -l`, `namei -l PATH` | A parent directory without x, a wrong owner, an ACL, or a label | 6 |
 | Permission denied on a socket | `ls -l SOCKET`, then `ps -o user,pid,comm -C NAME` | The socket owner or mode blocks the service user | 6 |
-| SELinux denial | `getenforce`, `ausearch -m avc -ts recent` | A file label or a port label is wrong | 7 |
-| AppArmor denial | `aa-status`, `journalctl -k -b` and look for apparmor DENIED | The profile does not allow the path or the action | 8 |
-| Cron job does nothing | `crontab -l`, `journalctl -u cron -n 30 --no-pager` | Missing PATH, a percent sign, or a missing log | 12, 27 |
-| Zombie processes | `ps -eo stat,pid,ppid,comm`, look for Z | The parent never reads the exit status of its children | 24 |
+| SELinux denial | `getenforce`, `ausearch -m avc -ts recent` | A file label or a port label is wrong | table only, see the notes below |
+| AppArmor denial | `aa-status`, `journalctl -k -b` and look for apparmor DENIED | The profile does not allow the path or the action | table only, see the notes below |
+| Cron job does nothing | `crontab -l`, `journalctl -u cron -n 30 --no-pager` | Missing PATH, a percent sign, or a missing log | table only, see the notes below |
+| Zombie processes | `ps -eo stat,pid,ppid,comm`, look for Z | The parent never reads the exit status of its children | table only, see the notes below |
 | Too many open files | `cat /proc/PID/limits`, then count the entries in `/proc/PID/fd` | The nofile soft limit is reached | 23 |
-| Mount fails | `findmnt`, `mount -v`, `dmesg -T`, `blkid` | A wrong device name, a wrong type, or a missing helper | 17 |
+| Mount fails | `findmnt`, `mount -v`, `dmesg -T`, `blkid` | A wrong device name, a wrong type, or a missing helper | table only, see the notes below |
 | Boot stops at emergency mode | `systemctl --failed`, `journalctl -b -p err`, `findmnt --verify` | A bad fstab line, usually a missing device | 16 |
 | NFS hangs | `timeout 5 ls /mnt/share`, `nfsstat -m`, `dmesg -T` | The server is gone, or the handle is stale | 18 |
-| SSH key rejected | `ssh -v user@host`, then `ls -ld ~/.ssh ~/.ssh/authorized_keys` on the server | Wrong modes or owner, or the key is not installed | 21 |
-| sudo is broken | `visudo -c`, then `sudo -v` from an open root shell | A syntax error in a sudoers file | 22 |
-| Package manager is broken | `dpkg --audit`, `sudo dpkg --configure -a`, `apt-mark showhold` | An interrupted install, or a lock held by another process | 30 |
-| Kernel module is missing | `lsmod`, `modprobe NAME`, `uname -r` | The module was not built or installed for this kernel | 33 |
+| SSH key rejected | `ssh -v user@host`, then `ls -ld ~/.ssh ~/.ssh/authorized_keys` on the server | Wrong modes or owner, or the key is not installed | table only, see the notes below |
+| sudo is broken | `visudo -c`, then `sudo -v` from an open root shell | A syntax error in a sudoers file | table only, see the notes below |
+| Package manager is broken | `dpkg --audit`, `sudo dpkg --configure -a`, `apt-mark showhold` | An interrupted install, or a lock held by another process | table only, see the notes below |
+| Kernel module is missing | `lsmod`, `modprobe NAME`, `uname -r` | The module was not built or installed for this kernel | table only, see the notes below |
 | DKMS module was not rebuilt | `dkms status`, `uname -r` | A driver built for the old kernel only | 31 |
 | GPU is not visible | `nvidia-smi`, `ls -l /dev/nvidia*`, `lspci -nnk -d 10de:` | Driver missing, device lost, or runtime not wired | 31, 32 |
-| Container will not start | `docker logs NAME`, `docker inspect NAME`, `journalctl -u containerd` | A bad entrypoint, a missing file, or a wrong runtime | 34 |
+| Container will not start | `docker logs NAME`, `docker inspect NAME`, `journalctl -u containerd` | A bad entrypoint, a missing file, or a wrong runtime | table only, see the notes below |
 | Container exits with 137 | `docker inspect -f '{{.State.OOMKilled}}' NAME` | The memory limit or a forced kill | 35 |
-| DNS fails inside a container | `docker run --rm alpine cat /etc/resolv.conf`, then the host resolv.conf | The host resolver points at loopback | 36 |
+| DNS fails inside a container | `docker run --rm alpine cat /etc/resolv.conf`, then the host resolv.conf | The host resolver points at loopback | table only, see the notes below |
 | DNS is slow or fails on the host | `cat /etc/resolv.conf`, `resolvectl status`, `getent hosts NAME` | A dead or wrong nameserver | 20 |
 | Hostname causes slow sudo | `hostname`, `grep $(hostname) /etc/hosts` | The machine name is missing from hosts | table only, see the notes below |
 | Default route is wrong | `ip route`, `ip route get 1.1.1.1`, `ip -br addr` | A second default route, or a wrong gateway | 20 |
-| Certificate has expired | `openssl x509 -in FILE -noout -enddate` | The certificate was not renewed | 29 |
-| TLS fails and dates look wrong | `timedatectl`, `chronyc tracking` | The clock is far from real time | 28 |
-| Cron or a job runs twice | `pgrep -af NAME`, `ps -ef --forest` | No lock, so runs pile up | 27 |
-| A sysctl setting is lost | `sysctl NAME`, `systemd-analyze cat-config sysctl.d` | Setting was never saved to a file that loads at boot | 38 |
+| Certificate has expired | `openssl x509 -in FILE -noout -enddate` | The certificate was not renewed | table only, see the notes below |
+| TLS fails and dates look wrong | `timedatectl`, `chronyc tracking` | The clock is far from real time | table only, see the notes below |
+| Cron or a job runs twice | `pgrep -af NAME`, `ps -ef --forest` | No lock, so runs pile up | table only, see the notes below |
+| A sysctl setting is lost | `sysctl NAME`, `systemd-analyze cat-config sysctl.d` | Setting was never saved to a file that loads at boot | table only, see the notes below |
 | Logs fill the disk | `journalctl --disk-usage`, `du -sh /var/log/*` | No size limit, or no rotation | 9 |
-| Container or root cannot write to a shared mount | `docker exec NAME id`, `ls -ln PATH`, `showmount -e SERVER` | The UID inside does not match the owner outside | 39 |
-| Runaway process uses the CPU | `top -b -n 1`, `ps -eo pid,ni,pcpu,comm --sort=-pcpu` | One process takes most of the CPU, often a batch job | 27, and `renice` in part 1 |
+| Container or root cannot write to a shared mount | `docker exec NAME id`, `ls -ln PATH`, `showmount -e SERVER` | The UID inside does not match the owner outside | table only, see the notes below |
+| Runaway process uses the CPU | `top -b -n 1`, `ps -eo pid,ni,pcpu,comm --sort=-pcpu` | One process takes most of the CPU, often a batch job | `renice` in part 1 |
 | Node reports DiskPressure | `df -h /var/lib/containerd`, `crictl imagefsinfo` | Images or container writes fill the containerd disk | 37 |
-| Service lacks network at start | `systemctl list-dependencies NAME`, `systemctl status systemd-networkd-wait-online` | The unit does not order after network-online | 15 |
+| Service lacks network at start | `systemctl list-dependencies NAME`, `systemctl status systemd-networkd-wait-online` | The unit does not order after network-online | table only, see the notes below |
 
 For a slow disk, run `iostat -xz 1 3` and read the `await` and `%util` columns for each disk. A high `await` on one device, with a busy `%util`, points at that disk. Check `dmesg -T | tail -n 40` for timeouts and I/O errors. For NVMe, run `sudo nvme smart-log /dev/nvme0` and look at `critical_warning` and `media_errors`. For SATA, run `sudo smartctl -a /dev/sda`. A failing disk is replaced, not tuned.
 
@@ -218,58 +218,6 @@ A scenario is a small broken system with a fixed story. It has a task, a set of 
 Each scenario below follows the same shape. The task statement is the sentence you would be given. The hints are the first commands you would run, in order. The output lines are example output, so your own machine will show different numbers and names, but the meaning is the same. Then you read the root cause, the fix, how you verify it, and how to prevent it next time.
 
 Read each scenario in two passes. On the first pass, cover the output and the root cause, and decide what you would check next. On the second pass, compare your choice with the example. The point is to build the habit of reading an output before you act on it.
-
-### Scenario 1: nginx config typo after an edit
-
-#### Task statement
-
-The site on port 80 is down after an edit to the nginx config. Make the site serve again without changing the backend address.
-
-#### Hints you would try first
-
-```bash
-systemctl status nginx --no-pager
-nginx -t
-journalctl -u nginx -n 20 --no-pager
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-nginx: [emerg] unknown directive "proxy_passs" in /etc/nginx/conf.d/app.conf:14
-nginx: configuration file /etc/nginx/nginx.conf test failed
-```
-
-The status line says `failed`, and the journal repeats the same error. `nginx -t` gives the file name and the line number.
-
-#### Root cause
-
-A directive name has an extra letter, so nginx refuses to load the file. The running master process stays on the old config only if it was never restarted. After a restart, nothing listens on port 80.
-
-#### Fix
-
-Open the file, correct `proxy_passs` to `proxy_pass`, and keep the address the same. Test the file, then start the service, because it is down.
-
-```bash
-sudo cp -a /etc/nginx/conf.d/app.conf /etc/nginx/conf.d/app.conf.bak
-sudo sed -i 's/proxy_passs/proxy_pass/' /etc/nginx/conf.d/app.conf
-sudo nginx -t && sudo systemctl start nginx
-```
-
-#### How you verify
-
-```bash
-systemctl is-active nginx
-curl -sI http://localhost/ | head -n 1
-```
-
-The service must report `active`, and the site must return an HTTP status line such as `HTTP/1.1 200 OK`. If the backend is down, you may see `502 Bad Gateway`. That is a different problem, and the fix is in the backend, not in nginx.
-
-#### Prevention
-
-Run `nginx -t` in the deploy script before any reload. Keep the config under version control, so that the diff shows the typo before it ships.
 
 ### Scenario 2: the app answers only on localhost
 
@@ -561,120 +509,6 @@ The test must print `writable`, and the proxy must return a status line from the
 
 Let systemd create runtime directories with `RuntimeDirectory=`, and set the group and umask in the unit. Never make a socket world-writable to get past a 502.
 
-### Scenario 7: SELinux denial after data moved to /srv
-
-#### Task statement
-
-The static model card site returns 403 after the files were moved from a home directory to `/srv/modelcards`. Make the site serve the files, and keep SELinux enforcing.
-
-#### Hints you would try first
-
-```bash
-getenforce
-sudo tail -n 5 /var/log/nginx/error.log
-ls -Zd /srv/modelcards /srv/modelcards/index.html
-sudo ausearch -m avc -ts recent | tail -n 3
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-Enforcing
-open() "/srv/modelcards/index.html" failed (13: Permission denied)
-unconfined_u:object_r:user_home_t:s0 /srv/modelcards/index.html
-type=AVC msg=audit(...): avc:  denied  { read } for  pid=2841 comm="nginx" name="index.html" scontext=system_u:system_r:httpd_t:s0 tcontext=unconfined_u:object_r:user_home_t:s0 tclass=file permissive=0
-```
-
-The file mode is fine. The label is `user_home_t`, and the web server domain `httpd_t` is not allowed to read that type.
-
-#### Root cause
-
-`mv` keeps the SELinux label of the file. The files still carry the home directory label, so the policy blocks nginx from reading them. The mode bits are not the problem.
-
-#### Fix
-
-Set the correct file context for the new path, then apply it to the files.
-
-```bash
-sudo semanage fcontext -a -t httpd_sys_content_t '/srv/modelcards(/.*)?'
-sudo restorecon -Rv /srv/modelcards
-```
-
-The `semanage` command is in the `policycoreutils-python-utils` package on RHEL-family systems. Do not set permissive mode or disable SELinux to get past the error.
-
-#### How you verify
-
-```bash
-ls -Z /srv/modelcards/index.html
-curl -sI http://localhost/modelcards/ | head -n 1
-sudo ausearch -m avc -ts recent | tail -n 2
-```
-
-The label must now show `httpd_sys_content_t`. The site must return 200, and no new denial should appear in the audit log.
-
-#### Prevention
-
-After moving data between directories, run `restorecon` on the new path. Copy with `cp -a` or `rsync -a` when you want fresh labels from the target policy, because a move keeps the old label.
-
-### Scenario 8: AppArmor denial after a path change
-
-#### Task statement
-
-The `reportd` service fails to write its state file since the data directory moved from `/var/lib/reportd` to `/data/reportd`. Make the service write to the new path, and keep the AppArmor profile in enforce mode.
-
-#### Hints you would try first
-
-```bash
-sudo aa-status | head -n 20
-journalctl -k -b --no-pager | grep -i apparmor | tail -n 3
-journalctl -u reportd -n 20 --no-pager
-ls -l /etc/apparmor.d/ | grep reportd
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-kernel: audit: type=1400 audit(...): apparmor="DENIED" operation="open" profile="/usr/sbin/reportd" name="/data/reportd/state.db" pid=2110 comm="reportd" requested_mask="wc" denied_mask="wc" fsuid=998 ouid=998
-reportd[2110]: sqlite3.OperationalError: unable to open database file
-```
-
-The denial names the profile and the path. The profile was written for the old directory.
-
-#### Root cause
-
-The AppArmor profile `/etc/apparmor.d/usr.sbin.reportd` lists `/var/lib/reportd/** rw,` and nothing for `/data`. AppArmor blocks the open at the kernel level, and the application only sees a database error.
-
-#### Fix
-
-Add the new path to the profile, reload the profile, and restart the service. Do not remove the profile.
-
-```bash
-sudo cp -a /etc/apparmor.d/usr.sbin.reportd /root/usr.sbin.reportd.bak
-echo '  /data/reportd/** rwk,' | sudo tee -a /etc/apparmor.d/usr.sbin.reportd
-sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.reportd
-sudo systemctl restart reportd
-```
-
-The line goes inside the profile block. Check the file once after the edit. If the task is urgent and you must see the rest of the behaviour first, `sudo aa-complain /usr/sbin/reportd` logs the denials without blocking them. Set enforce mode again after the fix.
-
-#### How you verify
-
-```bash
-sudo aa-status | grep reportd
-systemctl is-active reportd
-journalctl -u reportd -n 5 --no-pager
-```
-
-The profile must show in enforce mode. The service must be active, and the journal must show no new `DENIED` lines for the new path.
-
-#### Prevention
-
-Change the AppArmor profile in the same change as any path move. Test the service with the profile in complain mode in staging, and read the logs for denials before enforcing.
-
 ### Scenario 9: /var is full from application logs
 
 ![Disk full flow](/img/tr/linux-13/03-disk-full-flow.jpg)
@@ -871,76 +705,6 @@ The disk must drop by about the size shown in `lsof`. The agent must still be ac
 
 Never delete a log that a service has open. Rotate it with logrotate, using `copytruncate` for programs that cannot reopen their logs. Check for `(deleted)` in `lsof +L1` as part of the disk alert.
 
-### Scenario 12: a cron job does nothing
-
-#### Task statement
-
-The nightly backup does not run from cron, but it works when you run it by hand as the same user. Make cron run it every night at 02:00.
-
-#### Hints you would try first
-
-```bash
-crontab -l
-journalctl -u cron -n 30 --no-pager
-grep -n '%' <(crontab -l)
-cat /home/backup/backup.log | tail -n 5
-```
-
-The last command uses process substitution. If you prefer, copy the crontab to a file first.
-
-#### What the output shows
-
-Example output:
-
-```text
-0 2 * * * /home/backup/backup.sh >> /home/backup/backup.log
-```
-
-```text
-CRON[4411]: (backup) CMD (/home/backup/backup.sh >> /home/backup/backup.log)
-```
-
-```text
-/home/backup/backup.sh: line 6: aws: command not found
-```
-
-The job starts, but the script cannot find `aws`. The job runs with a short `PATH`.
-
-#### Root cause
-
-Cron runs jobs with a minimal `PATH`, usually `/usr/bin:/bin`. The AWS CLI is installed in `/usr/local/bin`, which cron does not search. Cron also does not read your login profile, so the path you have in your terminal does not apply.
-
-#### Fix
-
-Use the full path inside the script, or set `PATH` in the crontab. The safer fix is both: set `PATH` in the crontab, and use an absolute path for the critical tool.
-
-```bash
-crontab -e
-```
-
-Add this line above the job:
-
-```text
-PATH=/usr/local/bin:/usr/bin:/bin
-```
-
-The job line stays as it was. Inside the script, `/usr/local/bin/aws` is the explicit form.
-
-#### How you verify
-
-Run the script with the cron environment, and read the result.
-
-```bash
-sudo -u backup env -i HOME=/home/backup PATH=/usr/bin:/bin /home/backup/backup.sh
-echo "exit=$?"
-```
-
-The exit code must be 0. Then wait for the next 02:00 run, or check the log file for a new run line with a timestamp.
-
-#### Prevention
-
-Use absolute paths in every cron script. Redirect output to a log, so the next failure is visible. Escape percent signs as `\%` in crontab lines. For work that must be reliable, consider a systemd timer, because its logs are clearer.
-
 ### Scenario 13: a unit fails with status 203/EXEC
 
 ![Service will not start](/img/tr/linux-13/04-service-wont-start.jpg)
@@ -1068,78 +832,6 @@ The service must be `active`. The restart count must stop rising between the two
 
 Check the config file in `ExecStartPre` with a small validation command, so a bad file fails once with a clear message. Alert on the restart count, not only on the failed state.
 
-### Scenario 15: a unit starts before the network is up
-
-#### Task statement
-
-After a reboot, the `metrics-push` service fails because it cannot reach the metrics server. Make the service wait for the network to be ready, and make the fix survive a reboot.
-
-#### Hints you would try first
-
-```bash
-systemctl status metrics-push --no-pager
-systemctl cat metrics-push.service
-systemctl list-dependencies metrics-push.service
-systemctl status systemd-networkd-wait-online.service --no-pager
-systemctl is-enabled systemd-networkd-wait-online.service
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-metrics-push[812]: dial tcp 10.0.9.14:9100: connect: network is unreachable
-[Unit]
-Description=Push metrics
-After=network.target
-[Service]
-ExecStart=/usr/local/bin/metrics-push --target 10.0.9.14:9100
-disabled
-```
-
-The unit orders itself after `network.target`, and the wait service is disabled.
-
-#### Root cause
-
-`network.target` only means that the network setup has started, not that an address has been set up. `network-online.target` is the one that waits for a working network, and it does nothing unless a wait service is enabled and something asks for that target. Here nothing does, so the service starts while the interface has no route yet.
-
-#### Fix
-
-Ask for the target, and order after it. Then enable the wait service that matches the network stack. Use `systemd-networkd-wait-online.service` when networkd manages the interfaces, and `NetworkManager-wait-online.service` when NetworkManager does.
-
-```bash
-sudo systemctl edit metrics-push.service
-```
-
-Add these lines in the drop-in:
-
-```text
-[Unit]
-Wants=network-online.target
-After=network-online.target
-```
-
-Then enable the wait service and reload.
-
-```bash
-sudo systemctl enable systemd-networkd-wait-online.service
-sudo systemctl daemon-reload
-```
-
-#### How you verify
-
-```bash
-systemctl is-active network-online.target
-systemd-analyze critical-chain metrics-push.service
-```
-
-The critical chain must show `network-online.target` before the service. A reboot is the real test, if the task allows it. After the reboot, the service must be active on its own.
-
-#### Prevention
-
-Use `After=network-online.target` together with `Wants=` for any unit that uses the network at start. Test with a reboot in the staging image. Do not rely on `network.target` for network clients.
-
 ### Scenario 16: a fstab typo sends the node to emergency mode
 
 #### Task statement
@@ -1203,65 +895,6 @@ The system must report `running`, or `degraded` only for a unit that is not part
 #### Prevention
 
 Mount data disks by UUID, and put `nofail` on every non-root line. Run `findmnt --verify` and `mount -a` before each reboot. Keep the console session open when you edit fstab on a remote node.
-
-### Scenario 17: a mount fails because the disk changed its name
-
-#### Task statement
-
-After a reboot, `/data` is not mounted, and the job that writes there fails. The disk is still attached. Mount `/data` again, and make the mount survive the next reboot.
-
-#### Hints you would try first
-
-```bash
-sudo mount /data
-lsblk -f
-sudo blkid
-sudo file -s /dev/sdb
-grep data /etc/fstab
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-mount: /data: wrong fs type, bad option, bad superblock on /dev/sdb, missing codepage or helper program, or other error.
-NAME   FSTYPE  FSVER LABEL UUID                                 MOUNTPOINTS
-sdb
-sdc    xfs           6a1f0c2e-5d7b-4e8a-93c1-0f2b8d7e4a10
-/dev/sdb: data
-/dev/sdb /data xfs defaults 0 0
-```
-
-The data filesystem is now on `/dev/sdc`. `/dev/sdb` is an empty disk with no filesystem, so `mount` fails with a message about the wrong type.
-
-#### Root cause
-
-The fstab line uses the device name `/dev/sdb`. Linux names disks in the order it finds them, and after a reboot the order changed. The data disk became `sdc`, and the empty disk took the old name.
-
-#### Fix
-
-Use the UUID from `blkid` in fstab, and mount the disk by that UUID. Do not format `/dev/sdb`, because it may be a disk that someone needs.
-
-```bash
-sudo cp -a /etc/fstab /etc/fstab.bak
-sudo sed -i 's#^/dev/sdb /data#UUID=6a1f0c2e-5d7b-4e8a-93c1-0f2b8d7e4a10 /data#' /etc/fstab
-sudo findmnt --verify
-sudo mount -a
-```
-
-#### How you verify
-
-```bash
-findmnt /data
-df -h /data
-```
-
-The mount must show `xfs`, and the fstab line must use the UUID. A reboot is the final test when the task allows it.
-
-#### Prevention
-
-Always write fstab lines with UUIDs or with filesystem labels, and add `nofail` for data disks. Never format a disk to fix a mount error until you have identified its owner and contents.
 
 ### Scenario 18: a stale NFS mount hangs the job
 
@@ -1442,142 +1075,6 @@ The lookup must return an address, and the time must be well under one second.
 
 Let the network manager own resolv.conf, and set DNS servers in the network config. Keep an alert on DNS lookup time, not only on lookup failure, because slow DNS looks like a slow app.
 
-### Scenario 21: ssh key login is refused
-
-#### Task statement
-
-The `deploy` user cannot log in with its key on `10.0.1.5`. Make key login work again. Password login must stay off.
-
-#### Hints you would try first
-
-From your laptop:
-
-```bash
-ssh -v deploy@10.0.1.5 true 2>&1 | grep -iE 'offering|denied|authentications'
-```
-
-On the server, as root:
-
-```bash
-ls -ld /home/deploy /home/deploy/.ssh /home/deploy/.ssh/authorized_keys
-tail -n 5 /var/log/auth.log
-sshd -T | grep -iE 'pubkeyauthentication|strictmodes|allowusers'
-```
-
-On a RHEL-family host, read `/var/log/secure` instead of `/var/log/auth.log`.
-
-#### What the output shows
-
-Example output:
-
-```text
-debug1: Authentications that can continue: publickey
-deploy@10.0.1.5: Permission denied (publickey).
-drwxrwxr-x 4 deploy deploy 4096 Dec 11 16:40 /home/deploy
-drwx------ 2 deploy deploy 4096 Dec 11 16:40 /home/deploy/.ssh
--rw------- 1 deploy deploy  412 Dec 11 16:40 /home/deploy/.ssh/authorized_keys
-sshd[3341]: Authentication refused: bad ownership or modes for directory /home/deploy
-pubkeyauthentication yes
-strictmodes yes
-```
-
-The `.ssh` directory and the key file are correct. The home directory is writable by its group, and `sshd` refuses that when `StrictModes` is on.
-
-#### Root cause
-
-Someone ran a recursive `chmod` on the home directory and gave the group write permission. `sshd` checks every directory on the path to the key file, and it refuses keys when the home directory is group-writable or world-writable.
-
-#### Fix
-
-Remove group and world write from the home directory. The other modes are already correct, so leave them alone unless a check says otherwise. Use a second session while you change the server.
-
-```bash
-sudo chmod go-w /home/deploy
-sudo chmod 700 /home/deploy/.ssh
-sudo chmod 600 /home/deploy/.ssh/authorized_keys
-sudo chown -R deploy:deploy /home/deploy/.ssh
-```
-
-Do not turn on password login to get past this.
-
-#### How you verify
-
-```bash
-ssh -v deploy@10.0.1.5 true
-```
-
-The command must exit with code 0, and the verbose output must show `Authenticated to` with the key.
-
-#### Prevention
-
-Do not run a recursive `chmod` on a home directory. Manage `authorized_keys` through the configuration tool, so the modes are set on every run. Keep `StrictModes yes`.
-
-### Scenario 22: sudo is broken by a sudoers typo
-
-#### Task statement
-
-Nobody can use `sudo` on the GPU admin node. The file `/etc/sudoers.d/gpuops` was edited an hour ago. Make `sudo` work again for the `gpuops` group, with the same rights as before.
-
-#### Hints you would try first
-
-From the root shell that is still open, or from the console:
-
-```bash
-visudo -c
-ls -l /etc/sudoers.d/
-sed -n '1,5p' /etc/sudoers.d/gpuops
-```
-
-From a normal shell, the first command fails with a message that names the file. Read it, because it tells you where the error is.
-
-#### What the output shows
-
-Example output:
-
-```text
-sudo: parse error in /etc/sudoers.d/gpuops near line 3
-sudo: no valid sudoers sources found, quitting
--rw-r----- 1 root root  112 Dec 13 08:40 gpuops
-%gpuops ALL=(ALL NOPASSWD: ALL
-```
-
-The third line has an open parenthesis that is never closed. `sudo` stops reading everything when it sees a syntax error in any file, so no user gets sudo.
-
-#### Root cause
-
-A manual edit left a typo in a sudoers drop-in. Sudo parses every file in `/etc/sudoers.d` before it runs anything, so one bad line blocks all users, including root's own `sudo` calls.
-
-#### Fix
-
-Use a root shell, not `sudo`. Correct the line with `visudo`, which checks the syntax before it saves. The rule must read `%gpuops ALL=(ALL) NOPASSWD: ALL` if the group had full rights before. Check the old rule in your change record first.
-
-```bash
-visudo -f /etc/sudoers.d/gpuops
-visudo -c
-```
-
-If the file cannot be fixed quickly, move it out of the directory and restore it later. Do not leave the broken file in place.
-
-```bash
-mv /etc/sudoers.d/gpuops /root/gpuops.broken
-visudo -c
-```
-
-If you have no root shell and no console, boot the node from the GRUB menu, add `init=/bin/bash` to the kernel line for one boot, and run the same commands. Remount the root filesystem read-write first, because it starts read-only in that mode.
-
-#### How you verify
-
-```bash
-visudo -c
-sudo -l -U alice
-```
-
-`visudo -c` must print `parsed OK` for each file. The `sudo -l` output for an admin account must list the rights the group had before.
-
-#### Prevention
-
-Edit sudoers only with `visudo`. Keep a root shell open during any change. Do not put a dot in a sudoers drop-in name, because `sudo` ignores names with a dot. Manage the files through configuration management.
-
 ### Scenario 23: the process hits the nofile limit
 
 #### Task statement
@@ -1642,61 +1139,6 @@ The new limit must show 65536. The count must stop rising over ten minutes. A co
 
 Set `LimitNOFILE` in every data service that opens many shards or sockets. Alert on the open-file count, and close files with a context manager or an explicit close. Note the difference between `Too many open files`, which is per process, and `Too many open files in system`, which means the system-wide `fs.file-max` is reached.
 
-### Scenario 24: zombie processes pile up under a parent
-
-#### Task statement
-
-The `ingest` service has hundreds of `defunct` processes. New jobs begin to fail with `Resource temporarily unavailable`. Clear the zombies, and stop them from building up again.
-
-#### Hints you would try first
-
-```bash
-ps -eo stat,pid,ppid,comm | awk '$1 ~ /^Z/' | head -n 5
-ps -eo stat | grep -c '^Z'
-ps -ef --forest | grep -A3 ingest | head -n 12
-ps -o pid,ppid,stat,args -p 3190
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-Z     4131  3190 ingest-worker <defunct>
-Z     4132  3190 ingest-worker <defunct>
-412
-3190 ingest python3 /opt/ingest/main.py
-```
-
-The zombies all have the same parent, `3190`, which is the ingest service. The count is 412.
-
-#### Root cause
-
-The parent starts child processes and never waits for them. When a child exits, the kernel keeps a small record for the parent to read, and that record is the zombie. Zombies use no memory, but each takes a process ID. Enough of them exhaust the PID space, and `fork` starts to fail.
-
-#### Fix
-
-A zombie cannot be killed, because it is already dead. The only fix is for the parent to read its children's exit status, or for the parent to exit, so that init takes over and reaps them. Restarting the parent is the fastest safe step.
-
-```bash
-sudo systemctl restart ingest
-```
-
-Sending a signal to the parent rarely helps, because most programs do not handle that signal. Use it only as a first try, and check the count after a few seconds. The durable fix is in the parent's code. Call `wait()` on each child, or use a call that waits for the child, such as `subprocess.run` in Python.
-
-#### How you verify
-
-```bash
-ps -eo stat | grep -c '^Z'
-ps -ef --forest | grep -c defunct
-```
-
-The count must drop to zero after the restart, and it must stay near zero over the next hour.
-
-#### Prevention
-
-Use a wait for every child process. In containers, run an init that reaps zombies, such as `docker run --init` or `tini`, so that orphaned children have a parent that reaps them. Watch the zombie count in the monitoring, and alert on it.
-
 ### Scenario 25: the host killed the data loader for memory
 
 #### Task statement
@@ -1760,306 +1202,6 @@ The unit must show the new values, and `sshd` must show `-900`. The next OOM eve
 #### Prevention
 
 Give every big job a memory limit that leaves room for the host, and reserve memory for the system in kubelet or in systemd slices. Alert on `MemAvailable` before it gets low. A limit that is too low for real use is a fix for the job, not a reason to remove the limit.
-
-### Scenario 26: swap thrash makes the node nearly frozen
-
-#### Task statement
-
-SSH to a GPU node takes twenty seconds to answer, and the jobs are slow. Bring the node back to normal speed, and make sure one process cannot fill memory and swap again.
-
-#### Hints you would try first
-
-```bash
-free -m
-vmstat 1 5
-cat /proc/pressure/memory
-ps -eo pid,user,rss,comm --sort=-rss | head -n 5
-dmesg -T | grep -i 'killed process' | tail -n 3
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-              total        used        free      shared  buff/cache   available
-Mem:           503Gi       497Gi       1.2Gi       2.0Gi        4.1Gi       1.9Gi
-Swap:           32Gi        31Gi       1.0Gi
-procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
- r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
- 1  9  31G     1G    4G    2G   8410 9120  9001  9120  812 1210  2 3 4 91 0
-some avg10=94.21 avg60=88.10 avg300=61.02 total=...
-full avg10=81.55 avg60=70.12 avg300=44.31 total=...
-```
-
-Swap in (`si`) and swap out (`so`) are both large and steady. The `wa` column is 91 percent, so the CPUs wait for the disk. PSI `full` shows that every task is stalled for memory.
-
-#### Root cause
-
-One process has grown to fill almost all of RAM. The kernel now pages constantly between memory and swap, which sits on a disk. The disk is slow, so the node spends its time moving pages rather than running work.
-
-#### Fix
-
-Stop or reduce the largest consumer first, so that RAM is free. Do this before anything else, because `swapoff` pulls the pages back into RAM and needs free memory.
-
-```bash
-ps -eo pid,user,rss,comm --sort=-rss | head -n 2
-sudo kill <pid>
-free -m
-```
-
-Use the real PID in place of `<pid>` in the command, which is written as a placeholder here. Once `free` shows more free RAM than the swap in use, you can turn swap off with `sudo swapoff -a`, and remove the swap line from `/etc/fstab`.
-
-#### How you verify
-
-```bash
-free -m
-vmstat 1 3
-cat /proc/pressure/memory
-```
-
-The `si` and `so` columns must fall to near zero. The `full` value in PSI must drop. Then check that the job that was slow is running at its normal speed.
-
-#### Prevention
-
-Set a memory limit on each big service with `MemoryMax`. Set kubelet system reservations so that pods are evicted before the host swaps. Keep swap small, or off, on GPU nodes where a swap storm costs more than it saves.
-
-### Scenario 27: a runaway cron job starts copies that never end
-
-#### Task statement
-
-The node is slow, and `ps` shows dozens of copies of the same sync script. Stop the extra copies, and stop the cron job from starting new ones while the previous run is still active.
-
-#### Hints you would try first
-
-```bash
-pgrep -af sync-data.sh | head -n 5
-pgrep -c -f sync-data.sh
-ps -ef --forest | grep -A2 sync-data | head -n 8
-crontab -l
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-4411 /bin/sh -c /opt/sync/sync-data.sh
-4412 /bin/sh /opt/sync/sync-data.sh
-4520 /bin/sh /opt/sync/sync-data.sh
-(count: 38)
-*/5 * * * * /opt/sync/sync-data.sh >> /var/log/sync.log 2>&1
-```
-
-The cron job runs every five minutes. Thirty-eight copies are running, which means each new run starts while the last one still runs, and the last one is slow because it is waiting on a remote system.
-
-#### Root cause
-
-The cron entry has no lock. When one run takes longer than five minutes, the next run starts on top of it, and the copies pile up. Each copy competes for disk and network, so each run takes even longer.
-
-#### Fix
-
-Stop the newest copies first. Keep the oldest copy only if it is making progress, which you can check with the log. Then add a lock and a timeout to the cron line, so that no second copy can start while one runs.
-
-```bash
-sudo pkill -f sync-data.sh
-```
-
-Use `pkill` with care, because the pattern matches every process that has the script name in its command line. Check the list first. Then change the cron entry to use `flock` and `timeout`.
-
-```text
-*/5 * * * * flock -n /run/sync-data.lock timeout 240 /opt/sync/sync-data.sh >> /var/log/sync.log 2>&1
-```
-
-#### How you verify
-
-```bash
-pgrep -c -f sync-data.sh
-tail -n 3 /var/log/sync.log
-```
-
-The count must return to zero, or to one while a single run is active. The log must show a new run without an error.
-
-#### Prevention
-
-Put `flock -n` on every cron job that could overlap, and a `timeout` on every job that talks to a remote system. Log the start and end of each run, so that a slow run is visible before it piles up.
-
-### Scenario 28: clock skew breaks TLS
-
-#### Task statement
-
-After a VM resumed from a pause, image pulls and calls to the internal API fail with certificate errors. The certificates are valid. Make TLS work again, without changing the certificates.
-
-#### Hints you would try first
-
-```bash
-date -u
-timedatectl
-chronyc tracking
-chronyc sources -v
-openssl s_client -connect api.internal:443 -servername api.internal </dev/null 2>/dev/null | openssl x509 -noout -dates
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-Sat Dec 13 14:02:09 UTC 2026
-System clock synchronized: no
-NTP service: active
-System time     : 412.6 seconds slow of NTP time
-Leap status     : Not synchronised
-notBefore=Dec 13 10:00:00 2026 GMT
-notAfter=Dec 13 22:00:00 2026 GMT
-```
-
-The local clock is 412 seconds slow, and the certificate's `notBefore` date is ahead of the local time. TLS sees the certificate as not yet valid.
-
-#### Root cause
-
-After the pause, the VM clock fell behind, and chrony has not synced because it cannot reach its sources. The certificate is fine, but the clock is wrong, so the client rejects it.
-
-#### Fix
-
-Check the time source first. If `chronyc sources -v` shows `Reach 0` for each source, the network path to the server is broken. Fix the path, for example by opening UDP 123 to the chosen server, or by using the cloud provider's internal time source.
-
-```bash
-chronyc sources -v
-sudo chronyc makestep
-```
-
-Run `makestep` when the node is idle, because a large step can upset software that runs at the time.
-
-#### How you verify
-
-```bash
-chronyc tracking
-timedatectl | grep synchronized
-openssl s_client -connect api.internal:443 -servername api.internal </dev/null 2>/dev/null | openssl x509 -noout -checkend 0
-```
-
-The `Leap status` must read `Normal`. The `timedatectl` line must show `yes`. The `checkend` command returns 0 when the certificate is still valid now.
-
-#### Prevention
-
-Keep chrony running and enabled. Alert on `System clock synchronized: no`. Check the time after each resume from a pause, because a VM that was paused for a long time can jump.
-
-### Scenario 29: an expired certificate
-
-#### Task statement
-
-The internal dashboard shows a certificate warning, and the scraper fails on TLS. Install a valid certificate for the dashboard, and do not turn off certificate checks in the client.
-
-#### Hints you would try first
-
-```bash
-openssl s_client -connect dashboard.internal:443 -servername dashboard.internal </dev/null 2>/dev/null | openssl x509 -noout -subject -enddate
-sudo ls -l /etc/nginx/ssl/
-sudo openssl x509 -in /etc/nginx/ssl/dashboard.crt -noout -enddate
-date -u
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-subject=CN = dashboard.internal
-notAfter=Dec 12 23:59:59 2026 GMT
--rw-r--r-- 1 root root 1502 Oct 13 09:20 /etc/nginx/ssl/dashboard.crt
-notAfter=Dec 12 23:59:59 2026 GMT
-Sat Dec 13 14:05:00 UTC 2026
-```
-
-The certificate ended one day ago. The current date is after the end date, so every TLS client rejects it.
-
-#### Root cause
-
-The renewal job did not run, or its output was never put in place. The nginx config still points at the old certificate file, and the file is a year-old copy that was never replaced.
-
-#### Fix
-
-Obtain the new certificate from the issuer, or from the renewal tool the team uses, and place it at the path nginx reads. Keep the private key that matches it. Check the match before you reload.
-
-```bash
-sudo cp -a /etc/nginx/ssl/dashboard.crt /root/dashboard.crt.expired
-sudo cp /tmp/new/dashboard.crt /etc/nginx/ssl/dashboard.crt
-sudo openssl x509 -in /etc/nginx/ssl/dashboard.crt -noout -enddate
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-The copy from `/tmp` is a placeholder for wherever the new certificate came from. Check the key match with `openssl x509 -noout -modulus` and `openssl rsa -noout -modulus` on the two files, and compare the hashes.
-
-#### How you verify
-
-```bash
-openssl s_client -connect dashboard.internal:443 -servername dashboard.internal </dev/null 2>/dev/null | openssl x509 -noout -enddate
-curl -sI https://dashboard.internal/ | head -n 1
-```
-
-The end date must be in the future, and the response must be a normal status line.
-
-#### Prevention
-
-Alert on certificate expiry thirty days before the end date, not on the day of expiry. Automate the renewal and the reload together, so that a new file is always used. For Kubernetes, check the kubelet client certificate under `/var/lib/kubelet/pki/` the same way.
-
-### Scenario 30: dpkg was interrupted and apt refuses to install
-
-#### Task statement
-
-`apt install` stops with `dpkg was interrupted`. An upgrade on the node was cut off when the SSH session dropped. Finish the interrupted work, and install the `jq` package.
-
-#### Hints you would try first
-
-```bash
-df -h /
-df -i /
-sudo dpkg --audit
-dpkg -l | grep -E '^(iU|iF|iH)'
-sudo fuser -v /var/lib/dpkg/lock-frontend
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-Setting up nvidia-utils-550 (550.127.05-0ubuntu1) ...
-dpkg: error processing package nvidia-utils-550 (--configure):
-iU  nvidia-utils-550  550.127.05-0ubuntu1  amd64  NVIDIA utilities
-```
-
-The state `iU` means unpacked but not configured. The disk and inodes are fine, and no process holds the lock.
-
-#### Root cause
-
-The upgrade stopped after the files were unpacked but before the post-install script ran. dpkg records the package as half done, and it refuses new installs until that work is finished.
-
-#### Fix
-
-Finish the configuration first. Read every line the command prints. If the configure step fails again, read its error, and do not force the removal of the package.
-
-```bash
-sudo dpkg --configure -a
-sudo apt-get -f install
-sudo apt-get install jq
-```
-
-Do not use `--force-all` or `--nodeps` to get past the error. Do not delete the lock files while a process uses them. If a driver package is in the list, check its build logs before you continue, because a failed driver build can also block the kernel.
-
-#### How you verify
-
-```bash
-sudo dpkg --audit
-jq --version
-```
-
-`dpkg --audit` must print nothing, and `jq` must print its version.
-
-#### Prevention
-
-Run long upgrades in `tmux` or `screen`, or as a scheduled job with its own log, so a dropped session does not cut the upgrade. Use `unattended-upgrades` with a window, and keep the lock and log in view.
 
 ### Scenario 31: the NVIDIA module was not rebuilt after a kernel update
 
@@ -2177,122 +1319,6 @@ kubectl uncordon gpu-node-05
 
 Alert on the GPU count per node, and on Xid messages in the kernel log. Keep the hardware team's runbook for reseating and for RMA. Do not put a job on a node with a missing GPU just because the scheduler still sees the others.
 
-### Scenario 33: a kernel module is missing after a kernel upgrade
-
-#### Task statement
-
-After the kernel upgrade, the `vfio-pci` module that the device passthrough needs will not load. Make the module load on the current kernel, and keep it loaded at boot.
-
-#### Hints you would try first
-
-```bash
-uname -r
-ls /lib/modules/
-sudo modprobe vfio-pci
-modinfo vfio-pci | head -n 3
-cat /etc/modules-load.d/*.conf
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-6.8.0-51-generic
-6.8.0-45-generic
-modprobe: FATAL: Module vfio-pci not found in directory /lib/modules/6.8.0-51-generic
-modinfo: ERROR: Module vfio-pci not found.
-vfio-pci
-```
-
-The directory for the new kernel does not exist under `/lib/modules`, so the modules for it were never installed. The list at boot asks for the module anyway.
-
-#### Root cause
-
-The kernel was installed without its module package. On Ubuntu, the modules for a kernel come from the `linux-modules` package for that version, and a minimal install may skip it. The old kernel still has its directory, so the node boots fine on the old kernel.
-
-#### Fix
-
-Install the module package for the running kernel. Check the package list first, so you install the right version.
-
-```bash
-sudo apt install linux-modules-$(uname -r) linux-modules-extra-$(uname -r)
-sudo depmod -a
-sudo modprobe vfio-pci
-```
-
-If the package is not available for this kernel, boot the previous kernel from the menu, and hold the kernel package until the packages are published.
-
-#### How you verify
-
-```bash
-lsmod | grep vfio
-modinfo -n vfio-pci
-```
-
-The module must show in `lsmod`, and `modinfo` must print a path under `/lib/modules/` for the running kernel. Reboot once, if the task allows it, to confirm the module loads at boot.
-
-#### Prevention
-
-Install the full module set with each kernel, and check `/lib/modules/$(uname -r)` after each update. Use a canary node to test a new kernel before the rest of the fleet moves.
-
-### Scenario 34: a container will not start because its script cannot run
-
-#### Task statement
-
-The `worker` container exits as soon as it starts. The image worked on another host. Make the container start, and keep the same image tag.
-
-#### Hints you would try first
-
-```bash
-docker ps -a --filter name=worker
-docker logs worker
-docker inspect worker -f '{{.State.ExitCode}} {{.State.Error}}'
-docker run --rm --entrypoint /bin/sh worker -c 'head -c 40 /app/start.sh | od -c | head -n 3'
-file /srv/worker/start.sh
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-exec /app/start.sh: no such file or directory
-127 exec /app/start.sh: no such file or directory
-/srv/worker/start.sh: Bourne-Again shell script, ASCII text executable, with CRLF line terminators
-0000000   #   !   /   b   i   n   /   b   a   s   h  \r  \n
-```
-
-The file exists, but its first line ends in a carriage return. The kernel looks for an interpreter named `/bin/bash` plus a carriage return, which does not exist.
-
-#### Root cause
-
-The script was edited on Windows and saved with CRLF line endings. The shebang line now names `/bin/bash\r`, so the kernel cannot run it. The message says `no such file or directory`, which is confusing, because the file is there. The exit code 127 means the command was not found.
-
-#### Fix
-
-Convert the script to Unix line endings, and rebuild the image with the corrected file. Do not change the image tag until the fix is tested.
-
-```bash
-sed -i 's/\r$//' /srv/worker/start.sh
-file /srv/worker/start.sh
-```
-
-Then rebuild, and run the container once locally.
-
-#### How you verify
-
-```bash
-docker build -t worker:test /srv/worker
-docker run --rm worker:test echo ok
-```
-
-The test must print `ok`, and the worker must reach its normal start line when run with its real command.
-
-#### Prevention
-
-Add a `.gitattributes` rule to keep shell scripts as LF, and add a check in CI with `file` that fails on CRLF. Exit code 126 means the file was found but cannot be run, and 127 means the program was not found. Use the code to choose the fix.
-
 ### Scenario 35: a container exits with code 137
 
 #### Task statement
@@ -2348,70 +1374,6 @@ The restart count must stop rising. The memory use must stay below the new limit
 #### Prevention
 
 Size each container from the measured peak, and set requests equal to limits when the workload needs guaranteed memory. Alert on `oom_kill` in `memory.events`. Do not treat exit code 137 alone as proof of an OOM kill, because a `docker stop` that runs past its timeout also sends `SIGKILL`.
-
-### Scenario 36: a container cannot resolve names
-
-#### Task statement
-
-The `fetcher` container cannot resolve `mirror.internal`, but the host can. Make name resolution work inside containers, and keep the host's DNS unchanged.
-
-#### Hints you would try first
-
-```bash
-docker run --rm alpine cat /etc/resolv.conf
-docker run --rm alpine nslookup mirror.internal
-cat /etc/resolv.conf
-cat /etc/docker/daemon.json 2>/dev/null
-journalctl -u docker -n 10 --no-pager
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-nameserver 8.8.8.8
-nameserver 8.8.4.4
-nslookup: can't resolve 'mirror.internal'
-nameserver 127.0.0.53
-search corp.internal
-(no daemon.json)
-```
-
-The host uses `systemd-resolved`, and its file lists only the loopback stub at `127.0.0.53`. The container gets `8.8.8.8` instead, which cannot see the internal names.
-
-#### Root cause
-
-Docker copies the host resolver list into each container. When that list contains only a loopback address, containers cannot use it, because the loopback address belongs to the host. Docker then falls back to public resolvers, which do not know `corp.internal`.
-
-#### Fix
-
-Point the Docker daemon at the real corporate DNS server, which is `10.0.0.2` in this example, and restart the daemon. Keep the host's file as it is.
-
-```bash
-sudo tee /etc/docker/daemon.json >/dev/null <<'JSON'
-{
-  "dns": ["10.0.0.2"],
-  "dns-search": ["corp.internal"]
-}
-JSON
-sudo systemctl restart docker
-```
-
-Restarting Docker stops the running containers unless they have a restart policy. Check the list of containers first.
-
-#### How you verify
-
-```bash
-docker run --rm alpine nslookup mirror.internal
-docker run --rm alpine cat /etc/resolv.conf
-```
-
-The lookup must return an address, and the resolv.conf inside the container must show `10.0.0.2`.
-
-#### Prevention
-
-Set the DNS servers for Docker in one place on each host, and test name resolution from a container in the node build check. Avoid a host resolver that lists only loopback unless the daemon has a DNS setting for it.
 
 ### Scenario 37: docker images fill the disk on a GPU node
 
@@ -2472,116 +1434,6 @@ The disk must drop well below the eviction threshold, and the `DiskPressure` con
 
 Set image garbage collection thresholds in the kubelet, and run a scheduled prune with an age limit. Alert on disk use at 80 percent, and keep the build cache capped.
 
-### Scenario 38: a sysctl setting breaks pod egress
-
-#### Task statement
-
-Pods on the node cannot reach the internet, but the node can. Someone recently edited the sysctl files. Restore the forwarding setting that the cluster needs, and make it survive a reboot.
-
-#### Hints you would try first
-
-```bash
-sysctl net.ipv4.ip_forward net.bridge.bridge-nf-call-iptables
-ls -l /etc/sysctl.d/
-grep -r 'ip_forward' /etc/sysctl.conf /etc/sysctl.d /run/sysctl.d /usr/lib/sysctl.d 2>/dev/null
-systemd-analyze cat-config sysctl.d | grep -n ip_forward
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-net.ipv4.ip_forward = 0
-net.bridge.bridge-nf-call-iptables = 1
--rw-r--r-- 1 root root 88 Dec 13 07:50 /etc/sysctl.d/99-hardening.conf
-net.ipv4.ip_forward = 0
-```
-
-Forwarding is off, and a hardening file sets it to zero. The bridge setting is on, which is what Kubernetes needs.
-
-#### Root cause
-
-Forwarding lets the node pass packets between interfaces, and pod traffic leaves the node through this path. A hardening file with `ip_forward = 0` turned it off. Nothing changes the running value except a reload or a reboot, so the change took effect at the last boot.
-
-#### Fix
-
-Remove the line from the hardening file, or change it to `1`, and apply the file. Check the other settings in the same file first, so that you do not undo other hardening.
-
-```bash
-sudo cp -a /etc/sysctl.d/99-hardening.conf /root/99-hardening.conf.bak
-sudo sed -i 's/^net.ipv4.ip_forward = 0/net.ipv4.ip_forward = 1/' /etc/sysctl.d/99-hardening.conf
-sudo sysctl --system
-```
-
-#### How you verify
-
-```bash
-sysctl net.ipv4.ip_forward
-```
-
-The value must be `1`. Then test egress from a pod, for example with `kubectl run -it --rm nettest --image=busybox --restart=Never -- wget -qO- -T 5 https://example.com`, or with a check the team uses.
-
-#### Prevention
-
-Do not set `ip_forward` to zero on a Kubernetes node. Keep sysctl changes in one file that the cluster build owns. When the settings are wrong for a bridge, check the `br_netfilter` module too, because `net.bridge.*` keys exist only when that module is loaded.
-
-### Scenario 39: a container cannot write to an NFS share
-
-#### Task statement
-
-The training container runs as root and writes checkpoints to `/mnt/checkpoints`, which is an NFS export. Every save fails with `Permission denied`. Make the saves work, and keep the export's security setting for other clients.
-
-#### Hints you would try first
-
-```bash
-docker exec train id
-docker exec train ls -ln /mnt/checkpoints
-ls -ln /mnt/checkpoints
-findmnt /mnt/checkpoints
-showmount -e 10.0.4.20
-```
-
-#### What the output shows
-
-Example output:
-
-```text
-uid=0(root) gid=0(root) groups=0(root)
-drwxr-xr-x 2 65534 65534 4096 Dec 12 18:30 /mnt/checkpoints
-/mnt/checkpoints 10.0.4.20:/export/ckpt nfs4 rw,hard,proto=tcp
-/export/ckpt   10.0.4.0/24(rw,sync,root_squash,no_subtree_check)
-```
-
-The directory is owned by UID 65534, which is `nobody`. The export has `root_squash`, so root from a client is mapped to `nobody` on the server.
-
-#### Root cause
-
-`root_squash` is a security setting. It stops a root user on a client from acting as root on the server. The container's root becomes `nobody` on the server, and the directory allows only its owner to write, so the write fails.
-
-#### Fix
-
-Do not turn off `root_squash` for the whole export. Give the container a user that the server expects, and let that user own the checkpoint directory on the server. Run the container with that UID and GID.
-
-```bash
-docker run --user 1000:1000 ... train
-```
-
-On the server, make the checkpoint directory owned by UID 1000 with a group the job uses. If the team must keep root in the container, use an export with `no_root_squash` only for this subnet and only for this path, and record the decision.
-
-#### How you verify
-
-```bash
-docker exec train id
-docker exec train sh -c 'touch /mnt/checkpoints/write-test && rm /mnt/checkpoints/write-test && echo ok'
-```
-
-The `touch` must succeed, and the output must show `ok`.
-
-#### Prevention
-
-Run containers with a numeric UID that owns the shared path, and never with root as a default. Treat `no_root_squash` as a security exception with a named owner. Check `ls -ln` during the node check, because names may not match between the client and the server.
-
 ## 4. Practice drill
 
 ### Basics before you start
@@ -2608,16 +1460,6 @@ The `backupd` service fails at each run, and its status shows exit status 203 wi
 <summary>2. Why does systemd report 203, and what do you change?</summary>
 
 Status 203 with `EXEC` means systemd could not start the program. Run `ls -l` on the script path, and `head -n 1` to read the interpreter line. If the file mode lacks the execute bit, set it with `sudo chmod 755` on the script. If the `ExecStart` value is a relative path, change it to an absolute path. Then run `sudo systemctl daemon-reload`, restart the unit, and confirm that `systemctl show backupd -p ExecMainStatus,Result` shows `0` and `success`.
-</details>
-
-### Drill 3: the disk is full but du finds little
-
-The `/var` filesystem is at 98 percent. Someone reports that `du` finds only about 9 GB under `/var`, and the writer must keep running. Recover the space without restarting it.
-
-<details>
-<summary>3. How do you find the space, and how do you free it safely?</summary>
-
-Run `sudo lsof +L1` and look for a line with `(deleted)` and a large size. Note the PID and the file descriptor number in the `FD` column. Check the process with `ls -l /proc/PID/fd`, which shows the descriptor and the deleted path. Free the space with `sudo sh -c ': > /proc/PID/fd/N'`, using the real PID and descriptor. Then confirm with `df -h /var`. Add a rotation rule with `copytruncate`, so that the next rotation does not repeat the problem.
 </details>
 
 ### Drill 4: a user cannot read a file with a correct mode
@@ -2648,16 +1490,6 @@ The `ci` user cannot log in with its key, and the `ssh -v` output says `Permissi
 <summary>6. What do you check on the server, and what do you change?</summary>
 
 On the server, read the auth log for `Authentication refused` and the reason. Check the modes with `ls -ld /home/ci /home/ci/.ssh` and `ls -l /home/ci/.ssh/authorized_keys`. A home directory that is group-writable makes `sshd` refuse the key when `StrictModes` is on. Fix it with `sudo chmod go-w /home/ci`, `sudo chmod 700 /home/ci/.ssh`, and `sudo chmod 600 /home/ci/.ssh/authorized_keys`, and make sure the owner is `ci`. Test with `ssh -v ci@HOST true` from the client. Keep a second session open while you change the server.
-</details>
-
-### Drill 7: the cron job cannot find kubectl
-
-The cron job that uploads the metrics runs every ten minutes, but its log says `kubectl: command not found`. Make it run correctly from cron, and keep the schedule.
-
-<details>
-<summary>7. What is the cause, and what do the crontab and script need?</summary>
-
-Cron uses a short `PATH`, usually `/usr/bin:/bin`. The `kubectl` binary is likely in `/usr/local/bin`. Check with `which kubectl` in your shell. Add `PATH=/usr/local/bin:/usr/bin:/bin` above the job line, or use the full path in the script. Escape any percent sign in the line as `\%`, because a bare percent sign ends the command. Redirect output to a log with `>> /var/log/metrics.log 2>&1`. Test the cron environment with `env -i HOME=$HOME PATH=/usr/bin:/bin /path/to/script.sh`, and check that the exit code is 0.
 </details>
 
 ### Drill 8: the node boots into emergency mode
@@ -2852,7 +1684,3 @@ These are the mistakes that cost the most time and points in a timed console tas
 16. Narration that stops. A silent candidate gives the interviewer nothing to score. Say the symptom, the hypothesis, the check, and the result, even when they are short.
 
 17. Losing the second session. Editing SSH, sudoers, the firewall, or the routing table can cut off your access. Keep the working session open until the new session has been tested.
-
-## How to practise
-
-Practise the routine on a small test machine or a virtual machine that you can rebuild. Two free browser-based sites offer timed Linux troubleshooting scenarios, and they are called SadServers and Killercoda. Use them to run the first two minutes at speed, then go back to the scenarios in part 3 and check your own answers. Write down each symptom, the first three commands, and the root cause, so that your notes grow into your own version of the decision table.
