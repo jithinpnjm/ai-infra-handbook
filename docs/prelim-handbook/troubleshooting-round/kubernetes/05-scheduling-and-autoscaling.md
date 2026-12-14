@@ -54,6 +54,10 @@ It works on **one pod at a time** against a snapshot of the cluster and has no n
 
 ### 2. Resource fit, requests, limits and quotas
 
+![Resource fit: requests, allocatable and quotas](/img/tr/k8s-05/04-resource-fit.jpg)
+
+*Figure 5.18.3. Capacity, allocatable and requests: the scheduler compares requests, not usage; ResourceQuota and LimitRange.*
+
 #### Basics before you start
 
 In simple words, a request is the amount a container reserves, and a limit is the most it may use. The scheduler looks only at requests when it places a pod. The kubelet enforces limits while the pod runs. Allocatable is what a node can give to pods after the system keeps its share.
@@ -81,6 +85,10 @@ The effective pod request is the maximum of the largest init container and the s
 Set requests on every container. Set limits with care. A CPU limit that is too low slows a service without any error message, so check throttling before you blame the code.
 
 ### 3. Placement constraints
+
+![Taints, tolerations and affinity](/img/tr/k8s-05/03-taints-affinity.jpg)
+
+*Figure 5.18.2. nodeSelector, node affinity, taints and tolerations: a toleration permits, a selector or affinity attracts.*
 
 #### Basics before you start
 
@@ -135,6 +143,10 @@ Common patterns include a dedicated GPU pool. That pool uses a taint plus a node
 
 ### 4. Priority, preemption and disruption
 
+![Priority, preemption and PDBs](/img/tr/k8s-05/05-priority-preemption.jpg)
+
+*Figure 5.18.4. PriorityClass, queue order, preemption of lower-priority pods and PodDisruptionBudgets during a drain.*
+
 #### Basics before you start
 
 In simple words, priority says which pods matter most. Preemption means a more important pod removes a less important pod to get room. Disruption means a pod is stopped on purpose, for example during a node drain. A PodDisruptionBudget, or PDB, is a rule that limits how many pods of one app may be stopped on purpose at the same time.
@@ -164,6 +176,10 @@ A drain evicts pods one at a time through the eviction API, and that API checks 
 A common AI-platform tier set looks like this: `system-*` for infrastructure, `inference-prod` (high), `training-high` and `training-normal` (they do not preempt each other, and quota controls them), `interactive-notebook` (medium, time-limited), and `training-best-effort` or `spot` (low, preemptible, checkpoint often). Pair these with Kueue preemption policies, covered in the GPU scheduling part below. The queue system, not raw Kubernetes preemption, then settles contention among batch jobs.
 
 ### 5. Debugging scheduling
+
+![Pod stuck Pending: debug tree](/img/tr/k8s-05/06-pending-debug.jpg)
+
+*Figure 5.18.5. Decision tree for a Pending pod: read FailedScheduling, then confirm and fix each cause.*
 
 #### Basics before you start
 
@@ -322,6 +338,10 @@ Before tuning one layer, check whether the layers around it keep pace. A fast HP
 
 ### 2. Horizontal Pod Autoscaler (HPA)
 
+![How the HPA decides](/img/tr/k8s-05/07-hpa.jpg)
+
+*Figure 5.23.2. HPA utilization, the desired replicas formula, tolerance, min and max bounds, and the stabilization window.*
+
 #### Basics before you start
 
 In simple words, the HPA watches one or more numbers, such as CPU use, and changes the replica count of a Deployment so the number stays near a target. If the number is above the target, it adds replicas. If it is below, it removes some.
@@ -378,6 +398,10 @@ spec:
 The three metrics each give an answer, and the HPA keeps the largest. `scaleUp` may double per minute or add four pods, whichever is larger. `scaleDown` looks back ten minutes and removes at most ten percent per two minutes.
 
 ### 3. Cluster Autoscaler and Karpenter
+
+![Cluster autoscaler: scale up and why it is stuck](/img/tr/k8s-05/08-cluster-autoscaler.jpg)
+
+*Figure 5.23.3. Scale-up from a Pending pod, why it gets stuck, and what blocks scale-down.*
 
 #### Basics before you start
 

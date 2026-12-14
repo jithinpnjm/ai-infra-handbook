@@ -121,6 +121,10 @@ The configuration is `KubeProxyConfiguration` in the ConfigMap `kube-system/kube
 
 ### 4. NodePort, LoadBalancer and traffic policies
 
+![Service types and traffic policy](/img/tr/k8s-03/08-service-types.jpg)
+
+*Figure 5.10.3. ClusterIP, NodePort, LoadBalancer, ExternalName and headless Services, and externalTrafficPolicy Cluster versus Local.*
+
 Something must accept traffic at the cluster edge and hand it to the Service. NodePort and LoadBalancer differ mainly in who opens the door.
 
 #### NodePort path
@@ -137,6 +141,10 @@ Think of a taxi stand. With `Cluster`, any taxi in the city can take the fare. W
 **`internalTrafficPolicy: Local`** does the same for in-cluster clients, such as node-local DNS caches or per-node daemon Services.
 
 ### 6. Debugging Services
+
+![Service not reachable: debug tree](/img/tr/k8s-03/07-service-debug-tree.jpg)
+
+*Figure 5.10.2. Decision tree for an unreachable Service, with one command and one fix per branch.*
 
 Work through the layers in order: **resolve, then endpoints, then rules, then datapath, then backend**. Each layer depends on the one before. If the Service has no ready endpoints, the packets are a dead end.
 
@@ -393,6 +401,10 @@ Ways to cut it down:
 glibc sends the A and AAAA queries in parallel from the same socket. That causes the conntrack race described below. The options `single-request` and `single-request-reopen` serialize the two queries. The reopen variant also reopens the socket, at some latency cost. The option `use-vc` forces TCP.
 
 ### 5. Debugging method
+
+![DNS not working: debug tree](/img/tr/k8s-03/09-dns-debug-tree.jpg)
+
+*Figure 5.11.2. Decision tree for DNS failures in a pod: resolv.conf, CoreDNS, NXDOMAIN, SERVFAIL and timeouts.*
 
 Work through these steps in order, and stop at the first fault. Each step rules out one layer, moving from the client toward the server, then to the network and the kernel.
 
@@ -802,6 +814,10 @@ When `pod1` (`10.244.1.11`) pings `10.244.1.12`, the destination is in the same 
 
 ### 6. Inspecting pod networking on a node
 
+![Pod networking: what to check](/img/tr/k8s-03/10-pod-network-debug.jpg)
+
+*Figure 5.13.3. Pod networking troubleshooting: CNI, IP, routes, overlay and MTU, with node-level inspection commands.*
+
 Work outward from the pod. Find its network namespace, check the interfaces, routes and rules on each side of the veth pair, and then trace the packets that leave the node.
 
 ```bash
@@ -959,6 +975,10 @@ A tiny example: the model server `vllm` in namespace `serving` should accept tra
 
 ### 1. The NetworkPolicy API
 
+![NetworkPolicy: allow and deny](/img/tr/k8s-03/05-networkpolicy-model.jpg)
+
+*Figure 5.15.1. How a NetworkPolicy selects pods, default allow versus default deny, from and to matchers, and the DNS egress trap.*
+
 Without a policy, every pod can reach your model server. A `NetworkPolicy` closes that gap, but its rules are easy to misread. Think of a policy as a guest list. Pods that no list names can come in freely. But once a list names the model server, anyone not on a list is turned away. Lists from different teams add up. Nothing on one list ever removes a name from another.
 
 A `NetworkPolicy` belongs to one namespace. It is additive, and it works from an allow-list. It selects pods with `podSelector` in its own namespace. A pod that no policy selects for a direction is **non-isolated** in that direction, which means all traffic is allowed. Once at least one policy selects the pod and lists that direction in `policyTypes`, the pod is **isolated** in that direction. Only the union of all the applicable policies gets through.
@@ -1040,6 +1060,10 @@ The layers work like this. The first policy closes the doors. The second restore
 Design guidance: start with default-deny ingress everywhere, because that is the lowest-risk step. Then add default-deny egress, with explicit allowances for DNS, the API server, storage, registries and monitoring. Roll out gradually. Calico staged policies, Cilium audit mode and Hubble show what would be blocked before enforcement starts. Manage the policies as code through GitOps, with `app`, `tier` and `team` labels and shared building-block policies. That gives a history of every widened allowance. Review policy changes like code. Ask which pods the policy selects, which new flow it allows, and whether it leaves the default deny in place. Start with ingress, and add egress only after audit mode shows what it would block.
 
 ### 4. Testing and debugging
+
+![NetworkPolicy: debug a blocked connection](/img/tr/k8s-03/06-networkpolicy-debug.jpg)
+
+*Figure 5.15.2. Debugging a blocked connection: both egress and ingress must allow it, and the CNI must enforce policy.*
 
 Define the exact flow first. Name the source pod, the destination pod or IP, the port and the direction. Then identify the policies at both ends and predict the result. Only then test. If the prediction and the test disagree, your mental model is wrong.
 

@@ -54,3 +54,4 @@ Rule from the owner: do NOT trim now. Build everything in full. Record here, per
 - k8s-02 fig 02 typo "untlerated" (should be tolerated); fig 05 typo "Endpoislice" (EndpointSlice). Regenerate if time.
 - k8s-03 fig 01 typo 'lisener' (listener) in 'Kernel forwards packets' box
 - k8s-05 fig 01 typo 'ProstFilter' (PostFilter)
+- k8s-05 fig 04 resource-fit: garbled word near 'without requests ... LimitRange' warning box
