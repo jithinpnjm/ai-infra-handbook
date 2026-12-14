@@ -28,6 +28,10 @@ A correct but silent answer scores lower than a mostly correct answer with clear
 
 ## The 20-minute plan
 
+![The 20-minute plan](/img/tr/py-08/01-twenty-minute-plan.jpg)
+
+*Figure 8.1. Clarify, plan, code, test and improve in 20 minutes.*
+
 Divide the time. These numbers are a guide, not a rule.
 
 | Minutes | Phase | What you do |
@@ -71,6 +75,10 @@ After you say that, you have already earned most of the points. Then the code is
 - If you notice a bug, say "I see a bug here" and fix it calmly. Interviewers like that you check your own work.
 
 ## Testing in the console
+
+![Testing in the console and complexity](/img/tr/py-08/02-testing-complexity.jpg)
+
+*Figure 8.2. Console testing, the debugging loop and a complexity cheat sheet.*
 
 You may be asked to run your code in a shared editor or a bare console, with no test framework. Build the habit of three quick checks.
 

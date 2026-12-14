@@ -39,6 +39,10 @@ That is the whole story at interview level. Python 3.13 added an optional free-t
 
 ## Choosing: the decision rule
 
+![Threads, asyncio or multiprocessing](/img/tr/py-06/01-choose-concurrency.jpg)
+
+*Figure 6.1. The GIL and a decision tree for threads, asyncio or multiprocessing.*
+
 | Situation | Best tool | Why |
 | --- | --- | --- |
 | Few to a few hundred slow I/O calls, normal blocking libraries | threads (`ThreadPoolExecutor`) | simple, works with any code |
@@ -187,6 +191,10 @@ Key points:
 - Results arrive in any order, so sort or carry an id.
 
 ## asyncio
+
+![asyncio: the event loop](/img/tr/py-06/02-asyncio.jpg)
+
+*Figure 6.2. Coroutines, the event loop, gather, semaphores, timeouts and the blocking rule.*
 
 `asyncio` runs many tasks in a single thread. A task runs until it reaches an `await`, which means "I am waiting, someone else can run now." A scheduler, the event loop, switches to another task that is ready. Because tasks give up control only at an `await`, there are no surprise interruptions, and plain operations between awaits are safe without locks.
 
@@ -344,6 +352,10 @@ Notes:
 When processes are not the answer: if the heavy part is already in C, such as `hashlib`, compression or NumPy, threads can use several cores because those libraries release the GIL. Mention this nuance and you will stand out.
 
 ## Rate limiting
+
+![Race conditions, locks and rate limiting](/img/tr/py-06/03-race-ratelimit.jpg)
+
+*Figure 6.3. A lost update, locks and queues, a worker pool and the token bucket.*
 
 A rate limiter stops callers from doing something more often than allowed. SRE questions about it are common because every API has limits.
 

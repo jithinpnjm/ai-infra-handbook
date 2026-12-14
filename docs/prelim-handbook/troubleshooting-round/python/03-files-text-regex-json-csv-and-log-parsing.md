@@ -160,6 +160,10 @@ For fixed-format logs, such as the standard access log, `split` often beats rege
 
 ## Regular expressions
 
+![Regular expressions for logs](/img/tr/py-03/01-regex.jpg)
+
+*Figure 3.1. A log line, named groups, regex building blocks, the re functions and the greedy trap.*
+
 A regular expression, or regex, is a short pattern that describes a shape of text. Python's `re` module runs it.
 
 The building blocks:
@@ -239,6 +243,10 @@ One serious warning: some patterns can take exponential time on certain input, a
 When regex is the wrong tool: parsing JSON, HTML or nested structures. Use a real parser. Regex is for flat patterns.
 
 ## JSON
+
+![JSON in Python](/img/tr/py-03/02-json.jpg)
+
+*Figure 3.2. JSON types, loads and dumps, load and dump, safe reads and JSON Lines.*
 
 JSON is a text format for structured data. It is everywhere in operations: API responses, structured logs, cloud configuration, Kubernetes output with `-o json`.
 
@@ -336,6 +344,10 @@ Notes:
 - `io.StringIO` makes a string behave like a file, which is perfect for testing in an interview.
 
 ## Building a log parser
+
+![Building a log parser](/img/tr/py-03/03-log-parser.jpg)
+
+*Figure 3.3. Stream, extract, validate, count and report in constant memory.*
 
 Now put the pieces together. A good parser follows five steps: read lazily, parse each line into a record, skip bad lines, aggregate, and report.
 

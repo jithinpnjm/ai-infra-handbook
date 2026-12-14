@@ -57,6 +57,10 @@ Notice `main(argv=None)`. It lets a test call `main(["node1", "--dry-run"])` wit
 
 ## argparse: command-line arguments
 
+![argparse: building a command-line tool](/img/tr/py-04/01-argparse.jpg)
+
+*Figure 4.1. From command line to parsed arguments, subcommands, help and exit codes.*
+
 `sys.argv` is the raw list of words the user typed. The first item is the script name. You could read it by hand, but `argparse` does the hard parts: types, defaults, help text, and clear error messages.
 
 ```python
@@ -135,6 +139,10 @@ Good habits:
 A child process inherits a copy of the environment. Changing `os.environ` in the child does not change the parent's.
 
 ## subprocess: running other programs
+
+![subprocess: running other programs](/img/tr/py-04/02-subprocess.jpg)
+
+*Figure 4.2. subprocess.run options, results, errors and the shell=True risk.*
 
 Operations scripts spend much time running other tools: `kubectl`, `systemctl`, `df`, `ping`. The `subprocess` module starts a child process. Use `subprocess.run`.
 
@@ -312,6 +320,10 @@ print(f"disk {percent:.0f}% used")
 ```
 
 ## Retries, backoff and timeouts
+
+![Retries, backoff and timeouts](/img/tr/py-04/03-retries.jpg)
+
+*Figure 4.3. When to retry, exponential backoff with jitter and per-attempt timeouts.*
 
 Networks fail in short bursts. A request that fails now may work in a second. A retry loop makes a script resilient, but only if it is done well.
 

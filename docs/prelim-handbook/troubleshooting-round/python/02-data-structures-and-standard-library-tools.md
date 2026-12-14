@@ -61,6 +61,10 @@ Tuples compare element by element, which makes them perfect sorting keys, as sho
 
 ## Dictionaries
 
+![Dictionaries, defaultdict and Counter](/img/tr/py-02/01-dict-defaultdict-counter.jpg)
+
+*Figure 2.1. Hash lookup, safe access, defaultdict, Counter and counting errors per host.*
+
 A dict maps keys to values. It is the most important structure in Python and in most interview answers.
 
 How it works, in simple words: Python runs the key through a hash function, which turns it into a number. The number points to a slot in memory. To read the key later, Python does the same calculation and jumps straight to the slot. It does not search. That is why lookup, insert and delete are O(1) on average.
@@ -228,6 +232,10 @@ Indexing into the middle of a deque is O(n), so do not use it as a random-access
 
 ## heapq: priority queues
 
+![heapq: priority queues and top-k](/img/tr/py-02/02-heapq.jpg)
+
+*Figure 2.2. Min-heap in a list, top-k with a heap of size k and a priority scheduler.*
+
 A heap is a structure that always lets you take the smallest item quickly. Python's `heapq` module keeps a plain list arranged as a min-heap. The smallest item sits at index 0.
 
 ```python
@@ -313,6 +321,10 @@ print(by_value)          # [('b', 9), ('a', 3), ('c', 1)]
 `min` and `max` accept `key` too: `max(counts, key=counts.get)` returns the key with the largest value.
 
 ## bisect: searching sorted data
+
+![Choosing a data structure](/img/tr/py-02/03-choosing-structure.jpg)
+
+*Figure 2.3. Which data structure to pick by the operation you repeat most.*
 
 Binary search finds a value in a sorted list by looking at the middle, then discarding half, again and again. It is O(log n). A million items need about 20 steps. The `bisect` module does this for you.
 

@@ -169,6 +169,10 @@ Inheritance is easy to overuse. A good guide is to ask "is it a kind of the pare
 
 ## Dataclasses
 
+![Classes and dataclasses](/img/tr/py-05/01-classes-dataclasses.jpg)
+
+*Figure 5.1. Classes, self, instance and class attributes, special methods and dataclasses.*
+
 Many classes only hold data: a host record, a log entry, a config. Writing `__init__`, `__repr__` and `__eq__` for each is tedious. The `dataclasses` module writes them from a list of fields with type hints.
 
 ```python
@@ -279,6 +283,10 @@ Hints are optional. In an interview, light hints on function signatures show car
 
 ## Iterators and generators
 
+![Iterators and generators](/img/tr/py-05/02-generators.jpg)
+
+*Figure 5.2. yield, next, lazy memory use and chaining generators into a pipeline.*
+
 An iterable is anything you can loop over. An iterator is the object that does the looping: it remembers its position and hands out one item each time you call `next()`. When there are no more items it raises `StopIteration`, and the `for` loop quietly stops.
 
 ```python
@@ -382,6 +390,10 @@ print(slow_sum(1_000_000))
 `*args, **kwargs` lets the wrapper accept any call. `finally` ensures the timing is reported even if the function raises. For a decorator that takes its own options, add one more layer, as in chapter 4's `retrying`. The standard library supplies useful ones: `functools.lru_cache`, `functools.cache`, `property`, `staticmethod`, `classmethod`, and `dataclass` itself.
 
 ## Context managers
+
+![Context managers and the with statement](/img/tr/py-05/03-context-managers.jpg)
+
+*Figure 5.3. enter, body and exit, class-based and generator-based context managers.*
 
 A context manager guarantees that setup and cleanup happen as a pair. You have met it already: `with open(...) as f:` opens the file and always closes it.
 

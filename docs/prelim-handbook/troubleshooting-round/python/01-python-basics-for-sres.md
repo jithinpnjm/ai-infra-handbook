@@ -16,6 +16,10 @@ All code here uses Python 3.11 or newer and the standard library only. You can p
 
 ## How Python runs your code
 
+![How Python runs your code](/img/tr/py-01/01-how-python-runs.jpg)
+
+*Figure 1.1. From source file to bytecode to the virtual machine, imports and the main guard.*
+
 Python is an interpreted language. That means a program called the interpreter reads your text file and carries out the instructions. You do not compile to a machine program first, the way you would with C or Go.
 
 Here is what happens when you run `python3 report.py`.
@@ -56,6 +60,10 @@ Four ideas are in this short file.
 The value passed to `sys.exit` becomes the exit code of the process. Zero means success. Anything else means failure. Your shell, cron and CI systems all read that number, so returning the right one is part of writing a good operations script. Chapter 4 goes deeper.
 
 ## Names, objects and types
+
+![Names, objects and mutability](/img/tr/py-01/02-names-mutability.jpg)
+
+*Figure 1.2. Names are labels, mutable versus immutable types, the default-argument trap and copies.*
 
 This is the most important idea in the chapter. Many strange bugs come from not understanding it.
 
@@ -393,6 +401,10 @@ print(max(codes), min(codes))
 Keep comprehensions short. If you need two nested loops and a condition and a transformation, a normal loop is easier to read. Clarity wins in an interview.
 
 ## Errors and exceptions
+
+![Errors and exceptions](/img/tr/py-01/03-exceptions.jpg)
+
+*Figure 1.3. try, except, else and finally flow, bubbling, raising and custom exceptions.*
 
 When something goes wrong, Python raises an exception. An exception is an object that describes the problem. If nothing handles it, the program stops and prints a traceback.
 

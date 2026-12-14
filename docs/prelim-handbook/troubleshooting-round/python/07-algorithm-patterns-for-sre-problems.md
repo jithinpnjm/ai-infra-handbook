@@ -94,6 +94,10 @@ SRE flavour: count the number of times an error counter jumped by exactly k in s
 
 ## Pattern 2: Two pointers
 
+![Two pointers and merging intervals](/img/tr/py-07/02-pointers-intervals.jpg)
+
+*Figure 7.2. Two pointers on sorted data and merging incident intervals.*
+
 Two pointers use two positions that move through the data, often from both ends towards the middle or one behind the other. It works when the data is sorted or has some order, and it replaces a nested loop with one pass.
 
 Example: in a sorted list, find a pair that sums to a target.
@@ -154,6 +158,10 @@ print(merge_sorted([1, 4, 9], [2, 3, 10]))    # [1, 2, 3, 4, 9, 10]
 For many sorted streams at once, `heapq.merge` does the same lazily.
 
 ## Pattern 3: Sliding window
+
+![Hash maps, prefix sums and sliding windows](/img/tr/py-07/01-hash-prefix-window.jpg)
+
+*Figure 7.1. Hash maps, prefix sums and fixed and variable sliding windows.*
 
 A sliding window is a range over a sequence that moves forward. You keep a summary of what is inside, add the new item on the right, and remove the old item on the left. You do not recompute from scratch. This turns "for every window, scan the window" at O(n times k) into O(n).
 
@@ -315,6 +323,10 @@ The mental trick: sort by start time, then think of a line sweeping from left to
 
 ## Pattern 6: Graphs, BFS and DFS
 
+![Graphs: BFS, DFS and start order](/img/tr/py-07/03-graphs.jpg)
+
+*Figure 7.3. Dependency graph, BFS, DFS and topological sort.*
+
 A graph is a set of nodes joined by edges. Service dependencies are a natural graph: `api` needs `db` and `cache`. A graph with directed edges and no loops is a DAG, a directed acyclic graph. A common way to store a graph is a dict from node to a list of neighbours, called an adjacency list.
 
 ```python
@@ -414,6 +426,10 @@ If the order is shorter than the number of nodes, the leftover nodes are stuck i
 Grids are graphs too. A map of cells, with moves up, down, left and right, solves "count the connected failing regions" using the same search with `(row, col)` as the node.
 
 ## Pattern 7: Binary search
+
+![Binary search and picking the pattern](/img/tr/py-07/04-binary-search-patterns.jpg)
+
+*Figure 7.4. Binary search on a list and on the answer, and clue words that pick a pattern.*
 
 Binary search finds a target in sorted data by halving the range each step: O(log n). Chapter 2 used `bisect`. Know how to write it by hand, because interviewers ask.
 
