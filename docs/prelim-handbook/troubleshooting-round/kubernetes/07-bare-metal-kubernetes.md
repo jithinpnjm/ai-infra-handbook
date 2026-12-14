@@ -62,6 +62,10 @@ Two terms in that table need a plain definition. Skew means the allowed version 
 
 ## 2. Plan the cluster
 
+![Plan the cluster and prepare nodes](/img/tr/k8s-07/05-plan-and-prepare.jpg)
+
+*Figure 5.27.2. Network plan, API endpoint, CNI choice, node preparation checklist and required ports.*
+
 ### Basics before you start
 
 In simple words, planning means choosing the things you cannot easily change later. Address ranges, the API name and the network plugin are three of them. Changing them after the cluster is busy means a rebuild, or at least a long migration.
@@ -725,6 +729,10 @@ Each mistake below can be avoided by reading the earlier parts of this chapter. 
 Review your build against this list before you call the cluster production-ready. Then review it again after the first upgrade, because some of these mistakes only show up when the version changes.
 
 ## Console troubleshooting practice
+
+![Bare metal bring-up: troubleshooting tree](/img/tr/k8s-07/04-bringup-troubleshooting.jpg)
+
+*Figure 5.27.3. Bring-up failures: kubelet, CNI, CoreDNS, certificates, API VIP and node reset, with one command and fix each.*
 
 In simple words, each case gives you a symptom, the checks in order, what the output means and a fix. Work through the checks before you change anything. Start with the symptom, look at the wide picture first, get evidence, then fix the smallest thing you can, and finally check that the symptom is gone.
 

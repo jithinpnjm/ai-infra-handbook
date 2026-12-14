@@ -257,6 +257,10 @@ For a pod that will not start: `kubectl get pod` status column, then `kubectl de
 
 #### Probes at a glance
 
+![Liveness, readiness and startup probes](/img/tr/k8s-02/07-probes.jpg)
+
+*Figure 5.9.2. What each probe does, probe types, timing fields and the two classic failure patterns.*
+
 | Probe | Question it answers | What a failure does |
 |---|---|---|
 | `startupProbe` | Has the app finished starting? | Until it passes, the other probes are off. If it keeps failing past `failureThreshold`, the container is killed and restarted |

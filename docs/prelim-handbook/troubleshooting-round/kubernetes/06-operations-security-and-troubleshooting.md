@@ -14,6 +14,10 @@ A Kubernetes platform does not end when the first workload runs. Someone has to 
 
 ### 1. Node lifecycle
 
+![Node lifecycle: cordon, drain, replace](/img/tr/k8s-06/06-node-lifecycle.jpg)
+
+*Figure 5.19.2. Node lifecycle from provision to uncordon or replace, how drain works and what blocks it.*
+
 #### Basics before you start
 
 In simple words, a node is one machine in the cluster. It can be a virtual machine or a bare-metal server. The kubelet is the agent on each node. It starts containers and reports back to the control plane. Node lifecycle is the path a node follows, from a bare machine to a machine that takes work, and then to repair or removal.
@@ -496,6 +500,10 @@ Principles to keep at every step:
 
 ### 2. kubectl toolkit
 
+![Troubleshooting toolkit: kubectl to the node](/img/tr/k8s-06/05-toolkit.jpg)
+
+*Figure 5.22.2. When to stay in kubectl and when to drop to crictl, nsenter, tcpdump and journalctl on the node.*
+
 #### Basics before you start
 
 In simple words, kubectl is the command-line client that talks to the API server. Every `get`, `describe` and `logs` call asks the control plane what it believes is true. The control plane is the record of what should exist, and it can lag behind reality. So kubectl tells you the desired state and the recorded state, and the node tells you the real state.
@@ -887,6 +895,10 @@ systemctl status nvidia-fabricmanager                        # needed on multi-G
 Driver upgrades should go through the GPU Operator's upgrade controller, one node at a time, with GPU work drained first. The upgrades section of this chapter describes that state machine.
 
 ### 4. Draining a GPU node and GPU pool taints
+
+![Draining a GPU node safely](/img/tr/k8s-06/04-drain-gpu-node.jpg)
+
+*Figure 5.25.2. Six steps to take a GPU node out of service and back, with driver failure signals.*
 
 #### Basics before you start
 
