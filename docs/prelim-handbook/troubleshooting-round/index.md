@@ -91,4 +91,13 @@ Build order: Linux, Networking, Kubernetes, GPU workloads, Nebius preliminaries,
 1. Metrics, logs, traces and alerting
 2. Reliability, incidents and on-call
 
-**Python**: to follow, after the trim.
+**Python for the coding round** (8 chapters)
+
+1. Python basics for SREs
+2. Data structures and the standard library tools SREs use
+3. Files, text, regex, JSON/CSV and log parsing
+4. Scripting for operations
+5. Classes, dataclasses, typing, generators and context managers
+6. Concurrency: threads, asyncio and processes
+7. Algorithm patterns for SRE problems
+8. The coding round itself: a 20-minute plan and 12 timed problems
