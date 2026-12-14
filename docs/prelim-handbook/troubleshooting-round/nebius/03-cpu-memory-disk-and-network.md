@@ -120,6 +120,10 @@ In simple words, these are the CPU, memory and disk failures that come up most o
 
 ## Part 2. Network debugging from socket to switch
 
+![Network debugging: from socket to switch](/img/tr/neb-03/01-network-ladder.jpg)
+
+*Figure 8.3.1. The network debugging ladder from the listening socket out to the switch.*
+
 ### Basics before you start
 
 In simple words, a network request is a set of packets that travel from one program to another. A packet is one small piece of data with a header that says where it goes. A socket is the program's handle for one end of a network connection. A port is a number that tells the host which program should get the packet. An IP address names the host.

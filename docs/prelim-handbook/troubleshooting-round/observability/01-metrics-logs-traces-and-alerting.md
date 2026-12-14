@@ -79,6 +79,10 @@ The diagram also shows something easy to miss. A single HTTP handler sends its d
 
 ### 1. The three pillars
 
+![Metrics, logs, traces and the cardinality budget](/img/tr/obs-01/01-pillars-cardinality.jpg)
+
+*Figure 7.1.1. What each pillar answers, the drill-down order in an incident, and the cardinality budget.*
+
 #### 1.1 Metrics, logs, traces: what each is for
 
 Imagine a model endpoint that suddenly takes twice as long to answer. One kind of evidence will not explain it. Chapter 11 of *Engineering AI Systems* walks through the three pillars, and each one answers a different question.
@@ -246,6 +250,10 @@ Prometheus has an `up` series for every target. The value 1 means the last scrap
 
 ### 1. Prometheus
 
+![Prometheus: scrape, store, query](/img/tr/obs-01/02-prometheus.jpg)
+
+*Figure 7.2.1. The Prometheus pull model, metric types, PromQL basics, rules and the Targets page.*
+
 #### 1.1 The Prometheus architecture
 
 Suppose a GPU node runs hot, and you want its temperature on a dashboard within a minute. Something has to collect that number, store it, and answer questions about it. *Production Kubernetes*, chapter 9, walks through how Prometheus does this. Prometheus is pull-based. The server scrapes metrics from a set of targets, stores them in its time-series database, the TSDB, and answers queries written in PromQL.
@@ -409,6 +417,10 @@ You cannot get an alert from a system that is itself down. A dead man's switch i
 ---
 
 ## Part 3. Logging with Loki and tracing with OpenTelemetry
+
+![Logs with Loki and traces with OpenTelemetry](/img/tr/obs-01/03-loki-otel.jpg)
+
+*Figure 7.3.1. Log and trace pipelines, log-to-trace correlation and the usual failures.*
 
 ### Basics before you start
 
@@ -670,6 +682,10 @@ Two limits apply to this method. A tenant with 100 percent errors can hide insid
 ---
 
 ### 2. Alertmanager
+
+![From SLO to alert: Alertmanager routing](/img/tr/obs-01/04-alertmanager.jpg)
+
+*Figure 7.4.1. From SLI and SLO to a Prometheus rule, Alertmanager grouping and routing, and good versus bad alerts.*
 
 #### 2.1 The Alertmanager architecture
 

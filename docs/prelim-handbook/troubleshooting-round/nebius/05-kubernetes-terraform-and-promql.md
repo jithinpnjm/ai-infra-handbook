@@ -16,6 +16,10 @@ The numbers in the drills are teaching data made up to make a pattern easy to re
 
 ## Part 1. Kubernetes failure drills for GPU platforms
 
+![Kubernetes failure drills for GPU platforms](/img/tr/neb-05/01-k8s-drills.jpg)
+
+*Figure 8.5.1. Seven Kubernetes failure drills: first commands, cause and fix.*
+
 ### Basics before you start
 
 In simple words, Kubernetes is a system that runs containers on many machines. A container is a packaged program with its own files and settings. Kubernetes decides where each container runs, starts it, watches it and restarts it when it fails. On a GPU platform, some of the machines have graphics cards (GPUs) that a model server needs.
@@ -190,6 +194,10 @@ In simple words, these are the Kubernetes failures that come up most often for G
 
 ## Part 2. Terraform for resilient GPU clusters
 
+![Terraform workflow for GPU clusters](/img/tr/neb-05/02-terraform.jpg)
+
+*Figure 8.5.2. Terraform workflow, state locking, drift, failed applies and safe GPU pool changes.*
+
 ### Basics before you start
 
 In simple words, Terraform is a tool that describes cloud resources in code and then creates, changes or removes them to match that code. You write files that say "I want a cluster with four GPU nodes". Terraform works out what is different from what exists, and it shows you the changes before it makes them. Infrastructure as code is the name for this way of working. IaC is the short form.
@@ -322,6 +330,10 @@ In simple words, these are the Terraform failures that come up most often for GP
 | 10 | Module bump changes addresses | A routine module upgrade plans a large replace | Module internals were renamed without a moved block | Keep every moved block. Test the upgrade in staging first |
 
 ## Part 3. PromQL, Grafana and tracing traps
+
+![PromQL traps: wrong versus right](/img/tr/neb-05/03-promql-traps.jpg)
+
+*Figure 8.5.3. Seven PromQL traps shown as wrong versus right queries.*
 
 ### Basics before you start
 

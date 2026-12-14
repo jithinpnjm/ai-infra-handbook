@@ -38,6 +38,10 @@ A tiny example: a log file has 3181 lines and you need the busiest client. You d
 
 ## Part 1. Text pipelines, percentiles and services
 
+![Console round: text pipelines and services](/img/tr/neb-04/01-text-pipelines.jpg)
+
+*Figure 8.4.1. Building a top-N pipeline, computing a percentile and checking a service.*
+
 ### Basics before you start
 
 In this part you read text output and pull out numbers. You also read the journal and the state of a systemd service.

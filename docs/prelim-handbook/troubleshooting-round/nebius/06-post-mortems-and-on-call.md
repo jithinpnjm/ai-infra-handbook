@@ -181,6 +181,10 @@ In simple words, these are the incident and post-mortem failures that come up mo
 
 ## Part 2. On-call, toil and error budgets
 
+![On-call, toil and error budgets](/img/tr/neb-06/01-oncall-toil.jpg)
+
+*Figure 8.6.1. Sustainable rotation, toil reduction, alert to runbook, error budgets and alert quality.*
+
 ### Basics before you start
 
 In simple words, toil is repetitive manual work that a computer could do, and that brings no lasting improvement. Overhead is the work that keeps a team running, such as meetings and planning. A runbook is a step-by-step guide for handling an alert. A service level objective, or SLO, is the reliability target for a service, such as 99.9 percent of minutes available. An error budget is the amount of failure the SLO allows in a time window. Pager load is the number of pages an on-call engineer receives per shift.

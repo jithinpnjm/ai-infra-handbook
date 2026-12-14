@@ -284,6 +284,10 @@ A tiny example: "A pod is Pending for ten minutes. Who owns it?" The answer is t
 
 ### The loop at a glance
 
+![The loop and how to prepare](/img/tr/neb-01/01-loop-prepare.jpg)
+
+*Figure 8.1.1. The interview loop, the one routine for every troubleshooting question, and the order to prepare.*
+
 - Behaviour asked for in the official advice: say your thought process aloud, ask for a hint when needed, offer alternative solutions, review your code before submitting, and adjust gracefully if the problem changes.
 - Method for every question: clarify, then hypothesis, then cheapest check, then evidence, then fix, then prevent.
 - Order of attack on any broken system: what changed, then is it user-visible, then which resource or dependency, then logs and metrics, and mitigate first with root cause after.

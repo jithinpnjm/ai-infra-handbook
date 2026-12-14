@@ -14,6 +14,10 @@ Where the outputs came from. The scripts were run on Linux in a throwaway contai
 
 ## Part 1. Triage method for a sick Linux box
 
+![Triage a sick Linux box](/img/tr/neb-02/01-triage.jpg)
+
+*Figure 8.2.1. The first-minutes triage checks, the command for each and how to read the signal.*
+
 ### Basics before you start
 
 In simple words, triage means sorting a problem before you fix it. You ask what is wrong, how bad it is, and which part of the machine to look at first. A Linux server is a computer that runs services on the Linux kernel. The kernel is the core program that manages the CPU, memory, disks and network for every other program.

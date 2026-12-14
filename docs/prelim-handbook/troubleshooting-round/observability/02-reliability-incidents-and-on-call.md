@@ -51,6 +51,10 @@ Measure these all the time. The measurements feed the SLO dashboard. That dashbo
 
 ### 2. The error budget
 
+![Error budget and burn rate](/img/tr/obs-02/01-error-budget.jpg)
+
+*Figure 8.1.1. Error budget arithmetic, burn rate, multi-window alerts and the budget policy.*
+
 Picture a team that has just shipped a risky change and must explain how much room is left. The error budget is the number that answers that question. This section explains how to compute it, how to write its policy and how to show it on a dashboard. Most teams find the budget hardest at first.
 
 #### 2.1 The error budget model
@@ -188,6 +192,10 @@ A SEV-3 is a problem inside your team. A failing dashboard that only the platfor
 Before your next incident, write down your team's three severity levels, with one real example of each. Examples from your own history make the levels easier to apply under pressure than the definitions do on their own.
 
 ### 2. The incident response process
+
+![Incident response: from page to post-mortem](/img/tr/obs-02/02-incident-response.jpg)
+
+*Figure 8.2.1. Incident stages, severity levels, roles and the blameless post-mortem.*
 
 #### 2.1 The process stages
 
