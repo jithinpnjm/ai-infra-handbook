@@ -100,10 +100,6 @@ bridge link show ; bridge vlan show        # port states, VLAN membership
 
 Any design with two paths between switches needs spanning tree, a loop-free design or storm control before it goes live.
 
-#### Switching versus routing (L2 versus L3)
-
-Switching forwards on destination MAC and leaves the frame unchanged. Routing strips the L2 header, looks up the destination IP, decrements the TTL and builds a new L2 header for the next hop. You route because it connects dissimilar link types, limits state (L2 tables grow per host, IP prefixes aggregate) and contains broadcast domains (routers do not forward broadcasts). Most data-centre switches are really L3 switches, and modern fabrics push routing down to the top-of-rack switch to avoid large L2 domains.
-
 ### 5. VLANs and 802.1Q trunks
 
 ![VLANs](/img/tr/net-02/03-vlan.jpg)
@@ -325,10 +321,6 @@ In a normal subnet the all-zeros host part is the **network address** and the al
 Two addresses share a subnet when `(A AND mask) == (B AND mask)`. Example: `10.20.37.130` against `10.20.36.0/22`. The third-octet mask is 252, block size 4, so the network covers third-octet values 36 to 39 (10.20.36.0 to 10.20.39.255). 37 is inside, but `10.20.40.1` (third octet 40) is outside.
 
 Every host runs this check for every packet to decide between sending directly (ARP) or to the gateway (see the Ethernet part and the routing part of this chapter). If two hosts are on different subnets with no router between them, they cannot talk.
-
-### 4. NAT, briefly
-
-IPv4 space ran out, so private networks share public addresses: many hosts share one public address, and the NAT/PAT device rewrites addresses and ports using a stateful translation table. Consequences for planning: private ranges can be reused by separate organisations (avoid collisions only where you connect them); applications that embed IPs in payloads, peer-to-peer and inbound connectivity need extra mechanisms; NAT hides addressing but is not a security control; and cluster-internal traffic (pod-to-pod, GPU-to-GPU fabric) should normally not be NATed.
 
 ### 5. IPv6
 
@@ -648,10 +640,6 @@ ip route show type blackhole
 ```
 
 The difference is what the sender hears back: nothing for blackhole, ICMP unreachable or administratively prohibited for the other two.
-
-#### Loopback, VIPs and dummy interfaces
-
-`lo` carries `127.0.0.1/8` and `::1`, is always up, and any `127.x.y.z` address is local (systemd-resolved uses 127.0.0.53). Hosts often add service or router-ID addresses as `/32` on `lo` or a `dummy` interface (`ip link add dummy0 type dummy; ip addr add 10.255.0.45/32 dev dummy0`). They stay up whatever happens to physical links, which is why BGP designs advertise them. To see local addresses: `ip route show table local`.
 
 #### Adding and deleting routes by hand
 

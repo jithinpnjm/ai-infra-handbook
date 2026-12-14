@@ -30,6 +30,10 @@ A tiny example: a pod asks for one GPU, and every GPU in the cluster is already 
 
 ### 1. The scheduler's job and model
 
+![How the scheduler places a pod](/img/tr/k8s-05/01-scheduler.jpg)
+
+*Figure 5.18.1. Queue, filter, score, reserve, bind, and how to read FailedScheduling events.*
+
 #### Basics before you start
 
 In simple words, the scheduler looks at each new pod and picks one node for it. It works in steps. Filter removes the nodes that cannot run the pod. Score ranks the nodes that are left. Bind writes the choice into the cluster.
@@ -297,6 +301,10 @@ A few terms come up in this part.
 A tiny example: a queue holds 300 jobs, and each replica handles 10 jobs at a time. A queue-based scaler asks for 30 replicas. If the cluster has room for only 20 GPU pods, 10 pods stay Pending, and a node autoscaler must add machines before those 10 can start.
 
 ### 1. Layers of autoscaling
+
+![Autoscaling: HPA and cluster autoscaler](/img/tr/k8s-05/02-autoscaling.jpg)
+
+*Figure 5.23.1. HPA scales pods from metrics, pending pods trigger the cluster autoscaler, and why scaling gets stuck.*
 
 #### Basics before you start
 

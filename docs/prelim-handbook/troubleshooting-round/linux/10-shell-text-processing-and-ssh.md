@@ -3,7 +3,7 @@ id: "tr-linux-10"
 title: "Shell, text processing and SSH"
 sidebar_label: "10. Shell, text and SSH"
 sidebar_position: 10
-description: "Shell basics, redirection and pipes, grep, sed, awk, find and xargs, log one-liners, and working remotely with SSH, tmux and network file sharing."
+description: "Shell basics, redirection and pipes, grep, sed, awk, find and xargs, and working remotely with SSH, tmux and NFS."
 ---
 
 # Shell, text processing and SSH

@@ -35,6 +35,10 @@ A tiny example makes the difference clear. A trainer pod reads `HF_TOKEN` from a
 
 ### 1. ConfigMaps
 
+![ConfigMaps and Secrets in a pod](/img/tr/k8s-04/01-configmaps-secrets.jpg)
+
+*Figure 5.16.1. ConfigMaps and Secrets as env vars or volumes, live updates, base64 is not encryption, and the common errors.*
+
 #### Basics before you start
 
 In simple words, a ConfigMap is a box of plain settings that you keep in the cluster. A pod can read the box as environment variables, or as files in a folder. You can change a setting without building a new image.
@@ -193,6 +197,10 @@ The mount disappears when the Pod leaves the node. Keep Secrets small (credentia
 Client API consumption means the app fetches Secrets from the kube-apiserver, for example with Spring Cloud Kubernetes. It is not a core feature, and *Production Kubernetes* discourages it. Each app then needs its own ServiceAccount with RBAC, adds an API connection and watch, and is no longer portable to a VM. When the kubelet delivers Secrets, no ServiceAccount is needed, and the `default` ServiceAccount can be disabled. The kubelet is the courier, and the app just opens the door.
 
 ### 5. RBAC
+
+![RBAC: who can do what](/img/tr/k8s-04/02-rbac.jpg)
+
+*Figure 5.16.2. Subjects, Roles, bindings, scope, kubectl auth can-i and the 403 debugging steps.*
 
 #### Basics before you start
 
@@ -434,6 +442,10 @@ Lifetimes nest. A container sits in a pod, and a pod sits on a node. A pod-lifet
 
 ### 2. PersistentVolumes, Claims and StorageClasses
 
+![PVC to PV binding](/img/tr/k8s-04/03-pvc-binding.jpg)
+
+*Figure 5.17.1. How a claim binds to a volume: StorageClass, CSI provisioning, access modes, reclaim policy and why a PVC stays Pending.*
+
 #### Basics before you start
 
 In simple words, the claim asks for storage, the PV is the storage that answers the request, and the StorageClass tells the cluster how to make new storage when no PV fits. Binding is the match between a claim and a PV. The reclaim policy decides what happens to the data after the claim is deleted.
@@ -482,6 +494,10 @@ A tiny example: when a pod needs a cloud disk, the controller part creates or at
 The Container Storage Interface (CSI) is a gRPC specification between an orchestrator and a storage driver. Kubernetes wraps the driver in sidecar containers. A driver author implements only the CSI services, and the sidecars do the Kubernetes wiring: they take requests from API objects and pass them to the driver, which needs no knowledge of Kubernetes objects. The controller runs as a Deployment on any node. The node service runs as a DaemonSet on every node. To trace a failed volume, follow the steps in order until you find where the chain stops.
 
 ### 6. Operations and failure modes
+
+![Volume problems: what to check](/img/tr/k8s-04/04-volume-problems.jpg)
+
+*Figure 5.17.2. Volume troubleshooting tree: PVC Pending, FailedAttachVolume, FailedMount, Multi-Attach and full volumes.*
 
 #### Basics before you start
 
