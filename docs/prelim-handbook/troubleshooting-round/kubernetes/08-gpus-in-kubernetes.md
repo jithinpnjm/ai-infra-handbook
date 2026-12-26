@@ -3,7 +3,7 @@ id: "tr-k8s-08"
 title: "GPUs in Kubernetes"
 sidebar_label: "8. GPUs in Kubernetes"
 sidebar_position: 8
-description: "How a GPU reaches a pod: device plugin, container toolkit, CDI, GPU Operator and topology-aware scheduling, with console cases. Copy of GPU volume chapter 4."
+description: "How a GPU reaches a pod: device plugin, container toolkit, CDI, GPU Operator and topology-aware scheduling, with console cases."
 ---
 
 # GPUs in Kubernetes
@@ -26,16 +26,16 @@ In simple words, this part explains how a GPU goes from a card in a server to a 
 
 Some terms come up often in this part.
 
-- Kubernetes pod. The smallest unit that Kubernetes runs. A pod holds one or more containers.
-- Node. A worker machine in the cluster. Each node has a kubelet, which is the agent that runs pods on that machine.
-- Scheduler. The part of Kubernetes that picks a node for each new pod.
-- Device plugin. A small program on each node. It tells kubelet which GPUs exist and hands out the right GPU to each pod.
-- Extended resource. A countable resource that Kubernetes does not know by default. The GPU name `nvidia.com/gpu` is an extended resource.
-- Container runtime. The software that starts a container, such as containerd or CRI-O.
-- Kernel module. A piece of driver code that the Linux kernel loads. The NVIDIA kernel module talks to the GPU hardware.
-- Device file. A file under `/dev` that a program uses to talk to a device. The GPU device files are named `/dev/nvidia0`, `/dev/nvidiactl` and `/dev/nvidia-uvm`.
-- CUDA. NVIDIA's programming platform. PyTorch and other tools use it to run work on a GPU.
-- CUDA context. The state that CUDA creates before it can run work on a GPU.
+- **Kubernetes pod.** The smallest unit that Kubernetes runs. A pod holds one or more containers.
+- **Node.** A worker machine in the cluster. Each node has a kubelet, which is the agent that runs pods on that machine.
+- **Scheduler.** The part of Kubernetes that picks a node for each new pod.
+- **Device plugin.** A small program on each node. It tells kubelet which GPUs exist and hands out the right GPU to each pod.
+- **Extended resource.** A countable resource that Kubernetes does not know by default. The GPU name `nvidia.com/gpu` is an extended resource.
+- **Container runtime.** The software that starts a container, such as containerd or CRI-O.
+- **Kernel module.** A piece of driver code that the Linux kernel loads. The NVIDIA kernel module talks to the GPU hardware.
+- **Device file.** A file under `/dev` that a program uses to talk to a device. The GPU device files are named `/dev/nvidia0`, `/dev/nvidiactl` and `/dev/nvidia-uvm`.
+- **CUDA.** NVIDIA's programming platform. PyTorch and other tools use it to run work on a GPU.
+- **CUDA context.** The state that CUDA creates before it can run work on a GPU.
 
 A tiny example: a pod asks for one GPU, and the scheduler puts it on node A. Node A still has to hand over a specific card, and the container still has to see that card's device file. If the device file is missing, the pod starts, but PyTorch fails with a "no device" error.
 
@@ -86,7 +86,7 @@ When a pod fails at sandbox creation, check the handler stanza in the containerd
 
 ![How a pod gets a GPU](/img/tr/gpu-04/01-pod-gets-gpu.jpg)
 
-*Figure 6.7.1. Device plugin registration, node capacity and allocatable, scheduling, Allocate and device injection, with the three failure points.*
+*Figure 6.7.2. Device plugin registration, node capacity and allocatable, scheduling, Allocate and device injection, with the three failure points.*
 
 Once the host driver and the container runtime are set up on a worker node, the control plane still does not know that the machine owns eight healthy GPUs. Until a device plugin reports those devices to kubelet, the scheduler leaves every GPU pod in Pending. Pending means the pod is waiting and has not started.
 
@@ -188,7 +188,7 @@ When a node drops its allocatable GPUs, or containers fail at startup, resist th
 |---|---|---|---|---|
 | 1 | Hardware initialization failure (`RmInitAdapter failed`) with capacity 8 and no allocatable | `kubectl get node` shows capacity 8 and no allocatable line. `lspci` shows the A100 card and `lsmod` shows the nvidia modules loaded. `nvidia-smi` fails, and `journalctl -k` prints `RmInitAdapter failed`. The plugin logs `could not load NVML library` and restarts in a back-off loop. | The host driver could not start the GPU adapter. The plugin crash is only a symptom. | Cordon the node and save the evidence. Run the approved host fix, such as a GPU reset or a cold reboot, or send the card to hardware repair. Do not start with a plugin redeploy. |
 | 2 | Stale kernel module and user-mode driver mismatch | Node shows 0 allocatable GPUs. The plugin logs `Driver Not Loaded`. Host `dmesg` shows `NVRM: API mismatch`. | An old kernel module stayed loaded after a newer user-mode driver was installed. | Drain and reboot the node. If you must avoid a reboot, stop every process that holds `/dev/nvidia*` (check with `lsof`), then unload and reload the modules. |
-| 5 | Empty device list in the container spec | The pod is Running with one GPU allocated, but PyTorch fails with `CUDA_ERROR_NO_DEVICE`. `crictl inspect` shows an empty devices list, and `nvidia-smi` is not found in the container. | The toolkit wrote its settings to the wrong `config.toml` path, or the runtime was not restarted. | Point `CONTAINERD_CONFIG` and `CONTAINERD_SOCKET` at the active paths. Let the toolkit reconcile and restart containerd. Confirm `/dev/nvidia0` appears in `crictl inspect`. |
+| 3 | Empty device list in the container spec | The pod is Running with one GPU allocated, but PyTorch fails with `CUDA_ERROR_NO_DEVICE`. `crictl inspect` shows an empty devices list, and `nvidia-smi` is not found in the container. | The toolkit wrote its settings to the wrong `config.toml` path, or the runtime was not restarted. | Point `CONTAINERD_CONFIG` and `CONTAINERD_SOCKET` at the active paths. Let the toolkit reconcile and restart containerd. Confirm `/dev/nvidia0` appears in `crictl inspect`. |
 
 #### Common mistakes (part 6.7, failure table)
 
@@ -199,25 +199,25 @@ When a node drops its allocatable GPUs, or containers fail at startup, resist th
 ### Checkpoint questions (part 6.7)
 
 <details>
-<summary>**9. What are the three gRPC steps in the kubelet device-plugin contract, and when does each one happen?**</summary>
+<summary>1. What are the three gRPC steps in the kubelet device-plugin contract, and when does each one happen?</summary>
 
 First, when the plugin starts, it calls `Register()` on `/var/lib/kubelet/device-plugins/kubelet.sock`. The call registers the resource name `nvidia.com/gpu` and the plugin's socket. Second, kubelet opens a long-lived `ListAndWatch()` stream. That stream delivers discovered device UUIDs and continuous health updates. Third, after the scheduler binds a GPU pod to the node, kubelet calls `Allocate()` with the chosen UUIDs. The reply gives the runtime the device paths, mounts, environment variables, or CDI annotations it needs.
 </details>
 
 <details>
-<summary>**12. What does it mean when a node shows capacity 8 but allocatable 5?**</summary>
+<summary>2. What does it mean when a node shows capacity 8 but allocatable 5?</summary>
 
 All 8 physical GPUs were discovered when the plugin registered, so capacity is 8. Afterward, 3 of those 8 GPUs failed health checks, with faults such as an uncorrectable ECC error (Xid 48) or a bus error (Xid 79). The plugin reported them as Unhealthy on the device stream.
 </details>
 
 <details>
-<summary>**16. How do you tell a capacity shortage from a label or affinity mismatch when a GPU pod is stuck in Pending?**</summary>
+<summary>3. How do you tell a capacity shortage from a label or affinity mismatch when a GPU pod is stuck in Pending?</summary>
 
 Check the `FailedScheduling` event in `kubectl describe pod`, because it names the clause that blocked the pod. In the message `0/40 nodes are available: 15 Insufficient nvidia.com/gpu, 25 node(s) didn't match Pod's node affinity/selector`, the first clause says 15 nodes had no free GPUs. The second clause says 25 nodes were filtered out by placement rules before GPU capacity was checked.
 </details>
 
 <details>
-<summary>**17. On an affected node, `lspci` shows the A100 card and `lsmod` shows the driver loaded. Host `nvidia-smi` fails, and the kernel log shows `RmInitAdapter failed`. The device plugin is in CrashLoopBackOff, logging that NVML could not load. Which component is the root cause?**</summary>
+<summary>4. On an affected node, `lspci` shows the A100 card and `lsmod` shows the driver loaded. Host `nvidia-smi` fails, and the kernel log shows `RmInitAdapter failed`. The device plugin is in CrashLoopBackOff, logging that NVML could not load. Which component is the root cause?</summary>
 
 The root cause is the host driver and hardware initialization layer. It shows up as `RmInitAdapter failed` in `journalctl -k`. The plugin's CrashLoopBackOff is only a symptom, because NVML cannot start when the host driver fails to initialize the GPU adapter. Fix the host driver or the hardware. Do not redeploy the device plugin.
 </details>
@@ -234,18 +234,18 @@ In simple words, a label is a short tag on a node, such as `nvidia.com/gpu.produ
 
 Some terms come up often in this part.
 
-- Label. A key and value pair on a Kubernetes object. Example: `nvidia.com/mig.capable=true`.
-- Node Feature Discovery (NFD). A Kubernetes project that runs on every node. It reads hardware and operating system facts and writes them as labels. Its labels start with `feature.node.kubernetes.io/`.
-- GPU Feature Discovery (GFD). An NVIDIA DaemonSet that runs on GPU nodes after the driver loads. It reads GPU details through NVML and writes labels that start with `nvidia.com/`.
-- DaemonSet. A workload that runs one pod on every matching node.
-- PCIe. The internal bus that connects the GPU card to the motherboard. The kernel lists PCIe devices at boot, even before a driver loads.
-- PCI class and vendor ID. Numbers that say what kind of PCI device a card is and which company made it. `10de` is NVIDIA. `0302` is a 3D controller, which is how data-center GPUs identify themselves.
-- Multi-Instance GPU (MIG). A mode that splits one GPU into several isolated partitions, called slices or instances.
-- Time-slicing. A plugin setting that lets several pods share one GPU by taking turns.
+- **Label.** A key and value pair on a Kubernetes object. Example: `nvidia.com/mig.capable=true`.
+- **Node Feature Discovery (NFD).** A Kubernetes project that runs on every node. It reads hardware and operating system facts and writes them as labels. Its labels start with `feature.node.kubernetes.io/`.
+- **GPU Feature Discovery (GFD).** An NVIDIA DaemonSet that runs on GPU nodes after the driver loads. It reads GPU details through NVML and writes labels that start with `nvidia.com/`.
+- **DaemonSet.** A workload that runs one pod on every matching node.
+- **PCIe.** The internal bus that connects the GPU card to the motherboard. The kernel lists PCIe devices at boot, even before a driver loads.
+- **PCI class and vendor ID.** Numbers that say what kind of PCI device a card is and which company made it. `10de` is NVIDIA. `0302` is a 3D controller, which is how data-center GPUs identify themselves.
+- **Multi-Instance GPU (MIG).** A mode that splits one GPU into several isolated partitions, called slices or instances.
+- **Time-slicing.** A plugin setting that lets several pods share one GPU by taking turns.
 - nodeSelector. A pod setting that places the pod only on nodes with an exact label value.
 - nodeAffinity. A richer pod rule. It can use operators such as `Gt` (greater than) and can express a soft preference.
-- Taint and toleration. A node taint repels pods. A pod toleration lets a pod be considered on a tainted node. A toleration does not attract a pod to that node.
-- Service class. A label that a platform team sets to name a pool of hardware, so application teams do not name a specific GPU model.
+- **Taint and toleration.** A node taint repels pods. A pod toleration lets a pod be considered on a tainted node. A toleration does not attract a pod to that node.
+- **Service class.** A label that a platform team sets to name a pool of hardware, so application teams do not name a specific GPU model.
 
 A tiny example: a GPU node reboots after a driver update. Its label `nvidia.com/cuda.driver-version.full` still shows the old version, because discovery has not run since the update. The scheduler trusts that old label until discovery runs again.
 
@@ -257,7 +257,17 @@ The Linux kernel lists PCIe devices at boot, whether or not a vendor driver is l
 
 #### Stage 2: GPU Feature Discovery (GFD), NVML hardware and sharing introspection
 
-Once the NVIDIA kernel driver is loaded, GFD starts as a DaemonSet on GPU nodes. It queries NVML and publishes `nvidia.com/*` labels that describe the exact GPU. The ones you will meet most often are `nvidia.com/gpu.present`, `gpu.count`, `gpu.product` (it gains a `-SHARED` suffix under time-slicing and a `-MIG-<profile>` suffix in single MIG mode), `gpu.memory` in MiB, `gpu.family`, `gpu.compute.major`, `cuda.driver-version.full`, `mig.capable`, `mig.strategy` and `gpu.replicas`. Read the family and compute capability labels together. The family tells you the generation. The compute capability tells you which instructions the card can run.
+Once the NVIDIA kernel driver is loaded, GFD starts as a DaemonSet on GPU nodes. It queries NVML and publishes `nvidia.com/*` labels that describe the exact GPU. The ones you will meet most often are:
+
+- `nvidia.com/gpu.present` and `gpu.count`
+- `gpu.product`. It gains a `-SHARED` suffix under time-slicing and a `-MIG-<profile>` suffix in single MIG mode.
+- `gpu.memory` in MiB
+- `gpu.family` and `gpu.compute.major`
+- `cuda.driver-version.full`
+- `mig.capable` and `mig.strategy`
+- `gpu.replicas`
+
+Read the family and compute capability labels together. The family tells you the generation. The compute capability tells you which instructions the card can run.
 
 #### Common mistakes (part 6.8, basics)
 
@@ -287,7 +297,7 @@ The table below lists the failures, the symptom you will see, the boundary where
 | 1 | Missing service-class label blocks all 40 nodes (`0/40 nodes are available`) | Pod `training-job-0` stays Pending. `kubectl describe pod training-job-0` prints `Warning FailedScheduling ... 0/40 nodes are available: 40 node(s) didn't match Pod's node affinity/selector: key "gpu.platform.example/class" value "training-topology" not found.` Yet 25 of the 40 nodes have healthy GPUs. | **Platform service class or discovery publishing boundary.** Every node failed the label check before GPU capacity was checked. | Do not weaken the workload's selector first. Find out why the platform controller or discovery pipeline did not publish `gpu.platform.example/class=training-topology` on the 25 qualified nodes after validation. |
 | 2 | Stale label after maintenance (probe at 08:40:11, MIG change at 09:15) | A node's MIG layout changes during maintenance at 09:15, but workloads that target the old layout still land on `gpu-node-19` and fail. `kubectl logs -n node-feature-discovery nfd-worker-gpu-node-19-p8k1 --tail=3` shows `labeling node "gpu-node-19"` at 08:40:11, and `0 label(s) changed since last run`. | **Discovery freshness boundary.** No probe has run since 08:40:11. The API still shows old MIG and driver labels after the 09:15 change. | Remove `gpu-validation=passed` before maintenance starts. Trigger an explicit GFD and NFD re-probe after the 09:15 change. Admit the node again only after the labels are newer than 09:15 and validation passes. |
 | 3 | Label asymmetry inside one pool (`gpu-node-19` and `gpu-node-13`) | Workloads fail now and then, or eligible capacity drops, in a pool that should be uniform. `--show-labels` shows `gpu-node-19` with `nvidia.com/mig.capable=true` and `nvidia.com/mig.strategy=single`. `gpu-node-13` has only `nvidia.com/mig.capable=true`, and `mig.strategy` is absent. | **Per-node GFD or MIG manager drift boundary.** The GFD pod on `gpu-node-13` could not query NVML, or MIG Manager did not finish applying the single strategy. | Check the `gpu-feature-discovery` and `mig-manager` pod logs on `gpu-node-13`. Bring its MIG state in line with `gpu-node-19`. Alert on label differences between nodes in the same pool. |
-| 5 | `nvidia.com/mig.capable=true` mistaken for active MIG resources | A pod requests `nvidia.com/mig-1g.10gb: 1` and selects `nvidia.com/mig.capable: "true"`. It binds or stays Pending with `Insufficient nvidia.com/mig-1g.10gb`. | **Inventory versus configuration boundary.** `mig.capable=true` only says the hardware supports MIG. It does not say MIG mode is on, or that 1g.10gb slices exist. | Match the selector to the resources the device plugin actually advertises, such as `nvidia.com/mig.strategy` and `nvidia.com/mig-1g.10gb.count`. |
+| 4 | `nvidia.com/mig.capable=true` mistaken for active MIG resources | A pod requests `nvidia.com/mig-1g.10gb: 1` and selects `nvidia.com/mig.capable: "true"`. It binds or stays Pending with `Insufficient nvidia.com/mig-1g.10gb`. | **Inventory versus configuration boundary.** `mig.capable=true` only says the hardware supports MIG. It does not say MIG mode is on, or that 1g.10gb slices exist. | Match the selector to the resources the device plugin actually advertises, such as `nvidia.com/mig.strategy` and `nvidia.com/mig-1g.10gb.count`. |
 
 Row 2 is a timeline problem. The probe ran at 08:40:11, the MIG change happened at 09:15, and no probe ran in between. The Node object kept describing the old layout. Row 3 is a consistency problem, where two peers in one pool disagree. Rows 2 and 3 are the first things to check after maintenance, because both point to labels that no longer match the node. When a GPU pod is Pending, check whether any node carries the required label before you change the workload. A label missing from every node is a discovery or publishing problem. A label present on some nodes and absent on others is a pool asymmetry problem, and it needs a different fix.
 
@@ -300,7 +310,7 @@ Row 2 is a timeline problem. The probe ran at 08:40:11, the MIG change happened 
 ### Checkpoint questions (part 6.8)
 
 <details>
-<summary>**15. When `kubectl describe pod training-job-0` shows `0/40 nodes are available: 40 node(s) didn't match Pod's node affinity/selector`, is the cluster out of GPUs?**</summary>
+<summary>1. When `kubectl describe pod training-job-0` shows `0/40 nodes are available: 40 node(s) didn't match Pod's node affinity/selector`, is the cluster out of GPUs?</summary>
 
 No. When all 40 nodes fail the affinity or selector check, the scheduler rejects every node during label filtering. It never reaches the GPU capacity check. Either the `training-topology` service class was never applied to the 25 qualified nodes, or discovery validation removed the label.
 </details>
@@ -315,16 +325,16 @@ In simple words, the GPU Operator is a controller. A controller is a program tha
 
 Some terms come up often in this part.
 
-- Operator. A controller that manages one application using its own custom object. The GPU Operator is one.
-- Custom resource and CRD. A custom resource is an object of a type that you add to Kubernetes. A Custom Resource Definition, or CRD, is the schema that teaches the API server about that type.
-- ClusterPolicy. The custom resource that describes the GPU stack for the whole cluster. You write it once, and the operator applies it to every matching node.
-- Reconcile. The controller compares what you asked for with what exists. It then makes small changes until the two match.
-- DaemonSet. A workload that runs one pod on every matching node.
-- Operand. One of the parts the operator installs. Examples are the driver, the container toolkit, the device plugin, feature discovery, DCGM and the validator.
-- Init container. A container that runs to completion before the main container in the same pod starts. It works as a gate.
-- Privileged container. A container with nearly all the host's kernel rights. Driver containers need this, because they load kernel modules.
-- Kernel module. Driver code that the Linux kernel loads, such as `nvidia.ko`.
-- Secure Boot and MOK. Secure Boot only loads kernel code that a trusted key signed. The Machine Owner Key (MOK) database is where a host keeps extra keys that it trusts.
+- **Operator.** A controller that manages one application using its own custom object. The GPU Operator is one.
+- **Custom resource and CRD.** A custom resource is an object of a type that you add to Kubernetes. A Custom Resource Definition, or CRD, is the schema that teaches the API server about that type.
+- **ClusterPolicy.** The custom resource that describes the GPU stack for the whole cluster. You write it once, and the operator applies it to every matching node.
+- **Reconcile.** The controller compares what you asked for with what exists. It then makes small changes until the two match.
+- **DaemonSet.** A workload that runs one pod on every matching node.
+- **Operand.** One of the parts the operator installs. Examples are the driver, the container toolkit, the device plugin, feature discovery, DCGM and the validator.
+- **Init container.** A container that runs to completion before the main container in the same pod starts. It works as a gate.
+- **Privileged container.** A container with nearly all the host's kernel rights. Driver containers need this, because they load kernel modules.
+- **Kernel module.** Driver code that the Linux kernel loads, such as `nvidia.ko`.
+- **Secure Boot and MOK.** Secure Boot only loads kernel code that a trusted key signed. The Machine Owner Key (MOK) database is where a host keeps extra keys that it trusts.
 
 A tiny example: a web Deployment can restart any replica at any time, because no replica depends on another. A GPU node is different. The driver must load before the toolkit can configure the runtime, and the runtime must be ready before the device plugin can advertise a GPU. The order matters.
 
@@ -378,7 +388,7 @@ Read the diagram from the top. Nothing downstream of the driver check starts unt
 
 The operator enforces order on each node in two ways. It places gating init containers inside each DaemonSet pod. It also runs a dedicated validator pod with four stages. Think of the init containers as a lock on each door. The validator is the final inspection before the building opens to tenants.
 
-#### 3. Operator validator pod (nvidia-operator-validator and its 4 init containers)
+#### Operator validator pod (nvidia-operator-validator and its 4 init containers)
 
 Even when the driver, toolkit and device plugin report Running, you need proof that a real container can allocate a GPU and run a CUDA kernel. A CUDA kernel is a small function that runs in parallel on the GPU. Running one is the cheapest honest test that the whole chain works. The `nvidia-operator-validator` DaemonSet gives that proof. On every GPU node it runs four init containers in sequence. Only after all four exit with zero does its main container log `all validations are successful`.
 
@@ -418,7 +428,7 @@ The table lists the failures. Each one looks different on the surface, and each 
 | 2 | Secure Boot module signing rejection (`Key was rejected by service`) | The driver pod restarts again and again. `kubectl logs -n gpu-operator nvidia-driver-daemonset-4k7pl --previous` prints `modprobe: ERROR: could not insert 'nvidia': Key was rejected by service`. Host `journalctl -k` logs `module verification failed`. | **Secure Boot and MOK signing boundary.** Secure Boot is on, and the module is not signed by a key enrolled in the host's MOK database. | Enroll the driver signing public key in the host MOK database, or use the distribution's signed precompiled driver stream. Then restart the driver operand. |
 | 3 | Driver pod Running, with a kernel and library mismatch (`Driver/library version mismatch`) | `nvidia-driver-daemonset-9mvxq` shows `1/1 Running` on `gpu-node-22`, but Allocatable has no `nvidia.com/gpu`. The plugin logs `Unable to load NVML: could not communicate with driver`. `kubectl exec ... -- nvidia-smi` prints `Failed to initialize NVML: Driver/library version mismatch`. | **Driver gate (DriverOK) boundary.** An old `nvidia.ko` stayed loaded in kernel memory. The unload was blocked by an open `/dev/nvidia*` handle. | Drain the node. Check `lsof /dev/nvidia*` on the host. Unload the stale modules, or reboot the node. Confirm that `kubectl exec ... -- nvidia-smi` exits with `0`. |
 | 4 | Driver gate passes, but container `nvidia-smi` fails with `Unknown Error` | `nvidia-smi` works on the host and inside the driver pod. The pod gets an allocated GPU, but `kubectl exec -it cuda-validation-pod -- nvidia-smi` prints `Failed to initialize NVML: Unknown Error`. | **Runtime, toolkit and CDI boundary.** containerd did not bind-mount `/dev/nvidiactl` or the host driver libraries into the container. | Check the container toolkit daemonset logs, the containerd config (or `/cm/local/apps/containerd/var/etc/conf.d/nvidia-cri.toml`), and `/var/run/cdi/nvidia.yaml`. |
-| 7 | Node shows `1/1 Running` operand pods, but zero allocatable GPUs | Every operator pod in the namespace is Running. The node still advertises `Capacity: 8` and `Allocatable: 0`. | **Liveness is not readiness.** A running status only shows the container process is alive. It does not show that NVML works or that GPUs were registered. | Check the device plugin logs and the driver gate, not only pod status. Use the allocatable count as the final test. |
+| 5 | Node shows `1/1 Running` operand pods, but zero allocatable GPUs | Every operator pod in the namespace is Running. The node still advertises `Capacity: 8` and `Allocatable: 0`. | **Liveness is not readiness.** A running status only shows the container process is alive. It does not show that NVML works or that GPUs were registered. | Check the device plugin logs and the driver gate, not only pod status. Use the allocatable count as the final test. |
 
 #### Common mistakes (part 6.9, failure table)
 
@@ -429,7 +439,7 @@ The table lists the failures. Each one looks different on the surface, and each 
 ### Checkpoint questions (part 6.9)
 
 <details>
-<summary>**5. What are the four init containers inside an nvidia-operator-validator pod, and what does each one check?**</summary>
+<summary>1. What are the four init containers inside an nvidia-operator-validator pod, and what does each one check?</summary>
 
 1. **Driver validation:** `driver-validation` runs `chroot /run/nvidia/driver nvidia-smi` to check that the host kernel driver and NVML respond.
 2. **Toolkit validation:** `toolkit-validation` runs `nvidia-smi` through the container toolkit path to check that runtime device and library injection works.
@@ -438,7 +448,7 @@ The table lists the failures. Each one looks different on the surface, and each 
 </details>
 
 <details>
-<summary>**15. Why can every GPU operator pod on gpu-node-22 show 1/1 Running while the node still advertises zero allocatable GPUs?**</summary>
+<summary>2. Why can every GPU operator pod on gpu-node-22 show 1/1 Running while the node still advertises zero allocatable GPUs?</summary>
 
 A Running status only shows that the container process is alive, so relying on it alone hides the failure. On gpu-node-22, the driver pod stayed Running after a failed kernel module load. The device plugin pod then logged `Unable to load NVML: could not communicate with driver`, and it never registered GPUs with kubelet. The gpu-node-014 case had the same effect, where capacity of 8 dropped to 0 allocatable GPUs.
 </details>
@@ -451,12 +461,12 @@ In simple words, this part is about turning an operator install into a pool that
 
 Some terms come up often in this part.
 
-- Helm. The package manager for Kubernetes. A chart is a package. A release is one installed copy of a chart. A revision is one version of that release.
-- Helm values. The settings that you pass to a chart. A values file keeps those settings in one place.
-- Helm rollback. A command that moves a release back to an earlier revision. It changes Kubernetes objects. It does not change the host.
-- Drain. A command that moves pods off a node before maintenance. Cordon closes a node to new pods. Uncordon opens it again.
-- PodDisruptionBudget. A rule that limits how many pods of one workload can be taken down at the same time during a voluntary action, such as a drain.
-- Xid. A numbered error that the NVIDIA driver writes to the kernel log when a GPU hits a fault.
+- **Helm.** The package manager for Kubernetes. A chart is a package. A release is one installed copy of a chart. A revision is one version of that release.
+- **Helm values.** The settings that you pass to a chart. A values file keeps those settings in one place.
+- **Helm rollback.** A command that moves a release back to an earlier revision. It changes Kubernetes objects. It does not change the host.
+- **Drain.** A command that moves pods off a node before maintenance. Cordon closes a node to new pods. Uncordon opens it again.
+- **PodDisruptionBudget.** A rule that limits how many pods of one workload can be taken down at the same time during a voluntary action, such as a drain.
+- **Xid.** A numbered error that the NVIDIA driver writes to the kernel log when a GPU hits a fault.
 
 A tiny example: a Helm release says deployed, and three of your four nodes show allocatable GPUs. The fourth node has zero. Helm was right about the release. It said nothing about the fourth node.
 
@@ -466,11 +476,11 @@ Picture the on-call engineer who sees a green Helm status and a red pod at the s
 
 | # | Failure mode | Exact symptom and command evidence | Root cause boundary | Remediation |
 |---|---|---|---|---|
-| 2 | Node has `nvidia.com/gpu.count=8` and `deploy.device-plugin=true`, but allocatable is empty | On `gpu-node-07`, the labels show `nvidia.com/gpu.present=true`, `nvidia.com/gpu.count=8` and `nvidia.com/gpu.deploy.device-plugin=true`. The jsonpath for allocatable returns nothing. | **Downstream device plugin and kubelet registration boundary.** Node selection and hardware discovery worked, so the fault is inside the device plugin or its kubelet gRPC registration. | Read the `nvidia-device-plugin` logs and `journalctl -u kubelet` on `gpu-node-07`. Do not edit node selectors. |
-| 5 | After an upgrade, the DaemonSet shows `8/8 Ready`, but one node reports `allocatable: 0` | After a driver bump on an 8-node batch, `kubectl get ds -n gpu-operator nvidia-device-plugin-daemonset` shows 8 of 8 ready. `gpu-node-12` reports allocatable 8, but `gpu-node-11` reports 0. | **Per-node registration difference after upgrade.** The aggregate DaemonSet readiness hid a stale socket or a failed driver reload on `gpu-node-11`. | Check allocatable on every node in the batch, cordon `gpu-node-11`, and read its driver and kubelet registration logs. |
-| 6 | `helm rollback` succeeds (revision 1), but the canary node still shows allocatable 0 | After a failed upgrade from `24.6.0` to `24.9.1`, `helm rollback gpu-operator 1` prints `Rollback was a success`. Yet the allocatable jsonpath for `$CANARY_NODE` still prints `0`. | **Chart-versus-host rollback divergence (Recheck gate failure).** Helm moved the control-plane YAML back to `24.6.0`. The `24.9.1` kernel module, or the host runtime change, stayed active on `$CANARY_NODE`. | Keep `$CANARY_NODE` cordoned. Reboot it, or restore the archived host image. Uncordon only after allocatable is 8 and `GPU_UPGRADE_VALIDATED` passes. |
+| 1 | Node has `nvidia.com/gpu.count=8` and `deploy.device-plugin=true`, but allocatable is empty | On `gpu-node-07`, the labels show `nvidia.com/gpu.present=true`, `nvidia.com/gpu.count=8` and `nvidia.com/gpu.deploy.device-plugin=true`. The jsonpath for allocatable returns nothing. | **Downstream device plugin and kubelet registration boundary.** Node selection and hardware discovery worked, so the fault is inside the device plugin or its kubelet gRPC registration. | Read the `nvidia-device-plugin` logs and `journalctl -u kubelet` on `gpu-node-07`. Do not edit node selectors. |
+| 2 | After an upgrade, the DaemonSet shows `8/8 Ready`, but one node reports `allocatable: 0` | After a driver bump on an 8-node batch, `kubectl get ds -n gpu-operator nvidia-device-plugin-daemonset` shows 8 of 8 ready. `gpu-node-12` reports allocatable 8, but `gpu-node-11` reports 0. | **Per-node registration difference after upgrade.** The aggregate DaemonSet readiness hid a stale socket or a failed driver reload on `gpu-node-11`. | Check allocatable on every node in the batch, cordon `gpu-node-11`, and read its driver and kubelet registration logs. |
+| 3 | `helm rollback` succeeds (revision 1), but the canary node still shows allocatable 0 | After a failed upgrade from `24.6.0` to `24.9.1`, `helm rollback gpu-operator 1` prints `Rollback was a success`. Yet the allocatable jsonpath for `$CANARY_NODE` still prints `0`. | **Chart-versus-host rollback divergence (Recheck gate failure).** Helm moved the control-plane YAML back to `24.6.0`. The `24.9.1` kernel module, or the host runtime change, stayed active on `$CANARY_NODE`. | Keep `$CANARY_NODE` cordoned. Reboot it, or restore the archived host image. Uncordon only after allocatable is 8 and `GPU_UPGRADE_VALIDATED` passes. |
 
-Each row names one boundary. When you see a symptom, match it to its layer before you change anything. Notice that the same kind of symptom can come from different boundaries. Rows 2, 5 and 6 all involve the allocatable GPU count. Each points to a different boundary and a different fix. Match the boundary first, then choose the remediation.
+Each row names one boundary. When you see a symptom, match it to its layer before you change anything. Notice that the same kind of symptom can come from different boundaries. Rows 1, 2 and 3 all involve the allocatable GPU count. Each points to a different boundary and a different fix. Match the boundary first, then choose the remediation.
 
 #### Common mistakes (part 6.10, failure table)
 
@@ -483,7 +493,7 @@ Each row names one boundary. When you see a symptom, match it to its layer befor
 Picture an engineer on call, with a GPU node that will not join the pool. Try each question yourself before you open it, then check your reasoning against the short answer.
 
 <details>
-<summary>**15. Why can `helm rollback gpu-operator 1` print "Rollback was a success" while `kubectl get node "$CANARY_NODE"` still reports allocatable 0?**</summary>
+<summary>1. Why can `helm rollback gpu-operator 1` print "Rollback was a success" while `kubectl get node "$CANARY_NODE"` still reports allocatable 0?</summary>
 
 `helm rollback` reverts only the Kubernetes control-plane resources back to revision 1. It does not unload a kernel module that revision 2 loaded, and it does not revert a host OS image change. Host state and control-plane state can therefore stay out of sync.
 </details>
@@ -502,25 +512,25 @@ In simple words, this part is about where a GPU pod runs inside a node, not only
 
 Some terms come up often in this part.
 
-- NUMA (non-uniform memory access). A design where each CPU socket has its own memory. Reaching local memory is fast. Reaching memory on another socket is slower.
-- NUMA node. One of those areas. A dual-socket server usually has two NUMA nodes.
-- Socket. One physical CPU chip on the motherboard.
-- PCIe lane and PCIe switch. PCIe lanes are the wires that carry data to a device. A switch fans those lanes out to several devices.
-- NVLink and NVSwitch. NVIDIA's direct links between GPUs, and the switch chip that connects many GPUs with NVLink.
-- QoS class. Kubernetes puts each pod into one of three classes, Guaranteed, Burstable or BestEffort. The class depends on the CPU and memory requests and limits.
-- Request and limit. A request is what the scheduler reserves for a container. A limit is the most the container may use.
+- **NUMA (non-uniform memory access).** A design where each CPU socket has its own memory. Reaching local memory is fast. Reaching memory on another socket is slower.
+- **NUMA node.** One of those areas. A dual-socket server usually has two NUMA nodes.
+- **Socket.** One physical CPU chip on the motherboard.
+- **PCIe lane and PCIe switch.** PCIe lanes are the wires that carry data to a device. A switch fans those lanes out to several devices.
+- **NVLink and NVSwitch.** NVIDIA's direct links between GPUs, and the switch chip that connects many GPUs with NVLink.
+- **QoS class.** Kubernetes puts each pod into one of three classes, Guaranteed, Burstable or BestEffort. The class depends on the CPU and memory requests and limits.
+- **Request and limit.** A request is what the scheduler reserves for a container. A limit is the most the container may use.
 - kubelet CPU Manager. The part of kubelet that hands out CPU cores. The static policy gives some pods exclusive cores.
-- Topology Manager. The part of kubelet that checks where CPUs, GPUs and NICs sit, and admits or rejects the pod.
-- TopologyAffinityError. The admission error that kubelet returns when a pod cannot be aligned.
-- MIG profile. A named slice size of a MIG GPU, such as `2g.45gb`. It sets how many SMs and how much memory the slice gets.
+- **Topology Manager.** The part of kubelet that checks where CPUs, GPUs and NICs sit, and admits or rejects the pod.
+- **TopologyAffinityError.** The admission error that kubelet returns when a pod cannot be aligned.
+- **MIG profile.** A named slice size of a MIG GPU, such as `2g.45gb`. It sets how many SMs and how much memory the slice gets.
 
 A tiny example: a pod asks for 16 CPU cores and one GPU. If the 16 cores are on socket 0 and the GPU is on socket 1, every batch crosses the link between the sockets. The pod runs, and it runs slowly.
 
-### 2. Intermediate: Kubernetes QoS classes, the static CPU Manager and the Topology Manager
+### 1. Intermediate: Kubernetes QoS classes, the static CPU Manager and the Topology Manager
 
 To enforce hardware locality on a worker node, three kubelet mechanisms must work together. You configure the pod's Quality of Service class, enable the static CPU Manager policy, and choose a Topology Manager policy. Each answers a different question. QoS decides whether the pod can get exclusive CPUs at all. The CPU Manager decides which cores it gets. The Topology Manager decides whether the cores, the GPU and the NIC can sit on the same socket.
 
-#### 2. The four kubelet Topology Manager policies
+#### The four kubelet Topology Manager policies
 
 Before it admits a pod, kubelet relies on the Topology Manager. The Topology Manager is a kubelet part that asks hint providers where their resources sit. A hint provider is a kubelet component that reports NUMA placement for its resources. The CPU Manager, the Memory Manager and the Device Manager are hint providers. The Device Manager covers GPUs and SR-IOV network interfaces. The Topology Manager then applies one of four policies to decide whether to admit or reject the pod.
 
@@ -556,9 +566,9 @@ Scheduling blocks, admission rejections and silent locality losses look differen
 | 1 | `TopologyAffinityError` on the 5th or 8th pod, with idle GPUs on the node | On a 128-core, 8-GPU dual-socket server (64 cores and 4 GPUs per NUMA node), with `topologyManagerPolicy: single-numa-node`, pods that request 1 GPU and 16 CPUs start 4 or 7 replicas. The next pod fails with `Status: TopologyAffinityError`, while GPUs sit idle. | **Per-socket CPU exhaustion under `single-numa-node`.** Pods 1 to 4 used all 64 cores on NUMA 0. OS daemons used 2 cores on NUMA 1, leaving 14 free cores (less than 16). | Set `systemReserved` and `kubeReserved` explicitly. Cut the pod CPU request and limit from 16 to 12 cores (4 times 12 = 48 cores per socket). That leaves 16 cores per socket, or 14 after OS daemons, so all 8 pods admit cleanly. |
 | 2 | A pod runs 3 to 4 times slower on one node than on another, with the same GPU count | All pods are Running, but step time or NCCL bandwidth drops by 50 to 75 percent. `kubectl exec train-worker-2 -- nvidia-smi topo -m` shows `PHB` or `SYS` between GPU0 and GPU1, across cores 0-31 on NUMA 0 and cores 32-63 on NUMA 1, instead of `NV4` or `NV12`. | **Unaligned data path inside the node (`SYS` or `PHB`).** The default `topologyManagerPolicy: none` put GPUs on different sockets, or behind a different CPU root complex from the active 400G NIC. | Set `topologyManagerPolicy: single-numa-node` or `restricted`. Enable the SR-IOV RDMA device plugin, so NIC NUMA hints take part in admission. Place distributed training in a topology-validated service class. |
 | 3 | Exclusive CPU pinning is ignored, even with `cpuManagerPolicy: static` | The pod sets `resources.limits.cpu: "16"`, but `cat /sys/fs/cgroup/cpuset.cpus` inside the container still lists all 0-127 host cores. Data-loader threads move across NUMA nodes. | **QoS and integer CPU rule violation.** Either the CPU request did not equal the limit, the memory request and limit differ, or a fractional value such as `15.5` was used. | Set requests equal to limits, for both CPU and memory, on every container. Use whole CPU values such as `cpu: "16"`, so the pod gets Guaranteed QoS. |
-| 6 | Pod is Burstable, so it is excluded from pinning | A pod with a CPU request of 8 and a limit of 16 as Burstable. Its threads float, and it never receives exclusive cores. | **QoS class boundary.** Requests and limits differ, so the pod is not Guaranteed. | Make the CPU request equal the limit, and do the same for memory. |
+| 4 | Pod is Burstable, so it is excluded from pinning | A pod with a CPU request of 8 and a limit of 16 as Burstable. Its threads float, and it never receives exclusive cores. | **QoS class boundary.** Requests and limits differ, so the pod is not Guaranteed. | Make the CPU request equal the limit, and do the same for memory. |
 
-Each row starts from a symptom you can see, then names the cause and the fix. If you see `TopologyAffinityError` while GPUs sit idle, start with row 1. If a training job is slow while its pods look healthy, start with row 2. Rows 3 and 6 are about the exact form of a request, so they are easy to miss in review.
+Each row starts from a symptom you can see, then names the cause and the fix. If you see `TopologyAffinityError` while GPUs sit idle, start with row 1. If a training job is slow while its pods look healthy, start with row 2. Rows 3 and 4 are about the exact form of a request, so they are easy to miss in review.
 
 Notice a pattern across the rows. Each failure looks like a scheduling problem in the first minute. Most of them turn out to be node-local problems or request-format problems. That is why the first question is always whether the pod stopped at the scheduler or later, on the node.
 
@@ -571,13 +581,13 @@ Notice a pattern across the rows. Each failure looks like a scheduling problem i
 ### Checkpoint questions (part 6.11)
 
 <details>
-<summary>**9. On a 128-core, 8-GPU dual-socket server (64 cores and 4 GPUs per NUMA node) running single-numa-node, why do 16-core, 1-GPU Triton pods fail with TopologyAffinityError before all 8 GPUs are used, and how do you fix it?**</summary>
+<summary>1. On a 128-core, 8-GPU dual-socket server (64 cores and 4 GPUs per NUMA node) running single-numa-node, why do 16-core, 1-GPU Triton pods fail with TopologyAffinityError before all 8 GPUs are used, and how do you fix it?</summary>
 
 The first four pods consume all 64 cores and 4 GPUs on socket 0, leaving zero cores there. On socket 1, OS and system daemons take a couple of CPU cores. That leaves only 14 free cores when the last 16-core pod is checked. Because 14 is less than 16, `single-numa-node` will not pull cores across sockets, so it rejects the pod with `TopologyAffinityError`. If you cut each pod to 12 CPU cores, it uses 48 cores per socket. That leaves 16 cores per socket for the OS, and all 8 pods can run.
 </details>
 
 <details>
-<summary>**19. In `kubectl describe pod train-worker-2`, the event says `0/12 nodes are available: 4 Insufficient nvidia.com/gpu, 6 node(s) had untolerated taint pool=inference-only, 2 node(s didn't match Pod's node affinity/selector`. How do you read those three numbers?**</summary>
+<summary>2. In `kubectl describe pod train-worker-2`, the event says `0/12 nodes are available: 4 Insufficient nvidia.com/gpu, 6 node(s) had untolerated taint pool=inference-only, 2 node(s didn't match Pod's node affinity/selector`. How do you read those three numbers?</summary>
 
 - `4 Insufficient nvidia.com/gpu` means four nodes in the training pool are full, because of a capacity shortage.
 - `6 untolerated taint` means six nodes belong to the protected online-inference pool. They correctly repelled this training pod, as designed.

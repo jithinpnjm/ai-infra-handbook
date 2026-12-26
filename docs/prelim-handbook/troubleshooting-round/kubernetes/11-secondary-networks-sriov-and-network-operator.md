@@ -3,12 +3,12 @@ id: "tr-k8s-11"
 title: "Secondary networks: Multus, SR-IOV and the Network Operator"
 sidebar_label: "11. Secondary networks, SR-IOV"
 sidebar_position: 11
-description: "Multus, the SR-IOV device plugin, the RDMA device plugin and the NVIDIA Network Operator for GPU pods. Copy of GPU volume chapter 9 sections 6.33-6.34."
+description: "Multus, the SR-IOV device plugin, the RDMA device plugin and the NVIDIA Network Operator for GPU pods."
 ---
 
 # Secondary networks for GPU pods: Multus, SR-IOV and the Network Operator
 
-This chapter is a copy of the Kubernetes networking parts of the GPU volume. Pods normally get one network interface. High-speed GPU training needs extra interfaces that carry RDMA traffic outside the main pod network.
+This chapter covers the networking side of GPU training on Kubernetes. A pod normally gets one network interface, on the main cluster network. High-speed GPU training needs extra interfaces that carry RDMA traffic outside that network. The first part shows how a pod gets those interfaces (Multus, SR-IOV and the RDMA device plugin). The second part shows how the NVIDIA Network Operator installs and keeps the drivers and plugins behind them.
 
 ## 6.33 Secondary networks: Multus, SR-IOV device plugin and RDMA device plugin
 
@@ -22,22 +22,22 @@ In simple words, a secondary network is a second network interface that you atta
 
 Some terms come up in this part.
 
-- CNI (Container Network Interface). The standard plugin interface that Kubernetes calls to wire a Pod into a network.
-- IPAM (IP address management). The part of a CNI plugin that hands out addresses.
-- Primary CNI. The plugin that creates the normal Pod interface, usually `eth0`. Examples are Calico and Cilium.
-- Multus. A meta-plugin that lets a Pod have extra interfaces, such as `net1` and `net2`.
-- NetworkAttachmentDefinition (NAD). A Kubernetes object that describes one secondary network, including its plugin type and IP range.
-- Whereabouts. A cluster-wide IPAM plugin that stores address assignments in Kubernetes objects, so two nodes never hand out the same address.
-- IPoIB (IP over InfiniBand). A way to run ordinary IP traffic over an InfiniBand port.
-- Macvlan. A Linux feature that gives a Pod its own MAC address on a parent interface.
-- SR-IOV (single root I/O virtualization). A PCIe feature that splits one physical NIC into several virtual functions (VFs), each with its own PCIe address.
-- Physical function (PF). The full NIC as the host sees it. A VF is a slice of the PF.
-- Device plugin. A Kubernetes component that advertises hardware, such as NICs or GPUs, to the kubelet as a countable resource.
-- Extended resource. A countable resource name, such as `nvidia.com/hostdev: 2`, that a Pod asks for in its spec.
-- Topology Manager. The kubelet component that tries to place a Pod's CPUs and devices on the same NUMA node.
-- IPC_LOCK. A Linux capability that lets a process lock memory pages so they are never swapped out.
-- VLAN (virtual LAN). A tag on Ethernet frames that keeps separate logical networks apart on the same wire.
-- MTU (maximum transmission unit). The largest packet size on a link. 9000 is a jumbo frame.
+- **CNI (Container Network Interface).** The standard plugin interface that Kubernetes calls to wire a Pod into a network.
+- **IPAM (IP address management).** The part of a CNI plugin that hands out addresses.
+- **Primary CNI.** The plugin that creates the normal Pod interface, usually `eth0`. Examples are Calico and Cilium.
+- **Multus.** A meta-plugin that lets a Pod have extra interfaces, such as `net1` and `net2`.
+- **NetworkAttachmentDefinition (NAD).** A Kubernetes object that describes one secondary network, including its plugin type and IP range.
+- **Whereabouts.** A cluster-wide IPAM plugin that stores address assignments in Kubernetes objects, so two nodes never hand out the same address.
+- **IPoIB (IP over InfiniBand).** A way to run ordinary IP traffic over an InfiniBand port.
+- **Macvlan.** A Linux feature that gives a Pod its own MAC address on a parent interface.
+- **SR-IOV (single root I/O virtualization).** A PCIe feature that splits one physical NIC into several virtual functions (VFs), each with its own PCIe address.
+- **Physical function (PF).** The full NIC as the host sees it. A VF is a slice of the PF.
+- **Device plugin.** A Kubernetes component that advertises hardware, such as NICs or GPUs, to the kubelet as a countable resource.
+- **Extended resource.** A countable resource name, such as `nvidia.com/hostdev: 2`, that a Pod asks for in its spec.
+- **Topology Manager.** The kubelet component that tries to place a Pod's CPUs and devices on the same NUMA node.
+- **IPC_LOCK.** A Linux capability that lets a process lock memory pages so they are never swapped out.
+- **VLAN (virtual LAN).** A tag on Ethernet frames that keeps separate logical networks apart on the same wire.
+- **MTU (maximum transmission unit).** The largest packet size on a link. 9000 is a jumbo frame.
 
 Read this part with one question in mind. Which network should this Pod's gradient traffic use, and how does the Pod get a piece of that network without taking the whole NIC?
 
@@ -63,13 +63,13 @@ Failure mode 1 is the silent one, so check its log line before you assume the fa
 ### Checkpoint questions (part 6.33)
 
 <details>
-<summary>**10. Why do distributed training Pods use Multus CNI to attach net1 alongside eth0 rather than replacing eth0 entirely?**</summary>
+<summary>1. Why do distributed training Pods use Multus CNI to attach net1 alongside eth0 rather than replacing eth0 entirely?</summary>
 
 The primary `eth0` interface stays on the default cluster CNI, where it handles Kubernetes API traffic, CoreDNS service discovery, Prometheus telemetry scraping and object-storage access. The secondary interfaces attach directly to the isolated high-speed InfiniBand or RoCEv2 fabric that carries NCCL collectives.
 </details>
 
 <details>
-<summary>**19. What are the three verification commands to prove a Pod's secondary RDMA network is working end to end?**</summary>
+<summary>2. What are the three verification commands to prove a Pod's secondary RDMA network is working end to end?</summary>
 
 1. Run `kubectl exec -n <ns> <pod> -- ip addr show net1` to confirm Multus created the secondary interface and Whereabouts assigned it an IP.
 2. Run `kubectl exec -n <ns> <pod> -- ls /dev/infiniband/` to confirm the device plugin mounted the InfiniBand or RoCE character devices.
@@ -84,27 +84,31 @@ In simple words, the NVIDIA Network Operator is a Kubernetes add-on that install
 
 Some terms come up in this part.
 
-- Operator. A Kubernetes controller that watches a custom object and works to make the cluster match it.
-- Custom resource and CRD (custom resource definition). A custom resource is an object that a team defines for its own purposes. A CRD is the schema that teaches Kubernetes what that object looks like.
-- NicClusterPolicy. The custom resource that the Network Operator reads. Its name must be `nic-cluster-policy` for the operator to act on it.
-- DaemonSet. A Kubernetes object that runs one copy of a Pod on every node that matches it.
-- Operand. One component that the operator deploys and keeps running. This chapter has five.
-- MOFED and DOCA-OFED. The OpenFabrics driver stacks that NVIDIA and Mellanox ship for ConnectX NICs. OFED stands for OpenFabrics Enterprise Distribution.
+- **Operator.** A Kubernetes controller that watches a custom object and works to make the cluster match it.
+- **Custom resource and CRD (custom resource definition).** A custom resource is an object that a team defines for its own purposes. A CRD is the schema that teaches Kubernetes what that object looks like.
+- **NicClusterPolicy.** The custom resource that the Network Operator reads. Its name must be `nic-cluster-policy` for the operator to act on it.
+- **DaemonSet.** A Kubernetes object that runs one copy of a Pod on every node that matches it.
+- **Operand.** One component that the operator deploys and keeps running. This chapter has five.
+- **MOFED and DOCA-OFED.** The OpenFabrics driver stacks that NVIDIA and Mellanox ship for ConnectX NICs. OFED stands for OpenFabrics Enterprise Distribution.
 - nvidia-peermem. The kernel module that lets the NIC reach GPU memory directly. It is the bridge behind GPUDirect RDMA.
-- NFD (Node Feature Discovery). A component that reads each node's hardware and attaches labels, such as the PCI vendor ID for ConnectX cards.
-- Helm. The package manager that installs applications from charts. A chart is a bundle of templates and default settings.
-- PFC (priority flow control). An Ethernet feature that pauses one traffic class on a link when its queue is full.
-- ECN (explicit congestion notification). A mark that a switch places on a packet when its queue starts to grow.
-- CNP (congestion notification packet). A packet that a receiver sends back to a sender after it sees an ECN mark.
-- DCQCN. The sender-side rule that slows traffic when CNPs arrive.
-- Incast. Many senders aiming at one receiver at the same moment, which fills the receiver's switch port.
-- Microburst. A short traffic spike that lasts microseconds and fills a switch buffer. A slow polling tool can miss it.
-- Subnet Manager (SM). The InfiniBand component that assigns addresses and computes routes.
-- D state. Linux process state for uninterruptible sleep. A process in this state cannot be stopped by a signal until its kernel call finishes.
-- MDS (metadata server). The server in a parallel file system that answers file lookups.
-- CSI (Container Storage Interface). The plugin standard that lets Kubernetes mount storage systems into Pods.
+- **NFD (Node Feature Discovery).** A component that reads each node's hardware and attaches labels, such as the PCI vendor ID for ConnectX cards.
+- **Helm.** The package manager that installs applications from charts. A chart is a bundle of templates and default settings.
+- **PFC (priority flow control).** An Ethernet feature that pauses one traffic class on a link when its queue is full.
+- **ECN (explicit congestion notification).** A mark that a switch places on a packet when its queue starts to grow.
+- **CNP (congestion notification packet).** A packet that a receiver sends back to a sender after it sees an ECN mark.
+- **DCQCN.** The sender-side rule that slows traffic when CNPs arrive.
+- **Incast.** Many senders aiming at one receiver at the same moment, which fills the receiver's switch port.
+- **Microburst.** A short traffic spike that lasts microseconds and fills a switch buffer. A slow polling tool can miss it.
+- **Subnet Manager (SM).** The InfiniBand component that assigns addresses and computes routes.
+- **D state.** Linux process state for uninterruptible sleep. A process in this state cannot be stopped by a signal until its kernel call finishes.
+- **MDS (metadata server).** The server in a parallel file system that answers file lookups.
+- **CSI (Container Storage Interface).** The plugin standard that lets Kubernetes mount storage systems into Pods.
 
-The main idea of this part is that the network has three separate fabrics on every GPU server, and the Network Operator sets up the first two. Keep them apart in your head before you read the rest.
+The main idea of this part is that every GPU server connects to three separate fabrics, and the Network Operator sets up the high-speed RDMA side of them. Keep the three apart in your head before you read the rest:
+
+- **Front-end fabric.** Carries inference clients and management traffic.
+- **Storage fabric.** Carries dataset and checkpoint traffic.
+- **Back-end (compute) fabric.** Carries the GPU-to-GPU collectives of training.
 
 ### How it fails
 
@@ -115,11 +119,11 @@ Picture a training run that hangs or slows down on the network or storage fabric
 | **1. RoCEv2 PFC circular buffer deadlock (`0%` GPU utilization, infinite hang)** | Distributed training freezes at `0%` GPU utilization; `ib_write_bw` hangs. Switch port counters show large `PFC Tx` and `Rx` pause counts with `0` data packets transmitted | Lossless Ethernet pause loop: switch A paused switch B, B paused C, C paused D, and D paused A, creating a cyclic buffer dependency | Enforce loop-free Clos topologies with no spine-to-spine cross-links, and enable the PFC watchdog (`50 ms` pause timeout) on switches and NICs so paused packets are dropped and the cycle breaks |
 | **2. Erratic AllReduce step times (`10 ms` versus `500 ms`) at `20%–40%` average link utilization** | SNMP dashboards show `20%–40%` average link utilization, yet AllReduce step latency spikes from `10 ms` to `500 ms`. Switch counters show frequent PFC pauses but very few ECN marks and CNP (`0x81`) packets | Incast microbursts with the ECN threshold set too high: synchronized GPU bursts fill switch buffers in microseconds and trigger hard PFC pauses before reaching the ECN threshold | Stream microsecond buffer telemetry through NetQ or gNMI, and lower the switch `minimum-absolute` ECN marking threshold to `150` KB so CNPs throttle senders smoothly before PFC fires |
 | **3. InfiniBand job startup takes minutes; `ibstat` stuck at `State: Initializing`** | `ibstat` on `mlx5_0` shows `Physical state: LinkUp` (`Rate: 200 (HDR)`), but `State: Initializing`; the UFM or OpenSM logs show continuous `Fabric Topology Changed` and heavy sweeps | Subnet Manager unreachable or a flapping cable: a degraded active optical cable or transceiver flaps up and down, forcing the Subnet Manager to recalculate routing tables continuously | Run `ibdiagnet -c 1000`, inspect `ibdiagnet2.pm` for `symbol_error_counter > 1000`, and administratively disable the flapping switch port until the cable or optic is replaced |
-| **6. Operator ignores the policy (no status, no operands)** | `kubectl get nicclusterpolicy` shows a policy, but no `status` appears and no operand Pods start | The policy is not named `nic-cluster-policy`; the operator acts only on that exact name | Rename the object to `nic-cluster-policy`, reapply it, and confirm `status.state` changes |
-| **7. Upgrade leaves the new CRD schema out of date** | After `helm upgrade`, applying a new NicClusterPolicy field fails validation, or the new operand version is missing | Helm does not normally upgrade CRDs, and the CRD hook was disabled (`upgradeCRDs: false`) without applying the new definitions | Apply the chart's CRD directories with `kubectl apply` before the upgrade, and keep the `upgradeCRDs` setting consistent with your pipeline |
-| **8. Peer-memory module fails to register because the GPU stack loaded first** | GPUDirect RDMA does not activate; the NIC stays on host-staged transfers, and the peer-memory Pod logs a registration failure | Module load order: the NVIDIA GPU driver and peer-memory driver loaded before `ib_core` from the OFED stack, so the kernel symbols were not available | Let the operator load the OFED stack first, restart the node in the right order, and confirm with `lsmod` that `ib_core` is present before `nvidia-peermem` |
-| **9. RoCEv2 ECN and CNP path does not slow senders** | ECN marks rise on the switch, but senders stay at full line rate and PFC pauses appear anyway | CNP packets are not reaching the sender, or DCQCN is disabled on the NIC, so the marks are sent but no one acts on them | Check the CNP path and DSCP mapping on both ends, and confirm DCQCN is enabled on the NIC; do not disable PFC to hide the symptom |
-| **10. `tcpdump` shows no RoCEv2 packets while RDMA traffic flows** | `sudo tcpdump -i eth2 udp port 4791` prints nothing during a benchmark that is clearly running | RDMA traffic bypasses the host kernel, so the kernel capture point never sees it | Capture with `ibdump` on the HCA or with a switch mirror port instead |
+| **4. Operator ignores the policy (no status, no operands)** | `kubectl get nicclusterpolicy` shows a policy, but no `status` appears and no operand Pods start | The policy is not named `nic-cluster-policy`; the operator acts only on that exact name | Rename the object to `nic-cluster-policy`, reapply it, and confirm `status.state` changes |
+| **5. Upgrade leaves the new CRD schema out of date** | After `helm upgrade`, applying a new NicClusterPolicy field fails validation, or the new operand version is missing | Helm does not normally upgrade CRDs, and the CRD hook was disabled (`upgradeCRDs: false`) without applying the new definitions | Apply the chart's CRD directories with `kubectl apply` before the upgrade, and keep the `upgradeCRDs` setting consistent with your pipeline |
+| **6. Peer-memory module fails to register because the GPU stack loaded first** | GPUDirect RDMA does not activate; the NIC stays on host-staged transfers, and the peer-memory Pod logs a registration failure | Module load order: the NVIDIA GPU driver and peer-memory driver loaded before `ib_core` from the OFED stack, so the kernel symbols were not available | Let the operator load the OFED stack first, restart the node in the right order, and confirm with `lsmod` that `ib_core` is present before `nvidia-peermem` |
+| **7. RoCEv2 ECN and CNP path does not slow senders** | ECN marks rise on the switch, but senders stay at full line rate and PFC pauses appear anyway | CNP packets are not reaching the sender, or DCQCN is disabled on the NIC, so the marks are sent but no one acts on them | Check the CNP path and DSCP mapping on both ends, and confirm DCQCN is enabled on the NIC; do not disable PFC to hide the symptom |
+| **8. `tcpdump` shows no RoCEv2 packets while RDMA traffic flows** | `sudo tcpdump -i eth2 udp port 4791` prints nothing during a benchmark that is clearly running | RDMA traffic bypasses the host kernel, so the kernel capture point never sees it | Capture with `ibdump` on the HCA or with a switch mirror port instead |
 
 Notice that each row starts from a symptom you can measure, then names the boundary where the fault sits. Begin with the cheapest evidence. Read the switch counters first, since they cost nothing to read. Next, read the `ibstat` state for the InfiniBand ports, and then the kernel log for the storage client. Only after those steps should you reboot a node or change a configuration. A reboot clears the evidence, so capture the counters and the kernel messages before you take that step.
 

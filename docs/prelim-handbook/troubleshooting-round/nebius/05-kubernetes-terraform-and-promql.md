@@ -10,7 +10,7 @@ description: "Interview practice for the Nebius SRE round: Kubernetes failure dr
 
 This chapter is the interview-practice version of three topics for the Nebius console and system design rounds. Part 1 covers Kubernetes failure drills for GPU platforms. Part 2 covers Terraform for resilient GPU clusters. Part 3 covers PromQL, Grafana and tracing, the query traps that hide problems on a dashboard.
 
-Each part starts with basics for a beginner. Each part then gives the core theory and, for Kubernetes, three worked drills. Each part ends with a table of common failures. The chapter ends with six console practice cases in the style of the round.
+Each part starts with basics for a beginner. Each part then gives the core theory and, for Kubernetes, two worked drills. Each part ends with a table of common failures. The chapter ends with six console practice cases in the style of the round.
 
 The numbers in the drills are teaching data made up to make a pattern easy to read.
 
@@ -26,28 +26,28 @@ In simple words, Kubernetes is a system that runs containers on many machines. A
 
 Some terms come up again and again in this part.
 
-- Cluster. A set of machines that Kubernetes manages as one system.
-- Node. One machine in the cluster.
-- Pod. The smallest unit Kubernetes runs. A pod holds one or more containers that share a network address.
-- Control plane. The parts that make decisions for the cluster. They include the API server, the scheduler, the controllers and etcd.
-- API server. The front door of the cluster. Every kubectl command talks to it. kubectl is the command-line tool for Kubernetes.
+- **Cluster.** A set of machines that Kubernetes manages as one system.
+- **Node.** One machine in the cluster.
+- **Pod.** The smallest unit Kubernetes runs. A pod holds one or more containers that share a network address.
+- **Control plane.** The parts that make decisions for the cluster. They include the API server, the scheduler, the controllers and etcd.
+- **API server.** The front door of the cluster. Every kubectl command talks to it. kubectl is the command-line tool for Kubernetes.
 - etcd. The key-value store that holds the cluster state.
-- Scheduler. The control plane part that picks a node for each new pod.
+- **Scheduler.** The control plane part that picks a node for each new pod.
 - kubelet. The agent on each node. It starts containers, probes them and reports back.
-- Deployment and ReplicaSet. A Deployment keeps a set of identical pods running and handles updates. It uses a ReplicaSet to keep the right number of pods.
-- Label and selector. A label is a key and value tag on an object. A selector picks objects by their labels.
-- Service. A stable name and address that sends traffic to a set of pods.
-- EndpointSlice. The list of pod addresses behind a Service.
-- Readiness probe. A check that decides whether a pod may receive traffic.
-- Liveness probe. A check that decides whether a container must be restarted.
-- Requests and limits. A request is what the scheduler reserves for a container. A limit is the most the container may use.
-- Taint and toleration. A taint repels pods from a node. A toleration is a pod's permission to land on a tainted node.
-- PodDisruptionBudget (PDB). A rule that says how many pods may be taken down at once for planned work.
-- HPA, the Horizontal Pod Autoscaler. A controller that changes the number of replicas based on a metric.
-- Device plugin. A small program on a node that tells the kubelet about special hardware, such as GPUs.
-- Lease. A small object that each node renews to show it is alive.
-- Admission webhook. A service that the API server calls before it saves an object.
-- Cordon and drain. Cordon marks a node so it accepts no new pods. Drain cordons the node and then evicts the pods on it.
+- **Deployment and ReplicaSet.** A Deployment keeps a set of identical pods running and handles updates. It uses a ReplicaSet to keep the right number of pods.
+- **Label and selector.** A label is a key and value tag on an object. A selector picks objects by their labels.
+- **Service.** A stable name and address that sends traffic to a set of pods.
+- **EndpointSlice.** The list of pod addresses behind a Service.
+- **Readiness probe.** A check that decides whether a pod may receive traffic.
+- **Liveness probe.** A check that decides whether a container must be restarted.
+- **Requests and limits.** A request is what the scheduler reserves for a container. A limit is the most the container may use.
+- **Taint and toleration.** A taint repels pods from a node. A toleration is a pod's permission to land on a tainted node.
+- **PodDisruptionBudget (PDB).** A rule that says how many pods may be taken down at once for planned work.
+- **HPA, the Horizontal Pod Autoscaler.** A controller that changes the number of replicas based on a metric.
+- **Device plugin.** A small program on a node that tells the kubelet about special hardware, such as GPUs.
+- **Lease.** A small object that each node renews to show it is alive.
+- **Admission webhook.** A service that the API server calls before it saves an object.
+- **Cordon and drain.** Cordon marks a node so it accepts no new pods. Drain cordons the node and then evicts the pods on it.
 
 A tiny example: `kubectl get pod` prints a line such as `llm-gpu-7d9f  0/1  Pending  0  10m`. The word Pending in the STATUS column says the scheduler has not placed the pod on a node yet.
 
@@ -97,7 +97,7 @@ GPU nodes are usually tainted. A taint is a mark on a node that repels pods unle
 
 ### Worked scenarios
 
-Picture the interviewer sliding a page across the table, with one drill on it. Each drill is a short reveal table. You ask for a row, the partner reads it, and then you give the root cause, the fix, and the line to say about prevention.
+Picture the interviewer sliding a page across the table, with one drill on it. The figure shows seven drills, and two of them, Drill 1 and Drill 3, are worked through below. Each drill is a short reveal table. You ask for a row, the partner reads it, and then you give the root cause, the fix, and the line to say about prevention.
 
 #### Drill 1: Pending pod that requests nvidia.com/gpu
 
@@ -204,27 +204,27 @@ In simple words, Terraform is a tool that describes cloud resources in code and 
 
 Some terms come up again and again in this part.
 
-- Resource. One thing Terraform manages, such as a cluster, a node pool or a bucket.
-- Provider. A plug-in that knows how to talk to one cloud or service. The Nebius provider talks to the Nebius API.
-- Data source. A read-only lookup of something that already exists.
-- State. A file that records which real object each resource in your code maps to. Terraform's memory of what it built.
-- Backend. The place where the state file is kept. A remote backend keeps it in a bucket instead of on your laptop.
-- Lock. A marker in the backend that says one run is writing the state now. A lock stops two runs from writing at once.
-- Plan. A preview of the changes. Terraform shows what it will add, change or destroy.
-- Apply. The step that makes the changes shown in a plan.
-- Destroy. Removing an object. A destroy can be a single resource or a whole stack.
-- Module. A folder of Terraform code that other folders can call, like a function.
+- **Resource.** One thing Terraform manages, such as a cluster, a node pool or a bucket.
+- **Provider.** A plug-in that knows how to talk to one cloud or service. The Nebius provider talks to the Nebius API.
+- **Data source.** A read-only lookup of something that already exists.
+- **State.** A file that records which real object each resource in your code maps to. Terraform's memory of what it built.
+- **Backend.** The place where the state file is kept. A remote backend keeps it in a bucket instead of on your laptop.
+- **Lock.** A marker in the backend that says one run is writing the state now. A lock stops two runs from writing at once.
+- **Plan.** A preview of the changes. Terraform shows what it will add, change or destroy.
+- **Apply.** The step that makes the changes shown in a plan.
+- **Destroy.** Removing an object. A destroy can be a single resource or a whole stack.
+- **Module.** A folder of Terraform code that other folders can call, like a function.
 - for_each. A way to create one object per key in a map. Each object gets a stable address.
-- Moved block. A line that tells Terraform an object changed its address, so it should not be destroyed and created again.
-- Drift. The gap between what the code says and what really exists, often because someone changed the cloud by hand.
-- Import. A way to put an existing object under Terraform's management by linking it to a resource address in code.
-- Lifecycle block. Settings on a resource that change how Terraform replaces or protects it. prevent_destroy is one of them.
+- **Moved block.** A line that tells Terraform an object changed its address, so it should not be destroyed and created again.
+- **Drift.** The gap between what the code says and what really exists, often because someone changed the cloud by hand.
+- **Import.** A way to put an existing object under Terraform's management by linking it to a resource address in code.
+- **Lifecycle block.** Settings on a resource that change how Terraform replaces or protects it. prevent_destroy is one of them.
 
 A tiny example: a plan ends with the line `Plan: 0 to add, 0 to change, 1 to destroy.` That single destroy is the line to read first, because it can remove the one object that took the longest to build.
 
 ### The core ideas
 
-#### 2. Remote state, locking and why the state is the crown jewel
+#### 1. Remote state, locking and why the state is the crown jewel
 
 Picture two engineers who both run apply on the same cluster within one minute. Without locking, both read the same state, both write back, and one write wins. The other write is lost without an error. Terraform Up and Running, chapter 3, lists exactly three problems with shared state: manual error, no locking, and secrets in plain text. A remote backend solves all three.
 
@@ -242,9 +242,9 @@ Locks protect the state file. They do not protect the code. Picture two engineer
 
 Decide: use a versioned, private, locking remote backend created outside the stacks it serves, and apply only from main.
 
-#### 4. Safe changes: read the plan, guard the stateful things, keep history
+#### 2. Safe changes: read the plan, guard the stateful things, keep history
 
-The plan is where you catch disasters, if you read it. Picture a reviewer who scrolls past a thousand lines of plan and approves the change at the bottom. The Terraform book in the source warns that a plan of thousands of lines hides the one line that deletes the database. So keep plans small, and add a machine check for the lines that matter. A later section builds one.
+The plan is where you catch disasters, if you read it. Picture a reviewer who scrolls past a thousand lines of plan and approves the change at the bottom. The Terraform book in the source warns that a plan of thousands of lines hides the one line that deletes the database. So keep plans small, and add a machine check for the lines that matter. The usual machine check is a small script that reads the plan and fails when it finds a destroy line.
 
 Start with what Terraform does when you rename things. By default a renamed resource is a destroy and a create, because Terraform sees a new address and an old address with nothing linking them. The `moved` block fixes that by telling Terraform that the object kept its identity. The Terraform refactoring docs show `moved { from = ... to = ... }` for renaming a resource, adding `for_each`, and switching from `count` to `for_each`. They say to keep moved blocks, because removing one makes callers on older versions plan a delete. This module keeps one in `moved.tf`, because version 1 of the module had a single group named `gpu` and version 2 keys pools in a map.
 
@@ -289,7 +289,7 @@ Think of the saved plan as a sealed envelope. The reviewer reads what is inside,
 
 Decide: guard stateful resources in the module, check the plan by machine, keep moved blocks forever, and apply only the plan that was reviewed.
 
-#### 6. Drift, and why the plan is a health check
+#### 3. Drift, and why the plan is a health check
 
 Drift is the gap between code and reality. Picture someone scaling a pool from the console during an incident, which is a sensible move in the middle of the night and a problem for Terraform the next morning. Terraform now disagrees with the world, and the next apply would try to undo the console change. A simple health check: run plan in a few random live folders. If the answer is always no changes, your code matches reality. A small diff now and then means someone edited by hand. A huge diff means the code is useless.
 
@@ -341,22 +341,22 @@ In simple words, Prometheus is a system that collects numbers from your services
 
 Some terms come up again and again in this part.
 
-- Metric. A named number, such as `gateway_requests_total`.
-- Label. A key and value tag on a metric, such as `model="m1"`. Each label value creates its own series.
-- Series. One metric with one set of label values.
-- Scrape. One visit by Prometheus to a service to read its current numbers. The scrape interval is the time between visits, often 30 seconds.
-- Counter. A number that only goes up, and goes back to zero when the process restarts.
-- Gauge. A number that rises and falls, such as a queue length.
-- Histogram. A set of counters that count how many requests finished at or under each size limit, called a bucket.
+- **Metric.** A named number, such as `gateway_requests_total`.
+- **Label.** A key and value tag on a metric, such as `model="m1"`. Each label value creates its own series.
+- **Series.** One metric with one set of label values.
+- **Scrape.** One visit by Prometheus to a service to read its current numbers. The scrape interval is the time between visits, often 30 seconds.
+- **Counter.** A number that only goes up, and goes back to zero when the process restarts.
+- **Gauge.** A number that rises and falls, such as a queue length.
+- **Histogram.** A set of counters that count how many requests finished at or under each size limit, called a bucket.
 - le label. The label on a histogram bucket that says the upper limit, short for less than or equal to.
-- Range vector. A set of samples over a time window, written with square brackets, such as `[5m]`.
-- Instant vector. One value per series at one moment.
-- Quantile. A value under which a stated share of requests fall. The 0.99 quantile, also called p99, is the value that 99 percent of requests beat.
-- Alert rule. A query plus a condition that sends an alert when the condition holds.
-- Alertmanager. The component that receives alerts and groups, routes, silences and inhibits them before a person is paged.
-- Recording rule. A query that Prometheus runs on a schedule and saves as a new series.
-- Span and trace. A span is one timed piece of work. A trace is a set of spans for one request.
-- Exemplar. A sample attached to a metric that holds a trace ID, so a graph point can link to one trace.
+- **Range vector.** A set of samples over a time window, written with square brackets, such as `[5m]`.
+- **Instant vector.** One value per series at one moment.
+- **Quantile.** A value under which a stated share of requests fall. The 0.99 quantile, also called p99, is the value that 99 percent of requests beat.
+- **Alert rule.** A query plus a condition that sends an alert when the condition holds.
+- **Alertmanager.** The component that receives alerts and groups, routes, silences and inhibits them before a person is paged.
+- **Recording rule.** A query that Prometheus runs on a schedule and saves as a new series.
+- **Span and trace.** A span is one timed piece of work. A trace is a set of spans for one request.
+- **Exemplar.** A sample attached to a metric that holds a trace ID, so a graph point can link to one trace.
 
 A tiny example: `rate(gateway_requests_total[5m])` reads five minutes of samples and gives the per-second rate of requests. Each word in that query has a job, and the rest of this part explains the traps around each one.
 
@@ -372,11 +372,11 @@ A counter only goes up, except when a process restarts and it falls back to zero
 
 The `rate` function gives the per-second average increase over the range you pass. The docs say it extrapolates to the ends of that range. Think of the range as a ruler laid over the graph. `rate` draws a straight line through the samples inside the ruler and reads its slope, then stretches that line to reach both edges of the ruler. `increase` is the same maths multiplied by the number of seconds in the window. That is why `increase` over ten minutes often returns 1.11 for a counter that went up by exactly one. The stretching is a feature, and an equality check against a whole number will never match.
 
-Take a counter that climbs by ten a minute and restarts at zero gives minus ten when you subtract it from its value ten minutes earlier. The same counter through `increase` gives 88.9, which is the real work done once the reset is repaired. Read that pair slowly. The subtraction gets the sign wrong, and the `increase` answer is the work the service really did. Nothing in the data changed between the two queries. Only the function did.
+Take a counter that climbs by ten a minute and restarts at zero partway through the window. Subtracting its value from ten minutes earlier gives minus ten. The same counter through `increase` gives 88.9, which is the real work done once the reset is repaired. Read that pair slowly. The subtraction gets the sign wrong, and the `increase` answer is the work the service really did. Nothing in the data changed between the two queries. Only the function did.
 
 **Never subtract counters yourself. Use `rate` or `increase`, and never compare the result with a whole number.**
 
-#### 3. Aggregate after rate, never before
+#### 2. Aggregate after rate, never before
 
 Your gateway runs as two pods behind one service, and a manager asks for the total request rate across the fleet. The quick answer feels natural. Two pods report a request counter. One restarts. You want the fleet rate. The tempting query sums the counters first and then asks for the rate of the sum.
 
@@ -386,7 +386,7 @@ The same order applies to ratios. The Prometheus recording-rule guide says to ag
 
 **Rate per series, sum by the labels you want to keep, then divide.**
 
-#### 4. Histograms: keep le, then take the quantile once
+#### 3. Histograms: keep le, then take the quantile once
 
 Your p99 panel looks simple, but underneath it sits a set of counters called buckets. Think of a histogram as a row of boxes. Each box has an upper bound, and it counts every request that finished at or under that bound. The boxes are cumulative, so the box for a larger bound also holds everything the smaller boxes hold.
 
@@ -400,7 +400,7 @@ There is also a limit that no query fixes. The docs say the highest bucket must 
 
 **Sum buckets by le across everything you want in the answer, take the quantile once, and never average quantiles.**
 
-#### 6. Staleness, absent and silent alerts
+#### 4. Staleness, absent and silent alerts
 
 Imagine a Tuesday night when one exporter stops reporting. An exporter is a small program that turns a system's numbers into metrics that Prometheus can read. The error panel goes blank, nobody is paged, and in the morning the team finds the errors were climbing the whole time. An alert never fires because the metric stopped existing. This is the quietest failure in monitoring, and it deserves more attention than the loud ones.
 
@@ -412,7 +412,7 @@ Two layers belong together. `up == 0` catches a target that exists but cannot be
 
 **Pair every "no data" risk with a count or an absent alert, and test it by deleting the series.**
 
-#### 8. Alert rules: for, flapping and keep_firing_for
+#### 5. Alert rules: for, flapping and keep_firing_for
 
 Picture a queue that spikes for a few seconds every time a batch of requests lands. A person who gets paged for every spike will stop trusting the pager. An alert without a `for` clause becomes active on the first evaluation, as the docs say, so one noisy sample pages a person. A `for` clause holds the alert in the pending state until it has been active for the whole duration.
 
@@ -424,7 +424,7 @@ A burn-rate alert from the SLO topic can skip `for` because its two windows alre
 
 **Use for to ignore blips and keep_firing_for to stop flapping, and say why when you leave either out.**
 
-#### 12. Cardinality: the cost behind every label
+#### 6. Cardinality: the cost behind every label
 
 A new label named `request_id` ships on a Friday afternoon. By Monday Prometheus is out of memory. Cardinality means the number of distinct series. Every distinct value makes a new series, and a histogram makes many series per value. The label looked like one extra dimension. In fact it multiplied everything by the number of requests.
 
@@ -467,7 +467,7 @@ In simple words, these are the PromQL, alerting and tracing failures that come u
 
 In simple words, each case gives you a situation, the checks in order, what the output means and a fix. Work through the checks before you change anything. Start with the symptom, look at the wide picture first, get evidence, then fix the smallest thing you can, and finally check that the symptom is gone. Say each step out loud, as you would in the round.
 
-Cases 1 and 2 cover Terraform. Cases 3 and 4 cover Terraform drift and PromQL. Cases 5 and 6 cover Kubernetes. Commands marked `(not run in the source)` were not run against a live system in the source material. Check their flags on your own system before you use them in the round. The full list is at the end of this section.
+Cases 1 to 3 cover Terraform: an unexpected destroy, a stuck lock and drift. Case 4 covers PromQL. Cases 5 and 6 cover Kubernetes. Commands marked `(not run in the source)` were not run against a live system in the source material. Check their flags on your own system before you use them in the round.
 
 #### Case 1: terraform plan shows an unexpected destroy
 
@@ -541,7 +541,7 @@ Situation: The interviewer gives you a dashboard for the gateway and asks for tw
 
 What you check first:
 
-1. Write the error rate as ratio of two summed rates, not a rate of a ratio. Start with `sum(rate(gateway_errors_total[5m]))` and `sum(rate(gateway_requests_total[5m]))`.
+1. Write the error rate as a ratio of two summed rates, not a rate of a ratio. Start with `sum(rate(gateway_errors_total[5m]))` and `sum(rate(gateway_requests_total[5m]))`.
 2. Divide the two sums: `sum(rate(gateway_errors_total[5m])) / sum(rate(gateway_requests_total[5m]))`.
 3. For p99, keep `le` in the sum and take the quantile once: `histogram_quantile(0.99, sum by (le) (rate(req_seconds_bucket[5m])))`.
 4. Check the range. At a 30 second scrape, `[5m]` gives about ten samples, which is above the four-sample floor.

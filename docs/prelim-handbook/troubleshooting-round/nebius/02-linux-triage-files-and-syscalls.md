@@ -24,17 +24,17 @@ In simple words, triage means sorting a problem before you fix it. You ask what 
 
 Some terms come up again and again in this part.
 
-- Process. A running program.
-- Thread. One line of work inside a process.
-- CPU. The processor that runs the work.
-- Run queue. The line of threads that are ready to run and are waiting for a CPU turn.
-- Load average. Three numbers that show recent demand on the machine, averaged over 1, 5 and 15 minutes.
-- Memory and page cache. Memory is RAM, the fast working memory. The page cache is spare RAM that the kernel uses to keep recently read file data.
-- Swap. Disk space that the kernel uses as overflow when RAM runs low. Disks are far slower than RAM.
-- Disk I/O. Reads and writes to a disk. I/O means input and output.
-- Saturation. More work than a resource can serve, so the extra work waits in a queue.
-- Errors. Counted failures, such as a dropped packet or a failed disk read.
-- PSI. Pressure stall information. It is a kernel file that shows how long tasks waited for the CPU, memory or I/O.
+- **Process.** A running program.
+- **Thread.** One line of work inside a process.
+- **CPU.** The processor that runs the work.
+- **Run queue.** The line of threads that are ready to run and are waiting for a CPU turn.
+- **Load average.** Three numbers that show recent demand on the machine, averaged over 1, 5 and 15 minutes.
+- **Memory and page cache.** Memory is RAM, the fast working memory. The page cache is spare RAM that the kernel uses to keep recently read file data.
+- **Swap.** Disk space that the kernel uses as overflow when RAM runs low. Disks are far slower than RAM.
+- **Disk I/O.** Reads and writes to a disk. I/O means input and output.
+- **Saturation.** More work than a resource can serve, so the extra work waits in a queue.
+- **Errors.** Counted failures, such as a dropped packet or a failed disk read.
+- **PSI.** Pressure stall information. It is a kernel file that shows how long tasks waited for the CPU, memory or I/O.
 
 A tiny example: a user says the box is slow. Before you type any command, you ask since when, for whom and what changed. Then you run ten quick checks in a fixed order and read each line.
 
@@ -115,7 +115,7 @@ echo "wrote $out"
 
 #### 2. Reading load, run queue and pressure correctly
 
-Suppose a senior engineer glancing at a load average of 40 and saying that the box is fine, or that the box is on fire, with equal confidence. Load average is the number everyone reads first and half of them read wrongly. A senior answer needs three facts.
+Suppose you watch a senior engineer glance at a load average of 40 and say, with equal confidence, either that the box is fine or that it is on fire. Load average is the number everyone reads first and half of them read wrongly. A senior answer needs three facts.
 
 First, the load average counts demand, not only CPU demand. Since 1993 Linux has included tasks in the uninterruptible state, shown as state D, so threads stuck on disk count too. An uninterruptible task is one that cannot be woken up by a signal, usually because it is waiting for a disk or a network mount to reply. The book says the load is current usage plus queued work. A load of 20 on a 64-CPU machine is headroom. A load of 128 on the same machine means one thread running and one waiting per CPU, on average, if the load is all CPU.
 
@@ -169,7 +169,7 @@ For disks, the book calls `iostat` the first command for disk I/O problems. The 
 
 A useful way to picture disk numbers is a checkout queue at a supermarket. Utilisation tells you the till was open the whole time. Saturation tells you whether a line formed in front of it. Await tells you how long each customer waited. A till can be open all day and still serve everyone quickly, and a till that is only open half the time can still have a long line when it does open.
 
-Here is the interpretation that separates seniors from juniors. `%util` at 100 only says the device was never idle. The book says it may mean little for a virtual device backed by several disks. Its own example has an NVMe device at 100 percent utilisation with an `await` of 0.44 ms and a queue of 0.00. That is busy, not saturated. Saturation in the USE checklist is a queue above 1 or a high `await`.
+Here is the interpretation that separates seniors from juniors. `%util` at 100 only says the device was never idle. The book says it may mean little for a virtual device backed by several disks. Its own example has an NVMe device at 100 percent utilisation with an `await` of 0.44 ms and a queue of 0.00. That is busy, not saturated. Saturation in the USE checklist (utilisation, saturation, errors) is a queue above 1 or a high `await`.
 
 Also read the `avg-cpu` line above the device table. A high `%iowait` means CPUs were idle while threads waited on I/O. The USE appendix counts it as idle, so a CPU can look idle while the system is slow. This is the case where a dashboard says the CPUs are fine and the users say the app is slow.
 
@@ -215,7 +215,7 @@ In simple words, these are the triage failures that come up most often. Each row
 | 6 | Restart before evidence is captured | The problem disappears for a while, and then returns with no cause found | A restart clears memory, open connections and in-memory logs | Capture `/proc`, `lsof` and logs first, then decide on a restart |
 | 7 | Several changes at once | Service improves, but nobody knows why, and it may worsen under peak load | Changes hide each other's effect | One change, one prediction, and reverse the change if it fails |
 | 8 | Streetlight habit | The same three commands run for every problem | No method is named, so no resource is checked in order | Name the method, then return to USE and list unchecked resources |
-| 9 | Tuning a healthy box under more load | Kernel settings change again and again with no effect | Request rate has doubled. RED shows load, not architecture | Check the request rate first. The answer may be capacity, not tuning |
+| 9 | Tuning a healthy box under more load | Kernel settings change again and again with no effect | Request rate has doubled. RED (rate, errors, duration) shows load, not architecture | Check the request rate first. The answer may be capacity, not tuning |
 | 10 | Restarting or blaming the network without a test | Many rounds of change, and the team still cannot say what failed | No prediction was stated, so no test could show that a theory was wrong | State the prediction for each hypothesis, then run the test that could prove it wrong |
 
 ## Part 2. Files, descriptors, syscalls and permissions
@@ -226,14 +226,14 @@ In simple words, a file descriptor is a small number that a program uses as a ha
 
 Some terms come up again and again in this part.
 
-- File descriptor. A small number for one open file, socket or pipe in one process.
-- Errno. A short error name the kernel returns, such as `EACCES` or `ENOSPC`.
-- Inode. The filesystem record for one file. A file's name is a directory entry that points to its inode.
-- Block. A fixed-size piece of disk space that holds file data.
+- **File descriptor.** A small number for one open file, socket or pipe in one process.
+- **Errno.** A short error name the kernel returns, such as `EACCES` or `ENOSPC`.
+- **Inode.** The filesystem record for one file. A file's name is a directory entry that points to its inode.
+- **Block.** A fixed-size piece of disk space that holds file data.
 - ulimit and RLIMIT. The per-process limits a program may use, such as the number of open files.
-- Mount. A filesystem attached at a path. A mount can be read-only or can forbid running programs.
-- Namespace. A kernel feature that gives a process its own view of mounts, IDs or processes. Containers use it.
-- Capability. A piece of root power, such as the power to bypass file permissions, that can be removed separately from full root.
+- **Mount.** A filesystem attached at a path. A mount can be read-only or can forbid running programs.
+- **Namespace.** A kernel feature that gives a process its own view of mounts, IDs or processes. Containers use it.
+- **Capability.** A piece of root power, such as the power to bypass file permissions, that can be removed separately from full root.
 
 A tiny example: the log says `Too many open files`. That message names the resource that ran out. You do not start by changing a setting. You ask which resource the error names, then you check that resource with a read-only command.
 
@@ -415,7 +415,7 @@ What you check first:
 4. Count the entries in that directory without sorting them. Run `ls -f /data/PATH | wc -l` (not verified here).
 5. Find the writer. Run `lsof +D /data/PATH | head`, and expect a slow answer on a large directory.
 
-What the output tells you: `df -i` at or near 100 percent with plenty of free bytes is the inode pool running out, not the block pool. The `find` count shows which directory owns the files. A single directory with hundreds of thousands of entries is the usual source. The `lsof` output names the process that keeps creating them. Scenario 3 in Part 2 shows the same pattern on a small tmpfs.
+What the output tells you: `df -i` at or near 100 percent with plenty of free bytes is the inode pool running out, not the block pool. The `find` count shows which directory owns the files. A single directory with hundreds of thousands of entries is the usual source. The `lsof` output names the process that keeps creating them. The container test reproduced the same pattern on a small tmpfs.
 
 The fix: stop or slow the writer first, and confirm with its owner that the job can pause. Then count before you remove. Pack the small files into one archive, or move them to an agreed place, and say which pool you freed. Do not delete a directory tree that the owner has not approved. For the long term, the volume needs more inodes, or the job must write fewer, larger files. An ext4 volume can be created with more inodes, as the container test showed with `mkfs.ext4 -N 20000`. That is a provisioning step, because `mkfs` erases the volume, so it does not apply to a live disk.
 

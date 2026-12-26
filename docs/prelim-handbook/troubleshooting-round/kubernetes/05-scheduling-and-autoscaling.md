@@ -18,13 +18,13 @@ In simple words, the scheduler is the part of Kubernetes that picks a node for e
 
 A few terms come up in this part.
 
-- Node. A machine in the cluster. It reports how much it can give to pods, called allocatable.
-- Request. The amount of CPU, memory or GPU that a container reserves. The scheduler uses requests to decide where a pod fits.
-- Limit. The most a container may use while it runs.
-- Label. A key-value tag on an object, such as `zone=a`. Selectors and affinity rules read labels.
-- Taint. A mark on a node that keeps pods away unless they carry a matching toleration.
-- Priority. A number that says which pod matters more when room is short.
-- Event. A short message that the cluster records about an object, such as why a pod is Pending.
+- **Node.** A machine in the cluster. It reports how much it can give to pods, called allocatable.
+- **Request.** The amount of CPU, memory or GPU that a container reserves. The scheduler uses requests to decide where a pod fits.
+- **Limit.** The most a container may use while it runs.
+- **Label.** A key-value tag on an object, such as `zone=a`. Selectors and affinity rules read labels.
+- **Taint.** A mark on a node that keeps pods away unless they carry a matching toleration.
+- **Priority.** A number that says which pod matters more when room is short.
+- **Event.** A short message that the cluster records about an object, such as why a pod is Pending.
 
 A tiny example: a pod asks for one GPU, and every GPU in the cluster is already in use. The scheduler leaves the pod Pending and writes an event that says `Insufficient nvidia.com/gpu`. The pod waits until a GPU frees up.
 
@@ -42,11 +42,11 @@ A tiny example: a pod needs 2 CPUs. Node A has only 1 free CPU, so Filter remove
 
 #### How the scheduler decides
 
-The scheduler finds a node for every pod with no `spec.nodeName`, then writes that choice back as a binding. It reasons over the API server's view: each Node's `allocatable` resources, the requests of pods already placed, labels, taints, volumes and policies. It does **not** see actual utilisation unless a plugin adds that view. It works from paperwork (requests and labels), not from the floor (real GPU usage). Its view of network proximity stops at what labels say, and of GPU health at what device plugins, labels and taints expose.
+The scheduler finds a node for every pod with no `spec.nodeName`, then writes that choice back as a binding. It reasons over the API server's view: each Node's `allocatable` resources, the requests of pods already placed, labels, taints, volumes and policies. It does **not** see actual utilisation unless a plugin adds that view. It works from paperwork (requests and labels), not from the floor (real GPU usage). Its view of network proximity stops at what labels say, and its view of GPU health stops at what device plugins, labels and taints expose.
 
-It works on **one pod at a time** against a snapshot of the cluster and has no notion of a job made of many pods unless a plugin supplies one. Follow one pod asking for one GPU. The queue hands it over. Filter rejects every node with no free GPU. Score ranks the rest. Reserve records the choice. Bind writes it to the API server.
+It works on **one pod at a time**, against a snapshot of the cluster. It has no notion of a job made of many pods unless a plugin supplies one. Follow one pod that asks for one GPU. The queue hands it over. Filter rejects every node with no free GPU. Score ranks the rest. Reserve records the choice. Bind writes it to the API server. The stages are:
 
-- **Queue.** Sorted by `QueueSort` (priority first, arrival time second). A pod that fails goes to the unschedulable pool with the plugins that rejected it, and is retried when an event those plugins care about happens (node added or changed, pod deleted, PVC bound) or after `podMaxInUnschedulablePodsDuration` (5 min). Backoff grows to a maximum of 10 s by default.
+- **Queue.** Sorted by `QueueSort` (priority first, arrival time second). A pod that fails goes to the unschedulable pool, together with the plugins that rejected it. It is retried when an event those plugins care about happens (a node is added or changed, a pod is deleted, a PVC is bound), or after `podMaxInUnschedulablePodsDuration` (5 min). Backoff grows to a maximum of 10 s by default.
 - **Filter** removes nodes that cannot run the pod. The filter plugins include `NodeResourcesFit` (requests vs allocatable minus assigned), `NodePorts`, `NodeAffinity`/`NodeSelector`, `TaintToleration`, `InterPodAffinity` (hard rules), `PodTopologySpread` (hard constraints), the volume plugins (`VolumeBinding`, `VolumeZone`, `VolumeRestrictions`, `NodeVolumeLimits`), `NodeUnschedulable` (cordoned nodes), `NodeName`, `DynamicResources` (DRA), and custom plugins. In big clusters only a fraction of nodes may be examined (`percentageOfNodesToScore`).
 - **PostFilter** runs when no node passes. Its default plugin, `DefaultPreemption`, tries to free room by evicting lower-priority pods (a higher-priority pending pod can push out a lower-priority one).
 - **Score** ranks feasible nodes 0 to 100 with weights. The scoring plugins are `NodeResourcesFit` (`LeastAllocated` by default, `MostAllocated` for bin-packing, `RequestedToCapacityRatio` for custom curves), `NodeResourcesBalancedAllocation`, `ImageLocality`, `InterPodAffinity` and `NodeAffinity` (preferred rules), `TaintToleration` (fewer intolerable `PreferNoSchedule` taints), `PodTopologySpread` (soft rules), and `VolumeBinding`. The highest total wins, and ties are broken randomly.
@@ -56,7 +56,7 @@ It works on **one pod at a time** against a snapshot of the cluster and has no n
 
 ![Resource fit: requests, allocatable and quotas](/img/tr/k8s-05/04-resource-fit.jpg)
 
-*Figure 5.18.3. Capacity, allocatable and requests: the scheduler compares requests, not usage; ResourceQuota and LimitRange.*
+*Figure 5.18.2. Capacity, allocatable and requests: the scheduler compares requests, not usage; ResourceQuota and LimitRange.*
 
 #### Basics before you start
 
@@ -66,7 +66,7 @@ A tiny example: a node has 64 CPUs allocatable. Its pods request 60 CPUs in tota
 
 #### Resource fit and accounting
 
-The scheduler does not look at what a pod uses now. It adds up the `requests` of pods already assigned to a node, including ones still starting. It compares that sum with the node's `allocatable` capacity, which is what the node reports as free for pods. Requests are seat reservations. A reserved seat counts against capacity whether or not the passenger has boarded.
+The scheduler does not look at what a pod uses now. It adds up the `requests` of pods already assigned to a node, including ones still starting. It compares that sum with the node's `allocatable` capacity, which is what the node reports as available to pods. Requests are seat reservations: a reserved seat counts against capacity whether or not the passenger has boarded.
 
 Limits are ignored for fit, except when requests default to limits. A BestEffort pod with no requests counts as 0, so it can overload a node. Use `LimitRange` defaults to prevent that.
 
@@ -88,7 +88,7 @@ Set requests on every container. Set limits with care. A CPU limit that is too l
 
 ![Taints, tolerations and affinity](/img/tr/k8s-05/03-taints-affinity.jpg)
 
-*Figure 5.18.2. nodeSelector, node affinity, taints and tolerations: a toleration permits, a selector or affinity attracts.*
+*Figure 5.18.3. nodeSelector, node affinity, taints and tolerations: a toleration permits, a selector or affinity attracts.*
 
 #### Basics before you start
 
@@ -123,7 +123,11 @@ Operators: `In`, `NotIn`, `Exists`, `DoesNotExist`, `Gt`, `Lt`. `IgnoredDuringEx
 
 #### Taints and tolerations
 
-A taint is a "staff only" sign on a door, and a toleration is the badge. The badge lets a pod through, but it does not make the pod walk through that door. A node selector or affinity does that. A taint has the form `key=value:effect`. `NoSchedule` stops new pods. `PreferNoSchedule` is a soft preference. `NoExecute` also evicts running pods that do not tolerate it, and `tolerationSeconds` limits how long they stay.
+A taint is a "staff only" sign on a door, and a toleration is the badge. The badge lets a pod through, but it does not make the pod walk through that door. A node selector or affinity does that. A taint has the form `key=value:effect`, and there are three effects:
+
+- **`NoSchedule`** stops new pods from landing.
+- **`PreferNoSchedule`** is a soft preference.
+- **`NoExecute`** also evicts running pods that do not tolerate it. `tolerationSeconds` limits how long they may stay.
 
 ```bash
 kubectl taint nodes gpu-node-1 nvidia.com/gpu=present:NoSchedule
@@ -139,7 +143,14 @@ tolerations:
 
 The second toleration shortens the default 300 s wait to 60 s. That gives faster failover, but a brief network blip can then move a pod that would have recovered. The system adds taints itself: `not-ready`, `unreachable`, `memory-pressure`, `disk-pressure`, `pid-pressure`, `network-unavailable`, `unschedulable` (for a cordoned node), and clouds add `uninitialized`.
 
-Common patterns include a dedicated GPU pool. That pool uses a taint plus a node label, and its workloads need the toleration and also a `nodeSelector` or affinity, because a toleration only permits. Other patterns are a per-tenant pool (`tenant=a`), a spot pool (only checkpointing workloads should tolerate it), and reserved system nodes. The `ExtendedResourceToleration` admission plugin adds tolerations automatically for pods that request `nvidia.com/gpu` on nodes tainted by that key.
+Common patterns for taints are:
+
+- **A dedicated GPU pool.** It uses a taint plus a node label. Its workloads need the toleration and also a `nodeSelector` or affinity, because a toleration only permits.
+- **A per-tenant pool** (`tenant=a`).
+- **A spot pool.** Only checkpointing workloads should tolerate it.
+- **Reserved system nodes.**
+
+The `ExtendedResourceToleration` admission plugin adds tolerations automatically for pods that request `nvidia.com/gpu` on nodes tainted by that key.
 
 ### 4. Priority, preemption and disruption
 
@@ -173,7 +184,15 @@ Run `kubectl get pdb -A` and read the `ALLOWED DISRUPTIONS` column. A value of 0
 
 A drain evicts pods one at a time through the eviction API, and that API checks the PDB. Daemon set pods are skipped with `--ignore-daemonsets`. Pods that use `emptyDir` need `--delete-emptydir-data`, which is a signal that the data will be lost. The node stays cordoned after a failed drain. Leaving it cordoned is safe, but it leaves capacity out of the pool until someone finishes the job.
 
-A common AI-platform tier set looks like this: `system-*` for infrastructure, `inference-prod` (high), `training-high` and `training-normal` (they do not preempt each other, and quota controls them), `interactive-notebook` (medium, time-limited), and `training-best-effort` or `spot` (low, preemptible, checkpoint often). Pair these with Kueue preemption policies, covered in the GPU scheduling part below. The queue system, not raw Kubernetes preemption, then settles contention among batch jobs.
+A common AI-platform tier set looks like this:
+
+- `system-*` for infrastructure.
+- `inference-prod` (high).
+- `training-high` and `training-normal`. They do not preempt each other, and quota controls them.
+- `interactive-notebook` (medium, time-limited).
+- `training-best-effort` or `spot` (low, preemptible, checkpoint often).
+
+Pair these with Kueue preemption policies, covered in the GPU scheduling part below. The queue system, not raw Kubernetes preemption, then settles contention among batch jobs.
 
 ### 5. Debugging scheduling
 
@@ -207,7 +226,7 @@ kubectl get priorityclass; kubectl get pdb -A
 kubectl get --raw "/api/v1/nodes/n/proxy/configz" | jq '.kubeletconfig.topologyManagerPolicy'
 ```
 
-Read the event in this order. The first number is the total of nodes the scheduler checked. Each reason after it counts the nodes rejected by one check. One node can be counted under more than one reason, so the counts can add up to more than the total. The `preemption:` part says whether evicting pods could have made room. Find the reason that matches the pool the pod targeted, and then work through that pool.
+Read the event in this order. The first number is the total of nodes the scheduler checked. Each reason after it counts the nodes rejected by one check. One node can be counted under more than one reason, so the counts can add up to more than the total. The `preemption:` part says whether evicting pods could have made room. Find the reason that matches the pool the pod targeted, then work through that pool.
 
 #### Symptom table
 
@@ -262,7 +281,7 @@ In simple words, these are the scheduling failures seen most often. Each item gi
 ### Checkpoint questions (5)
 
 <details>
-<summary>3. Why can `kubectl describe pod` report `0/20 nodes are available: 20 Insufficient nvidia.com/gpu` even when Grafana (`DCGM_FI_DEV_GPU_UTIL`) shows that 12 of those nodes have 0% GPU utilization?</summary>
+<summary>1. Why can `kubectl describe pod` report `0/20 nodes are available: 20 Insufficient nvidia.com/gpu` even when Grafana (`DCGM_FI_DEV_GPU_UTIL`) shows that 12 of those nodes have 0% GPU utilization?</summary>
 
 `kube-scheduler` schedules strictly from `resources.requests` (and `limits` for extended resources) against `Node.status.allocatable`. It never looks at real-time utilization from `DCGM` or `metrics-server`.
 
@@ -270,19 +289,19 @@ Interactive Jupyter notebooks, hung Jobs or un-terminated Pods requesting `nvidi
 </details>
 
 <details>
-<summary>5. Why do you need BOTH a Taint + Toleration AND a `nodeSelector` / `nodeAffinity` to dedicate a GPU node pool to GPU workloads?</summary>
+<summary>2. Why do you need BOTH a Taint + Toleration AND a `nodeSelector` / `nodeAffinity` to dedicate a GPU node pool to GPU workloads?</summary>
 
 The taint `nvidia.com/gpu=present:NoSchedule` repels Pods without a toleration, keeping CPU-only Pods off expensive GPU nodes. But a toleration only permits landing on a tainted node. It does not stop a GPU Pod from landing on an untainted CPU-only node (for example before the device plugin registers). The `nodeSelector` or `nodeAffinity` on `nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3` attracts the Pod to nodes with that label. Both together guarantee CPU Pods never land on GPU nodes and GPU Pods land only on the intended SKU pool.
 </details>
 
 <details>
-<summary>6. In `nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution`, how are multiple `nodeSelectorTerms` combined versus multiple `matchExpressions` inside a single term?</summary>
+<summary>3. In `nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution`, how are multiple `nodeSelectorTerms` combined versus multiple `matchExpressions` inside a single term?</summary>
 
 Multiple `nodeSelectorTerms` are OR'd: the node must satisfy at least one term. Multiple `matchExpressions` inside one term are AND'd: the node must satisfy every expression in that term.
 </details>
 
 <details>
-<summary>9. When `DefaultPreemption` runs during `PostFilter`, what is `status.nominatedNodeName`, and is the preempting Pod guaranteed to get that node?</summary>
+<summary>4. When `DefaultPreemption` runs during `PostFilter`, what is `status.nominatedNodeName`, and is the preempting Pod guaranteed to get that node?</summary>
 
 If `DefaultPreemption` selects `gpu-node-03`, it sends graceful `DELETE` requests to the lower-priority victims there, which take `terminationGracePeriodSeconds` (say 30–120s) to exit. Meanwhile the scheduler sets `pod.status.nominatedNodeName = "gpu-node-03"` on the preemptor so other cycles know the node is reserved for it.
 
@@ -290,7 +309,7 @@ It is not an absolute lock: an even higher-priority Pod can arrive while victims
 </details>
 
 <details>
-<summary>19. How do you read a multi-reason `FailedScheduling` event message (`0/20 nodes are available: 8 Insufficient nvidia.com/gpu, 6 node(s) had untolerated taint, 10 node(s) didn't match Pod's node affinity`)?</summary>
+<summary>5. How do you read a multi-reason `FailedScheduling` event message (`0/20 nodes are available: 8 Insufficient nvidia.com/gpu, 6 node(s) had untolerated taint, 10 node(s) didn't match Pod's node affinity`)?</summary>
 
 Each plugin rejecting a node in `Filter` increments its own counter, and one node can be rejected by several, which is why 8 + 6 + 10 = 24 > 20.
 
@@ -307,12 +326,12 @@ In simple words, autoscaling means the cluster changes the amount of capacity by
 
 A few terms come up in this part.
 
-- Replica. One copy of a pod in a Deployment or StatefulSet.
-- Metric. A number the cluster can read, such as CPU use, memory use, or the length of a queue.
-- Metrics API. The Kubernetes interface that serves metrics to autoscalers. Each kind of metric has its own API.
-- Scale to zero. Running no pods at all while idle. Only some tools can do this.
-- Node group or NodePool. A template for the machines the cluster may create.
-- Pending. A pod that has no node yet. Pending pods are the signal that nodes may be needed.
+- **Replica.** One copy of a pod in a Deployment or StatefulSet.
+- **Metric.** A number the cluster can read, such as CPU use, memory use, or the length of a queue.
+- **Metrics API.** The Kubernetes interface that serves metrics to autoscalers. Each kind of metric has its own API.
+- **Scale to zero.** Running no pods at all while idle. Only some tools can do this.
+- **Node group or NodePool.** A template for the machines the cluster may create.
+- **Pending.** A pod that has no node yet. Pending pods are the signal that nodes may be needed.
 
 A tiny example: a queue holds 300 jobs, and each replica handles 10 jobs at a time. A queue-based scaler asks for 30 replicas. If the cluster has room for only 20 GPU pods, 10 pods stay Pending, and a node autoscaler must add machines before those 10 can start.
 
@@ -411,7 +430,21 @@ A tiny example: a GPU pod is Pending. The CA sees that the GPU node group can ru
 
 #### Cluster Autoscaler
 
-The CA triggers scale-up only from unschedulable pods. A node group is a candidate when a simulated new node from it would pass the scheduler's filters. When several groups fit, an expander picks one. The options are `random` (the default), `least-waste` (least idle CPU and memory), `most-pods`, `price` (cheapest), and `priority`. The `priority` expander reads a ConfigMap, `kube-system/cluster-autoscaler-priority-expander`. It suits GPU pools well: reserved capacity first, then spot, then on-demand for bursts.
+The CA triggers scale-up only from unschedulable pods. A node group is a candidate when a simulated new node from it would pass the scheduler's filters. When several groups fit, an **expander** picks one:
+
+- `random` (the default)
+- `least-waste` (least idle CPU and memory)
+- `most-pods`
+- `price` (cheapest)
+- `priority`, which reads the ConfigMap `kube-system/cluster-autoscaler-priority-expander`. It suits GPU pools well: reserved capacity first, then spot, then on-demand for bursts.
+
+Scale-down removes nodes that stay under the utilisation threshold for the unneeded time, when all of their movable pods fit elsewhere. The common blockers are:
+
+- A pod annotated `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`.
+- Local storage (`emptyDir` or `hostPath`).
+- A PDB that allows no disruptions.
+- A standalone pod with no controller.
+- Hard affinity that fits no other node.
 
 Scale-down removes nodes that stay under the utilisation threshold for the unneeded time, when all of their movable pods fit elsewhere. Pods and nodes can block it. The common blockers are these. A pod annotated `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`. Local storage (`emptyDir` or `hostPath`). A PDB with no disruptions allowed. A standalone pod with no controller. Hard affinity that fits no other node.
 
@@ -559,7 +592,7 @@ What you check first:
 
 What the output tells you: if `kubectl top` fails with a message that the metrics API is not available, metrics-server is down. If `top` works but the HPA still shows `<unknown>`, a container has no CPU request, so there is no denominator. A `ScalingActive` condition of `False` with `FailedGetPodsMetric` points to the custom metrics adapter. If the HPA shows 85% while the replicas stay the same, look at `maxReplicas`, the behaviour policies, the tolerance band, or whether the new pods are Ready.
 
-The fix: repair or reinstall metrics-server, and read its logs if it crash-loops. Set a CPU request on every container in the pod. For a custom metric, check its value with the raw `custom.metrics.k8s.io` call from the basics above. Confirm the fix when the HPA conditions show `AbleToScale` and `ScalingActive` as `True`, and the replica count starts to move.
+The fix: repair or reinstall metrics-server, and read its logs if it crash-loops. Set a CPU request on every container in the pod. For a custom metric, check its value with a raw API call such as `kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1"`. Confirm the fix when the HPA conditions show `AbleToScale` and `ScalingActive` as `True`, and the replica count starts to move.
 
 #### Case 6: Node drain blocked by a PDB
 
@@ -580,27 +613,27 @@ The fix: wait for the replacement pod to become Ready, because the drain retries
 ### Checkpoint questions (5)
 
 <details>
-<summary>2. Why does `kubectl get hpa` show `<unknown>/60%` for CPU, and what two things must be present for `type: Resource` CPU scaling to work?</summary>
+<summary>1. Why does `kubectl get hpa` show `<unknown>/60%` for CPU, and what two things must be present for `type: Resource` CPU scaling to work?</summary>
 
 1. **metrics-server (`metrics.k8s.io/v1beta1`) installed and healthy.** Check with `kubectl top pods`.
 2. **Every container in the target pod declares `resources.requests.cpu`.** Utilisation is usage divided by request. With no request there is no denominator, so HPA reports `<unknown>`. The exception is `ContainerResource`, scoped to one container.
 </details>
 
 <details>
-<summary>3. In HPAv2 `spec.behavior`, how do `scaleUp.policies` (`selectPolicy: Max`) and `scaleDown.stabilizationWindowSeconds: 600` work?</summary>
+<summary>2. In HPAv2 `spec.behavior`, how do `scaleUp.policies` (`selectPolicy: Max`) and `scaleDown.stabilizationWindowSeconds: 600` work?</summary>
 
 - **scaleUp:** with 4 replicas, `Percent: 100` allows 8 and `Pods: 4` allows 8 per 60 s. `Max` takes the larger step, still capped at +100% per minute, so a queue spike cannot spawn 40 replicas while new pods are still loading weights.
 - **scaleDown window 600 s:** HPA keeps every recommendation from the past 10 minutes and picks the **highest**, so replicas go away only after traffic stays low for a full 10 minutes.
 </details>
 
 <details>
-<summary>7. Why must you NEVER run HPA and VPA (`Auto`/`Recreate`) on the same CPU or memory metric?</summary>
+<summary>3. Why must you NEVER run HPA and VPA (`Auto`/`Recreate`) on the same CPU or memory metric?</summary>
 
 When load rises, HPA adds replicas while VPA evicts pods to give each a larger request. A larger request lowers the usage-to-request percentage HPA sees, so HPA scales back down, and the two oscillate. Use VPA in `Off` mode (or for memory only) and pair HPA with custom/external metrics such as queue depth or RPS.
 </details>
 
 <details>
-<summary>12. When does the Cluster Autoscaler scale DOWN a node, and what five things block it?</summary>
+<summary>4. When does the Cluster Autoscaler scale DOWN a node, and what five things block it?</summary>
 
 A node is a candidate when its CPU, memory and GPU requests stay below `--scale-down-utilization-threshold` (default 0.5) for `--scale-down-unneeded-time` (default 10m) and all movable pods can be simulated onto other nodes. Blockers:
 1. Pod annotation `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`.
@@ -611,7 +644,7 @@ A node is a candidate when its CPU, memory and GPU requests stay below `--scale-
 </details>
 
 <details>
-<summary>18. What happens to an HPA-managed Deployment if `metrics-server` or `prometheus-adapter` goes down?</summary>
+<summary>5. What happens to an HPA-managed Deployment if `metrics-server` or `prometheus-adapter` goes down?</summary>
 
 HPA fails safe and freezes the replica count (`ScalingActive=False`, `FailedGetResourceMetric`/`FailedGetPodsMetric`). It will not scale down, so an outage never removes serving capacity, but it also cannot scale up for new bursts. Run metrics-server and the adapter with 2 or more HA replicas, and alert on `kube_horizontalpodautoscaler_status_condition{condition="ScalingActive", status="false"} == 1`.
 </details>

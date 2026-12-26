@@ -452,13 +452,13 @@ print(binary_search([1, 3, 5, 7, 9, 11], 4))    # -1
 
 The classic mistakes are `hi = len(nums)` with the wrong loop condition, and infinite loops from forgetting the `+ 1` or `- 1`. Pick one style and stick to it.
 
-The stronger idea is binary search on the answer. If you can test "is value x enough?" quickly, and the answer flips from no to yes at one point, you can search for that point. Example: what is the smallest number of workers that finishes a list of jobs within a deadline?
+The stronger idea is binary search on the answer. If you can test "is value x enough?" quickly, and the answer flips from no to yes at one point, you can search for that point. Example: jobs run in a fixed order and are split into one contiguous group per worker. What is the smallest deadline that lets a given number of workers finish everything?
 
 ```python
-def min_workers(jobs, deadline):
-    """Jobs are run in the given order, split into contiguous groups, one per worker.
-    Smallest group count so no group's total time exceeds the deadline."""
-    def groups_needed(limit):
+def min_deadline(jobs, workers):
+    """Jobs run in the given order, split into contiguous groups, one group per worker.
+    Return the smallest deadline that lets `workers` workers finish everything."""
+    def workers_needed(limit):
         groups, current = 1, 0
         for j in jobs:
             if current + j > limit:
@@ -467,19 +467,19 @@ def min_workers(jobs, deadline):
             current += j
         return groups
 
-    lo, hi = 1, len(jobs)
+    lo, hi = max(jobs), sum(jobs)       # at least the longest job, at most everything on one worker
     while lo < hi:
         mid = (lo + hi) // 2
-        if groups_needed(deadline) <= mid:
-            hi = mid
+        if workers_needed(mid) <= workers:
+            hi = mid                    # mid is enough, try a smaller deadline
         else:
-            lo = mid + 1
-    return lo if groups_needed(deadline) <= lo else -1
+            lo = mid + 1                # mid is too tight
+    return lo
 
-print(min_workers([4, 3, 5, 2, 6], 8))    # 3
+print(min_deadline([4, 3, 5, 2, 6], 3))    # 7
 ```
 
-Here the check is monotone: more workers never hurt. Another well-known case is finding the first bad version in a deploy history: the first commit where a test fails, with a "good, good, good, bad, bad" pattern. That is exactly what `git bisect` does.
+Here the check is monotone: a larger deadline never needs more workers. We never search the list itself. We search the range of possible deadlines, so the cost is O(n log(sum of jobs)). Another well-known case is finding the first bad version in a deploy history: the first commit where a test fails, with a "good, good, good, bad, bad" pattern. That is exactly what `git bisect` does.
 
 ```python
 def first_bad(is_bad, n):
@@ -573,7 +573,7 @@ def first_minute_over(errors_per_minute, budget):
     i = bisect.bisect_left(totals, budget)
     return i if i < len(totals) else -1
 
-print(first_minute_over([2, 0, 5, 1, 4, 3], 8))    # 2
+print(first_minute_over([2, 0, 5, 1, 4, 3], 8))    # 3, the running totals are 2, 2, 7, 8, ...
 ```
 
 Cumulative sums of non-negative numbers are non-decreasing, so binary search applies. Building them costs O(n) and the search costs O(log n).

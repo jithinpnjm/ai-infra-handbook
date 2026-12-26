@@ -12,7 +12,7 @@ This chapter is the interview-practice version of the console part of the Nebius
 
 The Linux triage topics already cover triage method, file descriptors, CPU, memory, disk and networking. This chapter does not repeat those scenarios. Think of those topics as the map of the machine, and this chapter as the everyday toolkit you carry while you walk it.
 
-#### Basics before you start
+## Basics before you start
 
 This section explains the round itself. Read it once before you read the rest.
 
@@ -26,13 +26,13 @@ Narrating aloud means saying what you do while you do it. Use three beats for ea
 
 Some terms come up again and again in this part.
 
-- Shell. The program that reads your typed commands and runs them.
-- Pipe. The `|` symbol. It sends the output of one command into the input of the next.
-- Standard input and output. The text stream a command reads, and the text stream it writes. Each program has these two streams by default.
-- Field. One piece of a line, split by spaces or by another character such as a colon.
-- Regular expression, or regex. A short pattern that matches text, such as digits or a word followed by a number.
-- Exit status. The number a program returns when it ends. Zero means success, and any other number means a problem.
-- Unit. A systemd object, such as a service or a timer. A unit file describes what runs, what it needs and when it starts.
+- **Shell.** The program that reads your typed commands and runs them.
+- **Pipe.** The `|` symbol. It sends the output of one command into the input of the next.
+- **Standard input and output.** The text stream a command reads, and the text stream it writes. Each program has these two streams by default.
+- **Field.** One piece of a line, split by spaces or by another character such as a colon.
+- **Regular expression, or regex.** A short pattern that matches text, such as digits or a word followed by a number.
+- **Exit status.** The number a program returns when it ends. Zero means success, and any other number means a problem.
+- **Unit.** A systemd object, such as a service or a timer. A unit file describes what runs, what it needs and when it starts.
 
 A tiny example: a log file has 3181 lines and you need the busiest client. You do not read 3181 lines by eye. You count the client field, sort the counts and read the top few. Each of those steps is a pipe.
 
@@ -85,11 +85,11 @@ $ bash -c 'set -o pipefail; yes | head -1 >/dev/null; echo st=$?'
 st=141
 ```
 
-The solutions below end with `awk 'NR<=5'` instead of `head -5` for this reason. The awk filter reads all of its input and ignores what it does not want. Nothing upstream receives a closed pipe, so nothing upstream dies with signal 13. You will see this choice in every solution in the chapter, so it is worth understanding once.
+The solution to Task 1 ends with `awk 'NR<=5'` instead of `head -5` for this reason. The awk filter reads all of its input and ignores what it does not want. Nothing upstream receives a closed pipe, so nothing upstream dies with signal 13. Understand it once, and you can use it in any script that cuts a list short.
 
 Decide: use `$NF` when the tail is stable, a regular expression when the middle moves, and `sort | uniq -c` only as a pair. Each rule answers a different shape of line. Say which shape you are looking at before you choose the tool.
 
-#### 4. Percentiles by hand
+#### 3. Percentiles by hand
 
 Your team lead asks for the typical request time at the gateway, and you have a file and a few minutes. The easy answer is the average, and the average is the trap. Systems Performance, in its early chapters, names latency as an average or a percentile, and an average hides the worst users. In the fixture the mean request time is 1.606 seconds, which looks fine, while the 99th percentile is 29.176 seconds. The 504 timeouts at around 30 seconds live in the tail, and only a percentile shows them.
 
@@ -105,7 +105,7 @@ Picture a small list of response times sorted from fastest to slowest. Most valu
 
 Decide: when asked for p99, ask which window and which requests to include, then state the method you used. A p99 over the last five minutes and a p99 over the whole day answer different questions, so the window is part of the answer.
 
-#### 5. Reading journald and systemd units
+#### 4. Reading journald and systemd units
 
 A service keeps dying, and the on-call engineer says "check the logs" before you have finished reading the page. On a systemd machine the first stop is the journal, not a plain text file in the log folder. How Linux Works explains the flags you need, and the table below lists the ones you will use most.
 
@@ -132,7 +132,7 @@ Restart behaviour is where flapping services come from. A flapping service start
 
 In a restart loop the sequence repeats in a tight cycle. The process starts, does its setup, fails, and systemd waits for the restart delay before trying again. Each try increments the restart counter. When the tries come too fast inside the start limit window, systemd stops trying and marks the unit as failed. That is why the start limit message often appears after a burst of restarts and not after a single crash.
 
-The fixture `journal.txt` is a synthetic journal in the `short-iso` style. Task 6 below reads the restart counter lines out of it. Resource limits come from the unit too. The systemd.exec page says `LimitNOFILE=` equals `ulimit -n`, and that the hard limit defaults to 524288. If a service says "too many open files", look for that setting before you touch sysctl. The file descriptor topic in the Linux triage chapter covers the descriptor side of the same problem.
+The fixture `journal.txt` is a synthetic journal in the `short-iso` style. Task 3 below reads the restart counter lines out of it. Resource limits come from the unit too. The systemd.exec page says `LimitNOFILE=` equals `ulimit -n`, and that the hard limit defaults to 524288. If a service says "too many open files", look for that setting before you touch sysctl. The file descriptor topic in the Linux triage chapter covers the descriptor side of the same problem.
 
 Timers replace cron on many systems. A timer unit only says when something should run. The book explains that it activates a service unit, and the systemd.timer page says `foo.timer` activates `foo.service` unless `Unit=` says otherwise. `OnCalendar=` takes wall-clock expressions. `Persistent=` defaults to false, so a run missed while the machine was off is not made up unless you set it. `AccuracySec=` defaults to one minute, so a timer can fire up to a minute late. That last point surprises people who expect a timer to fire to the second.
 
@@ -174,7 +174,7 @@ A tiny example: a nightly backup script writes its output into a file with the d
 
 ### The core ideas
 
-#### 6. Processes, signals, zombies and PID 1
+#### 1. Processes, signals, zombies and PID 1
 
 A pod will not die, a process shows as `<defunct>`, and a deploy hangs for exactly 30 seconds. All three are signal stories. How Linux Works explains that the default signal of `kill pid` is TERM, that most processes get a chance to clean up through a handler, and that a process may ignore it. A handler is code the program registers to run when a signal arrives. `kill -STOP` freezes a process and `kill -CONT` resumes it. Run `kill -l` for the number-to-name map.
 
@@ -209,9 +209,9 @@ Decide: for a stuck process, send TERM and wait, then KILL, and say what you los
 
 The order matters for a practical reason. TERM gives the process a chance to close files, flush buffers and remove temporary state. KILL does none of that, so any data the process was holding in memory is lost. Waiting for the grace period first is the cheap way to avoid losing that data.
 
-#### 7. cron and logrotate gotchas
+#### 2. cron and logrotate gotchas
 
-A nightly backup silently produces nothing, or a log file keeps growing after rotation. Both are classics, and both come from a small detail in the scheduler or the rotation tool. The crontab(5) man page says a percent sign in the command, unless escaped with a backslash, becomes a newline, and all data after the first one is sent to the command as standard input. So `date +%Y%m%d` inside a crontab line is cut in two. Task 11 below finds these lines. A test with real cron in the Ubuntu container shows the effect. Two lines ran every minute: `date +%Y%m%d > /tmp/cr1` and the same with `\%` escapes writing to `/tmp/cr2`. The file `cr2` held `20261109`. The file `cr1` was never created, because cron cut the command at the first percent sign and the redirect was on the far side of the cut.
+A nightly backup silently produces nothing, or a log file keeps growing after rotation. Both are classics, and both come from a small detail in the scheduler or the rotation tool. The crontab(5) man page says a percent sign in the command, unless escaped with a backslash, becomes a newline, and all data after the first one is sent to the command as standard input. So `date +%Y%m%d` inside a crontab line is cut in two. A `grep` for `%` in the crontab finds these lines. A test with real cron in the Ubuntu container shows the effect. Two lines ran every minute: `date +%Y%m%d > /tmp/cr1` and the same with `\%` escapes writing to `/tmp/cr2`. The file `cr2` held `20261109`. The file `cr1` was never created, because cron cut the command at the first percent sign and the redirect was on the far side of the cut.
 
 The same page says `SHELL` defaults to `/bin/sh` and does not state a default `PATH`, so always use absolute paths in cron commands. It also says times that do not exist during a spring-forward change never match, and repeated times in a fall-back change run twice. Cron also mails output to the job owner, so redirect the output you do not want to keep. A systemd timer needs two units and cron does not, which is one reason cron survives.
 
@@ -234,7 +234,7 @@ With `copytruncate` no lines were lost in this run, but the manual page warns th
 
 Decide: when a log does not rotate, check whether the writer reopens the file before you blame the schedule. The schedule is usually fine, and the writer is usually holding the old name.
 
-#### 8. Disk, mount, user and group chores
+#### 3. Disk, mount, user and group chores
 
 Someone asks "which filesystems are nearly full" or "who has sudo on this box." These are reading tasks, and they look easy until the output is messy. For disks, use `df -P`, because the POSIX format puts each filesystem on exactly one line and makes the columns predictable. Mount points can contain spaces, as the fixture shows with `/mnt/model cache`. So rebuild the mount point from the sixth field onward. The Linux triage chapter explains when `df` and `du` disagree, and the disk latency topic covers disk delay.
 
@@ -246,7 +246,7 @@ The commands `id`, `findmnt`, `lsblk` and `mount` work in a container, but a con
 
 Decide: parse by delimiter and field number from a trusted file layout, never by guessing columns of human-formatted output. Human-formatted output changes width with the data, and a column that lined up yesterday can drift today.
 
-#### 9. tar, rsync, curl and jq one-liners
+#### 4. tar, rsync, curl and jq one-liners
 
 Picture a backup job that must copy a directory to a second host, and a colleague who asks you to check the result. Four tools turn up in every console round: `tar`, `rsync`, `curl` and `jq`. The demo script `c07_transfer_demo.sh` ran on the Mac with `openrsync` and `curl 8.9.1`, and on Ubuntu with rsync 3.2.7 and curl 8.5.0. The output was identical. On a bare Ubuntu image the script fails with `rsync: command not found` until the package is installed, which is itself a lesson about minimal hosts.
 
@@ -256,11 +256,11 @@ The trailing slash on `rsync` looks like a small detail, and it changes what get
 
 `curl` hides the HTTP status unless you ask for it. Against a local test server, a missing page printed status 404, but the exit code was 0. With `-f` the same request exits with 22. That matters in scripts, where the exit code is the only thing `set -e` sees. `-w` prints timings, so `%{time_connect}` and `%{time_total}` separate a slow connect from a slow response. How Linux Works covers file transfer and sharing, and the rsync topic in the Linux part of this book covers rsync in depth.
 
-`jq` is the log tool for JSON lines. JSON lines is a log format where each line is one complete JSON object. The trap is a log whose last line is half written, which is normal for a file that a service is still writing. `jq -s` reads the whole file as one array and dies on that line. Task 10 shows the fix, which is to read raw lines and skip the ones that do not parse.
+`jq` is the log tool for JSON lines. JSON lines is a log format where each line is one complete JSON object. The trap is a log whose last line is half written, which is normal for a file that a service is still writing. `jq -s` reads the whole file as one array and dies on that line. The fix is to read raw lines with `jq -R` and skip the ones that do not parse, using `fromjson?`.
 
 Decide: in a script, always give `curl` the `-f` flag and a time limit, and use `rsync --dry-run` first. A script that gets an error page back and reports success is worse than a script that stops.
 
-#### 10. Bash that survives production
+#### 5. Bash that survives production
 
 A script works on your laptop and does something awful at 03:00. How Linux Works, in its chapter on shell scripts, explains that every program leaves an exit code, zero for success, and that `$?` holds the last one and is overwritten by the next command. Its advice on temporary files is to use `trap` so a Ctrl-C does not leave them behind. The demo script `c07_robust_demo.sh` runs eight pitfalls and prints the results. These are real outputs from bash 3.2.57 on macOS. The demo was run again on bash 5.2.21 in the Ubuntu container. Six of the seven rows matched. The `((i++))` pitfall differs, and it has its own row.
 
@@ -277,11 +277,11 @@ Think of `$?` as a note that the last command leaves behind. Each new command ov
 | `trap ... EXIT` then `false` | printed `cleaned`, exit 1 | The trap ran and the exit code survived. |
 | `set -e; i=0; ((i++))` | bash 3.2: reached the next line. bash 5.2.21: exit 1, nothing printed | `((i++))` returns status 1 when the old value was 0. Newer bash stops the script. Use `i=$((i+1))`. |
 
-These results come from test runs, not from the Bash manual page for `set`, which was not fetched. Do not rely on `set -e` as a safety net. Check the commands that matter with `||` and an explicit message. Quote every expansion. Put cleanup in a `trap` on `EXIT`. Use `mktemp`. Under pipefail, remember the `head` exit status 141 from idea 2.
+These results come from test runs, not from the Bash manual page for `set`, which was not fetched. Do not rely on `set -e` as a safety net. Check the commands that matter with `||` and an explicit message. Quote every expansion. Put cleanup in a `trap` on `EXIT`. Use `mktemp`. Under pipefail, remember the `head` exit status 141 from idea 2 in Part 1.
 
 Decide: start every script with `set -euo pipefail`, then still handle the failures you care about by hand. The flags help, but they do not replace a check you wrote yourself.
 
-#### 11. How to behave in the room
+#### 6. How to behave in the room
 
 Picture the console round, and the moment you are about to run a command that could change something. Say what you are about to do before you do it. Run a harmless read first. State what the output means and what you will check next. When a command could change state, such as `rm`, `kill` or `rsync --delete`, print what it would hit before you run it.
 
@@ -336,7 +336,7 @@ Output:
 
 Why it works: `awk` keeps field one, `sort` brings equal addresses together, `uniq -c` counts each run, and the final sort ranks by count with the address as the tie break. Read the pipeline left to right and each stage does one job. Common wrong approach: `cut -d' ' -f1 access.log | uniq -c | sort -rn | head -3` skips the first sort. It printed `3 203.0.113.77` twice, because `uniq` counted only neighbouring lines.
 
-#### Task 4. Percentiles by hand (fixture `access.log`)
+#### Task 2. Percentiles by hand (fixture `access.log`)
 
 Your manager wants the sample size and three percentiles in one line, and wants the method to be explained. Task: print N, p50, p95 and p99 of request time.
 
@@ -373,7 +373,7 @@ n=3181 p50=1.152 p95=2.857 p99=29.176
 
 Why it works: after a numeric sort, the nearest-rank value is the one at position ceil(p/100 × N). The loop only has to look up three positions in the sorted list. Common wrong approach: reporting the mean. The mean is 1.606 on the same file, and it hides the 504 timeouts that sit in the top one percent.
 
-#### Task 6. Restart counters (fixture `journal.txt`)
+#### Task 3. Restart counters (fixture `journal.txt`)
 
 A service has been bouncing all night, and you want to know which units restarted most. Task: for each unit, the highest restart counter the journal shows.
 
@@ -401,7 +401,7 @@ node-exporter.service 2
 
 Why it works: systemd logs "Scheduled restart job, restart counter is at N" at each restart, so the maximum per unit is the number of restarts. A numeric comparison in `awk` keeps the largest value. The fixture also holds a line for `vllm.service` reading "Start request repeated too quickly", which is the start rate limit firing. Common wrong approach: `grep -c vllm`. It counts every line that mentions the unit, four per restart, and tells you nothing about the number of restarts.
 
-#### Task 9. Old big logs with spaces in the name (generated tree)
+#### Task 4. Old big logs with spaces in the name (generated tree)
 
 A cleanup job needs the old, large log files in a directory tree, and the file names include spaces. Task: under a directory, list `.log` files over 100 KiB that are not newer than `ref.stamp`, safe for spaces.
 

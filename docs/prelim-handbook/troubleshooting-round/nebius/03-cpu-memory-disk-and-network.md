@@ -22,29 +22,29 @@ Every resource answers the same three questions. How busy is it? How long do thi
 
 Some terms come up again and again in this part.
 
-- CPU. The processor that runs threads.
-- Run queue. The line of threads that are ready to run and wait for a CPU turn.
-- Load average. Three numbers that show recent demand, averaged over 1, 5 and 15 minutes.
-- State D. A thread that waits in the kernel for something it cannot be interrupted from, usually a disk read. Tools show it as `D`.
-- Memory and page cache. Memory is RAM, the fast working memory. The page cache is spare RAM that the kernel uses to keep recently read file data.
-- Swap. Disk space the kernel uses as overflow when RAM runs low. Disks are far slower than RAM.
+- **CPU.** The processor that runs threads.
+- **Run queue.** The line of threads that are ready to run and wait for a CPU turn.
+- **Load average.** Three numbers that show recent demand, averaged over 1, 5 and 15 minutes.
+- **State D.** A thread that waits in the kernel for something it cannot be interrupted from, usually a disk read. Tools show it as `D`.
+- **Memory and page cache.** Memory is RAM, the fast working memory. The page cache is spare RAM that the kernel uses to keep recently read file data.
+- **Swap.** Disk space the kernel uses as overflow when RAM runs low. Disks are far slower than RAM.
 - cgroup. A kernel group of processes that shares resource limits. Containers use cgroups for their CPU and memory limits.
-- OOM killer. The kernel tool that ends a process when memory runs out. OOM stands for out of memory.
-- Throttling. A container that is stopped because it used up its own CPU quota.
-- Steal. CPU time that the hypervisor takes from a virtual machine.
-- I/O. Input and output, such as reads and writes to a disk.
-- Await. The average time one disk request takes, in milliseconds, including the wait in the queue.
-- PSI. Pressure stall information. It is a kernel file that shows how long tasks waited for the CPU, memory or I/O.
+- **OOM killer.** The kernel tool that ends a process when memory runs out. OOM stands for out of memory.
+- **Throttling.** A container that is stopped because it used up its own CPU quota.
+- **Steal.** CPU time that the hypervisor takes from a virtual machine.
+- **I/O.** Input and output, such as reads and writes to a disk.
+- **Await.** The average time one disk request takes, in milliseconds, including the wait in the queue.
+- **PSI.** Pressure stall information. It is a kernel file that shows how long tasks waited for the CPU, memory or I/O.
 
 A tiny example: a dashboard shows a load average of 30 and CPUs that are mostly idle. The load average alone does not prove that the CPU is busy. You ask which resource is short, then you prove it with one number from that resource.
 
 ### The core ideas
 
-Every resource has three questions: how busy is it, how long do things wait for it, and is it failing. The three questions are the same whether you are looking at a CPU, a memory bank or a disk. Items 1 to 5 apply them to the CPU. Items 6 to 8 cover memory, item 9 covers disk, and the rest give you tools to look inside.
+Every resource has three questions: how busy is it, how long do things wait for it, and is it failing. The three questions are the same whether you are looking at a CPU, a memory bank or a disk. The two items below are the ones interviewers ask about most: CPU throttling inside a container, and reading an OOM kill.
 
 Picture a map that you can walk down under pressure. Start at the symptom, read the pressure numbers for the three resources, and follow the branch that is high. Only at the bottom do you reach for a profiler, because a profiler is the most expensive tool on the list and it answers the question "which code" only after you know "which resource".
 
-#### 3. CPU throttling from cgroup limits in containers
+#### 1. CPU throttling from cgroup limits in containers
 
 A model-serving pod has a CPU limit of 2. The node dashboard shows 40 percent CPU. Latency is bad anyway. This is the most common modern version of a CPU saturation question, and it is the one interviewers love, because the physical CPU is not the thing that is full. The limit is the thing that is full. The container is being stopped by its own allowance while the machine sits half idle.
 
@@ -54,7 +54,7 @@ Picture a metered tap that is open for part of every window and shut for the res
 
 The trap is threads. The book gives the example: a limit of 1 CPU and 5 busy threads. The 100 ms quota is gone after 20 ms, and the container is throttled for the remaining 80 ms. The container averages one CPU, so every monitoring graph looks calm, yet requests stall in 80 ms blocks. That is exactly what a p99 graph shows, because the slowest one percent of requests are the ones that land in a stalled block.
 
-You prove throttling with counters, not with feelings. In cgroup v2 the file `cpu.stat` has `nr_periods`, `nr_throttled` and `throttled_usec`. In cgroup v1 the same idea is `nr_throttled` and `throttled_time` in nanoseconds. Systems Performance shows a v1 example of 74 throttled periods out of 507 and 3.8 seconds throttled. The helper `c05_cpu_throttle.py` turns two samples into a ratio. On that book sample it printed `THROTTLED in 15% of periods`. Scenario 2 shows it on a live container. The file `cpu.max` shows the limit itself as quota and period, and `max 100000` means no limit.
+You prove throttling with counters, not with feelings. In cgroup v2 the file `cpu.stat` has `nr_periods`, `nr_throttled` and `throttled_usec`. In cgroup v1 the same idea is `nr_throttled` and `throttled_time` in nanoseconds. Systems Performance shows a v1 example of 74 throttled periods out of 507 and 3.8 seconds throttled. The helper `c05_cpu_throttle.py` turns two samples into a ratio. On that book sample it printed `THROTTLED in 15% of periods`. It was also run on a live container in the test setup. The file `cpu.max` shows the limit itself as quota and period, and `max 100000` means no limit.
 
 A worked read of `cpu.stat` makes the counters concrete. Take two samples a few seconds apart, and subtract the first from the second. If `nr_periods` grew and `nr_throttled` did not, the container ran in every period and was never stopped. If both grew, the quota was spent in some periods. If `throttled_usec` keeps rising in step with `nr_throttled`, the stall is real, and the ratio of the two growths tells you how often the container was stopped. Only the difference between samples matters, because the counters only ever go up.
 
@@ -66,7 +66,7 @@ The fix is a trade-off with two sides. Setting limits equal to requests removes 
 
 The first thing to decide: for a slow container, read `cpu.stat` before you read CPU usage graphs.
 
-#### 7. The OOM killer and how to read its log
+#### 2. The OOM killer and how to read its log
 
 A process vanishes. No error appears in the application log, and the pod restarts with no message that explains it. This is how the OOM killer behaves, because it sends SIGKILL, which cannot be caught. The program gets no chance to write a final line or run its cleanup. The kernel log is the only witness. Read it with `dmesg -T | grep -i -B2 -A25 'invoked oom-killer'` or `journalctl -k`.
 
@@ -83,7 +83,7 @@ Read it in four steps. First look at the constraint to learn the scope. Second l
 
 A short example makes the four steps concrete. Imagine a line says the constraint is a memory cgroup, the path ends in a pod's container, and the victim's anonymous resident memory is close to the container's limit. You have three facts in under a minute. The kill was a cgroup limit, not a node shortage. The container really used its allowance. The question left is whether the usage was expected or whether a leak grew over time, and that answer comes from the application's own metrics.
 
-The helper `c05_oom_parse.py` automates the reading. On a log built from the kernel format strings, with invented numbers, it printed `python (pid 2301) killed for container/cgroup limit; anon-rss 100 MiB, file-rss 2 MiB`. That one is a fixture. Scenario 3 has a real log from kernel 6.18, whose task table has three extra columns, `rss_anon`, `rss_file` and `rss_shmem`, that the 6.6 layout lacks. The parser mis-read that table until it was fixed, so a line layout in a book or a kernel source tree can differ from your kernel.
+The helper `c05_oom_parse.py` automates the reading. On a log built from the kernel format strings, with invented numbers, it printed `python (pid 2301) killed for container/cgroup limit; anon-rss 100 MiB, file-rss 2 MiB`. That one is a fixture. A real log from kernel 6.18 in the test setup has whose task table has three extra columns, `rss_anon`, `rss_file` and `rss_shmem`, that the 6.6 layout lacks. The parser mis-read that table until it was fixed, so a line layout in a book or a kernel source tree can differ from your kernel.
 
 In Kubernetes the same event appears as `OOMKilled` in `kubectl describe pod`, under Last State. Kubernetes documentation says memory limits are enforced reactively by the kernel, so a container that over-allocates may not be killed at the instant it crosses the limit. The kubelet can also evict pods under node pressure, first BestEffort, then Burstable pods above their requests. Eviction by the kubelet and a kill by the kernel are different events with different evidence, so do not use the same fix for both.
 
@@ -130,20 +130,20 @@ In simple words, a network request is a set of packets that travel from one prog
 
 Some terms come up again and again in this part.
 
-- TCP. The transport protocol that gives a reliable stream of bytes. It needs a handshake before data moves.
-- SYN and SYN-ACK. The first two packets of the TCP handshake. A SYN asks to open a connection. A SYN-ACK answers yes.
-- LISTEN. The state of a server socket that waits for new connections.
-- Listen queue. The line of connections waiting for the program to accept them. A full queue means new connections are dropped or delayed.
-- TIME_WAIT. A state that a closed connection holds for a short time so that late packets are not mixed up with a new connection.
-- CLOSE-WAIT. A state that means the other side closed, but your program has not closed its side yet.
-- Ephemeral port. A temporary source port the kernel picks for an outgoing connection.
+- **TCP.** The transport protocol that gives a reliable stream of bytes. It needs a handshake before data moves.
+- **SYN and SYN-ACK.** The first two packets of the TCP handshake. A SYN asks to open a connection. A SYN-ACK answers yes.
+- **LISTEN.** The state of a server socket that waits for new connections.
+- **Listen queue.** The line of connections waiting for the program to accept them. A full queue means new connections are dropped or delayed.
+- **TIME_WAIT.** A state that a closed connection holds for a short time so that late packets are not mixed up with a new connection.
+- **CLOSE-WAIT.** A state that means the other side closed, but your program has not closed its side yet.
+- **Ephemeral port.** A temporary source port the kernel picks for an outgoing connection.
 - conntrack. The kernel table that remembers each tracked flow. NAT and Service load balancing depend on it.
-- DNS and resolver. DNS turns a name into an address. The resolver is the client part that asks.
-- MTU. Maximum transmission unit, the largest packet a link will carry. Ethernet is usually 1,500 bytes.
-- Tunnel or overlay. A way to wrap one packet inside another, such as VXLAN. The wrapper takes up room.
-- TLS. The encryption layer that runs on top of TCP. It has its own handshake and certificates.
-- Keepalive and heartbeat. Small messages that keep an idle connection marked as in use.
-- Middlebox. Any device between the two ends that keeps its own table of connections, such as a load balancer, a NAT gateway or a firewall.
+- **DNS and resolver.** DNS turns a name into an address. The resolver is the client part that asks.
+- **MTU.** Maximum transmission unit, the largest packet a link will carry. Ethernet is usually 1,500 bytes.
+- **Tunnel or overlay.** A way to wrap one packet inside another, such as VXLAN. The wrapper takes up room.
+- **TLS.** The encryption layer that runs on top of TCP. It has its own handshake and certificates.
+- **Keepalive and heartbeat.** Small messages that keep an idle connection marked as in use.
+- **Middlebox.** Any device between the two ends that keeps its own table of connections, such as a load balancer, a NAT gateway or a firewall.
 
 A tiny example: a client says a call "failed". Ask which error it saw. A refused connection, a timeout and a reset point to three different places to look.
 
@@ -165,7 +165,7 @@ The listen man page adds a twist that matters here. When the queue of pending co
 
 When someone reports an error, ask for the exact words. Refused points to the service, timeout points to the path or the queue, reset points to state in a middlebox. A middlebox is any device between the two ends that keeps its own table of connections, such as a load balancer, a NAT gateway or a firewall.
 
-#### 3. Reading ss: states and the two numbers
+#### 2. Reading ss: states and the two numbers
 
 Suppose you land on a gateway node with an alert about connect failures. The fastest honest picture of the host's TCP world is `ss`. Systems Performance, in the Network chapter, introduces it as the socket statistics tool from the iproute2 package, which is maintained by the kernel network engineers. Its default output has columns for state, Recv-Q, Send-Q, local address and peer address. Each row is one socket, which is one end of one connection, or one listener waiting for connections.
 
@@ -185,13 +185,13 @@ In practice you rarely read the whole list. You run one command, count the state
 
 CLOSE-WAIT deserves emphasis because interviewers like it. The kernel has done its part. The remote side sent its close, and the kernel is waiting for your program to call close. A pile of CLOSE-WAIT sockets is nearly always a leak in the application, such as a forgotten response body. The fault sits with your code, and the kernel is simply holding the socket open for the program that has forgotten it.
 
-For a LISTEN socket the two queue columns change meaning. On Linux, Recv-Q is the number of connections waiting to be accepted and Send-Q is the limit. The ss manual page does not define these columns, but the kernel source does. The kernel file `net/ipv4/tcp_diag.c`, which answers ss, fills the two numbers for a listening socket from `sk_ack_backlog`, the current queue length, and `sk_max_ack_backlog`, the limit. A live run confirms it: a listener created with backlog 5 and never accepted showed `LISTEN 6 5` once it was full. The queue holds one more than the limit, so a full listener reads Recv-Q one above Send-Q. The parser below flags a listener whose Recv-Q has reached its Send-Q, which catches both the at-limit and the over-limit row.
+For a LISTEN socket the two queue columns change meaning. On Linux, Recv-Q is the number of connections waiting to be accepted and Send-Q is the limit. The ss manual page does not define these columns, but the kernel source does. The kernel file `net/ipv4/tcp_diag.c`, which answers ss, fills the two numbers for a listening socket from `sk_ack_backlog`, the current queue length, and `sk_max_ack_backlog`, the limit. A live run confirms it: a listener created with backlog 5 and never accepted showed `LISTEN 6 5` once it was full. The queue holds one more than the limit, so a full listener reads Recv-Q one above Send-Q. The helper parser flags a listener whose Recv-Q has reached its Send-Q, which catches both the at-limit and the over-limit row.
 
 For one connection, `ss -tiepm` gives a deep view. A typical output shows the process and file descriptor, the retransmission timeout, the round-trip time, the maximum segment size, the congestion window, and flags such as `app_limited`, `rwnd_limited` and `sndbuf_limited`. You use those flags to learn which side is the bottleneck. `app_limited` means the application is not handing data over fast enough, `rwnd_limited` means the receiver's window is the limit, and `sndbuf_limited` means the sender's buffer is full. You will use them again when a stream slows down.
 
 Start every network incident with ss, then say which states dominate and what that means. A large count of one state is the clue, and the table above tells you which story that state supports.
 
-#### 6. Conntrack: the table that fills quietly
+#### 3. Conntrack: the table that fills quietly
 
 Another story. Pods on one node begin to lose new connections at random, while existing connections are fine. CPU is low and every service is healthy. Suspect the connection tracking table, because a full table fails quietly and leaves every existing flow untouched.
 
@@ -215,7 +215,7 @@ net.netfilter.nf_conntrack_max = 262144
 net.netfilter.nf_conntrack_tcp_timeout_established = 432000
 ```
 
-The last number is 432,000 seconds, which is the five days the kernel documentation gives for the established timeout. The table could not be filled in the test container, which may not write that sysctl, and Docker refused to set it at start. So the full-table message in scenario 3 is the checker run on real values at 0.0 percent, and the full case stays a test with sample input.
+The last number is 432,000 seconds, which is the five days the kernel documentation gives for the established timeout. The table could not be filled in the test container, which may not write that sysctl, and Docker refused to set it at start. So the full-table message came from the checker run on real values at 0.0 percent, and the full case stays a test with sample input.
 
 Before you change anything, watch the count move. Take a reading, wait a little, and take another. If the count climbs toward the maximum and stays there, flows are arriving faster than they leave, and the table will fill. If the count rises and then falls back, the table is handling a burst, and the fix may be to wait for the burst to pass. The trend tells you which of the two problems you have, and it costs nothing to collect.
 
@@ -223,7 +223,7 @@ The fix has layers. Raise the maximum if memory allows. Reduce the number of sho
 
 For any "new connections fail, old ones work" symptom, compare conntrack count to max before you touch anything else.
 
-#### 7. DNS failures and ndots in Kubernetes
+#### 4. DNS failures and ndots in Kubernetes
 
 An engineer reports that a pod's calls to an external API are slow, and sometimes fail, but pinging the IP is fast. That points to name resolution. The fix often hides in one line of a file, and the file is the one the pod reads before it asks anyone for an address.
 
@@ -233,12 +233,11 @@ Kubernetes sets the pod's resolv.conf for you. The Kubernetes documentation on D
 
 The ndots value is the number of dots below which a name is first tried with the search list. With ndots 5, a name like api.example.com has two dots, so the resolver tries it with each search suffix before it tries it as written. Each candidate costs an A query and an AAAA query.
 
-
-For api.example.com from the namespace ml, the script prints three suffixed names and then the real name. That is four candidates, or eight queries, for one useful answer. The cluster DNS topic in the Kubernetes material goes further into the problem and the fixes: a trailing dot on the name, a lower ndots through dnsConfig, and NodeLocal DNSCache.
+Take api.example.com from the namespace ml. The resolver tries `api.example.com.ml.svc.cluster.local`, then `api.example.com.svc.cluster.local`, then `api.example.com.cluster.local`, and only then the real name. That is four candidates, or eight queries, for one useful answer. The cluster DNS topic in the Kubernetes material goes further into the problem and the fixes: a trailing dot on the name, a lower ndots through dnsConfig, and NodeLocal DNSCache.
 
 The Networking and Kubernetes book adds that CoreDNS has an Autopath feature that does the search work on the server side, at the cost of more CoreDNS memory. It also lists the limits: at most three name server addresses and at most six search domains in a pod.
 
-The trailing dot works because it tells the resolver the name is already complete. A name that ends in a dot is absolute, so the search list is skipped and only one query is sent per record type. That is why the fix in the scenario is a one-character change in the configuration rather than a new component. The cost is that the name must be written with the dot, so a config that is shared with other tools needs a check.
+The trailing dot works because it tells the resolver the name is already complete. A name that ends in a dot is absolute, so the search list is skipped and only one query is sent per record type. That is why the fix is a one-character change in the configuration rather than a new component. The cost is that the name must be written with the dot, so a config that is shared with other tools needs a check.
 
 A quick way to see the search cost without writing code is to time two lookups from the pod. Look up the short name, then the same name with a trailing dot. If the second is much faster, the search list is doing the work. The difference is the cost you are paying on every call, and it adds up across a busy service.
 
@@ -278,7 +277,7 @@ In simple words, these are the network failures that come up most often. Each ro
 
 In simple words, each case gives you a symptom, the checks in order, what the output means and a fix. Work through the checks before you change anything. Start with the symptom, look at the wide picture first, get evidence, then fix the smallest thing you can, and finally check that the symptom is gone. Say each step out loud, as you would in the round.
 
-Each case uses the commands from this chapter. Commands that were not run in the source material are marked `(not verified here)`. Check their flags on your own system before you run them. The full list is at the end of this section.
+Each case uses the commands from this chapter. Commands that were not run in the source material are marked `(not verified here)`. Check their flags on your own system before you run them.
 
 #### Case 1: high load average with idle CPUs (D state and I/O wait)
 

@@ -3,7 +3,7 @@ id: "tr-k8s-10"
 title: "GPU end to end: hardware to a running pod"
 sidebar_label: "10. GPU end to end and triage"
 sidebar_position: 10
-description: "The full path from GPU hardware to a running pod and a triage tree for missing GPUs. Copy of GPU volume chapter 7."
+description: "The full path from GPU hardware to a running pod and a triage tree for missing GPUs."
 ---
 
 # GPU end to end: from hardware to a running pod
@@ -22,21 +22,21 @@ In simple words, a GPU job needs a long chain of parts to work. Each part depend
 
 Some terms come up often in this part.
 
-- PCIe. The bus that connects the GPU card to the server's main board. The card shows up on PCIe as a device.
-- NVLink. A fast link between GPUs in the same server. It is faster than PCIe for GPU to GPU traffic.
-- NVSwitch. A switch chip that links many GPUs with NVLink. Large GPU servers need a Fabric Manager to set it up.
-- Kernel module. A piece of driver code loaded into the Linux kernel. The NVIDIA modules are named `nvidia`, `nvidia_uvm`, `nvidia_modeset` and `nvidia_peermem`.
-- Device file. A file under `/dev` that a program uses to talk to a device. GPU device files look like `/dev/nvidia0`, `/dev/nvidiactl` and `/dev/nvidia-uvm`.
-- Device plugin. A small program on each Kubernetes node. It finds the GPUs and tells the kubelet how many are healthy.
-- Kubelet. The agent on each Kubernetes node that starts pods and talks to the device plugin.
-- Allocatable. The number of a resource, such as `nvidia.com/gpu`, that the scheduler can hand out on one node.
-- Scheduler. The part of Kubernetes that picks a node for each new pod.
-- Container runtime. The software that starts containers, such as containerd.
-- CDI (Container Device Interface). A file that lists the GPU devices a container may use. The NVIDIA tools write it to `/var/run/cdi/nvidia.yaml`.
-- GFD (GPU Feature Discovery). A small pod that labels each node with its GPU model and count. Pods can select nodes by these labels.
-- Xid. An error code that the NVIDIA kernel driver writes to the kernel log. The code number matters most.
-- CUDA. The NVIDIA programming platform. PyTorch uses it to run work on a GPU.
-- NCCL. The library that GPUs use to talk to each other in multi-GPU and multi-node jobs.
+- **PCIe.** The bus that connects the GPU card to the server's main board. The card shows up on PCIe as a device.
+- **NVLink.** A fast link between GPUs in the same server. It is faster than PCIe for GPU to GPU traffic.
+- **NVSwitch.** A switch chip that links many GPUs with NVLink. Large GPU servers need a Fabric Manager to set it up.
+- **Kernel module.** A piece of driver code loaded into the Linux kernel. The NVIDIA modules are named `nvidia`, `nvidia_uvm`, `nvidia_modeset` and `nvidia_peermem`.
+- **Device file.** A file under `/dev` that a program uses to talk to a device. GPU device files look like `/dev/nvidia0`, `/dev/nvidiactl` and `/dev/nvidia-uvm`.
+- **Device plugin.** A small program on each Kubernetes node. It finds the GPUs and tells the kubelet how many are healthy.
+- **Kubelet.** The agent on each Kubernetes node that starts pods and talks to the device plugin.
+- **Allocatable.** The number of a resource, such as `nvidia.com/gpu`, that the scheduler can hand out on one node.
+- **Scheduler.** The part of Kubernetes that picks a node for each new pod.
+- **Container runtime.** The software that starts containers, such as containerd.
+- **CDI (Container Device Interface).** A file that lists the GPU devices a container may use. The NVIDIA tools write it to `/var/run/cdi/nvidia.yaml`.
+- **GFD (GPU Feature Discovery).** A small pod that labels each node with its GPU model and count. Pods can select nodes by these labels.
+- **Xid.** An error code that the NVIDIA kernel driver writes to the kernel log. The code number matters most.
+- **CUDA.** The NVIDIA programming platform. PyTorch uses it to run work on a GPU.
+- **NCCL.** The library that GPUs use to talk to each other in multi-GPU and multi-node jobs.
 
 A small example helps. A pod asks for one GPU. The scheduler places it on node A. Node A still has to give it one card, and the container still has to see that card's device file. If the device file is missing, the pod starts, but PyTorch then reports that no CUDA device exists.
 
@@ -62,99 +62,99 @@ Here is the order, from the hardware to the application.
 
 #### Layer 1: physical GPU, PCIe and NVLink
 
-What it does. The GPU card sits in a PCIe slot. Within a multi-GPU server, GPUs may also link to each other with NVLink. The kernel and the driver both depend on this layer.
+**What it does.** The GPU card sits in a PCIe slot. Within a multi-GPU server, GPUs may also link to each other with NVLink. The kernel and the driver both depend on this layer.
 
-The proof command. `lspci -Dnn | grep -i nvidia` lists the NVIDIA cards that the kernel sees. The vendor ID for NVIDIA is `10de`. For the link speed, use `lspci -vv` and compare `LnkSta` (negotiated) with `LnkCap` (capability).
+**The proof command.** `lspci -Dnn | grep -i nvidia` lists the NVIDIA cards that the kernel sees. The vendor ID for NVIDIA is `10de`. For the link speed, use `lspci -vv` and compare `LnkSta` (negotiated) with `LnkCap` (capability).
 
-The typical failure. The card drops off the bus, which the driver reports as Xid 79. A link can also train down to a lower speed or width. The card then still works, but copies to and from the host are slow.
+**The typical failure.** The card drops off the bus, which the driver reports as Xid 79. A link can also train down to a lower speed or width. The card then still works, but copies to and from the host are slow.
 
-What it looks like above. Fewer GPUs in `nvidia-smi`, or host-to-GPU copies that are slow with no error.
+**What it looks like above.** Fewer GPUs in `nvidia-smi`, or host-to-GPU copies that are slow with no error.
 
 #### Layer 2: kernel and driver
 
-What it does. The kernel modules `nvidia`, `nvidia_uvm`, `nvidia_modeset` and `nvidia_peermem` run the GPU at the kernel level. They create the device files and manage memory. `nvidia_uvm` handles unified memory, `nvidia_modeset` handles display modes, and `nvidia_peermem` supports GPUDirect RDMA.
+**What it does.** The kernel modules `nvidia`, `nvidia_uvm`, `nvidia_modeset` and `nvidia_peermem` run the GPU at the kernel level. They create the device files and manage memory. `nvidia_uvm` handles unified memory, `nvidia_modeset` handles display modes, and `nvidia_peermem` supports GPUDirect RDMA.
 
-The proof command. `lsmod | grep -E '^nvidia'` lists the loaded modules. Then `nvidia-smi -L` lists the GPUs that the driver sees. Then `journalctl -k | grep -iE 'nvrm|nvidia|xid' | tail -n 50` shows the driver's own messages.
+**The proof command.** `lsmod | grep -E '^nvidia'` lists the loaded modules. Then `nvidia-smi -L` lists the GPUs that the driver sees. Then `journalctl -k | grep -iE 'nvrm|nvidia|xid' | tail -n 50` shows the driver's own messages.
 
-The typical failure. An old kernel module stays loaded after a newer user-space driver is installed. The log then shows `NVRM: API mismatch`. Another failure is a hardware start failure, which the log shows as `RmInitAdapter failed`.
+**The typical failure.** An old kernel module stays loaded after a newer user-space driver is installed. The log then shows `NVRM: API mismatch`. Another failure is a hardware start failure, which the log shows as `RmInitAdapter failed`.
 
-What it looks like above. The device plugin logs `Driver Not Loaded` or `could not load NVML library`. The node shows zero allocatable GPUs. Or the node shows capacity 8 with no allocatable line.
+**What it looks like above.** The device plugin logs `Driver Not Loaded` or `could not load NVML library`. The node shows zero allocatable GPUs. Or the node shows capacity 8 with no allocatable line.
 
 #### Layer 3: Fabric Manager (NVSwitch systems only)
 
-What it does. On a server with NVSwitch, such as an 8-GPU HGX system, the Fabric Manager sets up the NVLink switch fabric. Until it runs, the GPUs cannot use NVLink between each other. The service is called `nvidia-fabricmanager`.
+**What it does.** On a server with NVSwitch, such as an 8-GPU HGX system, the Fabric Manager sets up the NVLink switch fabric. Until it runs, the GPUs cannot use NVLink between each other. The service is called `nvidia-fabricmanager`.
 
-The proof command. `systemctl status nvidia-fabricmanager.service`. The service should be active. Its version must match the driver branch, which you can check with `dpkg -l | grep -E 'nvidia-driver|nvidia-fabricmanager'`.
+**The proof command.** `systemctl status nvidia-fabricmanager.service`. The service should be active. Its version must match the driver branch, which you can check with `dpkg -l | grep -E 'nvidia-driver|nvidia-fabricmanager'`.
 
-The typical failure. The service is stopped, its version does not match the driver, or it lost a race at boot. The source material shows that `kubelet` can start before the Fabric Manager is ready. A drop-in file can make `containerd` and `kubelet` wait for it.
+**The typical failure.** The service is stopped, its version does not match the driver, or it lost a race at boot. The source material shows that `kubelet` can start before the Fabric Manager is ready. A drop-in file can make `containerd` and `kubelet` wait for it.
 
-What it looks like above. `nvidia-smi topo -m` shows `SYS` or `PIX` where it should show `NV18`. A multi-GPU job fails at start with a peer-to-peer error. The kernel log may show Xid 74.
+**What it looks like above.** `nvidia-smi topo -m` shows `SYS` or `PIX` where it should show `NV18`. A multi-GPU job fails at start with a peer-to-peer error. The kernel log may show Xid 74.
 
 #### Layer 4: CUDA user-space libraries
 
-What it does. The user-space driver library, `libcuda.so.1`, comes from the host driver. The CUDA runtime library, `libcudart.so`, can come from the container image. The runtime must match the driver in a compatible way.
+**What it does.** The user-space driver library, `libcuda.so.1`, comes from the host driver. The CUDA runtime library, `libcudart.so`, can come from the container image. The runtime must match the driver in a compatible way.
 
-The proof command. Inside the container, `nvidia-smi -L` should list the GPU. A check of the dynamic linker, such as `ldconfig -p | grep -E 'libcuda|libcudart'`, shows which libraries the program loads. That linker command was not run on a GPU host for this chapter, so check the output format on your system.
+**The proof command.** Inside the container, `nvidia-smi -L` should list the GPU. A check of the dynamic linker, such as `ldconfig -p | grep -E 'libcuda|libcudart'`, shows which libraries the program loads. That linker command was not run on a GPU host for this chapter, so check the output format on your system.
 
-The typical failure. The CUDA runtime in the image is newer than the host driver can support. The error text says that the CUDA driver version is insufficient. Another failure is a stale library after a base-image update.
+**The typical failure.** The CUDA runtime in the image is newer than the host driver can support. The error text says that the CUDA driver version is insufficient. Another failure is a stale library after a base-image update.
 
-What it looks like above. `torch.cuda.is_available()` returns `False`, or PyTorch raises a CUDA initialization error at start.
+**What it looks like above.** `torch.cuda.is_available()` returns `False`, or PyTorch raises a CUDA initialization error at start.
 
 #### Layer 5: container runtime, NVIDIA container toolkit and CDI
 
-What it does. The container runtime starts the container. The NVIDIA container toolkit adds the GPU device files and driver libraries to the container when it starts. The CDI file is a list of those devices. It is written at `/var/run/cdi/nvidia.yaml`. Each device has a name such as `nvidia.com/gpu=0`, and `nvidia.com/gpu=all` means every GPU on the node.
+**What it does.** The container runtime starts the container. The NVIDIA container toolkit adds the GPU device files and driver libraries to the container when it starts. The CDI file is a list of those devices. It is written at `/var/run/cdi/nvidia.yaml`. Each device has a name such as `nvidia.com/gpu=0`, and `nvidia.com/gpu=all` means every GPU on the node.
 
-The proof commands. `nvidia-ctk cdi list` should list the device names. `ls -l /var/run/cdi/nvidia.yaml` should show the file. On the node, `sudo crictl inspect` on the container shows a `devices` list in its output.
+**The proof commands.** `nvidia-ctk cdi list` should list the device names. `ls -l /var/run/cdi/nvidia.yaml` should show the file. On the node, `sudo crictl inspect` on the container shows a `devices` list in its output.
 
-The typical failure. The CDI file is stale, because the GPUs or the driver changed after it was written. Or the toolkit wrote its settings to the wrong containerd config path. Either way, the devices list in `crictl inspect` is empty.
+**The typical failure.** The CDI file is stale, because the GPUs or the driver changed after it was written. Or the toolkit wrote its settings to the wrong containerd config path. Either way, the devices list in `crictl inspect` is empty.
 
-What it looks like above. The pod is Running, but PyTorch fails with `CUDA_ERROR_NO_DEVICE`. `nvidia-smi` is not found inside the container. A container start event may show a hook error such as `no such device`.
+**What it looks like above.** The pod is Running, but PyTorch fails with `CUDA_ERROR_NO_DEVICE`. `nvidia-smi` is not found inside the container. A container start event may show a hook error such as `no such device`.
 
 #### Layer 6: Kubernetes device plugin
 
-What it does. The NVIDIA device plugin finds the healthy GPUs with NVML, the NVIDIA management library. It registers with the kubelet over a gRPC socket. Then it advertises the GPUs as the extended resource `nvidia.com/gpu`. When a pod is started, the kubelet calls the plugin's Allocate step to pick the device for that pod.
+**What it does.** The NVIDIA device plugin finds the healthy GPUs with NVML, the NVIDIA management library. It registers with the kubelet over a gRPC socket. Then it advertises the GPUs as the extended resource `nvidia.com/gpu`. When a pod is started, the kubelet calls the plugin's Allocate step to pick the device for that pod.
 
-The proof command. Check the plugin pod's logs, which run as part of the device plugin DaemonSet in the GPU Operator namespace. Use `kubectl logs <nvidia-device-plugin-daemonset pod>`, and add `--previous` after a crash. Then check the node with `kubectl describe node <node>`.
+**The proof command.** Check the plugin pod's logs, which run as part of the device plugin DaemonSet in the GPU Operator namespace. Use `kubectl logs <nvidia-device-plugin-daemonset pod>`, and add `--previous` after a crash. Then check the node with `kubectl describe node <node>`.
 
-The typical failure. The plugin crashes in a back-off loop. Or the plugin cannot reach the kubelet socket because of a wrong path or a security label. A plugin started without fail-on-init-error can also advertise zero GPUs with no error at all.
+**The typical failure.** The plugin crashes in a back-off loop. Or the plugin cannot reach the kubelet socket because of a wrong path or a security label. A plugin started without fail-on-init-error can also advertise zero GPUs with no error at all.
 
-What it looks like above. Capacity still shows 8, but allocatable is missing or zero. The scheduler then reports `Insufficient nvidia.com/gpu`.
+**What it looks like above.** Capacity still shows 8, but allocatable is missing or zero. The scheduler then reports `Insufficient nvidia.com/gpu`.
 
 #### Layer 7: node allocatable
 
-What it does. Kubernetes keeps three numbers for `nvidia.com/gpu` on each node. Capacity is the number the plugin registered. Allocatable is the number that is healthy and free to hand out. The "allocated resources" section shows the sum that running pods have requested.
+**What it does.** Kubernetes keeps three numbers for `nvidia.com/gpu` on each node. Capacity is the number the plugin registered. Allocatable is the number that is healthy and free to hand out. The "allocated resources" section shows the sum that running pods have requested.
 
-The proof command. `kubectl describe node <node>`, then read the three sections together. For a node with 8 GPUs and 6 used by pods, the result reads capacity 8, allocatable 8, and allocated 6.
+**The proof command.** `kubectl describe node <node>`, then read the three sections together. For a node with 8 GPUs and 6 used by pods, the result reads capacity 8, allocatable 8, and allocated 6.
 
-The typical failure. Capacity is 8 with no allocatable line. This means the plugin registered earlier and then lost its registration. Allocatable 5 with capacity 8 means three GPUs are marked unhealthy.
+**The typical failure.** Capacity is 8 with no allocatable line. This means the plugin registered earlier and then lost its registration. Allocatable 5 with capacity 8 means three GPUs are marked unhealthy.
 
-What it looks like above. The scheduler reports `Insufficient nvidia.com/gpu` on this node, even though the physical card count is higher.
+**What it looks like above.** The scheduler reports `Insufficient nvidia.com/gpu` on this node, even though the physical card count is higher.
 
 #### Layer 8: scheduler
 
-What it does. The scheduler picks a node for each pending pod. For a GPU request, it counts the requested `nvidia.com/gpu` units against allocatable minus what other pods have requested. It does not look at GPU utilization. It also checks taints, node labels, affinity and resource fit.
+**What it does.** The scheduler picks a node for each pending pod. For a GPU request, it counts the requested `nvidia.com/gpu` units against allocatable minus what other pods have requested. It does not look at GPU utilization. It also checks taints, node labels, affinity and resource fit.
 
-The proof command. `kubectl describe pod <pod>`. Read the FailedScheduling event. It shows a count for each reason, such as `Insufficient nvidia.com/gpu`, `untolerated taint` and `didn't match Pod's node affinity/selector`. The counts add up to the number of nodes.
+**The proof command.** `kubectl describe pod <pod>`. Read the FailedScheduling event. It shows a count for each reason, such as `Insufficient nvidia.com/gpu`, `untolerated taint` and `didn't match Pod's node affinity/selector`. The counts add up to the number of nodes.
 
-The typical failure. The pool really is full. Or nodes carry a taint the pod does not tolerate. Or the pod asks for labels that no node has.
+**The typical failure.** The pool really is full. Or nodes carry a taint the pod does not tolerate. Or the pod asks for labels that no node has.
 
-What it looks like above. The pod is Pending. Nothing runs. The pod has no node name in its status.
+**What it looks like above.** The pod is Pending. Nothing runs. The pod has no node name in its status.
 
 #### Layer 9: kubelet device allocation
 
-What it does. The kubelet is the agent that runs on each node. When the scheduler binds a GPU pod to the node, the kubelet asks the device plugin for the device to use. The plugin then returns the device details that the container runtime needs.
+**What it does.** The kubelet is the agent that runs on each node. When the scheduler binds a GPU pod to the node, the kubelet asks the device plugin for the device to use. The plugin then returns the device details that the container runtime needs.
 
-The proof command. Check the kubelet logs on the node for device allocation and registration messages. On a systemd host this is usually `journalctl -u kubelet` (not verified on a GPU host for this chapter). Then check the pod with `kubectl describe pod <pod>` for a sandbox or hook error.
+**The proof command.** Check the kubelet logs on the node for device allocation and registration messages. On a systemd host this is usually `journalctl -u kubelet` (not verified on a GPU host for this chapter). Then check the pod with `kubectl describe pod <pod>` for a sandbox or hook error.
 
-The typical failure. The kubelet cannot reach the plugin's socket. The request times out with `context deadline exceeded`. The pod then stays in an error or start state.
+**The typical failure.** The kubelet cannot reach the plugin's socket. The request times out with `context deadline exceeded`. The pod then stays in an error or start state.
 
-What it looks like above. The pod starts with an event that names the device plugin or a failed hook. The pod does not run its entrypoint.
+**What it looks like above.** The pod starts with an event that names the device plugin or a failed hook. The pod does not run its entrypoint.
 
 #### Layer 10: the container sees `/dev/nvidia*` and `NVIDIA_VISIBLE_DEVICES`
 
-What it does. Inside the running container, the device files and the environment variable must be in place. `/dev/nvidia0` and the control files must exist. The environment variable `NVIDIA_VISIBLE_DEVICES` tells the toolkit which GPUs to expose. A value of `none` hides every GPU.
+**What it does.** Inside the running container, the device files and the environment variable must be in place. `/dev/nvidia0` and the control files must exist. The environment variable `NVIDIA_VISIBLE_DEVICES` tells the toolkit which GPUs to expose. A value of `none` hides every GPU.
 
-The proof commands. Run these inside the pod:
+**The proof commands.** Run these inside the pod:
 
 ```bash
 kubectl exec <pod> -- ls -l /dev/nvidia*
@@ -162,19 +162,19 @@ kubectl exec <pod> -- nvidia-smi -L
 kubectl exec <pod> -- env | grep NVIDIA_VISIBLE_DEVICES
 ```
 
-The typical failure. The device files are missing, the variable is unset, or the variable is `none`. The CDI or runtime settings from layer 5 are the usual cause.
+**The typical failure.** The device files are missing, the variable is unset, or the variable is `none`. The CDI or runtime settings from layer 5 are the usual cause.
 
-What it looks like above. PyTorch cannot find a CUDA device, or `nvidia-smi` is not found in the container.
+**What it looks like above.** PyTorch cannot find a CUDA device, or `nvidia-smi` is not found in the container.
 
 #### Layer 11: application, CUDA and NCCL
 
-What it does. The application calls CUDA to run work on the GPU. In a multi-GPU job, NCCL moves data between GPUs over NVLink, PCIe or the network.
+**What it does.** The application calls CUDA to run work on the GPU. In a multi-GPU job, NCCL moves data between GPUs over NVLink, PCIe or the network.
 
-The proof commands. Inside the application, `torch.cuda.is_available()` should return `True`, and `torch.cuda.device_count()` should show the expected count. For a multi-GPU job, the NCCL debug log shows which transport each GPU uses.
+**The proof commands.** Inside the application, `torch.cuda.is_available()` should return `True`, and `torch.cuda.device_count()` should show the expected count. For a multi-GPU job, the NCCL debug log shows which transport each GPU uses.
 
-The typical failure. A slow path is used, such as `SYS` or `PIX` between GPUs. Or a process hangs in a collective call because one rank stopped. Or the data loader is too slow.
+**The typical failure.** A slow path is used, such as `SYS` or `PIX` between GPUs. Or a process hangs in a collective call because one rank stopped. Or the data loader is too slow.
 
-What it looks like above. The job is slow, or it hangs with the step counter stuck. GPU utilization may still look high, which is misleading.
+**What it looks like above.** The job is slow, or it hangs with the step counter stuck. GPU utilization may still look high, which is misleading.
 
 ### 2. Decision tree A: a GPU node is missing GPUs
 
@@ -395,37 +395,37 @@ Compare the slow node with a healthy peer. Run the same throttle, topology and p
 ### Checkpoint questions (part 6.22, chain and decision trees)
 
 <details>
-<summary>**1. A node shows 8 cards in `lspci` but only 7 GPUs in `nvidia-smi -L`. Which layer do you suspect first?**</summary>
+<summary>1. A node shows 8 cards in `lspci` but only 7 GPUs in `nvidia-smi -L`. Which layer do you suspect first?</summary>
 
 The driver layer. The card is on the PCIe bus, so the hardware is present. The driver failed to start one device. Check the kernel log for `RmInitAdapter failed` and for Xid lines that name that bus address.
 </details>
 
 <details>
-<summary>**3. What does the Capacity value of `nvidia.com/gpu` prove, and what does it not prove?**</summary>
+<summary>2. What does the Capacity value of `nvidia.com/gpu` prove, and what does it not prove?</summary>
 
 Capacity is the number of devices the plugin registered. It does not prove that the plugin is still running, that every card is healthy, or that any GPU is free.
 </details>
 
 <details>
-<summary>**6. Why does a stale `nvidia` kernel module after a driver upgrade cause a node to show zero allocatable GPUs?**</summary>
+<summary>3. Why does a stale `nvidia` kernel module after a driver upgrade cause a node to show zero allocatable GPUs?</summary>
 
 The newer user-space driver does not match the old kernel module. The log shows `NVRM: API mismatch`. The driver then cannot start, so the device plugin reports `Driver Not Loaded` and advertises no GPUs. The fix is a drain and a reboot, not a plugin restart.
 </details>
 
 <details>
-<summary>**12. A pod is Pending with 4 `Insufficient nvidia.com/gpu` and 6 `untolerated taint` clauses on a 12-node cluster. What do you do first?**</summary>
+<summary>4. A pod is Pending with 4 `Insufficient nvidia.com/gpu` and 6 `untolerated taint` clauses on a 12-node cluster. What do you do first?</summary>
 
 Read the clauses as counts. The 4 nodes are full, and the 6 nodes are reserved by a taint. Check the allocated GPUs on the four nodes, and check the taint on the six. Do not scale the GPU pool before you know which clause blocks the pod.
 </details>
 
 <details>
-<summary>**13. A pod is Running, and `nvidia-smi` is not found inside it. What is your first check?**</summary>
+<summary>5. A pod is Running, and `nvidia-smi` is not found inside it. What is your first check?</summary>
 
 Check `/dev/nvidia*` and `NVIDIA_VISIBLE_DEVICES` inside the container with `kubectl exec`. If the device files are missing, the toolkit did not inject the GPU into the container. Then check the node's runtime and CDI settings.
 </details>
 
 <details>
-<summary>**19. In a missing-GPU incident, why should you not restart the device plugin first?**</summary>
+<summary>6. In a missing-GPU incident, why should you not restart the device plugin first?</summary>
 
 A restart erases the logs and the pod state that show which layer broke. The fault may be in the kernel log or the hardware. Save the evidence from the bottom up first, then decide on the fix.
 </details>
@@ -434,7 +434,18 @@ A restart erases the logs and the pod state that show which layer broke. The fau
 
 In simple words, this section gives you a checklist you can run in about ten minutes. The checklist only reads state. It does not restart anything, change settings or cancel jobs. Run it on the node first, and run the kubectl part from a machine that has cluster access.
 
-The checklist below is read-only. Run each command in order on the node, and run the kubectl command from a machine that has cluster access. The first three show the hardware and the driver (`lspci -Dnn | grep -i nvidia`, `nvidia-smi -L`, `lsmod | grep -E '^nvidia'`). Then read the Xid lines (`journalctl -k | grep -iE 'nvrm|xid'`), persistence mode, the services (`systemctl is-active nvidia-persistenced nvidia-fabricmanager containerd kubelet`), the device files (`ls -l /dev/nvidia*`), the topology (`nvidia-smi topo -m`), the CDI file (`ls -l /var/run/cdi/nvidia.yaml`) and last the Kubernetes view (`kubectl describe node NODE`). Some commands need root.
+The checklist below is read-only. Run the node commands in order on the node, and run the kubectl command from a machine that has cluster access. Some commands need root.
+
+1. Cards on the PCIe bus: `lspci -Dnn | grep -i nvidia`
+2. GPUs the driver sees: `nvidia-smi -L`
+3. Loaded modules: `lsmod | grep -E '^nvidia'`
+4. Xid lines in the kernel log: `journalctl -k | grep -iE 'nvrm|xid'`
+5. Persistence mode: `nvidia-smi --query-gpu=index,persistence_mode --format=csv`
+6. Services: `systemctl is-active nvidia-persistenced nvidia-fabricmanager containerd kubelet`
+7. Device files: `ls -l /dev/nvidia*`
+8. Topology: `nvidia-smi topo -m`
+9. CDI file: `ls -l /var/run/cdi/nvidia.yaml`
+10. The Kubernetes view: `kubectl describe node NODE`
 
 The cheat sheet below maps a symptom to the first command and the likely cause.
 
@@ -539,25 +550,25 @@ In simple words, these are the failures that cause the most trouble in the end-t
 ### Checkpoint questions (part 6.22, triage, Slurm and communication)
 
 <details>
-<summary>**1. Why is Xid 79 a tier 3 code, and what is the first action?**</summary>
+<summary>1. Why is Xid 79 a tier 3 code, and what is the first action?</summary>
 
 Xid 79 means the GPU fell off the PCIe bus. The card cannot be trusted while it is missing, and jobs on it fail. The first action is to cordon and drain the node, then try a PCIe remove and rescan. Run `dcgmi diag -r 3` before the node returns to service.
 </details>
 
 <details>
-<summary>**8. What does `sinfo -R` show, and where do you look next?**</summary>
+<summary>2. What does `sinfo -R` show, and where do you look next?</summary>
 
 It lists drain reasons for nodes. Take the reason text and match it to the right tree. A GPU health reason points to the hardware and driver checks. A configuration reason points to the `slurm.conf` values.
 </details>
 
 <details>
-<summary>**10. An `srun --container-image` job reports `no devices found`, but the host shows GPUs. What do you check?**</summary>
+<summary>3. An `srun --container-image` job reports `no devices found`, but the host shows GPUs. What do you check?</summary>
 
 Check whether `NVIDIA_VISIBLE_DEVICES` is set inside the container. If it is unset, the NVIDIA hook was not installed in the container runtime on that node. Check the hook directory, then fix the image or node setup.
 </details>
 
 <details>
-<summary>**13. Why cordon the node before you debug a missing GPU?**</summary>
+<summary>4. Why cordon the node before you debug a missing GPU?</summary>
 
 A cordon stops new pods from landing on the node. It keeps the fault from spreading to more jobs while you work. A cordon does not touch running pods, so pair it with a drain when the fault is serious.
 </details>

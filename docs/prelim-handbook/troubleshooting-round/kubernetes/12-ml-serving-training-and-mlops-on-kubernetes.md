@@ -26,15 +26,15 @@ In simple words, a vLLM pod is a web server that holds a very large model in GPU
 
 Some terms come up often.
 
-- LLM. A large language model. It is a file, or a set of files, of learned numbers called weights.
-- Inference. Using a trained model to answer a request. This is different from training, which changes the weights.
+- **LLM.** A large language model. It is a file, or a set of files, of learned numbers called weights.
+- **Inference.** Using a trained model to answer a request. This is different from training, which changes the weights.
 - vLLM. An open-source inference server for LLMs. It exposes an HTTP API that follows the OpenAI style, so clients can talk to it with common libraries.
-- Tensor parallelism. Splitting each layer of one model across several GPUs, so a model too big for one card can still run. All the GPUs work on every request together.
-- KV cache. Short for key-value cache. While a model writes an answer, it keeps notes about every earlier token, so it does not recompute them. These notes live in GPU memory and grow with the length of each conversation and the number of conversations at once.
-- Token. A small piece of text, often a word or part of a word. Models read and write tokens.
-- Context length. The most tokens, input plus output, that one request may use.
-- Shared memory. A RAM-backed area at `/dev/shm` that processes inside a container use to pass data to each other quickly.
-- Hugging Face. A public site that hosts model files. Many models are downloaded from there by name.
+- **Tensor parallelism.** Splitting each layer of one model across several GPUs, so a model too big for one card can still run. All the GPUs work on every request together.
+- **KV cache.** Short for key-value cache. While a model writes an answer, it keeps notes about every earlier token, so it does not recompute them. These notes live in GPU memory and grow with the length of each conversation and the number of conversations at once.
+- **Token.** A small piece of text, often a word or part of a word. Models read and write tokens.
+- **Context length.** The most tokens, input plus output, that one request may use.
+- **Shared memory.** A RAM-backed area at `/dev/shm` that processes inside a container use to pass data to each other quickly.
+- **Hugging Face.** A public site that hosts model files. Many models are downloaded from there by name.
 
 A tiny example makes the memory story clear. Say one GPU has 80 GB. The model weights take 16 GB. vLLM is told it may use 90 percent of the card, which is 72 GB. After loading the weights and leaving room for temporary work, most of the remaining space becomes KV cache. That cache decides how many conversations the pod can serve at once. When it is full, new requests wait in a queue. So a vLLM GPU that shows 90 percent memory used is healthy. It is a sign the cache is allocated, not a leak.
 
@@ -101,7 +101,7 @@ spec:
           sizeLimit: 16Gi
 ```
 
-Walk through the pieces.
+Walk through the pieces of the manifest:
 
 - The GPU request is under `limits` as `nvidia.com/gpu`. For extended resources like this, the request must equal the limit, so setting only the limit is enough. The number must match the tensor parallel size, or the server will start with the wrong picture of the hardware.
 - The `Recreate` strategy is a deliberate choice for a single replica on a small GPU pool. A rolling update would start the new pod before the old one stops, and the new pod would sit Pending because the GPUs are still taken. Many teams use `maxSurge: 0` with `maxUnavailable: 1` for the same reason. If you have spare GPUs, a normal rolling update is fine.
@@ -186,7 +186,7 @@ Also set `terminationGracePeriodSeconds` long enough for in-flight generations t
 
 ### 6. OOM and KV-cache errors
 
-"Out of memory" means different things here, and you must tell them apart.
+"Out of memory" means four different things here, and you must tell them apart.
 
 - Container OOM kill. The pod's last state shows `OOMKilled` and exit code 137. This is host RAM, not GPU memory. Common causes are a memory-backed `/dev/shm` bigger than the limit leaves room for, loading weights through host RAM on a small memory limit, or too many worker processes.
 - CUDA out of memory at startup. The log says `CUDA out of memory` while loading or while profiling. The GPU is too small for the weights plus the utilization fraction, or another process already holds GPU memory. Lower the utilization, use a smaller or quantized model, raise the tensor parallel size, or check for a leftover process with `nvidia-smi`.
@@ -245,25 +245,25 @@ Pair these with the GPU side from the DCGM exporter: GPU utilization, memory use
 ### Checkpoint questions (part 5.28)
 
 <details>
-<summary>**1. A vLLM pod restarts every four minutes and never becomes Ready. The log shows weights still loading when it is killed. What do you change?**</summary>
+<summary>1. A vLLM pod restarts every four minutes and never becomes Ready. The log shows weights still loading when it is killed. What do you change?</summary>
 
 Add a startup probe with a long total budget, sized from a measured cold start, so liveness and readiness probes stay off until loading ends. The pod is being killed by its own health checks, not by the model. Also consider a cache volume so later restarts load faster.
 </details>
 
 <details>
-<summary>**2. Why does a multi-GPU vLLM pod crash with a shared memory error even though the node has plenty of RAM?**</summary>
+<summary>2. Why does a multi-GPU vLLM pod crash with a shared memory error even though the node has plenty of RAM?</summary>
 
 The container gets a small default `/dev/shm`, often 64 MB, no matter how much RAM the node has. Mount an `emptyDir` with `medium: Memory` at `/dev/shm` and make sure the container memory limit has room for it.
 </details>
 
 <details>
-<summary>**4. Name two different things that "out of memory" can mean for this pod and how you tell them apart.**</summary>
+<summary>3. Name two different things that "out of memory" can mean for this pod and how you tell them apart.</summary>
 
 A container OOM kill is host RAM and shows `OOMKilled` with exit code 137 in the container state. A CUDA out of memory is GPU memory and shows in the application log at load or profile time. The first is fixed with memory limits or volume size, the second with model size, utilization or GPU count.
 </details>
 
 <details>
-<summary>**8. The server refuses to start and complains about the maximum model length and the cache. What is the usual fix?**</summary>
+<summary>4. The server refuses to start and complains about the maximum model length and the cache. What is the usual fix?</summary>
 
 Set a smaller `--max-model-len` that matches your real traffic, or give the cache more room with a higher memory utilization or more GPUs. One full-length request must fit in the cache for the server to start.
 </details>
@@ -278,10 +278,10 @@ Set a smaller `--max-model-len` that matches your real traffic, or give the cach
 
 In simple words, KServe lets you declare "serve this model" as one Kubernetes object, and it builds the Deployment, Service, autoscaling and traffic routing for you. Think of vLLM as the engine and KServe as the car around it.
 
-- InferenceService. The KServe custom resource. You name a model format, a storage location and resources.
-- Knative. A layer that can scale a service down to zero pods when idle and up when requests arrive. KServe can use it, which is often called serverless mode.
-- Raw deployment mode. KServe creates plain Deployments and Services and uses the normal HorizontalPodAutoscaler, with no Knative. The exact mode names differ by version, so verify with the KServe docs.
-- Triton. NVIDIA's general model server. NIM is NVIDIA's packaged inference container for specific models. Both are just containers you run, alone or behind KServe.
+- **InferenceService.** The KServe custom resource. You name a model format, a storage location and resources.
+- **Knative.** A layer that can scale a service down to zero pods when idle and up when requests arrive. KServe can use it, which is often called serverless mode.
+- **Raw deployment mode.** KServe creates plain Deployments and Services and uses the normal HorizontalPodAutoscaler, with no Knative. The exact mode names differ by version, so verify with the KServe docs.
+- **Triton.** NVIDIA's general model server. NIM is NVIDIA's packaged inference container for specific models. Both are just containers you run, alone or behind KServe.
 
 ### Key facts and commands
 
@@ -310,13 +310,13 @@ Scale-to-zero saves GPUs but means a cold start of minutes for an LLM. For large
 ### Checkpoint questions (part 5.29)
 
 <details>
-<summary>**9. Why is scale-to-zero risky for a large LLM?**</summary>
+<summary>1. Why is scale-to-zero risky for a large LLM?</summary>
 
 A cold start loads gigabytes of weights, which can take minutes. Requests during that time time out. Keep a minimum of one replica, or use raw deployment mode.
 </details>
 
 <details>
-<summary>**10. An InferenceService is not Ready. Where do you look first?**</summary>
+<summary>2. An InferenceService is not Ready. Where do you look first?</summary>
 
 `kubectl describe inferenceservice` for the reason, then the `storage-initializer` logs for download or permission errors, then the predictor pod events.
 </details>
@@ -331,10 +331,10 @@ A cold start loads gigabytes of weights, which can take minutes. Requests during
 
 Kubeflow is a set of separate tools on Kubernetes for the machine learning workflow. You will rarely meet all of it. Know what each piece is and where it breaks.
 
-- Notebooks. Per-user Jupyter servers, each a pod, often with a GPU and a PVC for the home directory.
-- Pipelines. Multi-step workflows. Each step runs as its own pod, and a metadata store and an artifact store track runs.
-- Training Operator. Custom resources such as `PyTorchJob`, which create the worker pods of a distributed training run and set up the environment for them. Newer Kubeflow releases introduce a successor called Trainer. Verify which one your cluster runs.
-- Katib. Hyperparameter tuning. An Experiment launches many trial jobs with different settings.
+- **Notebooks.** Per-user Jupyter servers, each a pod, often with a GPU and a PVC for the home directory.
+- **Pipelines.** Multi-step workflows. Each step runs as its own pod, and a metadata store and an artifact store track runs.
+- **Training Operator.** Custom resources such as `PyTorchJob`, which create the worker pods of a distributed training run and set up the environment for them. Newer Kubeflow releases introduce a successor called Trainer. Verify which one your cluster runs.
+- **Katib.** Hyperparameter tuning. An Experiment launches many trial jobs with different settings.
 
 ### Key commands
 
@@ -360,7 +360,7 @@ A PyTorchJob has replica specs for a master and workers. All pods must start for
 ### Checkpoint questions (part 5.30)
 
 <details>
-<summary>**11. Three of four PyTorchJob workers run and one is Pending. Training makes no progress. Why?**</summary>
+<summary>1. Three of four PyTorchJob workers run and one is Pending. Training makes no progress. Why?</summary>
 
 Distributed training waits for every worker. The Pending pod needs a GPU or other resource that is missing. Fix capacity, or use gang scheduling so no pod starts until all can.
 </details>
@@ -375,10 +375,10 @@ Distributed training waits for every worker. The Pending pod needs a GPU or othe
 
 MLflow records experiments and stores models. It has three parts, and each is a place to fail.
 
-- Tracking server. A web service that receives runs, parameters and metrics. It is a normal Deployment and Service.
-- Backend store. A database, usually PostgreSQL, holding run and registry metadata.
-- Artifact store. Object storage such as S3 or a bucket, holding model files and plots.
-- Model registry. Named, versioned models with stages or aliases, kept in the backend database.
+- **Tracking server.** A web service that receives runs, parameters and metrics. It is a normal Deployment and Service.
+- **Backend store.** A database, usually PostgreSQL, holding run and registry metadata.
+- **Artifact store.** Object storage such as S3 or a bucket, holding model files and plots.
+- **Model registry.** Named, versioned models with stages or aliases, kept in the backend database.
 
 The server is started with `mlflow server`, a backend store URI and an artifact root. Verify the exact flags with `mlflow server --help`.
 
@@ -396,7 +396,7 @@ Clients can either write artifacts straight to the bucket, which needs credentia
 ### Checkpoint questions (part 5.31)
 
 <details>
-<summary>**12. Metrics appear in MLflow but model files are missing. What do you check?**</summary>
+<summary>1. Metrics appear in MLflow but model files are missing. What do you check?</summary>
 
 The artifact store path. The metadata goes to the database through the server, but files go to the bucket. Check the client's bucket credentials or use the server's artifact proxy mode.
 </details>
@@ -411,10 +411,10 @@ The artifact store path. The metadata goes to the database through the server, b
 
 Whole GPUs are often wasted. A notebook may use 5 percent of a card. Sharing and scheduling products fix this. Know the four sharing methods.
 
-- MIG. Hardware slices on supported cards, with real memory and fault isolation. Slices are fixed sizes.
-- Time-slicing. The device plugin advertises one GPU as several. Pods take turns. No memory isolation, so one pod can starve the rest.
-- MPS. NVIDIA Multi-Process Service lets processes share a GPU at the same time, with optional limits.
-- Fractional GPUs. Run:ai offers a share of one GPU for a workload. Verify how your version enforces the memory share.
+- **MIG.** Hardware slices on supported cards, with real memory and fault isolation. Slices are fixed sizes.
+- **Time-slicing.** The device plugin advertises one GPU as several. Pods take turns. No memory isolation, so one pod can starve the rest.
+- **MPS.** NVIDIA Multi-Process Service lets processes share a GPU at the same time, with optional limits.
+- **Fractional GPUs.** Run:ai offers a share of one GPU for a workload. Verify how your version enforces the memory share.
 
 Run:ai adds projects with guaranteed quotas, borrowing of idle GPUs by other projects, and reclaiming when the owner returns. Its scheduler is NVIDIA's open-source KAI scheduler, as far as this chapter knows, so verify. Kueue and Volcano solve a similar queueing problem as open-source tools: Kueue admits whole jobs against quotas, Volcano gang-schedules groups of pods. Learn the idea once, quota plus queue plus fairness, and you can read any of them.
 
@@ -441,7 +441,7 @@ Read the Pending reason. If the pod has no scheduling events at all, an admissio
 ### Checkpoint questions (part 5.32)
 
 <details>
-<summary>**13. Why would a job wait while nodes show free GPUs?**</summary>
+<summary>1. Why would a job wait while nodes show free GPUs?</summary>
 
 An admission or quota layer may hold it. The project may be over its quota, or the free GPUs may be the wrong shape, such as a different MIG profile. Read the queue object message before adding nodes.
 </details>
@@ -452,10 +452,10 @@ An admission or quota layer may hold it. The project may be over its quota, or t
 
 ML is mostly large files: models, datasets and checkpoints. Storage problems show as slow starts and strange stalls, rarely as clear errors.
 
-- PVC for models. Use ReadWriteMany or ReadOnlyMany so many serving pods share one copy, if your storage class supports it. Verify the access modes of your class.
-- Datasets. Training reads many files. A shared or parallel filesystem handles that, while object storage needs a cache or a local copy.
-- Local cache. Fast node disks, kept as a cache, avoid repeated downloads.
-- Huge images. Images with CUDA and frameworks reach many gigabytes. The first pull on a node takes minutes and counts against the startup budget.
+- **PVC for models.** Use ReadWriteMany or ReadOnlyMany so many serving pods share one copy, if your storage class supports it. Verify the access modes of your class.
+- **Datasets.** Training reads many files. A shared or parallel filesystem handles that, while object storage needs a cache or a local copy.
+- **Local cache.** Fast node disks, kept as a cache, avoid repeated downloads.
+- **Huge images.** Images with CUDA and frameworks reach many gigabytes. The first pull on a node takes minutes and counts against the startup budget.
 
 ```bash
 kubectl get pvc -A
@@ -479,7 +479,7 @@ Reduce pull time by pre-pulling images to GPU nodes, using one shared base image
 ### Checkpoint questions (part 5.33)
 
 <details>
-<summary>**14. A new GPU node joins and the first inference pod takes eight minutes to start. Why?**</summary>
+<summary>1. A new GPU node joins and the first inference pod takes eight minutes to start. Why?</summary>
 
 The node has no copy of the large image and possibly an empty model cache. Pre-pull the image, and keep the model on a shared volume.
 </details>

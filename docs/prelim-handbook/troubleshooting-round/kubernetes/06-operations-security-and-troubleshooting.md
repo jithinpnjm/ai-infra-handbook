@@ -16,19 +16,19 @@ A Kubernetes platform does not end when the first workload runs. Someone has to 
 
 ![Node lifecycle: cordon, drain, replace](/img/tr/k8s-06/06-node-lifecycle.jpg)
 
-*Figure 5.19.2. Node lifecycle from provision to uncordon or replace, how drain works and what blocks it.*
+*Figure 5.19.1. Node lifecycle from provision to uncordon or replace, how drain works and what blocks it.*
 
 #### Basics before you start
 
 In simple words, a node is one machine in the cluster. It can be a virtual machine or a bare-metal server. The kubelet is the agent on each node. It starts containers and reports back to the control plane. Node lifecycle is the path a node follows, from a bare machine to a machine that takes work, and then to repair or removal.
 
-- Node. A machine that runs pods. A GPU node has one or more GPUs attached.
-- Cordon. A mark that tells the scheduler to place no new pods on a node. Pods already on the node keep running.
-- Drain. Cordons the node, then asks each pod to leave through the eviction API.
-- Uncordon. Removes the cordon so the node takes new pods again.
-- Taint. A mark on a node that keeps pods away unless they tolerate it.
+- **Node.** A machine that runs pods. A GPU node has one or more GPUs attached.
+- **Cordon.** A mark that tells the scheduler to place no new pods on a node. Pods already on the node keep running.
+- **Drain.** Cordons the node, then asks each pod to leave through the eviction API.
+- **Uncordon.** Removes the cordon so the node takes new pods again.
+- **Taint.** A mark on a node that keeps pods away unless they tolerate it.
 - PodDisruptionBudget (PDB). A rule that sets how many replicas of an app may be down at once.
-- Golden image. A tested machine image that every node in a pool starts from.
+- **Golden image.** A tested machine image that every node in a pool starts from.
 
 A tiny example: before you reboot `gpu-node-17`, you cordon it so no new job lands there. Then you drain it so the running pods move elsewhere. After the reboot and the checks, you uncordon it.
 
@@ -48,17 +48,32 @@ kubectl uncordon gpu-node-17                        # after validation
 
 The drain uses the Eviction API, so it respects PDBs and blocks when a budget forbids the eviction. It honours `terminationGracePeriodSeconds`, which is the time a pod gets to shut down cleanly. It skips DaemonSet pods when you pass the flag. It refuses unmanaged pods without `--force`, and it refuses pods with local storage without `--delete-emptydir-data`. Each refusal prevents the silent deletion of data or of a workload that nobody will restart.
 
-Training jobs need more care than web workloads. A web pod is replaced in a second, but a training job may have run for days. First ask the job to checkpoint (write its progress to storage) through a signal or an annotation. Drain only after the checkpoint completes. Then let the operator restart the job elsewhere from that checkpoint. The job loses only the work since its last checkpoint, so checkpoint frequency is a business decision as well as a technical one. Sequence drains by rack or failure domain, keep capacity headroom, and never drain more than a set percentage of a pool at once. Node maintenance operators, cluster-autoscaler hooks or Cluster API rolling updates can automate this. For evictions that follow toleration seconds, use `NoExecute` taint-based maintenance, for example `node.example.com/maintenance:NoExecute`.
+Training jobs need more care than web workloads. A web pod is replaced in a second, but a training job may have run for days. The safe sequence is:
 
-Drains fail in predictable ways. A PDB blocks the eviction, so you adjust the budget or scale up first. Pods with finalizers (hold-back markers that a controller must clear) hang. `Terminating` pods stick when a volume will not unmount, which the node troubleshooting part of this chapter covers. StatefulSet pods need their volumes detached first. Long checkpoints exceed the timeout, and DaemonSet-only nodes still need attention. For a stuck drain, read the output, because it names the blocker. Classify the blocker as a PDB, a finalizer, a stuck volume or a bare pod. Fix the cause and run the drain again. Do not add `--force` or delete the pod by hand before you know why it is stuck. It may hold a lock or a checkpoint that you need.
+1. Ask the job to checkpoint (write its progress to storage) through a signal or an annotation.
+2. Drain only after the checkpoint completes.
+3. Let the operator restart the job elsewhere from that checkpoint.
 
-### 3. Common mistakes
+The job loses only the work since its last checkpoint, so checkpoint frequency is a business decision as well as a technical one. Sequence drains by rack or failure domain, keep capacity headroom, and never drain more than a set percentage of a pool at once. Node maintenance operators, cluster-autoscaler hooks or Cluster API rolling updates can automate this. For evictions that follow toleration seconds, use `NoExecute` taint-based maintenance, for example `node.example.com/maintenance:NoExecute`.
+
+Drains fail in predictable ways:
+
+- **A PDB blocks the eviction.** Adjust the budget, or scale up first.
+- **Pods with finalizers hang.** A finalizer is a hold-back marker that a controller must clear.
+- **`Terminating` pods stick** when a volume will not unmount. The node troubleshooting part of this chapter covers this.
+- **StatefulSet pods** need their volumes detached first.
+- **Long checkpoints** exceed the timeout.
+- **DaemonSet-only nodes** still need attention.
+
+For a stuck drain, read the output, because it names the blocker. Classify it as a PDB, a finalizer, a stuck volume or a bare pod. Fix the cause and run the drain again. Do not add `--force` or delete the pod by hand before you know why it is stuck. It may hold a lock or a checkpoint that you need.
+
+### 2. Common mistakes
 
 #### Basics before you start
 
 In simple words, these are the habits that cause most problems in this area. Each one looks harmless on day one, and each one costs time later. Use the list as a checklist when you review a change.
 
-A tiny example: a pod with a missing readiness probe is marked Ready too early, so traffic reaches it before the app can answer. A check of the probe in review would have caught it.
+A tiny example: a team drains six GPU nodes at once during patching. The PDBs allow it, but there is no spare capacity, so the evicted jobs sit Pending until the nodes come back.
 
 - Self-managed Kubernetes without staff for upgrades, etcd, certificates and patching. The opposite mistake is a managed service when you need features the provider does not expose.
 - One giant cluster with no isolation, or dozens of tiny clusters with no fleet management.
@@ -86,7 +101,7 @@ In simple words, these are the failures seen most often in this section. Each it
 ### Checkpoint questions
 
 <details>
-<summary>5. What is the difference between `kubectl cordon` and `kubectl drain`, and which flags are typical?</summary>
+<summary>1. What is the difference between `kubectl cordon` and `kubectl drain`, and which flags are typical?</summary>
 
 - **`cordon`:** sets `node.spec.unschedulable = true` (taint `node.kubernetes.io/unschedulable:NoSchedule`). Existing Pods keep running, and only new Pods are kept off.
 - **`drain`:** cordons first, then calls the Eviction API (`POST /api/v1/namespaces/.../pods/<name>/eviction`) on every Pod. It respects `PodDisruptionBudget`s and `terminationGracePeriodSeconds`.
@@ -94,7 +109,7 @@ In simple words, these are the failures seen most often in this section. Each it
 </details>
 
 <details>
-<summary>6. What four conditions make `kubectl drain` fail or hang, and how do you handle each?</summary>
+<summary>2. What four conditions make `kubectl drain` fail or hang, and how do you handle each?</summary>
 
 1. **PDB with `disruptionsAllowed == 0`** (`minAvailable` equals the current Ready replicas, or replacements are stuck `Pending` for lack of capacity). Add capacity or fix the strict PDB.
 2. **DaemonSet or `emptyDir` Pods** when `--ignore-daemonsets` or `--delete-emptydir-data` were omitted.
@@ -110,10 +125,10 @@ In simple words, these are the failures seen most often in this section. Each it
 
 In simple words, version skew means the parts of a cluster run different versions. Some skew is allowed, and Kubernetes publishes exactly how much. A control plane is the set of components that run the cluster's brain: the API server, the scheduler, the controller manager and etcd. A minor version is the middle number in `v1.31.4`. The patch version is the last number.
 
-- Control plane. The API server, scheduler, controller manager and etcd.
-- Kubelet. The agent on each worker node.
-- Skew policy. The published rule for which versions may run side by side.
-- Deprecated API. An API version that still works but is scheduled for removal.
+- **Control plane.** The API server, scheduler, controller manager and etcd.
+- **Kubelet.** The agent on each worker node.
+- **Skew policy.** The published rule for which versions may run side by side.
+- **Deprecated API.** An API version that still works but is scheduled for removal.
 
 A tiny example: a cluster runs API server 1.31. A worker kubelet at 1.30 is allowed. A kubelet at 1.32 is not, because the kubelet must never be newer than the API server it talks to.
 
@@ -132,11 +147,26 @@ Every component may lag the API server a little, but none may run ahead of it. T
 
 So the order is: upgrade the control plane first, then the nodes, one minor at a time (no skipping minors on the control plane), then clients and operators. Upgrading workers first because drains feel safer breaks the rule that nodes never run ahead.
 
-Feature stages matter too. Alpha features are off by default. Beta features are on by default for many APIs, although beta APIs have been off by default since 1.24. GA (generally available) features carry the strongest promise. Deprecated APIs are removed after at least 9 months or 3 releases, and GA APIs are not removed within v1. Removed APIs break manifests, Helm charts and operators that still use them. Two examples are `policy/v1beta1` PodSecurityPolicy and `batch/v1beta1` CronJob, which were both removed in 1.25. Another is `flowcontrol.apiserver.k8s.io/v1beta2`. Always read the changelog's "Urgent upgrade notes" and "Deprecation" sections.
+Feature stages matter too:
 
-Check components beyond Kubernetes too. These include the container runtime (containerd, matched to the Kubernetes version), the CNI (the Calico or Cilium matrix), CSI drivers and sidecars, ingress controllers, cert-manager, the Prometheus operator, the GPU Operator with its driver, toolkit, device plugin and DCGM, Kueue, training operators, service meshes, Argo CD or Flux, and the CoreDNS and etcd versions that kubeadm ships. Build a compatibility matrix for each target version, as described in the day-two section.
+- **Alpha** features are off by default.
+- **Beta** features are on by default for many APIs, although beta APIs have been off by default since 1.24.
+- **GA** (generally available) features carry the strongest promise.
 
-### 3. kubeadm upgrade procedure
+Deprecated APIs are removed after at least 9 months or 3 releases, and GA APIs are not removed within v1. Removed APIs break manifests, Helm charts and operators that still use them. Two examples are `policy/v1beta1` PodSecurityPolicy and `batch/v1beta1` CronJob, which were both removed in 1.25. Another is `flowcontrol.apiserver.k8s.io/v1beta2`. Always read the changelog's "Urgent upgrade notes" and "Deprecation" sections.
+
+Check components beyond Kubernetes too. Build a compatibility matrix for each target version, as described in the day-two section. It should cover:
+
+- the container runtime (containerd, matched to the Kubernetes version)
+- the CNI (the Calico or Cilium matrix)
+- CSI drivers and sidecars
+- ingress controllers, cert-manager and the Prometheus operator
+- the GPU Operator with its driver, toolkit, device plugin and DCGM
+- Kueue and training operators
+- service meshes, Argo CD or Flux
+- the CoreDNS and etcd versions that kubeadm ships
+
+### 2. kubeadm upgrade procedure
 
 #### Basics before you start
 
@@ -190,7 +220,7 @@ Notes on the procedure:
 
 Rehearse on staging. Write down the expected output of each check before you start, and note any gap afterwards. A stage that took longer shows where production will be tight. An unexpected warning shows which release note you skimmed.
 
-### 4. Backing up and restoring etcd
+### 3. Backing up and restoring etcd
 
 ![etcd backup, restore and safe upgrades](/img/tr/k8s-06/02-etcd-upgrades.jpg)
 
@@ -201,7 +231,7 @@ Rehearse on staging. Write down the expected output of each check before you sta
 In simple words, etcd is the database that holds every object in the cluster, such as pods, Secrets and deployments. A snapshot is a copy of that database at one moment. A restore builds a new etcd data directory from a snapshot. A cluster's recovery speed depends on how good your last snapshot is.
 
 - etcd member. One etcd server in the cluster.
-- Snapshot. A single-file copy of the etcd database.
+- **Snapshot.** A single-file copy of the etcd database.
 - RPO (recovery point objective). The most data you can afford to lose, measured as time.
 - RTO (recovery time objective). The longest outage you can afford, measured as time.
 
@@ -273,27 +303,39 @@ The order is deliberate. Stop the writers first, so nothing changes the data. Br
 
 In a lab, you can restore one member with `--initial-cluster cp1=...` only, which gives a one-node cluster. Then add the other members with `member add`, using empty data directories. For total loss, rebuild the nodes with the same hostnames, IPs and certificates from backups, restore the snapshot, and then rejoin the nodes.
 
-Expect the state to rewind to the snapshot time. Objects created later are gone. Their pods keep running until the kubelets reconcile, and then the orphaned containers are removed. Deleted objects come back. PV and PVC bindings may not match cloud disks created after the snapshot. Here is an example. A snapshot is taken at noon. At 2 p.m., a team scales a Deployment from 2 to 8 replicas and creates a learning-rate ConfigMap. etcd then corrupts, and you restore the noon snapshot. The ConfigMap is gone, and the Deployment returns to 2 replicas. The 8 GPU pods linger briefly, and then the controllers remove the extras. The team must recreate the ConfigMap from Git and scale again. So any change made after the snapshot must be recorded somewhere else, such as Git, so it can be replayed.
+Expect the state to rewind to the snapshot time:
 
-Node leases and status refresh quickly. Controllers reconcile to the restored desired state. Jobs may run again, and operator status can be stale. Certificates and tokens issued after the snapshot are invalid. Service account tokens may be bound to objects that no longer exist. Restart the controllers and operators, and reconcile the external state, including cloud resources, DNS and load balancers. Informers must relist when resource versions reset, which causes a short burst of load.
+- Objects created later are gone. Their pods keep running until the kubelets reconcile, and then the orphaned containers are removed.
+- Deleted objects come back.
+- PV and PVC bindings may not match cloud disks created after the snapshot.
 
-#### D. Certificates expired
+Here is an example. A snapshot is taken at noon. At 2 p.m., a team scales a Deployment from 2 to 8 replicas and creates a learning-rate ConfigMap. etcd then corrupts, and you restore the noon snapshot. The ConfigMap is gone, and the Deployment returns to 2 replicas. The 8 GPU pods linger briefly, and then the controllers remove the extras. The team must recreate the ConfigMap from Git and scale again. So any change made after the snapshot must be recorded somewhere else, such as Git, so it can be replayed.
+
+After the restore, clean up the side effects:
+
+- Node leases and status refresh quickly, and controllers reconcile to the restored desired state.
+- Jobs may run again, and operator status can be stale.
+- Certificates and tokens issued after the snapshot are invalid. Service account tokens may be bound to objects that no longer exist.
+- Restart the controllers and operators, and reconcile the external state, including cloud resources, DNS and load balancers.
+- Informers must relist when resource versions reset, which causes a short burst of load.
+
+#### C. Certificates expired
 
 This is a common outage after one year. Run `kubeadm certs check-expiration`, then `kubeadm certs renew all` on each control-plane node. Restart the static pods by moving the manifests out and back, or by restarting the kubelet. If rotation failed, renew the kubelet client and serving certificates too, then update the `admin.conf` copies. The certificate section covers the details. Alert on expiry well ahead of time, so renewal stays a planned task.
 
-#### E. Namespace or critical object deleted by accident
+#### D. Namespace or critical object deleted by accident
 
 Re-sync from GitOps, or restore from Velero. You can also restore an etcd snapshot into a scratch cluster, extract the objects with `kubectl get -o yaml`, and re-apply them to production. This is safer than rewinding production, which undoes every good change made since the snapshot.
 
 Match the scenario to your failure before you touch any manifest. Here is an example. The API is slow, one control-plane node is unresponsive, and a certificate-expiry warning has appeared at the same time. A dead node with intact quorum is a member replacement. A slow API with healthy etcd points to clients and webhooks. The expiry warning is a renewal to do now. Sort the alerts first, rather than restoring a snapshot for everything.
 
-### 6. Common mistakes
+### 4. Common mistakes
 
 #### Basics before you start
 
 In simple words, these are the habits that cause most problems in this area. Each one looks harmless on day one, and each one costs time later. Use the list as a checklist when you review a change.
 
-A tiny example: a pod with a missing readiness probe is marked Ready too early, so traffic reaches it before the app can answer. A check of the probe in review would have caught it.
+A tiny example: a team jumps two minor versions in one night and has no etcd snapshot. A removed API breaks an operator, and there is no way back.
 
 - Skipping minor versions, upgrading nodes before the control plane, or ignoring the skew policy.
 - No pre-upgrade etcd snapshot, backups that were never restored, or backups stored on the same nodes or disks.
@@ -330,14 +372,14 @@ In simple words, these are the failures seen most often in this section. Each it
 ### Checkpoint questions
 
 <details>
-<summary>3. In a 3-node HA `kubeadm` control-plane upgrade, what is the difference between `kubeadm upgrade apply` and `kubeadm upgrade node`?</summary>
+<summary>1. In a 3-node HA `kubeadm` control-plane upgrade, what is the difference between `kubeadm upgrade apply` and `kubeadm upgrade node`?</summary>
 
 - **`kubeadm upgrade apply v1.31.x`:** runs only on the first control-plane node (`cp1`). It runs cluster-wide preflight checks, updates the `kubeadm-config` and `kubelet-config` ConfigMaps in `kube-system`, renews the PKI certificates on `cp1`, rewrites its static pod manifests to `v1.31.x`, and upgrades the cluster-wide `coredns` Deployment and `kube-proxy` DaemonSet.
 - **`kubeadm upgrade node`:** runs on `cp2`, `cp3` and every worker. It downloads the updated `ClusterConfiguration` and `KubeletConfiguration`, renews local certificates, rewrites the local static pod manifests on `cp2` and `cp3`, and updates `/var/lib/kubelet/config.yaml`.
 </details>
 
 <details>
-<summary>9. When 1 of 3 control-plane nodes (`cp2`) in a stacked-etcd cluster permanently fails, should you run `etcdutl snapshot restore`?</summary>
+<summary>2. When 1 of 3 control-plane nodes (`cp2`) in a stacked-etcd cluster permanently fails, should you run `etcdutl snapshot restore`?</summary>
 
 No. `cp1` and `cp3` keep quorum (2 of 3), and no data is lost. A restore would take down the cluster and rewind the state. Replace the member online:
 1. `etcdctl member remove <cp2-member-id>`, then `kubectl delete node cp2`.
@@ -345,7 +387,7 @@ No. `cp1` and `cp3` keep quorum (2 of 3), and no data is lost. A restore would t
 </details>
 
 <details>
-<summary>10. Walk through restoring a 3-node stacked-etcd cluster when ALL 3 members are lost or corrupted.</summary>
+<summary>3. Walk through restoring a 3-node stacked-etcd cluster when ALL 3 members are lost or corrupted.</summary>
 
 1. Stop `kube-apiserver` and `etcd` on all three nodes. Move `/etc/kubernetes/manifests/{kube-apiserver,etcd}.yaml` to `/root/`, and move `/var/lib/etcd` to `/var/lib/etcd.bak`.
 2. Copy the same `.db` snapshot to all three nodes.
@@ -355,7 +397,7 @@ No. `cp1` and `cp3` keep quorum (2 of 3), and no data is lost. A restore would t
 </details>
 
 <details>
-<summary>12. What happens if all 1-year leaf certificates on a `kubeadm` cluster expire together (cluster not upgraded for 13 months), and how do you recover?</summary>
+<summary>4. What happens if all 1-year leaf certificates on a `kubeadm` cluster expire together (cluster not upgraded for 13 months), and how do you recover?</summary>
 
 When `/etc/kubernetes/pki/{apiserver,apiserver-kubelet-client,front-proxy-client,etcd/server,etcd/peer}.crt` expire, `kubectl` fails with `x509: certificate has expired or is not yet valid`. The `kubelet` and `kube-apiserver` can no longer authenticate to each other. Running containers keep running. On each control-plane node:
 1. `sudo kubeadm certs check-expiration`.
@@ -376,15 +418,21 @@ When `/etc/kubernetes/pki/{apiserver,apiserver-kubelet-client,front-proxy-client
 
 In simple words, a certificate is a signed file that proves who a server or a client is. A certificate authority (CA) is the trusted signer that creates those files. A private key is the secret half of the pair, and it must never leave the machine that owns it. PKI (public key infrastructure) is the whole set of CAs, certificates and keys. A kubeadm cluster keeps its PKI in `/etc/kubernetes/pki`.
 
-- Leaf certificate. A certificate that signs no other certificate. It is used by one server or client.
-- TLS. The encrypted connection that uses certificates to prove identity.
-- Expiry. The date after which a certificate is refused. An expired certificate breaks the connection, even when everything else is healthy.
+- **Leaf certificate.** A certificate that signs no other certificate. It is used by one server or client.
+- **TLS.** The encrypted connection that uses certificates to prove identity.
+- **Expiry.** The date after which a certificate is refused. An expired certificate breaks the connection, even when everything else is healthy.
 
 A tiny example: `kubectl` shows `x509: certificate has expired`. The cluster is not hacked. The API server's leaf certificate passed its end date, and the fix is a renewal.
 
 A kubeadm cluster keeps a small PKI in `/etc/kubernetes/pki`. It holds certificates, keys and the certificate authorities that sign them. The list below shows who signs whom. Read each relationship as "signed by".
 
-There are three root CAs, and each one is a separate trust domain. They are the **cluster CA**, the **etcd CA** and the **front-proxy CA**. A certificate signed by one CA is not accepted by a component that trusts another. The CA private keys live on the control-plane nodes, so back them up offline (see the etcd backup section). Leaf certificates last **1 year** by default, and the CAs last 10 years.
+There are three root CAs, and each one is a separate trust domain:
+
+- the **cluster CA**
+- the **etcd CA**
+- the **front-proxy CA**
+
+A certificate signed by one CA is not accepted by a component that trusts another. The CA private keys live on the control-plane nodes, so back them up offline (see the etcd backup section). Leaf certificates last **1 year** by default, and the CAs last 10 years.
 
 The service-account key pair (`sa.key`, `sa.pub`) is a key pair, not a certificate. It signs service-account tokens (JWTs), and the public key verifies them. If you rotate it, existing tokens stop working, unless the cluster accepts more than one key at once.
 
@@ -413,7 +461,7 @@ Renewing a leaf does not change the CA, so nothing downstream needs new trust. T
 
 Alert on expiry long before it bites. Useful signals include `apiserver_client_certificate_expiration_seconds_bucket`, `kubelet_certificate_manager_client_ttl_seconds`, cert-manager's `certmanager_certificate_expiration_timestamp_seconds`, the `x509-certificate-exporter`, and blackbox probes of the API endpoint certificate.
 
-### 4. Troubleshooting
+### 2. Troubleshooting
 
 #### Basics before you start
 
@@ -435,13 +483,13 @@ Start from the symptom, not from the component you suspect.
 | CSR stuck Pending | No approver | Approve manually or deploy an approver |
 | ServiceAccount tokens invalid after maintenance | `sa.key` rotated without keeping the old public key | Keep the old key in the `--service-account-key-file` list during rotation |
 
-### 5. Common mistakes
+### 3. Common mistakes
 
 #### Basics before you start
 
 In simple words, these are the habits that cause most problems in this area. Each one looks harmless on day one, and each one costs time later. Use the list as a checklist when you review a change.
 
-A tiny example: a pod with a missing readiness probe is marked Ready too early, so traffic reaches it before the app can answer. A check of the probe in review would have caught it.
+A tiny example: nobody watches certificate expiry. One year after the build, the leaf certificates expire together, and `kubectl`, the kubelets and the API server stop trusting each other.
 
 - **Certificates:** ignoring expiry until the cluster dies, not monitoring it, not renewing kubelet serving certificates, leaving CA keys unprotected, treating client certificates as revocable, and issuing long-lived admin certificates to humans.
 - **Webhooks:** `Fail` with no exclusions, a single replica, slow external calls, and expired certificates.
@@ -485,7 +533,7 @@ A tiny example: only one pod in a deployment fails. That points at the pod, its 
 
 A failing workload rarely tells you where the fault is. First measure how wide the failure is: one pod, one node, one namespace, one zone, or the whole cluster. The list below turns that scope into a choice of layer, and each layer has its own first checks.
 
-Scope comes first because it cuts the list fastest. If only one pod fails, suspect that pod, its app or its node. If every pod on one node fails, suspect the node. If failures began right after a deploy, suspect the deploy. Then pick the layer the symptom points to, form a hypothesis, and run the cheapest test that separates it from the alternatives. That test is often a single command.
+Scope comes first because it cuts the list fastest, as the example above shows. Then pick the layer the symptom points to, form a hypothesis, and run the cheapest test that separates it from the alternatives. That test is often a single command.
 
 Principles to keep at every step:
 
@@ -780,13 +828,13 @@ The kubelet asks the runtime to pull the image. If the pull fails, the pod shows
 
 On the node, test the pull by hand with `crictl pull <image>`. Then fix the reference, the secret or the network path, and the kubelet retries on its own.
 
-### 6. Common mistakes
+### 5. Common mistakes
 
 #### Basics before you start
 
 In simple words, these are the habits that cause most problems in this area. Each one looks harmless on day one, and each one costs time later. Use the list as a checklist when you review a change.
 
-A tiny example: a pod with a missing readiness probe is marked Ready too early, so traffic reaches it before the app can answer. A check of the probe in review would have caught it.
+A tiny example: an engineer deletes a crash-looping pod to fix it. The new pod starts clean, the `--previous` logs that held the cause are gone, and the same crash returns an hour later.
 
 - Restarting before diagnosing, or deleting a crashing pod instead of reading `--previous` logs. Trusting `Running` and ignoring readiness and events.
 - Debugging the application when the node, network or storage is at fault (or the reverse). Testing only through Service names, which adds DNS, NAT and policy to the test.
@@ -839,7 +887,7 @@ A process killed by signal N reports the exit status `128 + N`.
 </details>
 
 <details>
-<summary>6. Walk through the four-hop bisection when Pod A cannot reach `http://vllm.serving.svc.cluster.local:80/health`.</summary>
+<summary>3. Walk through the four-hop bisection when Pod A cannot reach `http://vllm.serving.svc.cluster.local:80/health`.</summary>
 
 From Pod A (or `nsenter -n` on its node), test in this order:
 1. **Same-node backend pod IP** (`curl http://<pod-ip>:8000/health`). If this fails, check the backend app, `ss -ltnp`, `targetPort`, the local CNI or a NetworkPolicy.
@@ -849,7 +897,7 @@ From Pod A (or `nsenter -n` on its node), test in this order:
 </details>
 
 <details>
-<summary>9. A Pod has been `Terminating` for 30 minutes. How do you find out why, from the API server and from the node?</summary>
+<summary>4. A Pod has been `Terminating` for 30 minutes. How do you find out why, from the API server and from the node?</summary>
 
 API side: run `kubectl get pod <p> -o yaml`. Is there a `metadata.finalizers` entry that waits on a dead controller? Is the node NotReady, so the kubelet cannot confirm that the container died?
 
@@ -857,14 +905,14 @@ Node side: `crictl ps -a | grep <pod>` shows whether the container still runs. L
 </details>
 
 <details>
-<summary>17. How do you tell whether kubelet's PLEG or `containerd` flipped a node to `NotReady`?</summary>
+<summary>5. How do you tell whether kubelet's PLEG or `containerd` flipped a node to `NotReady`?</summary>
 
 Look in `kubectl describe node` or `journalctl -u kubelet` for `PLEG is not healthy: pleg was last seen active 3m12s ago; threshold is 3m0s`. Then time the CRI calls with `time sudo crictl ps` and `time sudo crictl pods`. If they hang or take more than 10 seconds, containerd is overloaded or hung. The cause is often slow disk I/O under `/var/lib/containerd` during image unpacking, or a `runc` shim stuck in D state. Check `journalctl -u containerd`, `iostat -xz 1` and `/proc/pressure/io`.
 </details>
 
 ## 5.25 GPU node operations in Kubernetes
 
-### 2. Driver and toolkit failures
+### 1. Driver and toolkit failures
 
 #### Basics before you start
 
@@ -894,11 +942,11 @@ systemctl status nvidia-fabricmanager                        # needed on multi-G
 
 Driver upgrades should go through the GPU Operator's upgrade controller, one node at a time, with GPU work drained first. The upgrades section of this chapter describes that state machine.
 
-### 4. Draining a GPU node and GPU pool taints
+### 2. Draining a GPU node and GPU pool taints
 
 ![Draining a GPU node safely](/img/tr/k8s-06/04-drain-gpu-node.jpg)
 
-*Figure 5.25.2. Six steps to take a GPU node out of service and back, with driver failure signals.*
+*Figure 5.25.1. Six steps to take a GPU node out of service and back, with driver failure signals.*
 
 #### Basics before you start
 
@@ -946,13 +994,13 @@ The device plugin advertises `nvidia.com/gpu` to the kubelet, so the scheduler k
 </details>
 
 <details>
-<summary>3. Which Xid codes point to hardware, and what do you do when one appears?</summary>
+<summary>2. Which Xid codes point to hardware, and what do you do when one appears?</summary>
 
 Xid 79 (fell off the bus), 48 (double-bit ECC), 74 (NVLink) and repeated 63 or 64 (row remapping) usually point to hardware or the cable. Drain the node, collect the forensics with `nvidia-bug-report`, do a cold power cycle, validate the GPU, and open an RMA if the fault returns. Xid 13 and 31 often come from the application, so re-run the job on another node before you blame the hardware.
 </details>
 
 <details>
-<summary>4. Walk through draining and returning a GPU node that has a repeated Xid 79.</summary>
+<summary>3. Walk through draining and returning a GPU node that has a repeated Xid 79.</summary>
 
 1. Add a fault taint such as `nvidia.com/gpu-fault=Xid79:NoSchedule`, so no new pod lands on the node.
 2. Cordon the node, and checkpoint and drain its training pods.

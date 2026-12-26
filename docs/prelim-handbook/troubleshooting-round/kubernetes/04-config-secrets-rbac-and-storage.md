@@ -20,16 +20,16 @@ Access control answers one question: which identity may do which action to which
 
 A few more terms come up in this part.
 
-- ConfigMap. A named set of plain key-value settings stored in the cluster.
-- Secret. A named set of private values stored in the cluster. Its values are written in base64, which is an encoding and not encryption.
-- Base64. A way to write bytes as letters and digits. Anyone can decode it, so it hides nothing.
-- Environment variable. A named value that a process receives when it starts. A running process does not see later changes to it.
-- Mounted volume. A folder inside the container that holds one file for each key. The kubelet can refresh these files while the pod runs.
-- Role and ClusterRole. A list of allowed verbs on resources. A Role works inside one namespace. A ClusterRole works across the whole cluster.
-- Binding. The link that gives a Role or ClusterRole to a user, a group or a ServiceAccount.
-- Verb. The action: `get`, `list`, `watch`, `create`, `update`, `patch` or `delete`.
-- Admission. The step after authentication and authorization, where the API server checks or changes a new object before saving it.
-- securityContext. The pod or container settings for user ID, privilege and filesystem rules.
+- **ConfigMap.** A named set of plain key-value settings stored in the cluster.
+- **Secret.** A named set of private values stored in the cluster. Its values are written in base64, which is an encoding and not encryption.
+- **Base64.** A way to write bytes as letters and digits. Anyone can decode it, so it hides nothing.
+- **Environment variable.** A named value that a process receives when it starts. A running process does not see later changes to it.
+- **Mounted volume.** A folder inside the container that holds one file for each key. The kubelet can refresh these files while the pod runs.
+- **Role and ClusterRole.** A list of allowed verbs on resources. A Role works inside one namespace. A ClusterRole works across the whole cluster.
+- **Binding.** The link that gives a Role or ClusterRole to a user, a group or a ServiceAccount.
+- **Verb.** The action: `get`, `list`, `watch`, `create`, `update`, `patch` or `delete`.
+- **Admission.** The step after authentication and authorization, where the API server checks or changes a new object before saving it.
+- **securityContext.** The pod or container settings for user ID, privilege and filesystem rules.
 
 A tiny example makes the difference clear. A trainer pod reads `HF_TOKEN` from a Secret. The kubelet delivers that value without asking RBAC anything, so the pod works. A CI job that runs `kubectl get secret hf-token` gets `forbidden`, because RBAC controls API calls made by people and workloads, not the kubelet's delivery of a Secret to a pod.
 
@@ -43,13 +43,13 @@ A tiny example makes the difference clear. A trainer pod reads `HF_TOKEN` from a
 
 In simple words, a ConfigMap is a box of plain settings that you keep in the cluster. A pod can read the box as environment variables, or as files in a folder. You can change a setting without building a new image.
 
-- Key. The name of one setting inside the ConfigMap, such as `LOG_LEVEL`.
-- Environment variable. A value read once, when the container starts.
-- Volume mount. A folder with one file per key, which the kubelet can refresh.
+- **Key.** The name of one setting inside the ConfigMap, such as `LOG_LEVEL`.
+- **Environment variable.** A value read once, when the container starts.
+- **Volume mount.** A folder with one file per key, which the kubelet can refresh.
 
 A tiny example: `LOG_LEVEL=info` is a key with a value. A pod that reads it as an environment variable keeps `info` until it restarts, even after you change the ConfigMap to `debug`.
 
-A ConfigMap holds non-confidential configuration as key-value pairs. Use `data` for UTF-8 text and `binaryData` for bytes; the total size limit is about 1 MiB (the etcd object limit). Create one from literals, files or directories:
+A ConfigMap holds non-confidential configuration as key-value pairs. Use `data` for UTF-8 text and `binaryData` for bytes; the total size limit is about 1 MiB, which is the etcd object limit. Create one from literals, files or directories:
 
 ```bash
 kubectl create configmap trainer-config --from-literal=LOG_LEVEL=info --from-file=hparams.yaml
@@ -98,7 +98,9 @@ Three details from *Kubernetes: Up and Running* (the configuration chapter):
 
    `kubectl create configmap my-config --from-file=my-config.txt --dry-run=client -o yaml | kubectl replace -f -`
 
-Put together, a Secret moves from an external store (Vault or a cloud secret manager) through a controller into a pod's tmpfs volume. RBAC decides who can read the objects. A subject (user, group or ServiceAccount) reaches a Role through a binding. A RoleBinding stays inside one namespace, and a ClusterRoleBinding covers the whole cluster. For any config or credential change, ask two questions: what has to restart, and who triggers the restart?
+Put the pieces together. A Secret moves from an external store (Vault or a cloud secret manager) through a controller into a pod's tmpfs volume. RBAC decides who can read the objects: a subject (user, group or ServiceAccount) reaches a Role through a binding. A RoleBinding stays inside one namespace, and a ClusterRoleBinding covers the whole cluster.
+
+For any config or credential change, ask two questions: what has to restart, and who triggers the restart?
 
 ### 2. Secrets
 
@@ -110,7 +112,7 @@ A tiny example: `printf 'hf_xxx' | base64` prints text that looks random, and `b
 
 A Secret looks like a ConfigMap, but the cluster treats it differently. `data` holds base64 values, and `stringData` accepts write-only plain text. Mounted Secrets sit in tmpfs on the node, so they are never written to disk. RBAC restricts the separate `secrets` resource, and Secrets are eligible for encryption at rest. Types include `Opaque`, `kubernetes.io/tls` (`tls.crt` and `tls.key`), `kubernetes.io/dockerconfigjson` (image pulls), `kubernetes.io/basic-auth`, `kubernetes.io/ssh-auth`, `kubernetes.io/service-account-token` (legacy) and `bootstrap.kubernetes.io/token`. The type tells tools which keys to expect. `Opaque` has no required keys.
 
-Secrets are not encrypted by default. Base64 is an encoding, not protection. Anyone with `get` or `list` on secrets, `exec` into a pod that mounts them, access to etcd or an etcd backup, or `nodes/proxy` can read them. Security rests on five layers:
+Secrets are not encrypted by default. Base64 is an encoding, not protection. Anyone with `get` or `list` on secrets can read them, and so can anyone who can `exec` into a pod that mounts them, reach etcd or an etcd backup, or use `nodes/proxy`. Security rests on five layers:
 
 1. **RBAC with tight `secrets` permissions.** Avoid `list` and `watch` on all secrets, because listing reveals contents, and avoid wildcards.
 2. **Encryption at rest in etcd.** Configure the API server `EncryptionConfiguration` with a **KMS v2** provider (a cloud KMS or Vault transit) for envelope encryption. `aescbc` or `secretbox` with local keys is weaker, because the key sits on the control-plane disk. Rotate keys, then re-encrypt with `kubectl get secrets -A -o json | kubectl replace -f -`. Verify with `etcdctl get /registry/secrets/ns/name`: the value should show the `k8s:enc:kms:v2:` prefix. Keep the old key until all secrets are re-encrypted, or you lock yourself out (see the key rotation question below).
@@ -194,9 +196,15 @@ tmpfs /var/lib/kubelet/pods/e98df9fe-a970-416b-9ddf-bcaff15dff87/volumes/kuberne
 
 The mount disappears when the Pod leaves the node. Keep Secrets small (credentials and keys), not a pseudo-database.
 
-Client API consumption means the app fetches Secrets from the kube-apiserver, for example with Spring Cloud Kubernetes. It is not a core feature, and *Production Kubernetes* discourages it. Each app then needs its own ServiceAccount with RBAC, adds an API connection and watch, and is no longer portable to a VM. When the kubelet delivers Secrets, no ServiceAccount is needed, and the `default` ServiceAccount can be disabled. The kubelet is the courier, and the app just opens the door.
+The third model is **client API consumption**: the app fetches Secrets from the kube-apiserver itself, for example with Spring Cloud Kubernetes. It is not a core feature, and *Production Kubernetes* discourages it, for three reasons.
 
-### 5. RBAC
+- Each app needs its own ServiceAccount with RBAC.
+- It adds an API connection and a watch per app.
+- It is no longer portable to a VM.
+
+When the kubelet delivers Secrets, no ServiceAccount is needed, and the `default` ServiceAccount can be disabled. The kubelet is the courier, and the app just opens the door.
+
+### 3. RBAC
 
 ![RBAC: who can do what](/img/tr/k8s-04/02-rbac.jpg)
 
@@ -217,7 +225,11 @@ RBAC authorises requests by verbs on resources within namespaces. It answers who
 | `RoleBinding` | Namespace | Grants a Role or ClusterRole's permissions to subjects **within that namespace** |
 | `ClusterRoleBinding` | Cluster | Grants a ClusterRole's permissions cluster-wide |
 
-Subjects are a `User`, `Group` or `ServiceAccount`. Each rule names `apiGroups`, `resources` and `verbs`, and may add `resourceNames` (specific objects) or `nonResourceURLs`. Resources include subresources such as `pods/exec`, `pods/log`, `pods/eviction`, `nodes/proxy` and `deployments/scale`. Verbs are `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` and `deletecollection`. Special verbs are `impersonate`, `bind`, `escalate`, `approve`, `sign` and `use`.
+Subjects are a `User`, `Group` or `ServiceAccount`. A rule is built from these parts:
+
+- **`apiGroups`, `resources`, `verbs`:** the required part of every rule. Resources include subresources such as `pods/exec`, `pods/log`, `pods/eviction`, `nodes/proxy` and `deployments/scale`.
+- **`resourceNames`, `nonResourceURLs`:** optional narrowing, to specific objects or to URLs such as `/healthz`.
+- **Verbs:** `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` and `deletecollection`. The special verbs are `impersonate`, `bind`, `escalate`, `approve`, `sign` and `use`.
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -275,7 +287,7 @@ A `forbidden` error has the same shape every time: `Error from server (Forbidden
 5. Read the role the binding points at: `kubectl describe role trainer-runner -n team-a`. Look for the resource, the subresource (`pods/log` needs its own entry), the apiGroup (`""` is the core group, `batch` is Jobs) and the verb.
 6. Add the smallest rule that fixes the request, then run `kubectl auth can-i` again. Stop when the answer is yes for the one request and no for the rest.
 
-### 7. Failure modes and troubleshooting
+### 4. Failure modes and troubleshooting
 
 #### Basics before you start
 
@@ -297,7 +309,7 @@ A tiny example: a pod that will not start, with a message about a missing key, u
 | Overbroad access discovered | Wildcards, `edit` with secrets, exec rights | Tighten roles, remove bindings, rotate secrets |
 | etcd compromised concern | Plaintext secrets in etcd or backups | Enable KMS encryption, rotate secrets, secure backups |
 
-### 9. Common mistakes
+### 5. Common mistakes
 
 #### Basics before you start
 
@@ -332,7 +344,7 @@ In simple words, these are the configuration, secret and RBAC failures seen most
 ### Checkpoint questions (8)
 
 <details>
-<summary>2. Compare what happens when you update a `ConfigMap` or `Secret` consumed via (a) `env`/`envFrom`, (b) a directory `volumeMount`, (c) a `subPath` `volumeMount`.</summary>
+<summary>1. Compare what happens when you update a `ConfigMap` or `Secret` consumed via (a) `env`/`envFrom`, (b) a directory `volumeMount`, (c) a `subPath` `volumeMount`.</summary>
 
 1. **`env`/`envFrom`:** injected only at container creation. It is never updated while the container runs, so the pod needs a rollout or restart.
 2. **Directory `volumeMount`:** the kubelet syncs within about 60 to 120 seconds, with an atomic symlink swap of `..data`, and updates the files in place without a restart.
@@ -340,7 +352,7 @@ In simple words, these are the configuration, secret and RBAC failures seen most
 </details>
 
 <details>
-<summary>4. Why is a default `Secret` no more confidential in `etcd` than a `ConfigMap`, and what five controls actually protect Secrets?</summary>
+<summary>2. Why is a default `Secret` no more confidential in `etcd` than a `ConfigMap`, and what five controls actually protect Secrets?</summary>
 
 `Secret.data` is just base64 (`echo "..." | base64 -d`), and it is persisted in `etcd` as cleartext. The real protection is:
 1. Encryption at rest with `EncryptionConfiguration` and a KMS v2 provider.
@@ -351,14 +363,14 @@ In simple words, these are the configuration, secret and RBAC failures seen most
 </details>
 
 <details>
-<summary>7. How did `ServiceAccount` tokens change in Kubernetes 1.22 and 1.24?</summary>
+<summary>3. How did `ServiceAccount` tokens change in Kubernetes 1.22 and 1.24?</summary>
 
 - **Legacy (before 1.22; auto-creation removed in 1.24):** a `kubernetes.io/service-account-token` Secret with a static JWT. It had no expiry (`exp` omitted) and no audience restriction, and it was stored permanently in `etcd`. If it leaked, it stayed valid until the Secret was deleted.
 - **Bound tokens (default since 1.22, `TokenRequest` API plus a `projected` volume):** a short-lived JWT, about 1 hour, mounted at `/var/run/secrets/kubernetes.io/serviceaccount/token`. The kubelet rotates it at 80% of its lifetime. It is audience-bound, and the pod's `name` and `uid` are in its claims. It is never stored in `etcd`, and it becomes invalid once the pod is deleted or its time runs out.
 </details>
 
 <details>
-<summary>9. Explain the four RBAC object types and what happens when a `RoleBinding` references a `ClusterRole`.</summary>
+<summary>4. Explain the four RBAC object types and what happens when a `RoleBinding` references a `ClusterRole`.</summary>
 
 - **`Role`:** rules within one namespace.
 - **`ClusterRole`:** rules on cluster-scoped resources (`nodes`, `persistentvolumes`, CRDs), non-resource URLs (`/healthz`, `/metrics`), or namespaced rules that can be reused.
@@ -367,13 +379,13 @@ In simple words, these are the configuration, secret and RBAC failures seen most
 </details>
 
 <details>
-<summary>13. Why is `create` on `pods` practically equivalent to `get` on every `Secret` and `ServiceAccount` token in that namespace?</summary>
+<summary>5. Why is `create` on `pods` practically equivalent to `get` on every `Secret` and `ServiceAccount` token in that namespace?</summary>
 
 Even with no permissions on `secrets`, an engineer who can create Pods in `team-a` can mount any Secret there as a volume. They can also set `serviceAccountName: privileged-sa`, then print the value to `stdout` (`kubectl logs`) or send it over the network. Treat `create` on `pods` and other workloads as full read access to every secret and ServiceAccount in the namespace. Restrict arbitrary Pod creation where sensitive operator credentials live.
 </details>
 
 <details>
-<summary>17. How do you test RBAC for a subresource or another ServiceAccount with `kubectl auth can-i`, and what does `kubectl auth reconcile` do?</summary>
+<summary>6. How do you test RBAC for a subresource or another ServiceAccount with `kubectl auth can-i`, and what does `kubectl auth reconcile` do?</summary>
 
 - `kubectl auth can-i get pods --subresource=logs -n team-a --as=system:serviceaccount:team-a:trainer`
 - `kubectl auth can-i create pods --subresource=exec -n team-a --as=jane@example.com`
@@ -381,7 +393,7 @@ Even with no permissions on `secrets`, an engineer who can create Pods in `team-
 </details>
 
 <details>
-<summary>19. How do you trigger an automatic rolling restart of a `Deployment` whenever its mounted `ConfigMap` or `Secret` changes in GitOps?</summary>
+<summary>7. How do you trigger an automatic rolling restart of a `Deployment` whenever its mounted `ConfigMap` or `Secret` changes in GitOps?</summary>
 
 1. **Kustomize `configMapGenerator` or `secretGenerator`:** appends a content hash to the name (`trainer-config-8g2m9k4f`) and rewrites the Deployment references. Any change makes a new ConfigMap and a rolling update.
 2. **Helm checksum annotation on the Pod template:** `annotations: { checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }} }`
@@ -389,7 +401,7 @@ Even with no permissions on `secrets`, an engineer who can create Pods in `team-
 </details>
 
 <details>
-<summary>20. How do RBAC and Admission Policy (`Pod Security Admission`, `Kyverno`, `ValidatingAdmissionPolicy`) complement each other?</summary>
+<summary>8. How do RBAC and Admission Policy (`Pod Security Admission`, `Kyverno`, `ValidatingAdmissionPolicy`) complement each other?</summary>
 
 - **RBAC** checks only the request envelope: identity, verb `create`, resource `pods` and namespace. It cannot see the YAML body, so it cannot stop `privileged: true`, `hostNetwork: true` or `hostPath: /`.
 - **Admission control** inspects the object's `spec` after RBAC passes. It rejects privileged pods, `hostPath`, unauthorized registries and excessive GPUs. Both are mandatory in a multi-tenant AI cluster.
@@ -403,16 +415,16 @@ In simple words, a volume is a folder that a pod can see. Storage in Kubernetes 
 
 A few terms come up in this part.
 
-- PersistentVolume (PV). A piece of real storage that the cluster knows about, such as a cloud disk, a file share or a local NVMe disk.
-- PersistentVolumeClaim (PVC). A request from an app for storage of a given size and access type. The pod refers to the claim, not to the disk.
-- StorageClass. A recipe that tells the cluster how to create new storage when a claim needs it, including the driver and the disk type.
-- CSI driver. The plug-in that talks to the real storage system. The Container Storage Interface (CSI) is the standard that drivers follow.
-- Dynamic provisioning. The cluster creates the PV automatically when a PVC asks for it.
-- Access mode. How many nodes may mount the volume at once, and whether they may write.
-- Reclaim policy. What happens to the PV and its data after the claim is deleted.
-- Attach. The step that connects a disk to a node.
-- Mount. The step that makes the disk's file system visible in a folder on the node, and then in the pod.
-- Snapshot. A point-in-time copy of a volume, used for backup or for creating a new volume.
+- **PersistentVolume (PV).** A piece of real storage that the cluster knows about, such as a cloud disk, a file share or a local NVMe disk.
+- **PersistentVolumeClaim (PVC).** A request from an app for storage of a given size and access type. The pod refers to the claim, not to the disk.
+- **StorageClass.** A recipe that tells the cluster how to create new storage when a claim needs it, including the driver and the disk type.
+- **CSI driver.** The plug-in that talks to the real storage system. The Container Storage Interface (CSI) is the standard that drivers follow.
+- **Dynamic provisioning.** The cluster creates the PV automatically when a PVC asks for it.
+- **Access mode.** How many nodes may mount the volume at once, and whether they may write.
+- **Reclaim policy.** What happens to the PV and its data after the claim is deleted.
+- **Attach.** The step that connects a disk to a node.
+- **Mount.** The step that makes the disk's file system visible in a folder on the node, and then in the pod.
+- **Snapshot.** A point-in-time copy of a volume, used for backup or for creating a new volume.
 
 A tiny example: a PVC asks for 100 GiB in the class `fast-nvme` with access mode `ReadWriteOnce`. The CSI driver creates a disk. The disk is attached to the node that runs the pod, formatted if it is new and mounted. The pod then sees the disk as `/ckpt`.
 
@@ -424,7 +436,7 @@ In simple words, a pod can use several kinds of volume. Some volumes die with th
 
 A tiny example: a scratch cache in `emptyDir` is fine to lose. A training checkpoint on `emptyDir` is not, because the pod can move to another node and the data is gone.
 
-The volume type decides how long a pod's data lasts. Pick the wrong one and data disappears when the pod moves.
+The volume type decides how long a pod's data lasts. Pick the wrong one and the data disappears when the pod moves.
 
 | Type | Lifetime | Typical use | Notes |
 |---|---|---|---|
@@ -491,9 +503,14 @@ In simple words, a CSI driver is the plug-in that lets a storage system work wit
 
 A tiny example: when a pod needs a cloud disk, the controller part creates or attaches the disk, and the node part formats it and mounts it for that pod.
 
-The Container Storage Interface (CSI) is a gRPC specification between an orchestrator and a storage driver. Kubernetes wraps the driver in sidecar containers. A driver author implements only the CSI services, and the sidecars do the Kubernetes wiring: they take requests from API objects and pass them to the driver, which needs no knowledge of Kubernetes objects. The controller runs as a Deployment on any node. The node service runs as a DaemonSet on every node. To trace a failed volume, follow the steps in order until you find where the chain stops.
+The Container Storage Interface (CSI) is a gRPC specification between an orchestrator and a storage driver. Kubernetes wraps the driver in sidecar containers, so a driver author implements only the CSI services. The sidecars do the Kubernetes wiring: they take requests from API objects and pass them to the driver, which needs no knowledge of Kubernetes objects.
 
-### 6. Operations and failure modes
+- **Controller service:** runs as a Deployment on any node. It creates, deletes, attaches and snapshots volumes.
+- **Node service:** runs as a DaemonSet on every node. It stages and mounts the volume for the pod.
+
+To trace a failed volume, follow the chain in order (claim, provisioner, attach, stage, mount) until you find where it stops. The troubleshooting table below is arranged by those stages.
+
+### 4. Operations and failure modes
 
 ![Volume problems: what to check](/img/tr/k8s-04/04-volume-problems.jpg)
 
@@ -527,7 +544,7 @@ Start with the event log of the claim or the pod. It names the stage that failed
 | Snapshot fails | Missing snapshot CRDs or controller, driver unsupported, class mismatch | Install external-snapshotter; check the `VolumeSnapshotClass` driver name |
 
 
-### 8. Common mistakes
+### 5. Common mistakes
 
 #### Basics before you start
 
@@ -702,7 +719,7 @@ The Storage Object in Use Protection controller adds the finalizer `kubernetes.i
 </details>
 
 <details>
-<summary>9. What causes `Multi-Attach error ... already exclusively attached to one node`, and how do you resolve it?</summary>
+<summary>6. What causes `Multi-Attach error ... already exclusively attached to one node`, and how do you resolve it?</summary>
 
 A pod mounting an `RWO` block volume on `node-a` is rescheduled to `node-b` after `node-a` crashes or loses its network. The kubelet on `node-a` is unreachable, so nothing confirms that the old container unmounted. The `VolumeAttachment` for `node-a` stays in place, which prevents two nodes from writing one `ext4` or `xfs` device.
 
@@ -710,7 +727,7 @@ Resolve it by either waiting for the attach/detach controller's 6-minute `maxWai
 </details>
 
 <details>
-<summary>14. Why can a Pod write fail with `No space left on device` when `df -h` shows 40% free on the PVC?</summary>
+<summary>7. Why can a Pod write fail with `No space left on device` when `df -h` shows 40% free on the PVC?</summary>
 
 The cause is inode exhaustion, which `df -i` shows as `IUse% = 100%`. `ext4` fixes its inode count at format time. A preprocessing job that writes 20 million tiny 4 KB files uses every inode, while 40% of the bytes are still free.
 
@@ -718,7 +735,7 @@ Fixes: pack datasets into large sequential shards (`.tar` for WebDataset, `.parq
 </details>
 
 <details>
-<summary>20. What does `CSINode` tell you when a Pod fails to schedule with `0/10 nodes are available: 10 node(s) exceed max volume count`?</summary>
+<summary>8. What does `CSINode` tell you when a Pod fails to schedule with `0/10 nodes are available: 10 node(s) exceed max volume count`?</summary>
 
 Each CSI node plugin registers in the node's `CSINode` object, under `spec.drivers[]`. That shows whether the driver runs on the node, its `topologyKeys` (for example `topology.kubernetes.io/zone`), and `allocatable.count`. The count is the maximum number of volumes from that driver that one node can attach. AWS EBS and GCP PD cap attachments per instance type at 16, 28 or 128. Too many small PVCs on a node make the scheduler block new pods with `exceed max volume count`.
 </details>

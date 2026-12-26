@@ -18,13 +18,13 @@ In simple words, an incident is a period when a service does not work the way us
 
 Some terms come up again and again in this part.
 
-- Incident. A period when users are affected, or are at risk, and someone must act.
-- Incident commander. The person who leads the response and decides what happens next. This is a role, not a job title.
-- Mitigation. An action that reduces harm to users right away, such as sending traffic away from a bad group. It does not have to fix the cause.
-- Root cause. The deeper reason the harm happened.
-- Severity (SEV). A level that says how big an incident is. SEV1 is the most serious level in the example table.
-- Blameless. A review style that looks for the conditions in the system that allowed an error, and does not blame a person.
-- Action item. A task from the review, with one owner, a due date and a way to check that it is done.
+- **Incident.** A period when users are affected, or are at risk, and someone must act.
+- **Incident commander.** The person who leads the response and decides what happens next. This is a role, not a job title.
+- **Mitigation.** An action that reduces harm to users right away, such as sending traffic away from a bad group. It does not have to fix the cause.
+- **Root cause.** The deeper reason the harm happened.
+- **Severity (SEV).** A level that says how big an incident is. SEV1 is the most serious level in the example table.
+- **Blameless.** A review style that looks for the conditions in the system that allowed an error, and does not blame a person.
+- **Action item.** A task from the review, with one owner, a due date and a way to check that it is done.
 
 A tiny example: at 03:10 a page says that chat replies are slow. You name yourself the commander. You send traffic away from the bad group first. You write the post-mortem later, once users are fine.
 
@@ -72,7 +72,7 @@ In an interview, name the roles you filled. If you did everything yourself, say 
 
 A useful test is whether someone else could tell, from your answer alone, who did what. If the answer leaves that open, add one sentence that names the role and the person.
 
-#### 4. A blameless post-mortem has a fixed structure and measured impact
+#### 3. A blameless post-mortem has a fixed structure and measured impact
 
 Picture a post-mortem meeting where the first question is who pressed the button. The room goes quiet, and the next person who makes a mistake learns to stay quiet too. An incident ends and someone must write it up. If the writing hunts for the person who pushed the button, the next engineer hides their mistake. The Google SRE book chapter Postmortem Culture says blame discourages escalation and can lead to incidents being hidden. A blameless post-mortem identifies contributing causes without blaming any individual or team. It assumes people acted in good faith with the information they had. Blameless does not mean nobody did anything. It means the review looks for the conditions that let the action happen.
 
@@ -173,10 +173,10 @@ In simple words, these are the incident and post-mortem failures that come up mo
 | 3 | Roles overlap | Two people restart the same service and nobody updates customers | No one holds the commander role, and the chat shows several people changing the system | Name the four roles in one sentence, and let only operations change the system |
 | 4 | Incident declared late | The problem is unsolved after an hour and no second team has been called | None of the three declaration signs was checked early | Declare when a second team is needed, customers see it, or it is unsolved after an hour |
 | 5 | Severity argued on the call | The team debates waking a manager while users wait | The levels were never agreed, so each person uses their own | Define levels by customer impact, attach response times, and write each change with its reason |
-| 6 | Blame in the write-up | The summary names a person, and colleagues stop reporting errors | The review looks for who acted, not for what the system allowed | Rewrite around system conditions. The linter flags blame language (rule B1) |
+| 6 | Blame in the write-up | The summary names a person, and colleagues stop reporting errors | The review looks for who acted, not for what the system allowed | Rewrite around system conditions. Reread the draft for any sentence that names a person as the cause |
 | 7 | Timeline built from memory | Detection time disagrees with the alert history | Times were typed from recall, not taken from the systems | Use the timestamps from the systems, and mark any gap as a gap |
 | 8 | Detection measured from the page | Detection looks fast on paper, but users felt the fault for longer | The clock started at the page, not at the start of the impact | Measure from the start tag of the impact, and say the honest number aloud |
-| 9 | Vague action items | Three weeks later, nobody can say what happened to the actions | No owner, no date, and words like "improve" with no end state | Use one owner, a date and a measure with a number. Run the linter rules A2 to A5 |
+| 9 | Vague action items | Three weeks later, nobody can say what happened to the actions | No owner, no date, and words like "improve" with no end state | Use one owner, a date and a measure with a number. Check each action against those three |
 | 10 | No prevent item | The same outage happens again next quarter | Every action is detect or mitigate, so the cause was never addressed | Add at least one prevent item, such as a canary gate or a promotion block |
 
 ## Part 2. On-call, toil and error budgets
@@ -191,13 +191,13 @@ In simple words, toil is repetitive manual work that a computer could do, and th
 
 Some terms come up again and again in this part.
 
-- Toil. Manual, repetitive, automatable work with no lasting value that grows with the service.
-- Overhead. Work that keeps the team running, such as meetings, planning and reviews.
-- Runbook. A short guide for one alert, with the steps to take and the result to expect.
-- Pager load. Pages per shift. One incident can cause more than one page.
-- SLO. The reliability target, written as a percentage over a window.
-- Error budget. The allowed share of failure in the window, which is 100 percent minus the SLO.
-- Release freeze. A pause on risky changes when the budget is used up.
+- **Toil.** Manual, repetitive, automatable work with no lasting value that grows with the service.
+- **Overhead.** Work that keeps the team running, such as meetings, planning and reviews.
+- **Runbook.** A short guide for one alert, with the steps to take and the result to expect.
+- **Pager load.** Pages per shift. One incident can cause more than one page.
+- **SLO.** The reliability target, written as a percentage over a window.
+- **Error budget.** The allowed share of failure in the window, which is 100 percent minus the SLO.
+- **Release freeze.** A pause on risky changes when the budget is used up.
 
 A tiny example: a 99.9 percent SLO over 30 days leaves 0.1 percent of 43,200 minutes, which is 43.2 minutes of allowed downtime. A 40-minute outage uses most of that budget in one event.
 
@@ -205,7 +205,7 @@ A tiny example: a 99.9 percent SLO over 30 days leaves 0.1 percent of 43,200 min
 
 Picture a team that talks about on-call and reliability in feelings. Each idea below replaces a feeling with a count or a rule that both sides can check.
 
-#### 7. A runbook is for the engineer who is half asleep
+#### 1. A runbook is for the engineer who is half asleep
 
 Picture a runbook as the only help available at that hour. The page arrives at 03:10. The engineer is tired, does not know this service well, and has the runbook in one tab. If the runbook is an essay, they will skip to a command and run it without reading the warning.
 
@@ -227,7 +227,7 @@ A runbook is also a promise. Every step you write is a claim that the step works
 
 If a runbook step is deterministic, ask whether a script should do it instead. A step that always does the same thing with the same input is a poor use of a tired person's attention. The workbook says to automate deterministic playbook steps.
 
-#### 8. On-call health is measured, not felt
+#### 2. On-call health is measured, not felt
 
 Picture a team that says its on-call is fine, while two people quietly look for other jobs. Pager load and sleep are measurable, and you should treat them like any other service level.
 
@@ -249,7 +249,7 @@ Nebius has not published its rotation size. If asked, answer with the figures ab
 
 Think of on-call health as a service you run for your own team. It has a load, a response time and a failure mode, which is people leaving. The measures in the table are the dashboard for that service, and reviewing them each month is as normal as reviewing an error budget.
 
-#### 9. Error budgets turn a reliability argument into arithmetic
+#### 3. Error budgets turn a reliability argument into arithmetic
 
 Picture a product engineer who wants to ship a risky feature on Friday, and you who want to delay it. Without a shared number, the argument becomes a contest of seniority and charm. The Google SRE book chapter Embracing Risk describes the way out. Product and SRE jointly set an error budget derived from the SLO. It is the amount of unreliability allowed in the period. While budget remains, releases ship. When it is gone, risk-taking slows. The book says this gives both sides a shared, objective metric so decisions do not depend on negotiating skill.
 
@@ -301,7 +301,7 @@ The first case is a story you tell, not a command you run. The other four use th
 
 #### Case 1: the three-minute story for an outage you owned
 
-Situation: the interviewer asks you to tell one incident story in three minutes, with you as the lead. You have one real incident in mind. If you do not have one ready, practise on the fictional record in Scenario 2 and replace the details with your own when you can.
+Situation: the interviewer asks you to tell one incident story in three minutes, with you as the lead. You have one real incident in mind. If you do not have one ready, practise on the fictional post-mortem in Part 1 and replace the details with your own when you can.
 
 What you check first:
 
@@ -316,7 +316,9 @@ What the output tells you: if the impact has no number, the story is not ready. 
 The fix: rewrite the story in the five-part order: impact, role, decisions, result, change. Say it aloud, with a timer, three times. Stop at three minutes, even if you have more to say. The interviewer will ask for more if they want it.
 
 <details><summary>Checkpoint: what are the five parts of the incident story, in order?</summary>
+
 Impact, role, decisions, result, change. Start with the impact in numbers, and end with one measurable change.
+
 </details>
 
 #### Case 2: blameless post-mortem for a GPU node failure
@@ -334,10 +336,12 @@ What you check first:
 
 What the output tells you: if the GPU fault lines come before the NotReady event, the GPU or its driver faulted first, and that is the trigger. If there are no GPU fault lines but the kernel log shows out-of-memory kills, memory pressure is the trigger. If the kubelet log shows a lost connection with no GPU or memory line, look at the node network or the control plane. This reading is reasoning, and the sources here do not verify it. Measure the detection time from the first fault line, not from the NotReady event, and mark any gap in the logs as a gap.
 
-The fix: mitigate first. Cordon the node so no new pods land on it (`kubectl cordon NODE_NAME`, not verified here). Then drain the pods (`kubectl drain`, not verified here). Then replace or reset the GPU, following the vendor's own runbook. For the write-up, the summary names the system conditions and no person. The root cause is that the node health check did not remove a faulty GPU node from the pool. The actions are one prevent item, an automatic cordon on GPU fault lines, one detect item, a per-pool alert on NotReady GPU nodes with a window, and one mitigate item, a runbook step for the cordon. Run the linter on the draft before you share it.
+The fix: mitigate first. Cordon the node so no new pods land on it (`kubectl cordon NODE_NAME`, not verified here). Then drain the pods (`kubectl drain`, not verified here). Then replace or reset the GPU, following the vendor's own runbook. For the write-up, the summary names the system conditions and no person. The root cause is that the node health check did not remove a faulty GPU node from the pool. The actions are one prevent item, an automatic cordon on GPU fault lines, one detect item, a per-pool alert on NotReady GPU nodes with a window, and one mitigate item, a runbook step for the cordon. Reread the draft once for blame language before you share it.
 
 <details><summary>Checkpoint: in this case, what is the trigger and what is the root cause?</summary>
+
 The trigger is the GPU fault that set the event off. The root cause is the system flaw that let it reach users, which is that no health check cordoned the faulty node. Keep them as two separate lines in the write-up.
+
 </details>
 
 #### Case 3: on-call handoff with an incident still open
@@ -357,7 +361,9 @@ What the output tells you: if the gateway weight reads 0, the mitigation holds. 
 The fix: give the full briefing in the three facts. Say the explicit line: "You're now the incident commander, okay?" Stay on the call until the successor firmly acknowledges. Then tell the rest of the team who is in charge. Update the state document with the handover time and the new owner. Do not hand over at the end of a long shift with a short sentence. Shifts should be limited to 12 hours, as the on-call section says.
 
 <details><summary>Checkpoint: what are the three facts a successor needs, and what is the handover line?</summary>
+
 The current mitigation, the open hypotheses, and who holds each role. The handover line is "You're now the incident commander, okay?" The outgoing commander stays on the call until the successor acknowledges.
+
 </details>
 
 #### Case 4: a noisy alert, fixed at the rule and not the symptom
@@ -377,7 +383,9 @@ What the output tells you: if 13 of 14 pages needed no action, the alert is nois
 The fix: do not just silence the alert, because silencing hides the signal and the next real failure hides with it. Change the rule to the user-facing signal, such as failed jobs over a longer window. Route the restart count to a ticket or a dashboard. Group related alerts so one incident gives one page. Add a runbook link that says what the on-call engineer should do. Then measure for four weeks: pages per shift and the actionable rate. Compare with the numbers you wrote down before the change.
 
 <details><summary>Checkpoint: why is silencing the alert the wrong first fix?</summary>
+
 Silencing hides the signal but leaves the rule as it was, so the next real failure is hidden too. The right fix changes the rule so it pages only on a symptom that needs a human action.
+
 </details>
 
 #### Case 5: escalating a suspected hardware fault to a vendor
@@ -397,5 +405,7 @@ What the output tells you: if the same error appears on several nodes after one 
 The fix: open the ticket with the impact in numbers, the severity you declared and why, the evidence, what you ruled out, and the specific ask, such as a node replacement or a confirmed firmware fix. Give the next update time, and keep to the update cadence of your severity table. Keep the mitigation running, with the nodes drained. Track the vendor's response against that cadence. Put the vendor timeline in the post-mortem, with any gap marked as a gap.
 
 <details><summary>Checkpoint: what must the vendor ticket contain before you escalate?</summary>
+
 The impact in numbers, the severity and the reason for it, the error lines with timestamps, the versions, what you ruled out, the specific ask, and the time of the next update. One internal owner keeps the thread.
+
 </details>

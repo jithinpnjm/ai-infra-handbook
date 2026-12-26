@@ -346,7 +346,7 @@ Notes:
 - Starting a process costs far more than starting a thread. Use processes for jobs that take long enough to pay that cost, such as at least tens of milliseconds.
 - Send big chunks of work, not one tiny item per call. The `chunksize` argument of `map` helps.
 - For shared state use `multiprocessing.Queue`, `Pipe`, `Value` or `Manager`, or better, just pass inputs and outputs.
-- On Linux the default start method is `fork`, which copies the parent. On macOS and Windows it is `spawn`, which starts fresh. Code that works with fork can fail under spawn if it depends on globals.
+- On Linux the default start method has long been `fork`, which copies the parent (Python 3.14 changes the Linux default to `forkserver`). On macOS and Windows it is `spawn`, which starts fresh. Code that works with fork can fail under spawn if it depends on globals.
 - If a worker process dies, the pool raises `BrokenProcessPool`.
 
 When processes are not the answer: if the heavy part is already in C, such as `hashlib`, compression or NumPy, threads can use several cores because those libraries release the GIL. Mention this nuance and you will stand out.

@@ -20,13 +20,13 @@ In simple words, bare metal means a physical server with no hypervisor under it.
 
 A few terms come up in every part of this chapter.
 
-- Control plane. The set of components that decide what runs where. It includes the API server, the scheduler, the controller manager and etcd.
-- Node. A machine that runs pods. A worker is a node that runs your workloads. A control-plane node runs the control plane.
+- **Control plane.** The set of components that decide what runs where. It includes the API server, the scheduler, the controller manager and etcd.
+- **Node.** A machine that runs pods. A worker is a node that runs your workloads. A control-plane node runs the control plane.
 - kubelet. The agent on each node. It starts the containers that the control plane asks for, and it reports back.
 - kubeadm. The command-line tool that builds the control plane and joins nodes. It writes the files and starts the components.
-- CNI. The Container Network Interface. It is the standard way a network plugin gives each pod an address.
+- **CNI.** The Container Network Interface. It is the standard way a network plugin gives each pod an address.
 - etcd. The database that stores every object in the cluster. Only the API server talks to it.
-- Virtual IP (VIP). One address that moves between machines. Clients use it, and the machine that holds it answers.
+- **Virtual IP (VIP).** One address that moves between machines. Clients use it, and the machine that holds it answers.
 
 A tiny example shows the difference. On a managed service, you click "create cluster" and the provider runs the API server and etcd for you. On bare metal, you run `kubeadm init` on a machine you own, and that machine now runs the API server and etcd. If etcd breaks, nobody else will restore it for you.
 
@@ -64,7 +64,7 @@ Two terms in that table need a plain definition. Skew means the allowed version 
 
 ![Plan the cluster and prepare nodes](/img/tr/k8s-07/05-plan-and-prepare.jpg)
 
-*Figure 5.27.2. Network plan, API endpoint, CNI choice, node preparation checklist and required ports.*
+*Figure 7.2.1. Network plan, API endpoint, CNI choice, node preparation checklist and required ports.*
 
 ### Basics before you start
 
@@ -74,27 +74,27 @@ Two terms appear here. A CIDR is a block of IP addresses, written as a network a
 
 A tiny example. Your office network uses `10.0.0.0/24`. You choose the pod network `10.244.0.0/16` and the Service network `10.96.0.0/12`. None of the three blocks overlap. If the pod network overlapped the office network, a packet for a laptop on the office network could be sent into the cluster instead.
 
-### 2.2 Pod CIDR and Service CIDR
+### 2.1 Pod CIDR and Service CIDR
 
 The pod CIDR gives each pod an address. The Service CIDR gives each Service a stable virtual address. A Service address is virtual, which means no machine owns it. The proxy on each node rewrites traffic sent to that address. Those two ranges must not overlap with node networks, VPNs or each other.
 
 Size the pod CIDR for the largest cluster you expect. The control plane gives each node a slice of the pod CIDR, often a `/24` for each node. A `/16` gives 256 slices, so it covers a cluster of up to 256 nodes.
 
-### 2.3 CNI choice
+### 2.2 CNI choice
 
 The CNI plugin is the software that gives each pod its network. Three common choices are Calico, Cilium and Flannel. Part 4 explains how to install each one and how to choose. Some CNIs need specific pod CIDRs or kernel features, so check them against the CIDR plan above.
 
-### 2.4 Runtime
+### 2.3 Runtime
 
 Use containerd with the systemd cgroup driver, as covered in Part 3. A cgroup is a Linux feature that limits how much CPU and memory a group of processes may use. The cgroup driver decides who manages those limits. The kubelet and the runtime must agree on the driver, or the node becomes unstable.
 
-### 2.5 Control plane endpoint
+### 2.4 Control plane endpoint
 
 Set `--control-plane-endpoint` at init if you will ever add control-plane nodes. The endpoint is the name or address that every node and every client uses to reach the API server. Changing it later is painful, because it is written into many files, including certificates and kubeconfigs.
 
 Use a DNS name that points at a VIP, not a single node's address. A VIP is an address that moves between machines, so the name keeps working when one control-plane node is gone. Part 6 covers the VIP in full.
 
-### 2.6 Identifiers and network ports
+### 2.5 Identifiers and network ports
 
 Every node needs a unique hostname, MAC address and `product_uuid`. The MAC address is the hardware address of the network card. The `product_uuid` is a machine identifier that the firmware stores, and you can read it from `/sys/class/dmi/id/product_uuid`. These identifiers are how Kubernetes tells two machines apart. Two machines cloned from one image with the same identifiers look like one machine to the cluster.
 
@@ -131,7 +131,7 @@ A tiny example makes the point. You run `swapoff -a` and reboot the node. The ku
 
 Work through this preparation on each machine, as root or with `sudo`. Use the same steps for control-plane nodes and workers. The names and versions in the commands are examples, so check them against current documentation.
 
-### 3.2 Disable swap
+### 3.1 Disable swap
 
 ```bash
 # 3. Disable swap (kubelet refuses to start with swap enabled by default)
@@ -144,7 +144,7 @@ The first command turns swap off now. The `sed` line comments out the swap entry
 
 Swap breaks an assumption that Kubernetes depends on. Kubernetes schedules by reserving memory for each pod, and it assumes that the memory it promised is real RAM. A pod can look healthy while the kernel quietly moves its memory to disk. Then latency spikes with no clear cause. Newer Kubernetes releases have a feature gate for swap, named NodeSwap. Keep swap off for GPU and machine learning nodes unless you have a clear reason to turn it on.
 
-### 3.3 Kernel modules
+### 3.2 Kernel modules
 
 ```bash
 # 4. Kernel modules
@@ -157,7 +157,7 @@ sudo modprobe overlay && sudo modprobe br_netfilter
 
 The `overlay` module provides the union filesystem that container images are built from. A union filesystem stacks several layers into one view. The `br_netfilter` module makes bridged network traffic pass through the iptables rules. The file in `/etc/modules-load.d/` loads both modules at each boot. The `modprobe` line loads them now.
 
-### 3.4 Sysctls
+### 3.3 Sysctls
 
 ```bash
 # 5. Sysctls
@@ -176,7 +176,7 @@ Pod traffic crosses a Linux bridge on its way between containers and the host. B
 
 The inotify limits prevent "too many open files" errors for the kubelet and for log shippers on busy nodes. The `vm.max_map_count` value is needed by some search and database workloads, and it is a common reason an operator tunes a node. The file in `/etc/sysctl.d/` keeps the values across reboots, and `sysctl --system` loads all such files now.
 
-### 3.7 Container runtime (containerd)
+### 3.4 Container runtime (containerd)
 
 The runtime is the piece that actually starts containers. The kubelet does not start containers itself. It asks the runtime through a standard interface called CRI, the Container Runtime Interface. Install the runtime, switch it to the systemd cgroup driver, and point `crictl` at its socket. The crictl tool is a debugging tool that talks to the same socket, so you can see what the runtime sees.
 
@@ -196,7 +196,7 @@ The sandbox image is the small pause container that holds each pod's network nam
 
 To check the runtime, run `sudo crictl info`. It prints the runtime status and the configuration it loaded. Look for `SystemdCgroup` set to true in the output, and for a ready status on the runtime.
 
-### 3.8 Kubernetes packages and version holds
+### 3.5 Kubernetes packages and version holds
 
 Install the three Kubernetes packages from the official repository. Then pin them, so an ordinary system update cannot move the cluster to a new version without you choosing to.
 
@@ -215,11 +215,11 @@ Picture a Friday night security patch that quietly upgrades kubelet on one node.
 
 Match the repository minor version to the one you intend to run, because the URL includes it. The old `apt.kubernetes.io` repositories are deprecated. The kubelet crash-loops right after you install it, and that is normal. It waits for a configuration file that only `kubeadm init` or `kubeadm join` creates. If you see restarts before you have run either command, you are seeing the expected state.
 
-### 3.10 Static pods and the control plane
+### 3.6 Static pods and the control plane
 
-The static manifests used to start a cluster should include the essential control plane components: etcd, the API server, the scheduler and the controller manager. A static pod is a pod that the kubelet runs from a file on disk, and not from the API. Custom static pods are allowed, but keep that list short. Include only pods that must run before the API is up. Anything that can wait for the API should be installed through it.
+A **static pod** is a pod that the kubelet runs from a file on disk, not from the API. The static manifests used to start a cluster should hold only the essential control plane components: etcd, the API server, the scheduler and the controller manager. Custom static pods are allowed, but keep that list short. Include only pods that must run before the API is up. Anything that can wait for the API should be installed through it.
 
-The reason is management. A pod created from a static manifest can be managed only by editing that file on the machine's disk. That is much harder to automate than an object you can change through the API.
+The reason is management. A pod created from a static manifest can be changed only by editing that file on the machine's disk. That is much harder to automate than an object you can change through the API.
 
 With kubeadm, which is strongly recommended, the static manifests for the control plane, etcd included, are created when a control-plane node is initialized with `kubeadm init`. Pass any flags you need for these components through a kubeadm config file. The bootstrap tool can write a templated config file for you.
 
@@ -243,7 +243,7 @@ In simple words, `kubeadm init` is the command that creates a new cluster on the
 
 A tiny example makes the order clear. The API server needs a certificate before it can start. The certificate needs a certificate authority first. The kubelet can start the API server only after it has the manifest for it. Each step depends on the one before it.
 
-The network plugin is a separate step. After init, the control plane runs, but the nodes have no network yet. The node reports NotReady until the plugin is installed. That is expected, and you fix it in section 4.5.
+The network plugin is a separate step. After init, the control plane runs, but the nodes have no network yet. The node reports NotReady until the plugin is installed. That is expected, and you fix it in section 4.4.
 
 ### 4.1 The kubeadm configuration file
 
@@ -293,7 +293,7 @@ The second document describes the whole cluster. It sets the version to install,
 
 The third document configures the kubelet itself. The systemd cgroup driver and the serving certificate settings match the runtime you prepared in Part 3.
 
-One version note matters here. The `v1beta4` format of the kubeadm configuration needs a recent kubeadm release, which is 1.31 or later as far as this chapter knows. The file above pins Kubernetes 1.30.4. If you pin 1.30, use the `v1beta3` format instead. In that format, `kubeletExtraArgs` is a map of key and value pairs, not a list of name and value pairs. Check the kubeadm release notes for your version before you copy the file.
+One version note matters here. The file above uses the `v1beta4` format of the kubeadm configuration, which needs a recent kubeadm release (1.31 or later, as far as this chapter knows). The same file pins Kubernetes 1.30.4, so the two do not match as written. If you pin 1.30, use the `v1beta3` format instead. In that format, `kubeletExtraArgs` is a map of key and value pairs, not a list of name and value pairs. Check the kubeadm release notes for your version before you copy the file.
 
 ### 4.2 Run kubeadm init
 
@@ -311,11 +311,11 @@ sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config && sudo chown $(id -u):
 kubectl get nodes         # cp1 NotReady until a CNI is installed
 ```
 
-On a fresh install, `kubectl get nodes` shows cp1 as NotReady. That is expected until you install a CNI. The node is running, and the API answers, but the node has no network yet, so it reports itself as not ready. If you see NotReady and nothing else, you are on track. If you see anything about a failed init, go to the troubleshooting guide in Part 13 before you try again.
+On a fresh install, `kubectl get nodes` shows cp1 as NotReady. That is expected until you install a CNI. The node is running, and the API answers, but the node has no network yet, so it reports itself as not ready. If you see NotReady and nothing else, you are on track. If you see anything about a failed init, go to the troubleshooting guide in Part 9 before you try again.
 
 The `--upload-certs` flag stores the control-plane keys in the cluster for a short time, so other control-plane nodes can join. The output prints a certificate key for that purpose. Keep it safe, because it expires after two hours.
 
-### 4.4 Look at what init produced
+### 4.3 Look at what init produced
 
 Look at what `kubeadm init` produced before you move on. The first command lists the files. The second shows the flags the API server was started with. The third checks certificate expiry, and the last two show the configuration that kubeadm stored in the cluster.
 
@@ -332,7 +332,7 @@ The `check-expiration` command prints the date each certificate expires. Write t
 
 Keep `kubeadm-config.yaml` under version control, so you can review the choices later.
 
-### 4.5 Install a CNI
+### 4.4 Install a CNI
 
 After init, cp1 is up but still reports NotReady. The missing piece is the network plugin. Think of it as building roads after the houses are finished. The houses exist, but nothing can move between them yet. Nodes stay NotReady until a CNI configures `/etc/cni/net.d`. That directory holds the configuration files the kubelet reads to set up pod networks.
 
@@ -361,7 +361,7 @@ The first command installs the Calico operator. The second creates an `Installat
 
 The `blockSize` value sets how many pod addresses each node gets from the pool. A block size of 26 gives each node 64 addresses. The `VXLANCrossSubnet` setting wraps traffic in VXLAN only when it crosses a subnet boundary. That keeps traffic on one subnet unwrapped and fast.
 
-### 4.6 Choosing a CNI: Calico, Cilium or Flannel
+### 4.5 Choosing a CNI: Calico, Cilium or Flannel
 
 All three CNIs give pods addresses and move traffic between nodes. They differ in what else they do. Pick the one your team can operate and verify.
 
@@ -419,7 +419,7 @@ sudo kubeadm join k8s-api.lab.local:6443 --token abcdef.0123456789abcdef \
 
 You can also put the same settings in a join configuration file, which is repeatable. It holds `discovery.bootstrapToken`, `nodeRegistration` and `kubeletExtraArgs`. The `--discovery-token-ca-cert-hash` flag pins the cluster CA. That stops a worker from joining a rogue API server. Without the pin, an attacker who sits between the worker and the real endpoint could present a fake API server and collect the token.
 
-### 5.4 Verify the cluster
+### 5.3 Verify the cluster
 
 Before you call the cluster finished, run a set of checks that cover nodes, system pods, DNS and networking. The commands below deploy a small test workload and then probe it from several angles.
 
@@ -497,7 +497,7 @@ The first line sets the VIP and the network interface. The `ctr` tool is the low
 
 Note that kube-vip on kubeadm 1.29 and later needs a workaround during the first init, because the admin kubeconfig lacks a permission that kube-vip requests at start. The workaround uses the `super-admin.conf` file that kubeadm writes. Follow the project's current documentation for the exact steps, because the details change between releases.
 
-### 6.4 Join additional control-plane nodes
+### 6.3 Join additional control-plane nodes
 
 Join the other two control-plane nodes with a certificate key from the init, or create a new key. The certificate key is the password that unlocks the shared control-plane secrets. Those secrets include the CA keys that the new node needs in order to issue its own certificates. That is why the key expires. It is valid only for a short window, so a leaked key stops working quickly.
 
@@ -513,7 +513,7 @@ sudo kubeadm join k8s-api.lab.local:6443 --token <t> --discovery-token-ca-cert-h
 
 The first command creates a new certificate key on cp1. The second prints a join command with a fresh token. On cp2 and cp3, the `--control-plane` flag tells kubeadm to build the components, not only the kubelet. The `--apiserver-advertise-address` flag sets the address this node's API server listens on, which must be the node's own address, not the VIP.
 
-### 6.5 Verify etcd membership and API availability
+### 6.4 Verify etcd membership and API availability
 
 Verify etcd membership and API availability with the commands below. The last comment describes a failover test you can run.
 
@@ -528,13 +528,16 @@ kubectl -n kube-system exec etcd-cp1 -- etcdctl --endpoints=https://127.0.0.1:23
 
 The first command shows the nodes. The second lists the etcd pods. The third asks etcd itself who its members are. It uses the peer certificate, which is the certificate the members use to talk to each other. The member list should show three members, all started. The failover test checks the VIP and the leader election. When you power off cp1, the VIP should move to another node, and the scheduler and controller manager leaders should move too. The lease objects in `kube-system` show who holds each leader role.
 
-### 6.7 Replacing a lost control-plane node
+### 6.5 Replacing a lost control-plane node
 
 Here is the order in more detail for a stacked three-node cluster where cp2 has failed for good.
 
-First, confirm that cp1 and cp3 are healthy. Two of three members is a quorum, so the cluster still works. Check the etcd member list from cp1. Delete the dead Node object with `kubectl delete node cp2`. Then find the dead member's ID in the member list and remove it with `etcdctl member remove <cp2-member-id>`. Older releases may also keep an entry for the dead member in the `kubeadm-config` ConfigMap, and you should clean that up if it is present.
+1. **Confirm quorum.** Check that cp1 and cp3 are healthy. Two of three members is a quorum, so the cluster still works. Check the etcd member list from cp1.
+2. **Remove the dead node.** Delete the dead Node object with `kubectl delete node cp2`. Then find the dead member's ID in the member list and remove it with `etcdctl member remove <cp2-member-id>`. Older releases may also keep an entry for the dead member in the `kubeadm-config` ConfigMap. Clean that up if it is present.
+3. **Add the replacement.** Provision a fresh host with the same preparation as the others. Run `kubeadm init phase upload-certs --upload-certs` on cp1 to get a new certificate key, and join the new node with `kubeadm join ... --control-plane --certificate-key <key>`.
+4. **Verify.** Check the member list again, and confirm three started members.
 
-Then provision a fresh replacement host with the same preparation as the others. Run `kubeadm init phase upload-certs --upload-certs` on cp1 to get a new certificate key, and join the new node with `kubeadm join ... --control-plane --certificate-key <key>`. Check the member list again, and confirm three started members.
+First, confirm that cp1 and cp3 are healthy. Two of three members is a quorum, so the cluster still works. Check the etcd member list from cp1. Delete the dead Node object with `kubectl delete node cp2`. Then find the dead member's ID in the member list and remove it with `etcdctl member remove <cp2-member-id>`. Older releases may also keep an entry for the dead member in the `kubeadm-config` ConfigMap, and you should clean that up if it is present.
 
 The order between deleting the Node object and removing the etcd member is a choice, and both orders appear in practice. The rule that does not change is that you never let the cluster drop below quorum while you work. Never add a new member while the old dead one still counts in the vote.
 
@@ -654,7 +657,7 @@ Read each symptom below as a starting point. Most rows point at one layer. A fai
 | Time skew errors, or a certificate "not yet valid" | NTP broken | `chronyc tracking` |
 | Control-plane join fails: "certificate key not found" | The upload-certs Secret expired after two hours | `kubeadm init phase upload-certs --upload-certs` |
 | `etcdserver: request timed out` | Slow disk, CPU starvation or network | etcd metrics, `iostat`, move etcd to faster disks |
-| Stuck node after `kubeadm reset` | Leftover CNI config, iptables rules, etcd data, kubelet state | The reset sequence in section 9.8 |
+| Stuck node after `kubeadm reset` | Leftover CNI config, iptables rules, etcd data, kubelet state | The reset sequence in section 9.7 |
 
 The most common causes are the kubelet, the CNI, DNS, certificates, time and etcd. Read the table as a set of starting points. You will often need one more check to be sure.
 
@@ -676,7 +679,7 @@ When a node is NotReady and the kubelet log says the CNI config is uninitialized
 
 ### 9.4 CoreDNS Pending
 
-CoreDNS stays Pending when no node can run it. On a fresh cluster, the usual reason is that the nodes are NotReady, which hides the pods behind a taint. Fix the node first, and CoreDNS will schedule. If CoreDNS runs but crash-loops, read its logs. A loop message points at the resolver, as covered in Part 10.
+CoreDNS stays Pending when no node can run it. On a fresh cluster, the usual reason is that the nodes are NotReady, which hides the pods behind a taint. Fix the node first, and CoreDNS will schedule. If CoreDNS runs but crash-loops, read its logs. A loop message points at the resolver. The DNS section of the services chapter explains the `127.0.0.53` loop and its fix.
 
 ### 9.5 Certificates
 
@@ -692,7 +695,7 @@ ip neigh | grep 10.0.0.100
 kubectl -n kube-system get lease
 ```
 
-### 9.8 Reset a node
+### 9.7 Reset a node
 
 To start over on a node, run this reset sequence. It removes the cluster state on that machine and clears the network rules the cluster created. Each line removes one kind of leftover, so a clean node can take a fresh install.
 
@@ -732,7 +735,7 @@ Review your build against this list before you call the cluster production-ready
 
 ![Bare metal bring-up: troubleshooting tree](/img/tr/k8s-07/04-bringup-troubleshooting.jpg)
 
-*Figure 5.27.3. Bring-up failures: kubelet, CNI, CoreDNS, certificates, API VIP and node reset, with one command and fix each.*
+*Figure 7.9.1. Bring-up failures: kubelet, CNI, CoreDNS, certificates, API VIP and node reset, with one command and fix each.*
 
 In simple words, each case gives you a symptom, the checks in order, what the output means and a fix. Work through the checks before you change anything. Start with the symptom, look at the wide picture first, get evidence, then fix the smallest thing you can, and finally check that the symptom is gone.
 

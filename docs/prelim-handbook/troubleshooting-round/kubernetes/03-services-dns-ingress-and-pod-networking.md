@@ -113,17 +113,19 @@ $ kubectl get endpoints alpaca-prod --watch
 
 Click `Fail` in the browser. The server returns 5xx, and after three failures it is removed from the Service's endpoints. Click `Succeed`, and after one good check it returns. A sick server can tell the system it no longer wants traffic. That same idea gives graceful shutdown: stop asking for traffic, wait for open connections to close, then exit. Press `Ctrl-C` to stop the port-forward and watch. Make sure the path the check calls really reports whether the server can take traffic.
 
-### 3. kube-proxy
+### 2. kube-proxy
 
 Nothing listens on a ClusterIP, so the answer comes from rules on the node. `kube-proxy` writes those rules. It runs on every node as a DaemonSet or a static pod. It watches Services, EndpointSlices and node topology labels, and it programs the datapath so that ClusterIP:port reaches a backend. Modern modes only program rules. The kernel moves each packet. The old userspace mode carried the traffic itself.
 
+kube-proxy has three rule-based modes, and you will meet all of them. **iptables** mode writes chains of rules that pick a backend at random for each new connection. **IPVS** mode uses the kernel's own load balancer and binds the Service IPs to the dummy `kube-ipvs0` interface. **nftables** mode is the newer replacement for iptables. The commands to inspect each one are in the debugging section below (`iptables-save`, `ipvsadm -Ln` and `nft list ruleset`).
+
 The configuration is `KubeProxyConfiguration` in the ConfigMap `kube-system/kube-proxy`. It holds `mode`, `clusterCIDR`, the sections `iptables`, `ipvs` and `nftables` (`syncPeriod`, `minSyncPeriod`, `masqueradeAll`, `scheduler`, `strictARP`), `conntrack` (`maxPerCore`, `min`, `tcpEstablishedTimeout`, `tcpCloseWaitTimeout`), `nodePortAddresses` and `metricsBindAddress`. When a setting seems to change behaviour, look here first.
 
-### 4. NodePort, LoadBalancer and traffic policies
+### 3. NodePort, LoadBalancer and traffic policies
 
 ![Service types and traffic policy](/img/tr/k8s-03/08-service-types.jpg)
 
-*Figure 5.10.3. ClusterIP, NodePort, LoadBalancer, ExternalName and headless Services, and externalTrafficPolicy Cluster versus Local.*
+*Figure 5.10.2. ClusterIP, NodePort, LoadBalancer, ExternalName and headless Services, and externalTrafficPolicy Cluster versus Local.*
 
 Something must accept traffic at the cluster edge and hand it to the Service. NodePort and LoadBalancer differ mainly in who opens the door.
 
@@ -136,15 +138,18 @@ An external client connects to `<nodeIP>:30080` on any node. The traffic passes 
 Think of a taxi stand. With `Cluster`, any taxi in the city can take the fare. With `Local`, only the taxis at that stand can.
 
 - **`Cluster`** (default): any node may forward to any pod. Load spreads across all pods, but the client IP is lost and a hop is added.
-- **`Local`:** only endpoints on the receiving node are used. There is no SNAT, so the client IP is kept, and there is no extra hop. A node with no local endpoint fails the load balancer's health check. A `healthCheckNodePort` is allocated, and the load balancer must use it, so the node drops out. The risks are uneven load with uneven endpoints. For example, with 3 pods across 10 nodes, the 7 empty nodes take nothing and the 3 nodes carry everything. Another risk is dropped connections during rolling updates if the load balancer's health check lags. Use `Local` with topology spread and `maxSurge`, or with cloud load balancers that route directly to pods (NEG or IP target mode). Spread the pods first.
+- **`Local`:** only endpoints on the receiving node are used. There is no SNAT, so the client IP is kept, and there is no extra hop.
+  - A node with no local endpoint must drop out of the load balancer. Kubernetes allocates a `healthCheckNodePort` for this. The load balancer must use it, so that node fails the health check and gets no traffic.
+  - The risks are uneven load and dropped connections. With 3 pods across 10 nodes, the 7 empty nodes take nothing and the 3 nodes carry everything. Connections can also drop during rolling updates if the load balancer's health check lags.
+  - Use `Local` with topology spread and `maxSurge`, or with cloud load balancers that route directly to pods (NEG or IP target mode). Spread the pods first.
 
 **`internalTrafficPolicy: Local`** does the same for in-cluster clients, such as node-local DNS caches or per-node daemon Services.
 
-### 6. Debugging Services
+### 4. Debugging Services
 
 ![Service not reachable: debug tree](/img/tr/k8s-03/07-service-debug-tree.jpg)
 
-*Figure 5.10.2. Decision tree for an unreachable Service, with one command and one fix per branch.*
+*Figure 5.10.3. Decision tree for an unreachable Service, with one command and one fix per branch.*
 
 Work through the layers in order: **resolve, then endpoints, then rules, then datapath, then backend**. Each layer depends on the one before. If the Service has no ready endpoints, the packets are a dead end.
 
@@ -234,7 +239,7 @@ In `iptables`/`nftables` modes the `DNAT` rules match only the layer-4 protocol 
 </details>
 
 <details>
-<summary>9. What is `conntrack`'s role in an `iptables` Service connection, and what breaks without it?</summary>
+<summary>3. What is `conntrack`'s role in an `iptables` Service connection, and what breaks without it?</summary>
 
 Pod A (`10.244.1.5:54321`) connects to ClusterIP `10.96.0.100:80`. `PREROUTING` DNATs to pod B `10.244.2.9:8000`. Pod B replies from `10.244.2.9:8000`. If that reached pod A unchanged, A's stack would `RST` it, since A opened a socket to `10.96.0.100:80`.
 
@@ -242,7 +247,7 @@ Pod A (`10.244.1.5:54321`) connects to ClusterIP `10.96.0.100:80`. `PREROUTING` 
 </details>
 
 <details>
-<summary>10. What is "hairpin traffic" (`KUBE-MARK-MASQ`), and why does a Pod talking to its own Service hang without it?</summary>
+<summary>4. What is "hairpin traffic" (`KUBE-MARK-MASQ`), and why does a Pod talking to its own Service hang without it?</summary>
 
 Pod A (`10.244.1.5`) connects to its own Service and `kube-proxy` picks A itself (`10.244.1.5:8000`). After `DNAT`, the source and destination are both `10.244.1.5`. A's kernel sees a local source and delivers the `SYN-ACK` internally over `lo`. It never sends it out `eth0`, so host `conntrack` never un-NATs it to `10.96.0.100`, and the connection hangs.
 
@@ -250,14 +255,14 @@ Fix: the `KUBE-SEP-*` rule `-s 10.244.1.5 -j KUBE-MARK-MASQ` marks hairpin packe
 </details>
 
 <details>
-<summary>11. Compare `externalTrafficPolicy: Cluster` vs `Local` on a `NodePort` or `LoadBalancer` Service.</summary>
+<summary>5. Compare `externalTrafficPolicy: Cluster` vs `Local` on a `NodePort` or `LoadBalancer` Service.</summary>
 
 - **`Cluster` (default):** the receiving node balances across **all Ready endpoints in the cluster**, including other nodes. It performs **SNAT (`MASQUERADE`)** so the return comes back through the node holding the conntrack entry. The client's source IP is replaced by the node IP, and a cross-node hop is added.
 - **`Local`:** only endpoints on the same node are used. There is no SNAT, so the true client IP is preserved, and there is no extra hop. A node with no local endpoints returns HTTP `503` on the auto-allocated **`healthCheckNodePort`**, so the cloud LB stops sending to it.
 </details>
 
 <details>
-<summary>12. Why does a gRPC/HTTP/2 client sending 10,000 requests through a `ClusterIP` Service hit a single `vllm` Pod, and what are the fixes?</summary>
+<summary>6. Why does a gRPC/HTTP/2 client sending 10,000 requests through a `ClusterIP` Service hit a single `vllm` Pod, and what are the fixes?</summary>
 
 `ClusterIP` balancing (`iptables`, `IPVS`, `nftables`, eBPF `connect4`) is **Layer 4, per TCP connection**. The backend is chosen once at `SYN`/`connect()`, and all later packets follow the established socket or conntrack mapping. gRPC and HTTP/2 multiplex thousands of RPCs over one long-lived connection, so all 10,000 land on one pod while the other N-1 GPU pods sit idle.
 
@@ -268,13 +273,13 @@ Fixes:
 </details>
 
 <details>
-<summary>14. How do you route a Service to an external database or GPU cluster outside Kubernetes (a Service without a `selector`)?</summary>
+<summary>7. How do you route a Service to an external database or GPU cluster outside Kubernetes (a Service without a `selector`)?</summary>
 
 Create a `Service` without `spec.selector`. The controller does not fill in endpoints. Create a matching **`EndpointSlice`** (or an `Endpoints` object with exactly the Service's `metadata.name`) listing the external IPs and ports. Pods then reach `external-db.default.svc.cluster.local` through normal `ClusterIP` DNAT. You can later move the backend between external IPs and in-cluster pods without changing application configs.
 </details>
 
 <details>
-<summary>17. What are the two drawbacks of relying on `<SVC>_SERVICE_HOST` environment variables instead of CoreDNS?</summary>
+<summary>8. What are the two drawbacks of relying on `<SVC>_SERVICE_HOST` environment variables instead of CoreDNS?</summary>
 
 1. **Creation order:** the kubelet injects variables only for Services that exist when the pod starts.
 2. **Variable explosion:** thousands of Services mean many variables per pod. That slows startup and can exceed the kernel `execve` argument and environment limit (`Argument list too long`), which crashes pod startup. Set **`enableServiceLinks: false`**.
@@ -345,7 +350,7 @@ Read the parts of `alpaca-prod.default.svc.cluster.local.` from left to right. `
 
 ![DNS resolution inside a pod](/img/tr/k8s-03/02-dns-in-a-pod.jpg)
 
-*Figure 5.11.2. How a pod resolves a name: resolv.conf, ndots search expansion, CoreDNS and upstream.*
+*Figure 5.11.1. How a pod resolves a name: resolv.conf, ndots search expansion, CoreDNS and upstream.*
 
 A pod that looks up `api.example.com` can send eight or more queries before it gets an answer. The kubelet writes `/etc/resolv.conf` according to the pod's `dnsPolicy`:
 
@@ -400,7 +405,7 @@ Ways to cut it down:
 
 glibc sends the A and AAAA queries in parallel from the same socket. That causes the conntrack race described below. The options `single-request` and `single-request-reopen` serialize the two queries. The reopen variant also reopens the socket, at some latency cost. The option `use-vc` forces TCP.
 
-### 5. Debugging method
+### 3. Debugging method
 
 ![DNS not working: debug tree](/img/tr/k8s-03/09-dns-debug-tree.jpg)
 
@@ -521,7 +526,7 @@ Total 8 queries, 6 of them wasted NXDOMAINs.
 </details>
 
 <details>
-<summary>7. What causes CoreDNS Pods to crash-loop with `plugin/loop: Loop ... detected for zone "."`, and how do you fix it?</summary>
+<summary>5. What causes CoreDNS Pods to crash-loop with `plugin/loop: Loop ... detected for zone "."`, and how do you fix it?</summary>
 
 At startup the `loop` plugin sends a random probe query to itself. If the query returns to the same process through `forward . /etc/resolv.conf`, CoreDNS exits fatally, which prevents a packet storm. This happens on nodes (for example Ubuntu with systemd-resolved) whose `/etc/resolv.conf` lists `127.0.0.53` or `127.0.0.1`. Inside the CoreDNS pod, that address points back at CoreDNS.
 
@@ -529,7 +534,7 @@ Fix: set `resolvConf: /run/systemd/resolve/resolv.conf` in `KubeletConfiguration
 </details>
 
 <details>
-<summary>8. Explain the root cause of the classic Kubernetes "5-Second DNS Timeout" (`conntrack` UDP race) and why it happens with `glibc`.</summary>
+<summary>6. Explain the root cause of the classic Kubernetes "5-Second DNS Timeout" (`conntrack` UDP race) and why it happens with `glibc`.</summary>
 
 `getaddrinfo` in glibc sends the A and AAAA UDP queries in parallel from the same socket (same source IP and port) to `10.96.0.10:53`. In iptables mode without NodeLocal DNSCache:
 1. Both packets reach netfilter before any `conntrack` entry exists.
@@ -539,19 +544,20 @@ Fix: set `resolvConf: /run/systemd/resolve/resolv.conf` in `KubeletConfiguration
 </details>
 
 <details>
-<summary>16. Why must every namespace with a `default-deny-egress` `NetworkPolicy` include a DNS egress allow rule, for BOTH UDP and TCP port 53?</summary>
+<summary>7. Why must every namespace with a `default-deny-egress` `NetworkPolicy` include a DNS egress allow rule, for BOTH UDP and TCP port 53?</summary>
 
 Once an egress policy selects a pod, all outbound traffic that is not allowed is blocked. That includes DNS to kube-dns (`10.96.0.10`) and NodeLocal DNSCache (`169.254.20.10`). Allow UDP and TCP 53 to `kube-system` (`k8s-app: kube-dns`) and to `169.254.20.10/32`. With UDP only, small lookups work. But a large response, such as a headless Service with 30 or more pod IPs, an SRV record over 512 bytes, or an EDNS0 response, sets the TC bit and falls back to TCP/53. That TCP connection then hangs and times out.
 </details>
 
 <details>
-<summary>20. How do you isolate whether a Pod's DNS failure is caused by (a) Pod `/etc/resolv.conf`, (b) `kube-proxy` `ClusterIP` routing, (c) a specific CoreDNS Pod, or (d) the upstream resolver?</summary>
+<summary>8. How do you isolate whether a Pod's DNS failure is caused by (a) Pod `/etc/resolv.conf`, (b) `kube-proxy` `ClusterIP` routing, (c) a specific CoreDNS Pod, or (d) the upstream resolver?</summary>
 
 Start from a `netshoot` or `dnsutils` debug container in the affected namespace.
 1. `cat /etc/resolv.conf`: check `nameserver`, `search` and `options`.
 2. Query a CoreDNS pod IP directly, skipping the ClusterIP: `dig @<coredns-pod-ip> kubernetes.default.svc.cluster.local`. If the pod IP answers but `@10.96.0.10` fails, the fault is in kube-proxy, the CNI or a NetworkPolicy, not in CoreDNS. Repeat across the individual CoreDNS pods to find a bad one.
 3. Query an in-cluster name and an external name against the same pod IP. If the cluster name works but `example.com` returns `SERVFAIL` or times out, the fault is reachability of the `forward` upstream. Confirm it with `dig @<upstream-ip> example.com` from the node.
 </details>
+
 ## 5.12 Ingress, load balancers and the Gateway API
 
 ### Basics before you start
@@ -569,11 +575,11 @@ In simple words, a load balancer takes one incoming address and spreads requests
 
 A tiny example: one external IP receives a request for `https://chat.example.com/v1/chat`. The proxy reads the host name and the path. It sends the request to the `vllm` Service. The Service sends it to one vLLM pod.
 
-### 2. Ingress
+### 1. Ingress
 
 ![Request path through Ingress](/img/tr/k8s-03/03-ingress-path.jpg)
 
-*Figure 5.12.2. Client, load balancer, ingress controller, Service, EndpointSlices, pod; where 404, 502 and 503 come from.*
+*Figure 5.12.1. Client, load balancer, ingress controller, Service, EndpointSlices, pod; where 404, 502 and 503 come from.*
 
 An **Ingress** (`networking.k8s.io/v1`) declares L7 routing rules. An **Ingress controller** is a separate deployment that you install. It watches Ingress objects and configures a proxy from them. Kubernetes ships none by default. An `IngressClass` selects which controller handles an Ingress, through `spec.ingressClassName`.
 
@@ -613,7 +619,7 @@ spec:
 
 A request to `llm.example.com/v1/chat/completions` matches the first prefix and goes to `vllm`. A request to `/v1/embeddings` goes to `embeddings`.
 
-Ingress itself covers virtual hosting by the `Host` header, path routing (`Exact` and `Prefix`), TLS termination with Secrets that hold `tls.crt` and `tls.key`, and a default backend. Everything else is a controller-specific, untyped annotation. That covers rewrites, redirects, auth, rate limits, timeouts, canary, CORS and WAF rules. Those annotations are not portable, and a typo fails silently. That is the main reason the Gateway API exists. The Ingress API is frozen.
+What Ingress itself covers is small: virtual hosting by `Host` header, path routing (`Exact` and `Prefix`), TLS termination with Secrets that hold `tls.crt` and `tls.key`, and a default backend. Everything else is a controller-specific, untyped annotation: rewrites, redirects, auth, rate limits, timeouts, canary, CORS and WAF rules. Those annotations are not portable, and a typo fails silently. That is the main reason the Gateway API exists. The Ingress API itself is frozen.
 
 Four operational details matter in practice.
 
@@ -622,7 +628,7 @@ Four operational details matter in practice.
 3. **Defaults.** An `IngressClass` annotated `ingressclass.kubernetes.io/is-default-class: "true"` handles Ingresses that have no `ingressClassName`. `spec.defaultBackend` handles requests that match no rule.
 4. **Container-native load balancing.** GKE NEGs, or the AWS Load Balancer Controller with `alb.ingress.kubernetes.io/target-type: ip`, let the cloud load balancer send traffic straight to Pod IPs. That skips `NodePort` and `kube-proxy`, and it works with Cloud Armor, Cloud CDN, IAP or AWS WAF.
 
-### 5. Operating and debugging
+### 2. Operating and debugging
 
 Start with the status code. Each code points at a layer of the path: DNS, the load balancer IP, the node or load balancer, the gateway pod, the Service and endpoints, or the app pod. A 502 says the backend answered badly. It does not say why.
 
@@ -705,7 +711,7 @@ Ingress does not strip the matched prefix. `http://bandicoot.example.com/a/statu
 </details>
 
 <details>
-<summary>5. What is the "Multi-Team Hostname Collision" problem with standard `Ingress`, and how do Contour's `HTTPProxy` and the Gateway API solve it?</summary>
+<summary>4. What is the "Multi-Team Hostname Collision" problem with standard `Ingress`, and how do Contour's `HTTPProxy` and the Gateway API solve it?</summary>
 
 With plain `Ingress`, anyone who can create an Ingress in their namespace (`team-b`) can declare `host: chat.ai.example.com`. That can hijack `team-a`'s production routes, by accident or on purpose.
 - **Contour `HTTPProxy`:** root `HTTPProxy` inclusion (`includes`). Only a locked-down admin namespace defines top-level virtual hosts (`fqdn: chat.ai.example.com`). It delegates path prefixes (`/v1/embeddings`) to child `HTTPProxy` objects in team namespaces.
@@ -713,7 +719,7 @@ With plain `Ingress`, anyone who can create an Ingress in their namespace (`team
 </details>
 
 <details>
-<summary>8. If an `HTTPRoute` in `serving` cannot attach to a `Gateway` in `edge` (or reference a Service in `ops`), which `status` conditions tell you why?</summary>
+<summary>5. If an `HTTPRoute` in `serving` cannot attach to a `Gateway` in `edge` (or reference a Service in `ops`), which `status` conditions tell you why?</summary>
 
 Run `kubectl describe httproute <name> -n serving` and inspect `status.parents[].conditions`:
 - **`Accepted: False`** (`NotAllowedByListeners`, `NoMatchingListenerHostname`): the Gateway's `allowedRoutes.namespaces` does not allow `serving`, or the route's `hostnames` do not match the listener hostname.
@@ -721,7 +727,7 @@ Run `kubectl describe httproute <name> -n serving` and inspect `status.parents[]
 </details>
 
 <details>
-<summary>16. Distinguish HTTP `502`, `503` and `504` from an Ingress or Gateway proxy.</summary>
+<summary>6. Distinguish HTTP `502`, `503` and `504` from an Ingress or Gateway proxy.</summary>
 
 - **502 Bad Gateway:** the gateway connected to a backend pod but got an invalid response or a TCP `RST`. The backend crashed mid-request, speaks plain HTTP where HTTPS or HTTP/2 is expected, or closed a keep-alive socket just as a request was sent.
 - **503 Service Unavailable:** there are no healthy endpoints in the `EndpointSlice`. Either all pods fail readiness, or the selector does not match. Or the circuit breaker or pending-request limit (`maxPendingRequests`) tripped.
@@ -729,7 +735,7 @@ Run `kubectl describe httproute <name> -n serving` and inspect `status.parents[]
 </details>
 
 <details>
-<summary>19. How do you test an Ingress or Gateway route for `https://llm.example.com/v1/models` before updating public DNS?</summary>
+<summary>7. How do you test an Ingress or Gateway route for `https://llm.example.com/v1/models` before updating public DNS?</summary>
 
 Use `curl --resolve <host>:<port>:<LB-IP>`. It overrides DNS inside curl, so the TCP connection, the TLS SNI and the `Host` header all use the real hostname:
 
@@ -741,10 +747,11 @@ curl -vk --resolve llm.example.com:443:203.0.113.50 https://llm.example.com/v1/m
 </details>
 
 <details>
-<summary>20. How do you debug a `Certificate` stuck in `Ready: False` in `cert-manager`?</summary>
+<summary>8. How do you debug a `Certificate` stuck in `Ready: False` in `cert-manager`?</summary>
 
 Follow the chain: `Certificate`, `CertificateRequest`, `Order` (ACME), then `Challenge`. Run `kubectl get certificate,certificaterequest,order,challenge -A`, then `kubectl describe challenge <name>` for the exact ACME failure. Common causes are a firewall that blocks the HTTP-01 probe on port 80, an Ingress class mismatch on the solver pod, or missing Cloud DNS IAM permissions for the DNS-01 TXT record.
 </details>
+
 ## 5.13 Pod networking under the hood: veth, bridges, routes and CNI plugins
 
 ### Basics before you start
@@ -778,7 +785,7 @@ Kubernetes implements none of this itself. When the kubelet starts a pod, it ask
 
 ![How a pod gets its network](/img/tr/k8s-03/04-pod-network.jpg)
 
-*Figure 5.13.2. Kubelet, runtime, CNI ADD, IPAM, veth pair, and pod-to-pod across nodes.*
+*Figure 5.13.1. Kubelet, runtime, CNI ADD, IPAM, veth pair, and pod-to-pod across nodes.*
 
 A pod's network namespace is a separate copy of the network stack. It has its own interfaces, routes, iptables rules and sockets. The CNI connects it to the node with a **veth pair**. One end is inside the namespace as `eth0`, and the other end is on the host. The script below builds two simulated pods on one node. They are joined by a bridge, and they use NAT for egress:
 
@@ -812,11 +819,11 @@ When `pod1` (`10.244.1.11`) pings `10.244.1.12`, the destination is in the same 
 | **iptables/nftables/eBPF** | NAT (masquerade), policy, kube-proxy Service rules |
 | **IPAM** | Allocates pod IPs (host-local per node, cluster-pool, cloud ENI IPs) |
 
-### 6. Inspecting pod networking on a node
+### 3. Inspecting pod networking on a node
 
 ![Pod networking: what to check](/img/tr/k8s-03/10-pod-network-debug.jpg)
 
-*Figure 5.13.3. Pod networking troubleshooting: CNI, IP, routes, overlay and MTU, with node-level inspection commands.*
+*Figure 5.13.2. Pod networking troubleshooting: CNI, IP, routes, overlay and MTU, with node-level inspection commands.*
 
 Work outward from the pod. Find its network namespace, check the interfaces, routes and rules on each side of the veth pair, and then trace the packets that leave the node.
 
@@ -850,7 +857,7 @@ Each command answers one question. Which namespace is it? Which address does it 
 
 Cilium offers `cilium status`, `cilium endpoint list`, `cilium bpf endpoint list`, `hubble observe --pod ns/pod` and `cilium monitor --type drop`. Calico offers `calicoctl node status` (for BGP peers), `calicoctl get workloadendpoint -o wide`, `ip route` for the `proto bird` routes, and the Felix logs.
 
-### 8. Troubleshooting matrix
+### 4. Troubleshooting matrix
 
 Find the row that matches the symptom, and run the check. It is the first check, not the only one.
 
@@ -925,32 +932,32 @@ A `veth` pair is a virtual patch cable. A frame sent into one end comes out the 
 </details>
 
 <details>
-<summary>8. Why do Pods with a misconfigured MTU succeed on `ping` and short `curl` health checks, but hang on `git clone`, `pip install` or TLS handshakes?</summary>
+<summary>4. Why do Pods with a misconfigured MTU succeed on `ping` and short `curl` health checks, but hang on `git clone`, `pip install` or TLS handshakes?</summary>
 
 Short packets (a ping is about 84 bytes, and `GET /healthz` is about 200) are far below any MTU. Failures start with big packets, such as a TLS certificate chain or full 1,500-byte TCP segments. With Pod `eth0` at `mtu 1500` over a 1450 VXLAN path, the encapsulated packet reaches 1,550 bytes, and the underlay drops it. If a firewall blocks the PMTUD `ICMP Fragmentation Needed` message, the connection falls into a **PMTUD black hole**, and TCP stalls.
 </details>
 
 <details>
-<summary>9. Why does `ping -M do -s 1422 <peer-pod-ip>` test a 1450-byte Pod MTU?</summary>
+<summary>5. Why does `ping -M do -s 1422 <peer-pod-ip>` test a 1450-byte Pod MTU?</summary>
 
 `-s 1422` sets the ICMP payload size, and `-M do` sets the `DF` (Don't Fragment) bit. Add the 8-byte ICMP header and the 20-byte IPv4 header: 1422 + 8 + 20 = **1450**. If `-s 1422` succeeds and `-s 1423` fails with `Frag needed and DF set (mtu = 1450)`, the end-to-end path MTU is confirmed as 1450.
 </details>
 
 <details>
-<summary>10. Why do AI clusters use a dual-network architecture (primary CNI on `eth0` + secondary RDMA networks `net1..net8`) instead of running NCCL over the primary CNI?</summary>
+<summary>6. Why do AI clusters use a dual-network architecture (primary CNI on `eth0` + secondary RDMA networks `net1..net8`) instead of running NCCL over the primary CNI?</summary>
 
 1. **Overhead:** overlays, `veth` traversals, `iptables`, `conntrack` and kernel TCP/IP cannot deliver 400 Gb/s RDMA line rate. GPUDirect RDMA bypasses the host CPU and kernel stack through hardware queue pairs on the ConnectX NIC.
 2. **Isolation and QoS:** `eth0` carries the control plane, kubelet heartbeats, DNS and API traffic. The rail fabric (`net1..net8`) carries 3.2 Tb/s of NCCL bursts over InfiniBand or RoCEv2. Separation means training bursts never starve heartbeats or trigger false `NotReady` evictions.
 </details>
 
 <details>
-<summary>17. What causes a Pod to stick in `ContainerCreating` with `failed to allocate for range 0: no IP addresses available in range set` even with only 20 Pods on the node?</summary>
+<summary>7. What causes a Pod to stick in `ContainerCreating` with `failed to allocate for range 0: no IP addresses available in range set` even with only 20 Pods on the node?</summary>
 
 An IPAM leak in `host-local`, Calico or Whereabouts. The `containerd` or the node crashed before `CNI_COMMAND=DEL` finished for terminated sandboxes. That left stale reservation files in `/var/lib/cni/networks/<net-name>/`, or stale `IPAMBlock` or `ippools.whereabouts.cni.cncf.io` records in the API. Fix it by comparing the container IDs in those files with the live sandboxes from `crictl pods -q`, and removing the orphans. Or run `calicoctl ipam check --show-problem-ips`. Then move to a CNI version that supports `CNI_COMMAND=GC`.
 </details>
 
 <details>
-<summary>20. Walk through diagnosing Pods on the SAME node that talk fine while Pods on DIFFERENT nodes cannot.</summary>
+<summary>8. Walk through diagnosing Pods on the SAME node that talk fine while Pods on DIFFERENT nodes cannot.</summary>
 
 Intra-node traffic stays on the local bridge and veths, so a failure that only crosses nodes points at the route between nodes or at the overlay path:
 1. **Underlay firewalls and security groups:** is VXLAN (`UDP 4789`, or Flannel `UDP 8472`), Geneve (`UDP 6081`), IPIP (IP protocol 4), BGP (`TCP 179`) or WireGuard (`UDP 51820`) blocked between the nodes?
@@ -958,6 +965,7 @@ Intra-node traffic stays on the local bridge and veths, so a failure that only c
 3. **BGP peering** (routed mode): run `calicoctl node status` or `cilium bgp peers`.
 4. **Packet capture** on both the overlay and the underlay while pinging across nodes: `tcpdump -ni vxlan.calico` and `tcpdump -ni eth0 udp port 4789`. This shows whether encapsulated packets leave Node A and arrive at Node B.
 </details>
+
 ## 5.15 NetworkPolicy and the kernel: netfilter, conntrack and eBPF
 
 ### Basics before you start
@@ -987,7 +995,12 @@ There are no deny rules and no ordering. Policies are stateful. Reply traffic fo
 
 `policyTypes` always defaults to `Ingress`. It defaults to `Egress` only when the policy has egress rules. Set it explicitly. Enforcement belongs to the CNI, not to the API. With a CNI that does not support NetworkPolicy, such as plain Flannel or a basic bridge, the API accepts policies and silently ignores them.
 
-The manifest has two halves. The ingress half decides who may reach the model. The egress half decides where the model may call. Ports 9000 to 9010 are eleven ports in one rule. A gateway pod in `edge` that calls vLLM on port 8000 matches both the namespace and the `app: gateway` label in the first `from` element, so it is allowed. An `app: debug` pod in `edge` fails the label check, and it is not inside `10.20.0.0/16`, so it is refused.
+Read the manifest in two halves. The ingress half decides who may reach the model. The egress half decides where the model may call. Two examples show how the `from` list is evaluated.
+
+- A gateway pod in `edge` that calls vLLM on port 8000 matches both the namespace and the `app: gateway` label in the first `from` element, so it is allowed.
+- An `app: debug` pod in `edge` fails the label check, and it is not inside `10.20.0.0/16`, so it is refused.
+
+The `endPort` field makes ports 9000 to 9010 eleven ports in one rule.
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -1057,9 +1070,14 @@ spec:
 
 The layers work like this. The first policy closes the doors. The second restores DNS, which is the most common surprise after a default deny. The third opens the team's own rooms to each other.
 
-Design guidance: start with default-deny ingress everywhere, because that is the lowest-risk step. Then add default-deny egress, with explicit allowances for DNS, the API server, storage, registries and monitoring. Roll out gradually. Calico staged policies, Cilium audit mode and Hubble show what would be blocked before enforcement starts. Manage the policies as code through GitOps, with `app`, `tier` and `team` labels and shared building-block policies. That gives a history of every widened allowance. Review policy changes like code. Ask which pods the policy selects, which new flow it allows, and whether it leaves the default deny in place. Start with ingress, and add egress only after audit mode shows what it would block.
+Design guidance:
 
-### 4. Testing and debugging
+- Start with default-deny ingress everywhere, because that is the lowest-risk step. Then add default-deny egress, with explicit allowances for DNS, the API server, storage, registries and monitoring. Add egress only after audit mode shows what it would block.
+- Roll out gradually. Calico staged policies, Cilium audit mode and Hubble show what would be blocked before enforcement starts.
+- Manage the policies as code through GitOps, with `app`, `tier` and `team` labels and shared building-block policies. That gives a history of every widened allowance.
+- Review policy changes like code. Ask which pods the policy selects, which new flow it allows, and whether it leaves the default deny in place.
+
+### 2. Testing and debugging
 
 ![NetworkPolicy: debug a blocked connection](/img/tr/k8s-03/06-networkpolicy-debug.jpg)
 
@@ -1224,7 +1242,7 @@ The fix: set the CNI MTU to the underlay MTU minus the overlay overhead. For VXL
 </details>
 
 <details>
-<summary>4. How do you write a policy that denies all Ingress and Egress in a namespace, vs. one that allows all Ingress?</summary>
+<summary>2. How do you write a policy that denies all Ingress and Egress in a namespace, vs. one that allows all Ingress?</summary>
 
 - **Deny all:** select every pod, declare both types, and omit the rules (or leave them empty):
   ```yaml
@@ -1243,38 +1261,38 @@ The fix: set the CNI MTU to the underlay MTU minus the overlay overhead. For VXL
 </details>
 
 <details>
-<summary>5. What happens when you apply a `NetworkPolicy` on a cluster whose CNI (e.g. basic Flannel) does not implement a policy controller?</summary>
+<summary>3. What happens when you apply a `NetworkPolicy` on a cluster whose CNI (e.g. basic Flannel) does not implement a policy controller?</summary>
 
 The API server accepts and stores the policy with no warning. The CNI silently ignores it, so all traffic stays open. Confirm that your CNI enforces NetworkPolicy, and run positive and negative connectivity tests in CI (`cyclonus` or `netshoot`) to prove that unauthorized connections are really dropped.
 </details>
 
 <details>
-<summary>6. Why is `NetworkPolicy` "stateful", and why does an open TCP stream keep working after you apply `default-deny`?</summary>
+<summary>4. Why is `NetworkPolicy` "stateful", and why does an open TCP stream keep working after you apply `default-deny`?</summary>
 
 `iptables` and `nftables` use `-m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT`. Cilium uses its `cilium_ct4_global` eBPF conntrack map. Policy is checked when a new connection starts, at the `SYN` or the first packet. The `conntrack` entry then lets later and return packets through. Because `ESTABLISHED` is checked before the policy chains, a long-lived TCP or gRPC connection opened before the deny keeps passing traffic until it closes, or until the entry is flushed with `conntrack -D`.
 </details>
 
 <details>
-<summary>9. For Pod A (`ns-a`) to reach Pod B (`ns-b`) when BOTH are isolated, what must be true?</summary>
+<summary>5. For Pod A (`ns-a`) to reach Pod B (`ns-b`) when BOTH are isolated, what must be true?</summary>
 
 Each end is checked on its own. A's egress policies in `ns-a` must allow traffic to B on the port, and B's ingress policies in `ns-b` must allow traffic from A on that port. If either side denies it, the packet is dropped.
 </details>
 
 <details>
-<summary>10. What breaks immediately when you apply `default-deny-all` with no allow rules, and what keeps working?</summary>
+<summary>6. What breaks immediately when you apply `default-deny-all` with no allow rules, and what keeps working?</summary>
 
 - **Breaks:** DNS (egress `UDP/TCP 53` to `kube-dns` or NodeLocal DNSCache), calls to `kube-apiserver`, object storage and other pods, and inbound traffic from ingress gateways or Prometheus scrapers.
 - **Still works:** `kubelet` liveness, readiness and startup probes. They come from the pod's own node, and CNIs exempt local host-to-pod traffic.
 </details>
 
 <details>
-<summary>11. Why can `default-deny` break an admission webhook pod (or `metrics-server`), and how do you fix it?</summary>
+<summary>7. Why can `default-deny` break an admission webhook pod (or `metrics-server`), and how do you fix it?</summary>
 
 `kube-apiserver` calls webhooks and aggregated API servers from control-plane node IPs or `konnectivity-agent` pods. It does not call from a labelled pod in the webhook's namespace. A `default-deny-ingress` that allows only same-namespace pods makes webhook calls time out. With `failurePolicy: Fail`, that blocks API writes cluster-wide. Allow ingress to the webhook ports (`443`, `8443`, `9443`) from the control-plane node CIDR. In Cilium, use `fromEntities: [kube-apiserver, host, remote-node]`.
 </details>
 
 <details>
-<summary>19. How do you use `cilium policy trace` and `iptables -L cali-tw-<iface> -v` to debug a blocked connection?</summary>
+<summary>8. How do you use `cilium policy trace` and `iptables -L cali-tw-<iface> -v` to debug a blocked connection?</summary>
 
 - **Cilium:** `cilium policy trace --src-k8s-pod edge:tester --dst-k8s-pod serving:vllm-0 --dport 8000/tcp` prints the numeric Security Identities. It lists every matching policy and ends with `Final verdict: ALLOWED` or `DENIED`. Pair it with `hubble observe --from-pod edge/tester --verdict DROPPED`.
 - **Calico (`iptables` mode):** find the target's host `cali*` interface with `calicoctl get workloadendpoint -n serving`. Then run `sudo iptables -L cali-tw-<cali-iface> -n -v --line-numbers`, and watch the packet and byte counters on each rule and on the final `DROP` while you run `nc -vz <pod-ip> 8000`.

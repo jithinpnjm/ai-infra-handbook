@@ -20,17 +20,17 @@ Controllers are the objects that keep pods running for you. A Deployment keeps a
 
 A few more terms come up in this part.
 
-- Phase. The coarse state of a whole pod: Pending, Running, Succeeded, Failed or Unknown.
-- Container state. The state of one container: Waiting (not started yet, with a reason), Running, or Terminated (stopped, with an exit code).
-- Restart policy. What the kubelet does when a container exits: `Always`, `OnFailure` or `Never`.
-- Probe. A check that the kubelet runs against a container. Startup, readiness and liveness probes each ask a different question.
-- Request and limit. A request is the amount the scheduler reserves for a container. A limit is the most the container may use.
-- QoS class. Kubernetes labels each pod Guaranteed, Burstable or BestEffort, based on its requests and limits. The label affects eviction.
-- OOMKilled. The Linux kernel stopped a container because it used more memory than its limit. The exit code is 137.
-- CPU throttling. A container that uses up its CPU quota waits until the next period starts.
-- Init container. A container that runs to completion before the main containers start. A native sidecar is a helper container that starts first and keeps running alongside the main containers.
-- Rollout and rollback. A rollout replaces old pods with new ones. A rollback returns the Deployment to an earlier version of the pod template.
-- Device plugin and runtime class. The device plugin tells the kubelet that a node has GPUs. A runtime class picks the container runtime setup for a pod, such as the NVIDIA runtime.
+- **Phase.** The coarse state of a whole pod: Pending, Running, Succeeded, Failed or Unknown.
+- **Container state.** The state of one container: Waiting (not started yet, with a reason), Running, or Terminated (stopped, with an exit code).
+- **Restart policy.** What the kubelet does when a container exits: `Always`, `OnFailure` or `Never`.
+- **Probe.** A check that the kubelet runs against a container. Startup, readiness and liveness probes each ask a different question.
+- **Request and limit.** A request is the amount the scheduler reserves for a container. A limit is the most the container may use.
+- **QoS class.** Kubernetes labels each pod Guaranteed, Burstable or BestEffort, based on its requests and limits. The label affects eviction.
+- **OOMKilled.** The Linux kernel stopped a container because it used more memory than its limit. The exit code is 137.
+- **CPU throttling.** A container that uses up its CPU quota waits until the next period starts.
+- **Init container.** A container that runs to completion before the main containers start. A native sidecar is a helper container that starts first and keeps running alongside the main containers.
+- **Rollout and rollback.** A rollout replaces old pods with new ones. A rollback returns the Deployment to an earlier version of the pod template.
+- **Device plugin and runtime class.** The device plugin tells the kubelet that a node has GPUs. A runtime class picks the container runtime setup for a pod, such as the NVIDIA runtime.
 
 A tiny example makes this concrete. A Deployment asks for three copies of a web server. If one node dies, the Deployment sees only two copies running and creates a third on a healthy node. The dead pod is not restored. A new pod takes its place.
 
@@ -50,7 +50,7 @@ The stable part is the Service. Clients call the Service name, not a pod IP. The
 
 *Kubernetes: Up and Running* gives a test for what goes in a pod: "Will these containers work correctly if they land on different machines?" If not, group them (a web or inference server plus a local Git or model-weight synchronizer sharing an `emptyDir`). If yes, use separate pods connected by a `Service` (WordPress frontend and MySQL). It also warns about units: lowercase `m` is milli (`400m` = 0.4 CPU cores); `Mi` is mebibytes (`400Mi` = 400 mebibytes of RAM).
 
-In the order the kubelet meets things, a pod starts with a sandbox holding shared network and volumes; init containers run first, one after another; native sidecars start next and keep running; app containers run side by side. The termination sequence runs on delete.
+When a pod starts, the kubelet follows a fixed order. First it creates the **sandbox**, the shared network and volume space that every container in the pod uses. Then the **init containers** run one after another, and each must finish successfully before the next begins. Native sidecars start next and keep running alongside the app. Finally the **app containers** start side by side. When the pod is deleted, a separate termination sequence runs; it is covered later in this chapter.
 
 ```yaml
 apiVersion: v1
@@ -117,30 +117,41 @@ spec:
     - { name: ckpt, persistentVolumeClaim: { claimName: checkpoints-team-a } }
 ```
 
-In the order the kubelet meets it: `restartPolicy` and grace period say what to do when the pod ends; `serviceAccountName` and `automountServiceAccountToken` decide identity; `nodeSelector` and `tolerations` decide where it may run. The pod-level `securityContext` applies to every container. The init container fetches config before the trainer; `resources` declares GPUs and memory; `volumeMounts` attach shared memory, datasets and checkpoints; `preStop` asks the trainer to checkpoint. Each field is a rule the cluster will enforce, not a wish: eight GPUs requested on a node with four free leaves the pod `Pending`; `runAsNonRoot` with a root-expecting image will not start as intended.
+Read the manifest above in groups. Each field is a rule the cluster will enforce, not a wish.
+
+- **When the pod ends:** `restartPolicy` says whether finished containers restart, and `terminationGracePeriodSeconds` gives the app time to handle `SIGTERM` (here, to write a checkpoint) before `SIGKILL`.
+- **Identity:** `serviceAccountName` and `automountServiceAccountToken` decide who the pod is to the API, and whether a token is mounted at all.
+- **Where it may run:** `nodeSelector` and `tolerations` decide the nodes. Eight GPUs requested on a node with four free leaves the pod `Pending`.
+- **Security:** the pod-level `securityContext` applies to every container. `runAsNonRoot` with an image that expects root will not start as intended.
+- **Before the main container:** the init container fetches the config the trainer needs.
+- **What it needs:** `resources` declares CPU, memory and GPUs, and `volumeMounts` attach shared memory, datasets and checkpoints.
+- **Startup and shutdown behaviour:** the `startupProbe` gives the trainer time to become ready, and `preStop` asks it to checkpoint before it is stopped.
 
 ### 2. Pod spec anatomy
 
 #### Resources and QoS
 
-`requests` drive scheduling and set the guaranteed minimum; `limits` are enforced by cgroups. A CPU limit throttles via the CFS quota (`cpu.max`). A memory limit is a hard cap (exceeding it is an OOM kill). Requests map to `cpu.weight`; memory requests inform eviction and, with MemoryQoS, `memory.min/high`.
+Requests and limits do different jobs.
 
-Extended resources (`nvidia.com/gpu`, `rdma/hca_shared_devices_a`, `hugepages-2Mi`, `ephemeral-storage`) are integers; for devices requests must equal limits (no overcommit). GPUs are not shared or fractional unless you use MIG, time-slicing or MPS through the device plugin or the GPU operator.
+- **`requests`** drive scheduling and set the guaranteed minimum. They map to `cpu.weight` in the cgroup. Memory requests inform eviction and, with MemoryQoS, `memory.min` and `memory.high`.
+- **`limits`** are enforced by the kernel through cgroups. A **CPU limit throttles** the container through the CFS quota (`cpu.max`): it waits, but it keeps running. A **memory limit is a hard cap**: going over it means an OOM kill.
+
+Extended resources (`nvidia.com/gpu`, `rdma/hca_shared_devices_a`, `hugepages-2Mi`, `ephemeral-storage`) are counted in whole numbers. For devices, requests must equal limits, so there is no overcommit. GPUs are not shared or fractional unless you use MIG, time-slicing or MPS through the device plugin or the GPU operator.
 
 QoS classes are derived, not set:
 - **Guaranteed:** every container has CPU and memory requests equal to limits.
 - **Burstable:** some requests or limits set but not Guaranteed.
 - **BestEffort:** none set.
 
-QoS sets cgroup placement (`kubepods.slice/guaranteed`, `burstable`, `besteffort`), `oom_score_adj` (-997 Guaranteed, 1000 BestEffort, scaled for Burstable) and eviction order under node pressure. Pods that must not be evicted should be Guaranteed. Guaranteed is also required for the CPU Manager static policy (exclusive cores for integer CPU requests) and Topology Manager alignment for NUMA-aware GPU placement.
+QoS decides three things: the cgroup the pod lives in (`kubepods.slice/guaranteed`, `burstable` or `besteffort`), its `oom_score_adj` (-997 for Guaranteed, 1000 for BestEffort, scaled for Burstable), and its eviction order under node pressure. Pods that must not be evicted should be Guaranteed. Guaranteed is also required for the CPU Manager static policy (exclusive cores for integer CPU requests) and for Topology Manager alignment, which gives NUMA-aware GPU placement.
 
-CFS throttling hurts latency-sensitive servers and bursty data loaders, so many teams set CPU requests but no CPU limits on GPU pods (relying on node dedication), or use the static CPU manager. Memory limits equal to requests are recommended to avoid a surprising node-level OOM. Decide which harm you accept: a CPU limit protects tenants but slows the pod in bursts. A memory limit protects the node but a too-low one kills a healthy job at its busiest.
+CFS throttling hurts latency-sensitive servers and bursty data loaders. So many teams set CPU requests but no CPU limits on GPU pods (relying on the node being dedicated), or use the static CPU manager. Setting memory limits equal to requests is recommended, to avoid a surprise node-level OOM. Decide which harm you accept: a CPU limit protects other tenants but slows your pod in bursts, and a memory limit protects the node but a limit set too low kills a healthy job at its busiest.
 
-The memory limit covers more than the process: page cache charged to the cgroup, pinned memory and shared memory at `/dev/shm` (tmpfs pages are charged). A large DataLoader, NCCL buffers and `/dev/shm` together can trigger OOM kills even when the process looks small. Size `emptyDir.medium: Memory` volumes and include them in limits.
+The memory limit covers more than the process itself. It also counts page cache charged to the cgroup, pinned memory, and shared memory at `/dev/shm` (tmpfs pages are charged too). A large DataLoader, NCCL buffers and `/dev/shm` together can trigger OOM kills even when the process looks small. Size `emptyDir.medium: Memory` volumes deliberately, and include them in the limit.
 
 Ephemeral storage requests and limits cover writable layers, logs and disk-backed `emptyDir`; exceeding the limit evicts the pod. A LimitRange sets per-namespace defaults, minimums and maximums. A ResourceQuota caps totals per namespace including `requests.nvidia.com/gpu`. Pod overhead via RuntimeClass and in-place pod resize (stable in recent releases for CPU and memory without restart) exist; check your version.
 
-Reading CPU throttling in practice: `cpu.stat` in the container's cgroup has `nr_throttled` and `throttled_usec`. A counter that climbs during a latency spike is the proof. Requests tell the scheduler what to reserve; limits tell the kernel when to pause the container. A container can be throttled on a node with idle CPUs, because the limit is a quota per period, not a share of what is free.
+To see CPU throttling in practice, read `cpu.stat` in the container's cgroup. It has `nr_throttled` and `throttled_usec`, and a counter that climbs during a latency spike is the proof. Requests tell the scheduler what to reserve. Limits tell the kernel when to pause the container. A container can be throttled even on a node with idle CPUs, because the limit is a quota per period, not a share of whatever is free.
 
 #### GPU pods: device requests, device plugin and runtime class
 
@@ -171,7 +182,7 @@ Checks on a GPU node: `kubectl describe node <node>` shows `nvidia.com/gpu` unde
 
 ![Deployment rolling update](/img/tr/k8s-02/04-rolling-update.jpg)
 
-*Figure 5.7.3. Deployment rolling update: old and new ReplicaSets, maxSurge, maxUnavailable, readiness gating and rollback.*
+*Figure 5.7.2. Deployment rolling update: old and new ReplicaSets, maxSurge, maxUnavailable, readiness gating and rollback.*
 
 ![Workload controllers](/img/tr/k8s-02/03-controllers.jpg)
 
@@ -185,7 +196,7 @@ A Deployment manages one ReplicaSet per pod-template revision. It keeps `spec.re
 
 During a rollout the Deployment controller scales up the new ReplicaSet and scales down old ones, keeping up to `spec.revisionHistoryLimit` (default `10`) old ReplicaSets at `0` so you can roll back. Record the reason with the `kubernetes.io/change-cause` annotation inside `spec.template.metadata.annotations` (on the Pod template, not the top-level Deployment metadata; any `spec.template` change triggers a new rollout).
 
-Steps: scale the new ReplicaSet up a little, wait for ready, scale the old down by the same amount, repeat. Each revision is a snapshot of the pod template, so history is the list of snapshots.
+A rollout works in small steps: scale the new ReplicaSet up a little, wait until its pods are ready, scale the old one down by the same amount, and repeat. Each revision is a snapshot of the pod template, so the rollout history is simply the list of those snapshots.
 
 ```yaml
 spec:
@@ -223,7 +234,7 @@ A rollout that will not finish is usually one of three things: the new pods cann
 
 ![Pod failure states](/img/tr/k8s-02/02-failure-states.jpg)
 
-*Figure 5.7.2. Common pod failure states and the first check for each.*
+*Figure 5.7.4. Common pod failure states and the first check for each.*
 
 Ask the pod in order: what state is it in, what did the cluster do to it and when, what did the app say before it stopped? The early commands are cheapest.
 
@@ -238,7 +249,7 @@ kubectl logs trainer-0 -c trainer --previous --timestamps --tail=200
 kubectl logs -f job/embed-corpus-142 --all-containers --max-log-requests=20
 kubectl exec -it trainer-0 -c trainer -- bash
 kubectl attach -it trainer-0 -c trainer                                       # attach to PID 1 stdin/stdout when no shell exists in the container
-kubectl apply -f pod.yaml view-last-applied                                   # inspect (or edit-/set-last-applied) the last-applied-configuration annotation
+kubectl apply view-last-applied -f pod.yaml                                   # inspect (or edit-/set-last-applied) the last-applied-configuration annotation
 kubectl config set-context my-context --namespace=team-a && kubectl config use-context my-context
 source <(kubectl completion bash)                                             # enable bash tab completion for kubectl
 kubectl debug -it trainer-0 --image=nicolaka/netshoot --target=trainer      # ephemeral container sharing the process namespace
@@ -259,7 +270,7 @@ For a pod that will not start: `kubectl get pod` status column, then `kubectl de
 
 ![Liveness, readiness and startup probes](/img/tr/k8s-02/07-probes.jpg)
 
-*Figure 5.9.2. What each probe does, probe types, timing fields and the two classic failure patterns.*
+*Figure 5.7.5. What each probe does, probe types, timing fields and the two classic failure patterns.*
 
 | Probe | Question it answers | What a failure does |
 |---|---|---|
@@ -312,13 +323,13 @@ In simple words, these are the pod and workload failures seen most often. Each i
 ### Checkpoint questions (8)
 
 <details>
-<summary>2. What is the difference between `400m` and `400Mi` (or `400M`) in a Pod's `resources` block?</summary>
+<summary>1. What is the difference between `400m` and `400Mi` (or `400M`) in a Pod's `resources` block?</summary>
 
 Case matters. Lowercase `m` is milli-units: `cpu: 400m` is 0.4 cores (and `memory: 400m` by accident is 0.4 bytes). `Mi` is mebibytes (400 × 2^20 bytes); `M` is megabytes (400 × 10^6). Use `m` for fractional CPUs (`500m`) and `Mi`/`Gi` for memory (`64Gi`).
 </details>
 
 <details>
-<summary>6. How are the three QoS classes derived, and how do they set `oom_score_adj`?</summary>
+<summary>2. How are the three QoS classes derived, and how do they set `oom_score_adj`?</summary>
 
 The API server computes the class from container `resources`; you never set it.
 
@@ -328,7 +339,7 @@ The API server computes the class from container `resources`; you never set it.
 </details>
 
 <details>
-<summary>9. Walk through what happens on `kubectl delete pod`, and why `preStop: sleep 10` prevents dropped HTTP/gRPC requests.</summary>
+<summary>3. Walk through what happens on `kubectl delete pod`, and why `preStop: sleep 10` prevents dropped HTTP/gRPC requests.</summary>
 
 Two paths run at once.
 
@@ -339,7 +350,7 @@ With no `preStop` delay and a server that closes its socket on `SIGTERM`, path 2
 </details>
 
 <details>
-<summary>10. How do `startupProbe`, `readinessProbe` and `livenessProbe` work together for an LLM server that takes 15 minutes to load 140 GB of weights?</summary>
+<summary>4. How do `startupProbe`, `readinessProbe` and `livenessProbe` work together for an LLM server that takes 15 minutes to load 140 GB of weights?</summary>
 
 1. **`startupProbe` (`periodSeconds: 10, failureThreshold: 180`, up to 30 minutes):** runs first and disables liveness and readiness until it succeeds once, so the server can load weights and capture CUDA graphs without being killed mid-load.
 2. **`readinessProbe` (`periodSeconds: 5`):** runs continuously afterward; on failure (temporary overload) the Pod IP leaves the EndpointSlices without a restart.
@@ -347,13 +358,13 @@ With no `preStop` delay and a server that closes its socket on `SIGTERM`, path 2
 </details>
 
 <details>
-<summary>11. Why does a GPU Deployment with `rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }` hang when all GPUs in the pool are in use?</summary>
+<summary>5. Why does a GPU Deployment with `rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }` hang when all GPUs in the pool are in use?</summary>
 
 `maxUnavailable: 0` forbids terminating any Pod until a replacement is Ready, and `maxSurge: 1` schedules one extra Pod first. With 12 GPUs used by 3 replicas at 4 GPUs each, the surge Pod needs 4 more and stays `Pending` (`Insufficient nvidia.com/gpu`). On a fixed-capacity pool with no spare GPUs, use `maxSurge: 0, maxUnavailable: 1` so one old replica terminates first and frees 4 GPUs.
 </details>
 
 <details>
-<summary>12. Where does the `kubernetes.io/change-cause` annotation go, and what `kubectl rollout` commands inspect, pause, resume or undo?</summary>
+<summary>6. Where does the `kubernetes.io/change-cause` annotation go, and what `kubectl rollout` commands inspect, pause, resume or undo?</summary>
 
 In `metadata.annotations`, or `spec.template.metadata.annotations` when updating the template.
 
@@ -364,13 +375,13 @@ In `metadata.annotations`, or `spec.template.metadata.annotations` when updating
 </details>
 
 <details>
-<summary>13. How does a `PodDisruptionBudget` work, and why does `minAvailable: 3` on a 3-replica Deployment break maintenance?</summary>
+<summary>7. How does a `PodDisruptionBudget` work, and why does `minAvailable: 3` on a 3-replica Deployment break maintenance?</summary>
 
 A PDB governs voluntary disruptions through the Eviction API (`kubectl drain`, cluster autoscaler scale-down, node upgrades), not hardware crashes or OOM kills. With `replicas: 3` and `minAvailable: 3` (or `maxUnavailable: 0`), `DisruptionsAllowed` is `0`, so draining any node hosting one of those Pods is blocked (`Cannot evict pod as it would violate the pod's disruption budget`). Keep `minAvailable` below `replicas`, or `maxUnavailable` at 1 or more.
 </details>
 
 <details>
-<summary>18. How do you debug a distroless container with no shell, and a node when SSH is disabled?</summary>
+<summary>8. How do you debug a distroless container with no shell, and a node when SSH is disabled?</summary>
 
 - **Distroless Pod:** `kubectl debug -it trainer-0 --image=nicolaka/netshoot --target=trainer` adds an ephemeral container (in `spec.ephemeralContainers`) sharing the `trainer` container's network, IPC and PID namespaces, so `ps aux`, `ss -tulpn` and `/proc/1/root/...` inspect the live process.
 - **Node:** `kubectl debug node/gpu-node-01 -it --image=ubuntu` starts a privileged debug Pod with the host root at `/host`; then `chroot /host`.
@@ -382,16 +393,16 @@ A PDB governs voluntary disruptions through the Eviction API (`kubectl drain`, c
 
 In simple words, this part follows one pod from the moment you apply it to the moment its process runs. Several components pass the pod to each other, and each one can be the place where it gets stuck.
 
-- API server. The front door of the cluster. Every change goes through it, and the result is saved in etcd, the cluster's database.
-- Scheduler. Picks a node for each pod that has no node yet.
-- Kubelet. The agent on each node. It starts, watches and stops the pods assigned to its node.
-- Container runtime. The software that runs containers on the node. containerd is the common one. CRI (the Container Runtime Interface) is the standard that lets the kubelet talk to it.
-- crictl. A command-line tool that talks to the runtime directly. You use it on a node when the API view is not enough.
-- Sandbox and pause container. The sandbox is the network and IPC space that a pod's containers share. The pause container exists only to hold that space open.
-- CNI (Container Network Interface). The plugin system that gives a pod its network interface and IP address.
-- Volume and PVC. A volume is a storage area mounted into a pod. A PVC (PersistentVolumeClaim) asks for durable storage that outlives the pod.
-- cgroup and namespace. Linux features. A cgroup limits how much CPU, memory and how many processes a group may use. A namespace gives processes their own view of network, mounts or process IDs.
-- Eviction. The kubelet stopping pods on a node under pressure, such as low memory or disk.
+- **API server.** The front door of the cluster. Every change goes through it, and the result is saved in etcd, the cluster's database.
+- **Scheduler.** Picks a node for each pod that has no node yet.
+- **Kubelet.** The agent on each node. It starts, watches and stops the pods assigned to its node.
+- **Container runtime.** The software that runs containers on the node. containerd is the common one. CRI (the Container Runtime Interface) is the standard that lets the kubelet talk to it.
+- **crictl.** A command-line tool that talks to the runtime directly. You use it on a node when the API view is not enough.
+- **Sandbox and pause container.** The sandbox is the network and IPC space that a pod's containers share. The pause container exists only to hold that space open.
+- **CNI (Container Network Interface).** The plugin system that gives a pod its network interface and IP address.
+- **Volume and PVC.** A volume is a storage area mounted into a pod. A PVC (PersistentVolumeClaim) asks for durable storage that outlives the pod.
+- **cgroup and namespace.** Linux features. A cgroup limits how much CPU, memory and how many processes a group may use. A namespace gives processes their own view of network, mounts or process IDs.
+- **Eviction.** The kubelet stopping pods on a node under pressure, such as low memory or disk.
 
 A tiny example: you run `kubectl apply -f pod.yaml`. The API server saves the pod as Pending with no node. The scheduler writes a node name into it. The kubelet on that node creates the sandbox, pulls the image and starts the container. Each step can fail, and each failure leaves a trace in the pod events.
 
@@ -401,13 +412,13 @@ A tiny example: you run `kubectl apply -f pod.yaml`. The API server saves the po
 
 *Figure 5.8.1. The life of a pod, with failure and debug command per stage.*
 
-When a pod stalls, the first question is which hand-off failed. Each arrow in the diagram is one hand-off, so a stalled pod is stuck at one of them. Solid arrows are requests (the sender often waits for an answer); dashed lines are notifications and watches flowing back. When debugging, look for the component waiting on something it does not control, such as a registry or storage backend; that is usually where the time goes.
+When a pod stalls, the first question is which hand-off failed. Each arrow in the diagram is one hand-off, so a stalled pod is stuck at exactly one of them. Solid arrows are requests, where the sender often waits for an answer. Dashed lines are notifications and watches flowing back. When you debug, look for the component that is waiting on something it does not control, such as a registry or a storage backend. That is usually where the time goes.
 
 Warm node with a cached image: API and scheduling take tens of milliseconds, sandbox and CNI 100-500 ms, container start under 1 s. Cold node with a 20 GB image: pull and unpack take minutes. A cloud PVC attach takes 5-60 s; loading the model into GPU memory takes minutes. A job starting on fifty cold nodes asks the registry for fifty large downloads at once and waits for the slowest, so a new image's first run is slow and the second is much faster.
 
 Before tuning, write the timeline: creation time at the top, ready time at the bottom, fill each interval. The longest bar is the phase to attack. Many teams tune the image pull when the scheduler actually waited on a quota check.
 
-### 6. Running state
+### 2. Running state
 
 The kubelet reports and decides. The kernel enforces. A container over its memory limit is handled by the kernel at once; node-wide memory shortage is handled by kubelet eviction.
 
@@ -419,7 +430,7 @@ The kubelet reports and decides. The kernel enforces. A container over its memor
 
 When a container exits and `restartPolicy` allows, the kubelet restarts it in the same sandbox (same network namespace and IP) with backoff. If the sandbox itself dies (pause killed, runtime restart) the kubelet recreates sandbox and containers, and the pod may get a new IP.
 
-### 7. Termination
+### 3. Termination
 
 Think of a dinner party ending: new invitations stop, guests finish the last course (the grace period), then staff clear up. A stall at any stage holds up everything after it.
 
@@ -433,7 +444,7 @@ Reasons a pod sticks in `Terminating`: unresponsive or partitioned kubelet (stay
 
 Who pulled the trigger: API-initiated eviction (Eviction subresource, respects PodDisruptionBudgets; drain and the autoscaler use it); node-pressure eviction (kubelet-initiated, ignores PDBs); preemption (scheduler deletes lower-priority pods for a higher-priority one); plain deletion. All end in graceful termination, so the recorded reason matters when investigating. Training jobs should treat SIGTERM as "checkpoint now", with a grace period set from a measured checkpoint time plus margin, not a guess.
 
-### 8. Debugging by lifecycle stage
+### 4. Debugging by lifecycle stage
 
 Place the symptom on a stage, then run the first commands in that row.
 
@@ -452,7 +463,7 @@ Place the symptom on a stage, then run the first commands in that row.
 
 If the container never started, go to the stage named in its events before reading application logs.
 
-### 9. Common mistakes
+### 5. Common mistakes
 
 Each maps to a stage above.
 
@@ -494,7 +505,7 @@ The scheduler checks node-level sums (allocatable CPUs, memory, total `nvidia.co
 </details>
 
 <details>
-<summary>7. How does the kubelet allocate specific GPUs to a Pod, and what two kernel mechanisms stop a container with 2 GPUs from accessing the other 6?</summary>
+<summary>3. How does the kubelet allocate specific GPUs to a Pod, and what two kernel mechanisms stop a container with 2 GPUs from accessing the other 6?</summary>
 
 1. During `syncPod` the Device Manager calls `Allocate` on the NVIDIA device plugin's socket (`/var/lib/kubelet/device-plugins/nvidia-gpu.sock`), which returns the UUIDs or CDI IDs of 2 free GPUs.
 2. When containerd and the NVIDIA runtime or CDI create the container:
@@ -505,32 +516,32 @@ The scheduler checks node-level sums (allocatable CPUs, memory, total `nvidia.co
 > **dcgm-exporter 4.9.0 version note.** dcgm-exporter 4.9.0 (2026-11-06) renamed many default metrics and changed some units. For example `DCGM_FI_DEV_GPU_UTIL` (percent) became `DCGM_FI_DEV_GPU_UTIL_RATIO` (0 to 1), and `DCGM_FI_DEV_FB_USED` (MiB) became `DCGM_FI_DEV_FB_USED_BYTES`. The metric names in this chapter are the 4.8.x names. On a 4.9.0 exporter, use that release's full metric mapping, and change thresholds together with the unit.
 
 <details>
-<summary>9. Why does pulling one 25 GB image block all other image pulls on the same node, and what setting controls it?</summary>
+<summary>4. Why does pulling one 25 GB image block all other image pulls on the same node, and what setting controls it?</summary>
 
 `KubeletConfiguration.serializeImagePulls` defaults to `true`, so only one `PullImage` call runs at a time per node. While a 25 GB PyTorch image pulls for 3 minutes, even a tiny `busybox` or monitoring pod waits in `PodInitializing` or `ContainerCreating`. On fast NVMe nodes set `serializeImagePulls: false` and `maxParallelImagePulls: 4` (3-5 concurrent pulls).
 </details>
 
 <details>
-<summary>12. What is the difference between a kernel cgroup OOM kill (`OOMKilled`, 137) and a kubelet node-pressure eviction (`Evicted`)?</summary>
+<summary>5. What is the difference between a kernel cgroup OOM kill (`OOMKilled`, 137) and a kubelet node-pressure eviction (`Evicted`)?</summary>
 
 - **Kernel OOM kill:** synchronous in the kernel when `memory.current` reaches the container's `memory.max` (from `limits.memory`), or when the host runs out of physical memory. `SIGKILL` (137). The kubelet restarts the container in place if `restartPolicy` allows.
 - **Node-pressure eviction:** started in user space by the kubelet's eviction manager when node-wide memory or disk drops below `evictionHard` (`memory.available < 100Mi`, `nodefs.available < 10%`). Order: `BestEffort`, then `Burstable` over requests, then `Guaranteed`. The whole Pod fails with `Reason: Evicted` and the owning controller reschedules it on a healthier node.
 </details>
 
 <details>
-<summary>15. Why does a container with a shell-script entrypoint or a bare process with no `SIGTERM` handler always take exactly 30 seconds to terminate?</summary>
+<summary>6. Why does a container with a shell-script entrypoint or a bare process with no `SIGTERM` handler always take exactly 30 seconds to terminate?</summary>
 
 PID 1 in a PID namespace gets special treatment: the kernel ignores signals such as `SIGTERM` or `SIGINT` sent to it unless it registered a handler. With `/bin/sh` or a handler-less process as PID 1, nothing happens for the whole `terminationGracePeriodSeconds` (default 30 s); at T+30 s the kubelet sends `SIGKILL`, which is never ignored.
 </details>
 
 <details>
-<summary>16. Why can a Pod stay `Terminating` even AFTER the kubelet has sent `SIGKILL`?</summary>
+<summary>7. Why can a Pod stay `Terminating` even AFTER the kubelet has sent `SIGKILL`?</summary>
 
 A process in uninterruptible I/O sleep (`TASK_UNINTERRUPTIBLE`, `D` state in `ps`) cannot handle any signal including `SIGKILL`. Typical cause: a hung NFS, Lustre or Ceph mount whose server is unreachable. The process cannot exit until the I/O call returns or times out, so `runc` cannot destroy the cgroup and CSI cannot unmount the busy volume (`EBUSY`). The Pod stays `Terminating` until the storage recovers or the node is rebooted.
 </details>
 
 <details>
-<summary>19. How do you find the host-side `veth` for a Pod's `eth0`?</summary>
+<summary>8. How do you find the host-side `veth` for a Pod's `eth0`?</summary>
 
 1. Get the container PID: `PID=$(crictl inspect $CTR | jq -r '.info.pid')`.
 2. In its network namespace read the peer index: `nsenter -t $PID -n ip link show eth0` gives `2: eth0@if47: <BROADCAST,MULTICAST,UP,LOWER_UP> ...`.
@@ -543,25 +554,25 @@ A process in uninterruptible I/O sleep (`TASK_UNINTERRUPTIBLE`, `D` state in `ps
 
 In simple words, the kubelet is the agent on each worker node. It runs the pods assigned to its node, reports the node's health to the control plane, and enforces limits on the node. The Linux features it uses are the same ones you saw in the previous part.
 
-- Capacity and allocatable. Capacity is what the node has. Allocatable is what is left for pods after the node reserves some for itself. The scheduler places pods using allocatable.
-- Reserved resources. CPU and memory set aside for the kubelet, the container runtime and the operating system, so pods cannot starve them.
-- Node conditions. Flags on a node's status, such as `Ready`, `MemoryPressure`, `DiskPressure`, `PIDPressure` and `NetworkUnavailable`. A node that is not Ready stops receiving new pods.
-- cgroup v2. The Linux control-group tree. Each pod and container gets a folder with files such as `memory.max` and `cpu.max`.
-- OOM score. A number the kernel uses to choose which process to kill first when memory runs out. The QoS class sets the starting value.
-- Probe handlers. `exec` runs a command in the container. `httpGet` asks a URL for a 2xx or 3xx answer. `tcpSocket` checks that a port accepts a connection. `grpc` calls the gRPC health check.
-- Eviction threshold. A line such as 100 MiB of free memory. Below it, the kubelet starts stopping pods on the node.
-- Lease. A small heartbeat object that the kubelet updates every few seconds. The control plane uses it to know that a node is alive.
-- crictl and journal logs. `crictl` lists containers on the node through the runtime. `journalctl -u kubelet` reads the kubelet's system log.
+- **Capacity and allocatable.** Capacity is what the node has. Allocatable is what is left for pods after the node reserves some for itself. The scheduler places pods using allocatable.
+- **Reserved resources.** CPU and memory set aside for the kubelet, the container runtime and the operating system, so pods cannot starve them.
+- **Node conditions.** Flags on a node's status, such as `Ready`, `MemoryPressure`, `DiskPressure`, `PIDPressure` and `NetworkUnavailable`. A node that is not Ready stops receiving new pods.
+- **cgroup v2.** The Linux control-group tree. Each pod and container gets a folder with files such as `memory.max` and `cpu.max`.
+- **OOM score.** A number the kernel uses to choose which process to kill first when memory runs out. The QoS class sets the starting value.
+- **Probe handlers.** `exec` runs a command in the container. `httpGet` asks a URL for a 2xx or 3xx answer. `tcpSocket` checks that a port accepts a connection. `grpc` calls the gRPC health check.
+- **Eviction threshold.** A line such as 100 MiB of free memory. Below it, the kubelet starts stopping pods on the node.
+- **Lease.** A small heartbeat object that the kubelet updates every few seconds. The control plane uses it to know that a node is alive.
+- **crictl and journal logs.** `crictl` lists containers on the node through the runtime. `journalctl -u kubelet` reads the kubelet's system log.
 
 A tiny example: a node has 64 GiB of RAM, and the reservations leave 56 GiB allocatable for pods. A new pod that asks for 60 GiB stays Pending, even though the machine has free memory, because the scheduler works from allocatable.
 
-### 5. Node-pressure eviction
+### 1. Node-pressure eviction
 
 ![Requests, limits, QoS and eviction](/img/tr/k8s-02/06-requests-qos-eviction.jpg)
 
 *Figure 5.9.1. Requests versus limits, the three QoS classes, CPU throttling versus OOM kill, and eviction order.*
 
-The eviction manager reads node signals from cAdvisor and cgroup stats on the housekeeping cycle (about every 10 s) and compares them with thresholds. `evictionPressureTransitionPeriod` (5 min default) is not sampling; it is how long the node waits after a signal recovers before clearing the pressure condition. A slow climb gives many samples to notice the trend, and soft thresholds let it act before urgency; hence soft and hard lines.
+The eviction manager reads node signals from cAdvisor and the cgroup stats on the housekeeping cycle (about every 10 s) and compares them with thresholds. Be careful with `evictionPressureTransitionPeriod` (5 min by default). It is not a sampling interval. It is how long the node waits after a signal recovers before it clears the pressure condition, so the node does not flap in and out of pressure. A slow climb in memory gives the manager many samples to see the trend, and soft thresholds let it act before the situation is urgent. That is why there are two lines, soft and hard.
 
 | Signal | Meaning |
 |---|---|
@@ -571,9 +582,9 @@ The eviction manager reads node signals from cAdvisor and cgroup stats on the ho
 | `containerfs.*` | Newer split for container writable layers |
 | `pid.available` | PIDs left |
 
-Hard thresholds evict immediately (grace 0, a `SIGKILL`-like short grace). Soft thresholds need the condition to persist for `evictionSoftGracePeriod` and the pod uses its grace period, up to `evictionMaxPodGracePeriod`. The kubelet tries to reclaim first (on low disk it garbage-collects dead containers and unused images) and sets `MemoryPressure`, `DiskPressure`, `PIDPressure`; taints such as `node.kubernetes.io/memory-pressure:NoSchedule` keep new pods off.
+**Hard thresholds** evict immediately, with no grace period. **Soft thresholds** need the condition to persist for `evictionSoftGracePeriod`, and the pod then uses its own grace period, capped by `evictionMaxPodGracePeriod`. Before evicting, the kubelet tries to reclaim space (on low disk it garbage-collects dead containers and unused images). It sets the `MemoryPressure`, `DiskPressure` and `PIDPressure` conditions, and taints such as `node.kubernetes.io/memory-pressure:NoSchedule` keep new pods off the node.
 
-For memory, victims are ordered: pods whose usage exceeds requests first (BestEffort counts as request 0), then lower priority, then furthest over request. For disk pressure: ephemeral storage usage over request, then priority. Guaranteed pods go last, only if system daemons are the problem. Evicted pods end `Failed` with reason `Evicted` and controllers recreate them elsewhere. Pods with `system-node-critical`/`system-cluster-critical` priority and static pods are protected. Pods over their request have borrowed memory they never reserved, so they return it first.
+The order of victims depends on the signal. For **memory**, pods whose usage exceeds their requests go first (BestEffort counts as a request of 0), then lower priority, then the pod furthest over its request. For **disk pressure**, ephemeral storage usage over request goes first, then priority. Guaranteed pods go last, and only if system daemons are the problem. Evicted pods end `Failed` with reason `Evicted`, and their controllers recreate them elsewhere. Pods with `system-node-critical` or `system-cluster-critical` priority, and static pods, are protected. The logic is simple: a pod over its request is using memory it never reserved, so it gives it back first.
 
 Three kill mechanisms:
 1. **Kernel OOM killer:** acts inside a cgroup when a container exceeds its limit, or when the node runs out faster than the kubelet reacts. The container restarts per policy; reason `OOMKilled`.
@@ -610,7 +621,7 @@ Containers:
 
 Compare the limit with real peak usage and change the limit or the workload before blaming the node.
 
-### 7. Working on the node with crictl and the logs
+### 2. Working on the node with crictl and the logs
 
 When the API view is not enough, go to the node. Use the runtime's own tool and the system journal. `crictl` talks to containerd through the CRI socket, so it shows what the kubelet sees, even when the API is slow.
 
@@ -631,7 +642,7 @@ sudo journalctl -u containerd --since "30 min ago" --no-pager | tail -100
 
 Read the output in order: runtime health (`crictl info`), then the sandbox (`crictl pods`), then the containers (`crictl ps -a`, `crictl logs`), then the kubelet and runtime journals. If `crictl` itself fails, the runtime socket is the first problem. Keep the kubelet and containerd logs with the incident notes, because a restart clears the live state but not the journal.
 
-### 9. Common mistakes
+### 3. Common mistakes
 
 - GPU nodes with no reserved resources and tiny eviction thresholds (surprise kernel OOM).
 - `static` CPU manager without Guaranteed integer-CPU pods (no effect); switching policies without draining and removing the state file.
@@ -710,7 +721,7 @@ The fix: raise `limits.memory` above the measured peak, including the `/dev/shm`
 
 #### Case 4: Pending because of insufficient resources
 
-Situation: a GPU job has been Pending for twenty minutes. Its events show nothing new. Other team's jobs run without trouble.
+Situation: a GPU job has been Pending for twenty minutes. Its events show nothing new. Another team's jobs run without trouble.
 
 What you check first:
 
@@ -768,7 +779,7 @@ The output is the merged configuration active in that kubelet's memory now.
 </details>
 
 <details>
-<summary>3. Where are `Guaranteed`, `Burstable` and `BestEffort` Pods placed under `/sys/fs/cgroup/kubepods.slice` with `cgroupsPerQOS: true` and `cgroupDriver: systemd`?</summary>
+<summary>2. Where are `Guaranteed`, `Burstable` and `BestEffort` Pods placed under `/sys/fs/cgroup/kubepods.slice` with `cgroupsPerQOS: true` and `cgroupDriver: systemd`?</summary>
 
 - **Guaranteed:** directly under `kubepods.slice/kubepods-pod<uid>.slice/cri-containerd-<id>.scope`.
 - **Burstable:** `kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod<uid>.slice/...`.
@@ -778,13 +789,13 @@ The output is the merged configuration active in that kubelet's memory now.
 </details>
 
 <details>
-<summary>9. How does the kubelet compute `memory.available`, and why does it differ from `free` in `/proc/meminfo`?</summary>
+<summary>3. How does the kubelet compute `memory.available`, and why does it differ from `free` in `/proc/meminfo`?</summary>
 
 Linux uses free RAM for page cache (`Buffers`, `Cached`), so `MemFree` is near zero on a busy node even when much is reclaimable. The kubelet reads cgroup `memory.stat` and computes `memory.available = NodeCapacity - working_set`, where `working_set = total_usage - total_inactive_file`: anonymous and heap memory, pinned memory, `/dev/shm` tmpfs and active file cache, excluding easily reclaimable `inactive_file`.
 </details>
 
 <details>
-<summary>11. In what exact order does the kubelet choose which Pod to evict during `MemoryPressure`?</summary>
+<summary>4. In what exact order does the kubelet choose which Pod to evict during `MemoryPressure`?</summary>
 
 Two tiers, evicting from the top:
 1. **Tier 1:** Pods whose `working_set` exceeds their memory request (BestEffort has request 0, so any using memory is here, alongside over-request Burstable). Lowest `PriorityClass` first, then largest `(usage - request)`.
@@ -792,20 +803,20 @@ Two tiers, evicting from the top:
 </details>
 
 <details>
-<summary>12. What is the difference between `nodefs` and `imagefs` in disk-pressure eviction?</summary>
+<summary>5. What is the difference between `nodefs` and `imagefs` in disk-pressure eviction?</summary>
 
 - **`nodefs`:** the root filesystem (`/var/lib/kubelet`): disk-backed `emptyDir` volumes, container logs in `/var/log/pods`, kubelet state. Below 10% available, the kubelet deletes dead Pods and containers, then evicts Pods using the most ephemeral storage (logs plus `emptyDir`).
 - **`imagefs`:** where `/var/lib/containerd` keeps image layers and container writable layers. A dedicated NVMe partition for it separates `imagefs` from `nodefs`, so pulling 30 GB of images never fills the OS root disk.
 </details>
 
 <details>
-<summary>13. Why can a CPU-limited container (`limits.cpu: "2"`) fail its `httpGet` or `exec` `livenessProbe` with zero application bugs, and how do you fix it?</summary>
+<summary>6. Why can a CPU-limited container (`limits.cpu: "2"`) fail its `httpGet` or `exec` `livenessProbe` with zero application bugs, and how do you fix it?</summary>
 
 During a burst of requests or GC, the CFS quota throttles every thread for the rest of the 100 ms period (`nr_throttled` in `cpu.stat`). With the default `timeoutSeconds: 1`, a few throttled periods can delay `/healthz` past 1,000 ms and the kubelet kills a healthy container. Fix: raise probe `timeoutSeconds` to 5-10, or drop `limits.cpu` and keep `requests.cpu`, or use `cpuManagerPolicy: static` so latency-sensitive servers are never throttled.
 </details>
 
 <details>
-<summary>14. How do `nodeStatusUpdateFrequency` (10s), `nodeStatusReportFrequency` (5m) and `kube-node-lease` reduce API server load on a 5,000-node cluster?</summary>
+<summary>7. How do `nodeStatusUpdateFrequency` (10s), `nodeStatusReportFrequency` (5m) and `kube-node-lease` reduce API server load on a 5,000-node cluster?</summary>
 
 Early on, every kubelet PATCHed its whole heavy `Node.status` (dozens of conditions, addresses, capacity, the 50 largest images) every 10 s, which overwhelmed etcd at 5,000 nodes. Now:
 - Every `10s` (`nodeStatusUpdateFrequency`, or `nodeLeaseDurationSeconds/4`) the kubelet updates only its tiny (about 200 bytes) Lease in `kube-node-lease`.
@@ -813,7 +824,7 @@ Early on, every kubelet PATCHed its whole heavy `Node.status` (dozens of conditi
 </details>
 
 <details>
-<summary>16. What are the differences between a Static Pod and a DaemonSet Pod?</summary>
+<summary>8. What are the differences between a Static Pod and a DaemonSet Pod?</summary>
 
 - **Static Pod:** managed by the local kubelet from `/etc/kubernetes/manifests/*.yaml` with no dependency on the API server or scheduler. It cannot reference `ConfigMap`s or `Secret`s, and `kubectl delete pod` only deletes the mirror Pod, which the kubelet recreates at once. Used to bootstrap etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kube-vip.
 - **DaemonSet Pod:** managed by the DaemonSet controller and placed by the scheduler via the API server. It can mount ConfigMaps, Secrets and PVCs, supports fleet-wide rolling updates, and runs node agents (nvidia-device-plugin, dcgm-exporter, calico-node, cilium, fluent-bit).

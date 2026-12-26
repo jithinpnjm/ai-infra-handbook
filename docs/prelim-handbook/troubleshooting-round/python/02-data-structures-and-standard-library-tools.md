@@ -69,7 +69,7 @@ A dict maps keys to values. It is the most important structure in Python and in 
 
 How it works, in simple words: Python runs the key through a hash function, which turns it into a number. The number points to a slot in memory. To read the key later, Python does the same calculation and jumps straight to the slot. It does not search. That is why lookup, insert and delete are O(1) on average.
 
-Two rules follow from this. Keys must be hashable, meaning immutable. A list cannot be a key. A tuple of strings can. Second, since Python 3.7 a dict remembers insertion order.
+Two facts to remember. First, keys must be hashable, which in practice means immutable. A list cannot be a key. A tuple of strings can. Second, since Python 3.7 a dict remembers insertion order.
 
 ```python
 status = {"web1": "up", "web2": "up", "db1": "down"}
@@ -115,7 +115,7 @@ for code in [200, 500, 200, 404, 200]:
 print(counts)       # {200: 3, 500: 1, 404: 1}
 ```
 
-That pattern is so common that the standard library gives you two shortcuts, covered next.
+That pattern is so common that the standard library gives you two shortcuts, `Counter` and `defaultdict`, covered shortly.
 
 ## Sets
 

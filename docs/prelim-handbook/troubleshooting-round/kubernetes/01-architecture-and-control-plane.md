@@ -16,7 +16,7 @@ This chapter maps those components, follows a pod from `kubectl apply` to a runn
 
 ### Basics before you start
 
-In simple words, Kubernetes runs your applications on a group of machines and keeps them running. Some words come up again and again in this part.
+In simple words, Kubernetes runs your applications on a group of machines and keeps them running. A few words come up again and again in this part.
 
 - **Cluster.** The whole group: the machines plus the software that manages them. You talk to the cluster as one thing, through its API.
 - **Node.** One machine in the cluster, physical or virtual. Pods run on nodes. A GPU node has GPUs, and pods ask for them.
@@ -24,7 +24,7 @@ In simple words, Kubernetes runs your applications on a group of machines and ke
 - **Control plane.** The brain of the cluster. It saves the desired state, decides where pods should run and notices when reality drifts from the plan. It usually runs on its own machines, apart from the workers.
 - **kubelet.** The agent on each node. It starts and watches the containers that belong to its node.
 
-A tiny example makes this concrete. You ask for three copies of a web app. The control plane saves that wish. It picks three nodes that have room. The kubelet on each node starts one copy. If one copy dies, the control plane notices and starts a new one. You never told any machine to do that work step by step.
+A small example makes this concrete. You ask for three copies of a web app. The control plane saves that wish and picks three nodes that have room. The kubelet on each node starts one copy. If one copy dies, the control plane notices and starts a new one. You never told any machine to do that work step by step.
 
 ### 1. The big picture
 
@@ -32,12 +32,12 @@ A tiny example makes this concrete. You ask for three copies of a web app. The c
 
 *Figure 5.3.1. Control plane and worker node components, and what talks to what.*
 
-"kubectl is timing out, so the cluster is down" hides several possible failures: an overloaded API server, slow etcd, a broken network path. Only a map of the whole cluster splits that sentence into separate questions. Two rules explain most of the architecture, and almost every failure breaks one of them.
+"kubectl is timing out, so the cluster is down" hides several possible failures: an overloaded API server, a slow etcd, a broken network path. Only a map of the whole cluster splits that one sentence into separate questions. Two rules explain most of the architecture, and almost every failure breaks one of them.
 
-1. **The API server is the only component that reads and writes etcd.** The scheduler, controllers, kubelets, kube-proxy, operators and `kubectl` all talk to the API server instead. That gives one place for authentication, authorization, admission, validation, defaulting, versioning and auditing.
-2. **Components do not call each other to say "do X".** They write desired state to the API as objects, then **watch** for changes that matter to them and act. The scheduler does not tell the kubelet to run a pod. It writes `spec.nodeName` into the Pod object. The kubelet watches for pods bound to its node and starts the containers. This decoupling is why Kubernetes tolerates component restarts and is extensible: a new component just watches the objects it cares about.
+1. **The API server is the only component that reads and writes etcd.** The scheduler, controllers, kubelets, kube-proxy, operators and `kubectl` all talk to the API server instead. That gives you one place for authentication, authorization, admission, validation, defaulting, versioning and auditing.
+2. **Components do not call each other to say "do X".** They write desired state to the API as objects, then **watch** for the changes that matter to them and act. The scheduler does not tell the kubelet to run a pod. It writes `spec.nodeName` into the Pod object. The kubelet watches for pods bound to its node and starts the containers. This decoupling is why Kubernetes tolerates component restarts and why it is easy to extend: a new component simply watches the objects it cares about.
 
-A watch is a long-running request. The client asks, "tell me every change to pods on my node from now on," and the server keeps the connection open and sends each change as it happens. You will see this word many times in this chapter.
+A watch is a long-running request. The client asks, "tell me every change to pods on my node from now on," and the server keeps the connection open and sends each change as it happens. You will meet this word many times in this chapter.
 
 ### 2. Control plane components
 
@@ -45,45 +45,45 @@ The control plane holds the cluster's state and makes its decisions. Each part h
 
 #### kube-apiserver
 
-Every request goes through kube-apiserver, a stateless, horizontally scalable HTTPS server on port 6443 by default (stateless, so run several behind a load balancer). It exposes the API as REST resources grouped by API group and version (`/api/v1/pods`, `/apis/apps/v1/deployments`). `watch` streams change events over long-lived HTTP connections. It also proxies `exec`, `attach` and `portforward` to kubelets, serves aggregated APIs (metrics-server, custom API servers), discovery endpoints and OpenAPI (the schema that describes every field of every object).
+Every request goes through kube-apiserver. It is a stateless, horizontally scalable HTTPS server on port 6443 by default, so you can run several copies behind a load balancer. It exposes the API as REST resources grouped by API group and version (`/api/v1/pods`, `/apis/apps/v1/deployments`). `watch` streams change events over long-lived HTTP connections. It also proxies `exec`, `attach` and `portforward` to kubelets, and it serves aggregated APIs (metrics-server, custom API servers), discovery endpoints and OpenAPI, the schema that describes every field of every object.
 
-Each request passes a pipeline: authentication (certs, tokens, OIDC, webhook) checks who you are; authorization (RBAC, Node, webhook) checks what you may do; admission runs next (mutating can change the object, validating can only accept or reject); then the object is persisted to etcd and the response returns. **API Priority and Fairness (APF)** queues requests by flow (a group of similar requests, such as all writes from one controller) so one noisy client cannot crowd out the rest.
+Each request passes through a pipeline. Authentication (certificates, tokens, OIDC, webhook) checks who you are. Authorization (RBAC, Node, webhook) checks what you may do. Admission runs next: mutating admission can change the object, while validating admission can only accept or reject it. Then the object is persisted to etcd and the response returns. **API Priority and Fairness (APF)** queues requests by flow (a group of similar requests, such as all writes from one controller), so one noisy client cannot crowd out the rest.
 
-kube-apiserver keeps objects in an in-memory watch cache and serves most reads and watches from it rather than etcd. The details are in the API server section below.
+kube-apiserver keeps objects in an in-memory watch cache and serves most reads and watches from it rather than from etcd. The details are in the API server section below.
 
 #### etcd
 
-etcd is a distributed, consistent key-value store using Raft (consensus: several machines agree on one sequence of writes even when some fail). Clients connect on 2379, peers on 2380. It holds **all cluster state**: objects serialized as protobuf under keys like `/registry/<group>/<resource>/<namespace>/<name>`, plus leases and events.
+etcd is a distributed, consistent key-value store that uses Raft. Raft is a consensus method: several machines agree on one sequence of writes even when some of them fail. Clients connect on port 2379 and peers connect on 2380. etcd holds **all cluster state**: objects serialized as protobuf under keys like `/registry/<group>/<resource>/<namespace>/<name>`, plus leases and events.
 
 Quorum is the smallest majority that must agree before a write counts. A 3-member cluster has quorum 2 and tolerates 1 failure. A 5-member cluster tolerates 2. A 4-member cluster has quorum 3, so it still tolerates only 1, which is why odd member counts are standard.
 
-Performance depends on disk fsync latency, network latency between members, and database size. etcd waits for fsync before answering a write, so a slow disk slows every write in the cluster. Use SSD or NVMe. Default quota is 2 GiB, suggested maximum 8 GiB. etcd is the most critical stateful component, so backups and restore drills are mandatory. The steps for backing up and restoring etcd are in the API server and etcd section.
+Performance depends on disk fsync latency, network latency between members, and database size. etcd waits for fsync before it answers a write, so a slow disk slows every write in the cluster. Use SSD or NVMe. The default quota is 2 GiB and the suggested maximum is 8 GiB. etcd is the most critical stateful component, so backups and restore drills are mandatory. The steps for backing up and restoring etcd are in the API server and etcd section.
 
 #### kube-scheduler
 
-The scheduler watches for Pods with no `spec.nodeName`. The **scheduling cycle** filters out nodes that cannot run the Pod, scores the survivors and selects one. The **binding cycle** writes a `Binding` to the API. Filtering is yes-or-no ("enough free GPUs?"); scoring is ranking ("least full node?").
+The scheduler watches for Pods with no `spec.nodeName`. The **scheduling cycle** filters out the nodes that cannot run the Pod, scores the survivors and selects one. The **binding cycle** then writes a `Binding` to the API. Filtering is a yes-or-no question ("enough free GPUs?"). Scoring is a ranking ("least full node?").
 
-It is plugin-based (Scheduling Framework) with extension points `PreFilter`, `Filter`, `PostFilter` (preemption: removing lower-priority pods to make room), `Score`, `Reserve`, `Permit` and `Bind`. It does not start containers and does not look at node runtime state beyond what the API provides: allocatable resources, labels, taints, volume topology and existing pods. It never checks whether the image is already on the node (image locality can be a scoring input, but nothing is guaranteed).
+The scheduler is plugin-based (the Scheduling Framework), with extension points `PreFilter`, `Filter`, `PostFilter` (preemption: removing lower-priority pods to make room), `Score`, `Reserve`, `Permit` and `Bind`. It does not start containers, and it does not look at node runtime state beyond what the API provides: allocatable resources, labels, taints, volume topology and existing pods. It never checks whether the image is already on the node. Image locality can be a scoring input, but nothing is guaranteed.
 
-Example: a training pod asks for GPUs. Node A has none free, so Filter removes it. B and C pass, and Score prefers C because it has more room. The scheduler writes the binding for C, and nothing else happens until C's kubelet notices.
+Example: a training pod asks for GPUs. Node A has none free, so Filter removes it. Nodes B and C pass, and Score prefers C because it has more room. The scheduler writes the binding for C, and nothing else happens until C's kubelet notices.
 
-Multiple schedulers can run side by side through `spec.schedulerName` (Volcano, a custom GPU-topology scheduler). A pod that names one is ignored by the others.
+Several schedulers can run side by side through `spec.schedulerName` (Volcano, or a custom GPU-topology scheduler). A pod that names one is ignored by the others.
 
-The scheduler only decides and writes the binding; the kubelet starts. So a scheduler outage leaves running pods alone, and a Pending pod with no events usually points at the scheduler.
+The scheduler only decides and writes the binding. The kubelet does the starting. So a scheduler outage leaves running pods alone, and a Pending pod with no events usually points at the scheduler.
 
 #### kube-controller-manager
 
-One binary that runs many **controllers**, each a control loop for one kind of object: read current state, compare with desired, make a small change. Examples: node lifecycle (marks nodes NotReady, evicts pods), ReplicaSet, Deployment, StatefulSet, DaemonSet, Job, CronJob, EndpointSlice, Namespace, ServiceAccount, PV/PVC binding and attach/detach, HPA, garbage collector (follows ownerReferences), TTL, certificate signing.
+This is one binary that runs many **controllers**. Each controller is a control loop for one kind of object: read the current state, compare it with the desired state, make a small change. Examples are node lifecycle (marks nodes NotReady, evicts pods), ReplicaSet, Deployment, StatefulSet, DaemonSet, Job, CronJob, EndpointSlice, Namespace, ServiceAccount, PV/PVC binding and attach/detach, HPA, the garbage collector (which follows ownerReferences), TTL and certificate signing.
 
-Controllers use **informers** (list and watch, local cache) and work queues (objects needing attention, handled in turn). Leader election keeps one instance active among replicas (see the controllers section).
+Controllers use **informers** (list and watch with a local cache) and work queues (objects that need attention, handled in turn). Leader election keeps one instance active among the replicas; the controllers section explains it.
 
-Find the controller that owns the object you are debugging. A Deployment that never creates pods points at the Deployment or ReplicaSet controller. A Service without endpoints points at the EndpointSlice controller.
+Always find the controller that owns the object you are debugging. A Deployment that never creates pods points at the Deployment or ReplicaSet controller. A Service without endpoints points at the EndpointSlice controller.
 
 #### Static pods and manifests on a kubeadm node
 
 ![kubeadm node](/img/tr/k8s-01/06-kubeadm-node.jpg)
 
-*Figure 5.3.3. Files on a kubeadm control-plane node and how to read logs without the API.*
+*Figure 5.3.2. Files on a kubeadm control-plane node and how to read logs without the API.*
 
 A static pod is a pod that the kubelet starts from a YAML file on its own disk, not from the API. The control plane pods on a kubeadm cluster are static pods. This is how the cluster can start before its own API server exists, because the kubelet does not need the API to start them.
 
@@ -108,7 +108,7 @@ When the API server is down, `kubectl logs` cannot help you. Go to the node and 
 - `sudo crictl logs <container-id>`: the output of that container. Add `--tail=100` for the last lines only.
 - If `crictl` cannot find the runtime, pass the socket: `sudo crictl --runtime-endpoint unix:///run/containerd/containerd.sock ps -a`.
 
-`crictl` talks to the container runtime directly, not to the API. So it still works when the API server is down. That is why it is the first tool on a broken control-plane node.
+`crictl` talks to the container runtime directly, not to the API. So it still works when the API server is down, which is why it is the first tool you reach for on a broken control-plane node.
 
 #### What talks to what
 
@@ -127,15 +127,15 @@ The table below is the map to keep in your head. Every arrow ends at the API ser
 | kubelet | CNI plugin | Gives each pod its network namespace and address |
 | kubelet | CSI node plugin | Mounts and unmounts volumes for the pod |
 
-### 5. From `kubectl apply` to a running container
+### 3. From `kubectl apply` to a running container
 
 ![From apply to container](/img/tr/k8s-01/02-apply-to-container.jpg)
 
-*Figure 5.3.2. Eight steps from kubectl apply to a running container, with a first check at each.*
+*Figure 5.3.3. Eight steps from kubectl apply to a running container, with a first check at each.*
 
-Where does a pod actually come from? A relay of components, none of which calls another directly. Each picks up work from the API server and writes its result back. The arrows always point at the API server, never between two workers: the kubelet does not hear from the scheduler, it hears from the API server that a pod now has its node name. So you debug a stuck pod by looking at object state.
+Where does a pod actually come from? From a relay of components, none of which calls another directly. Each one picks up work from the API server and writes its result back. The arrows always point at the API server, never between two workers: the kubelet does not hear from the scheduler, it hears from the API server that a pod now has its node name. So you debug a stuck pod by looking at object state.
 
-### 6. High availability and failure behaviour
+### 4. High availability and failure behaviour
 
 #### What fails and what happens
 
@@ -151,18 +151,18 @@ Where does a pod actually come from? A relay of components, none of which calls 
 | CoreDNS down | In-cluster name resolution fails (many apps appear down) | CoreDNS metrics, probe |
 | CNI agent down | New pods cannot get networking; existing pod networking may continue | Pod events |
 
-Kubelet row in numbers: NotReady at 40 s, eviction once the 300 s toleration runs out, so 40 + 300 = 340 s after heartbeats stop. On-call sees: heartbeats stop (no alarm during the grace period); Ready flips to Unknown and the node takes the unreachable taint (first alert); pods keep running for the toleration window (pods that explicitly opt out are evicted at once); then remaining pods are marked for eviction and replacements start on healthy nodes. A gang-scheduled training job loses one worker and the whole job is affected.
+The kubelet row in numbers: the node turns NotReady at 40 s, and eviction starts once the 300 s toleration runs out, so 40 + 300 = 340 s after the heartbeats stop. What on-call sees, in order: the heartbeats stop (no alarm yet during the grace period); Ready flips to Unknown and the node takes the unreachable taint (your first alert); pods keep running for the toleration window (pods that explicitly opt out are evicted at once); then the remaining pods are marked for eviction and replacements start on healthy nodes. A gang-scheduled training job that loses one worker is affected as a whole.
 
-The key lesson: running workloads do not depend on the control plane being up; only changes do. A control plane outage during a multi-day training run is often survivable; a node or network failure is not. Keep separate runbooks and alarms for each.
+The key lesson: running workloads do not depend on the control plane being up. Only changes do. A control plane outage during a multi-day training run is often survivable, while a node or network failure is not. Keep separate runbooks and alarms for each.
 
 ### Common mistakes
 
-Most come from one wrong picture of the cluster; ask which of the two architecture rules from the big picture each one breaks.
+Most of these come from one wrong picture of the cluster. For each, ask which of the two architecture rules from the big picture it breaks.
 
 - Thinking components call each other directly, so you hunt for a command instead of looking at object state, events and watches.
 - Assuming a control plane failure kills workloads, or that workloads run forever when nodes lose connectivity (taint evictions catch them).
-- A single control-plane node, or two etcd members: no quorum benefit.
-- etcd on slow disks, or control-plane nodes shared with heavy workloads.
+- Running a single control-plane node, or two etcd members: neither gives any quorum benefit.
+- Putting etcd on slow disks, or sharing control-plane nodes with heavy workloads.
 - Exposing kubelet or etcd ports broadly, or leaving anonymous auth on.
 - Using the API as a database for high-churn data: huge Events, thousands of tiny objects, giant ConfigMaps.
 - Forgetting add-ons (CNI, DNS, metrics) in a "minimal" design.
@@ -187,7 +187,7 @@ In simple words, these are the control-plane and node failures that show up most
 ### Checkpoint questions (8)
 
 <details>
-<summary>3. Walk through the request pipeline inside `kube-apiserver` for `POST /api/v1/namespaces/default/pods`.</summary>
+<summary>1. Walk through the request pipeline inside `kube-apiserver` for `POST /api/v1/namespaces/default/pods`.</summary>
 
 1. **API Priority and Fairness:** sorts the request into a flow (`FlowSchema`, `PriorityLevelConfiguration`) so noisy clients cannot starve system traffic and heartbeats.
 2. **Authentication:** X.509 client cert, ServiceAccount JWT, OIDC token or webhook.
@@ -199,7 +199,7 @@ In simple words, these are the control-plane and node failures that show up most
 </details>
 
 <details>
-<summary>5. Trace the chain of controllers and components from `kubectl apply -f deployment.yaml` to a running container.</summary>
+<summary>2. Trace the chain of controllers and components from `kubectl apply -f deployment.yaml` to a running container.</summary>
 
 1. **`kubectl` to kube-apiserver to etcd:** the Deployment (`replicas = 3`) is persisted.
 2. **Deployment controller** creates a **ReplicaSet**.
@@ -210,14 +210,14 @@ In simple words, these are the control-plane and node failures that show up most
 </details>
 
 <details>
-<summary>6. Why is `kubelet` a host `systemd` service rather than a Pod, and how do static pods work in `kubeadm`?</summary>
+<summary>3. Why is `kubelet` a host `systemd` service rather than a Pod, and how do static pods work in `kubeadm`?</summary>
 
-- **Why:** the kubelet starts Pods; if it were a scheduled Pod there would be a chicken-and-egg bootstrap deadlock.
+- **Why:** the kubelet starts Pods. If it were itself a scheduled Pod, there would be a chicken-and-egg bootstrap deadlock.
 - **Static pods:** the kubelet watches `/etc/kubernetes/manifests/`. Any Pod YAML there (`etcd.yaml`, `kube-apiserver.yaml`, `kube-controller-manager.yaml`, `kube-scheduler.yaml`) is started directly via CRI, even before an API server exists. That is how kubeadm bootstraps the control plane. Once the API server is up the kubelet creates read-only **mirror Pods** (`kube-apiserver-<node>`) in `kube-system`.
 </details>
 
 <details>
-<summary>7. What is the difference between a Node's `Capacity` and `Allocatable`, and why does it matter?</summary>
+<summary>4. What is the difference between a Node's `Capacity` and `Allocatable`, and why does it matter?</summary>
 
 - **`Capacity`:** total hardware detected (`64` CPU, `512Gi` RAM, `8` `nvidia.com/gpu`).
 - **`Allocatable`:** what the scheduler may hand to Pods: `Capacity - kube-reserved - system-reserved - eviction-threshold`.
@@ -226,19 +226,19 @@ Without `kube-reserved` (kubelet, containerd) and `system-reserved` (`sshd`, `sy
 </details>
 
 <details>
-<summary>9. When does `kube-apiserver` initiate an outbound connection TO a node's `kubelet` (`:10250`)?</summary>
+<summary>5. When does `kube-apiserver` initiate an outbound connection TO a node's `kubelet` (`:10250`)?</summary>
 
 Normally the kubelet connects out to `kube-apiserver:6443`. The direction reverses for `kubectl logs`, `exec`, `attach`, `port-forward` and `kubectl proxy` to a node or pod: the API server acts as client to the kubelet on 10250. Where control plane and workers are separated by NAT or firewalls, this path may run through `konnectivity-agent` tunnels.
 </details>
 
 <details>
-<summary>14. What happens to running GPU training Pods if all `kube-apiserver` instances (or `etcd`) go down?</summary>
+<summary>6. What happens to running GPU training Pods if all `kube-apiserver` instances (or `etcd`) go down?</summary>
 
 Running Pods keep executing. Containers are managed locally by the shim and kubelet, and iptables/IPVS/eBPF rules stay programmed, so an in-progress multi-node NCCL job continues. But no new Pods are scheduled, crashed Pods needing a controller are not replaced, `kubectl` fails, and autoscalers and operators cannot act.
 </details>
 
 <details>
-<summary>15. Trace the timeline when a worker's `kubelet` stops heartbeating.</summary>
+<summary>7. Trace the timeline when a worker's `kubelet` stops heartbeating.</summary>
 
 1. **T+0 to 10 s:** the kubelet normally renews its Lease in `kube-node-lease` every **10 s**.
 2. **T+40 s (`node-monitor-grace-period`):** the Node Lifecycle Controller sees no renewal, sets `Ready` to **`Unknown`** and adds the `node.kubernetes.io/unreachable:NoExecute` taint (plus `NoSchedule`).
@@ -246,7 +246,7 @@ Running Pods keep executing. Containers are managed locally by the shim and kube
 </details>
 
 <details>
-<summary>17. Compare stacked etcd vs external etcd HA topologies.</summary>
+<summary>8. Compare stacked etcd vs external etcd HA topologies.</summary>
 
 - **Stacked (kubeadm default, 3 nodes):** each control-plane node runs the API server, controller-manager, scheduler and a local etcd member as static pods. Fewer hosts (3 instead of 6) but coupled failure domains: losing one host loses an API server and an etcd member, and a noisy API server can hurt etcd.
 - **External (3 control-plane + 3 etcd nodes):** etcd isolated on dedicated hosts with dedicated NVMe and its own blast radius. Recommended for large production clusters (over 1,000 nodes).
@@ -256,7 +256,7 @@ Running Pods keep executing. Containers are managed locally by the shim and kube
 
 ### Basics before you start
 
-In simple words, the API server is the front door of the cluster. Every command, every controller and every node talks to it. etcd is the cluster's memory. It is the database where the API server keeps everything. Some words come up again and again in this part.
+In simple words, the API server is the front door of the cluster. Every command, every controller and every node talks to it. etcd is the cluster's memory: the database where the API server keeps everything. A few words come up again and again in this part.
 
 - **API.** The set of web addresses the cluster answers on. Each object type has its own address. You read and change objects by sending HTTP requests, and `kubectl` sends them for you.
 - **Object.** One thing the cluster stores, such as a Pod, a Service or a Node. Each object has a kind (its type), a name and a namespace (a group of names inside the cluster).
@@ -264,11 +264,11 @@ In simple words, the API server is the front door of the cluster. Every command,
 - **etcd.** A small, consistent database that several machines share. It keeps one agreed copy of every object, even when one machine fails.
 - **Key-value store.** A database that maps a key (a label, such as a path) to a value (the data). etcd keys look like file paths.
 
-A tiny example: `kubectl get pods -n shop` sends a request to a web address for pods in the `shop` namespace. The API server checks who you are, checks that you may read pods, reads the answer and sends it back. The data came from etcd or from the API server's own cache.
+A small example: `kubectl get pods -n shop` sends a request to the web address for pods in the `shop` namespace. The API server checks who you are, checks that you may read pods, reads the answer and sends it back. The data came from etcd or from the API server's own cache.
 
 ### 1. The API surface
 
-Every object has an address in the API that follows a pattern. Once you can read it, a URL in a log becomes a sentence.
+Every object has an address in the API that follows a pattern. Once you can read that pattern, a URL in a log becomes a sentence.
 
 #### Kubeconfig, contexts and authentication
 
@@ -289,7 +289,7 @@ kubectl config set-context --current --namespace=shop   # change the default nam
 KUBECONFIG=~/.kube/config:~/kube-admin.conf kubectl config view --flatten   # merge files
 ```
 
-Two errors tell you which part broke. A `x509: certificate has expired` or `certificate signed by unknown authority` error is a certificate problem in the kubeconfig or the cluster. A `connection refused` or `i/o timeout` error is a network or server problem. Check `kubectl config view --minify` first, because a wrong context sends every command to the wrong cluster.
+Two errors tell you which part broke. An `x509: certificate has expired` or `certificate signed by unknown authority` error is a certificate problem in the kubeconfig or the cluster. A `connection refused` or `i/o timeout` error is a network or server problem. Check `kubectl config view --minify` first, because a wrong context sends every command to the wrong cluster.
 
 #### kubectl commands for a console task
 
@@ -314,18 +314,18 @@ Each command gives you a different layer of the same story. `get` shows state, `
 
 *Figure 5.5.1. The API server request pipeline and the error each stage returns.*
 
-A request can be rejected at several points; knowing the order tells you where to look when a call fails.
+A request can be rejected at several points. Knowing the order tells you where to look when a call fails.
 
-1. **Authentication** decides who is calling and produces a user, groups and extras. Options: client certificates (kubeadm admin, kubelet, controller-manager), ServiceAccount tokens (projected, audience-bound, short-lived JWTs verified with the SA signing key), OIDC id tokens, webhook token review, authenticating proxy headers. An anonymous request becomes `system:anonymous` unless disabled.
-2. **Authorisation** decides if it is allowed. RBAC is the default (role-based access control, where roles grant verbs on resources); the Node authorizer lets a kubelet read only objects related to pods bound to its node; webhooks add rules. Check with `kubectl auth can-i` / `kubectl auth whoami`. A request can pass authentication and still fail authorisation (403).
-3. **API Priority and Fairness** sorts each request into a priority level and flow, applies concurrency limits and queues waiters. It sits before admission on purpose: when busy, it is cheaper to turn a request away than to run webhooks first.
-4. **Mutating admission** may change the object. Built-ins: `ServiceAccount`, `DefaultStorageClass`, `LimitRanger`, `DefaultTolerationSeconds`, `MutatingAdmissionWebhook`. Webhooks add sidecar injectors (Istio), policy mutators (Kyverno), GPU mutators. Plugins run in order and may be re-invoked (reinvocation policy) when a later mutation changes what an earlier one saw.
-5. **Schema validation** against OpenAPI: types and required fields. For CRDs, unknown fields are rejected or silently pruned depending on `preserveUnknownFields` and the structural schema (a misspelled field can vanish). Field validation `Strict` rejects, `Warn` accepts with a warning, `Ignore` accepts quietly.
-6. **Validating admission** checks without changing: `ResourceQuota`, `PodSecurity`, `NodeRestriction`, webhooks (OPA Gatekeeper, Kyverno). `ValidatingAdmissionPolicy` runs CEL in-process with no webhook latency.
-7. **Persistence** writes to etcd in one transaction, conditional on `resourceVersion` for updates. Secrets can be encrypted at rest here (`EncryptionConfiguration` with AES-CBC/AES-GCM, or KMS v2 envelope encryption).
+1. **Authentication** decides who is calling and produces a user, groups and extras. The options are client certificates (kubeadm admin, kubelet, controller-manager), ServiceAccount tokens (projected, audience-bound, short-lived JWTs verified with the SA signing key), OIDC id tokens, webhook token review and authenticating proxy headers. An anonymous request becomes `system:anonymous` unless that is disabled.
+2. **Authorisation** decides whether the call is allowed. RBAC is the default (role-based access control, where roles grant verbs on resources). The Node authorizer lets a kubelet read only the objects related to pods bound to its node, and webhooks add further rules. Check with `kubectl auth can-i` and `kubectl auth whoami`. A request can pass authentication and still fail authorisation (403).
+3. **API Priority and Fairness** sorts each request into a priority level and flow, applies concurrency limits and queues waiters. It sits before admission on purpose: when the server is busy, it is cheaper to turn a request away than to run webhooks first.
+4. **Mutating admission** may change the object. The built-ins are `ServiceAccount`, `DefaultStorageClass`, `LimitRanger`, `DefaultTolerationSeconds` and `MutatingAdmissionWebhook`. Webhooks add sidecar injectors (Istio), policy mutators (Kyverno) and GPU mutators. Plugins run in order and may be re-invoked (reinvocation policy) when a later mutation changes what an earlier one saw.
+5. **Schema validation** checks the object against OpenAPI: types and required fields. For CRDs, unknown fields are rejected or silently pruned depending on `preserveUnknownFields` and the structural schema, so a misspelled field can vanish. Field validation `Strict` rejects, `Warn` accepts with a warning, and `Ignore` accepts quietly.
+6. **Validating admission** checks without changing anything: `ResourceQuota`, `PodSecurity`, `NodeRestriction`, and webhooks (OPA Gatekeeper, Kyverno). `ValidatingAdmissionPolicy` runs CEL in-process with no webhook latency.
+7. **Persistence** writes to etcd in one transaction, conditional on `resourceVersion` for updates. Secrets can be encrypted at rest here (`EncryptionConfiguration` with AES-CBC or AES-GCM, or KMS v2 envelope encryption).
 8. **Response:** the etcd revision becomes the object's `resourceVersion`, and the watch cache pushes the change to every watcher.
 
-### 5. etcd internals
+### 3. etcd internals
 
 ![etcd](/img/tr/k8s-01/04-etcd.jpg)
 
@@ -346,7 +346,7 @@ etcdctl $ETCD_FLAGS alarm list                          # NOSPACE or CORRUPT ala
 
 Read the `endpoint status` table with care. One member shows `IS LEADER: true`. All members should share the same `RAFT TERM`, and the `RAFT INDEX` of followers should be close to the leader's. A rising term means elections are happening. A large gap in `RAFT INDEX` means a follower is behind.
 
-The database size is the number to watch. The `DB SIZE` column shows the file on disk, and the quota (`--quota-backend-bytes`) is the limit. When the file reaches the quota, etcd raises a `NOSPACE` alarm and rejects writes. Compaction and defragmentation, both covered in the etcd section of the troubleshooting cases, are the two tools that bring the size down.
+The database size is the number to watch. The `DB SIZE` column shows the file on disk, and the quota (`--quota-backend-bytes`) is the limit. When the file reaches the quota, etcd raises a `NOSPACE` alarm and rejects writes. Compaction and defragmentation, both covered in the checkpoint questions and in the etcd troubleshooting case, are the two tools that bring the size down.
 
 #### Backup and restore with etcdctl snapshot
 
@@ -367,13 +367,13 @@ etcdutl snapshot restore /var/backups/etcd/etcd-2026-12-13-0200.db \
   --initial-advertise-peer-urls https://10.0.0.11:2380
 ```
 
-Three points matter in an interview and on a real incident. First, `snapshot save` is a read: it does not change the cluster. Second, restoring rewinds the whole cluster to the snapshot time, so everything created after it is lost (see the restore consequences in the checkpoint questions). Third, the restore writes a new data directory. You then point the static pod's `--data-dir` at it, or move the old directory aside, and restart the member. Use `etcdutl` for the restore, because `etcdctl snapshot restore` is deprecated in newer etcd releases.
+Three points matter in an interview and in a real incident. First, `snapshot save` is a read: it does not change the cluster. Second, restoring rewinds the whole cluster to the snapshot time, so everything created after it is lost (see the restore consequences in the checkpoint questions). Third, the restore writes a new data directory. You then point the static pod's `--data-dir` at it, or move the old directory aside, and restart the member. Use `etcdutl` for the restore, because `etcdctl snapshot restore` is deprecated in newer etcd releases.
 
 Take snapshots on a schedule, copy them off the control-plane node, and keep several generations. A snapshot on the same disk as the failed member is not a backup.
 
-### 7. Common mistakes
+### 4. Common mistakes
 
-Most work on a small cluster and fail only when load grows.
+Most of these work on a small cluster and fail only when load grows.
 
 - Treating `resourceVersion` as a number to compare; polling with `kubectl get` loops instead of watching; unfiltered cluster-wide lists.
 - Webhooks with `failurePolicy: Fail` and no namespace exclusions, a single replica, or slow endpoints.
@@ -383,7 +383,7 @@ Most work on a small cluster and fail only when load grows.
 - `kubectl delete --force` on StatefulSet pods or pods with RWO volumes; removing finalizers without checking why they exist.
 - Ignoring API deprecations until an upgrade breaks controllers.
 - A publicly exposed API server; anonymous auth on; unencrypted Secrets in etcd.
-- The client-go default QPS (5/10) on custom controllers handling thousands of objects.
+- The client-go default QPS (5/10) on custom controllers that handle thousands of objects.
 
 ### How it fails
 
@@ -397,14 +397,14 @@ In simple words, these are the API server and etcd failures that come up most of
 6. **A controller logs `410 Gone` again and again.** Its watch fell behind the compaction window and it does not relist cleanly. Check the informer setup and the watch bookmarks.
 7. **A write returns 409 Conflict over and over.** Two actors keep writing the same object, or a controller works from a stale cache. Check `managedFields` to see who owns each field.
 8. **An Event storm fills etcd.** A crash loop or a flapping probe writes events without end. Fix the root cause first, then look at the events etcd and the rate limits.
-9. **Restore brings back deleted objects, and new ones vanish.** The restored snapshot is older than the current state. Expect a rewind of everything since the snapshot.
+9. **A restore brings back deleted objects, and new ones vanish.** The restored snapshot is older than the current state. Expect a rewind of everything since the snapshot.
 
 ### Checkpoint questions (8)
 
 <details>
-<summary>5. How can a misconfigured admission webhook take down a cluster, and what five safeguards prevent it?</summary>
+<summary>1. How can a misconfigured admission webhook take down a cluster, and what five safeguards prevent it?</summary>
 
-A webhook with `failurePolicy: Fail` matching all namespaces and Pods: if its own Pods crash or become unreachable during a node roll, the API server rejects every Pod creation, including the webhook's replacements, `kube-system` DaemonSets and `coredns`. Total deadlock. Safeguards:
+A webhook with `failurePolicy: Fail` that matches all namespaces and Pods: if its own Pods crash or become unreachable during a node roll, the API server rejects every Pod creation, including the webhook's replacements, `kube-system` DaemonSets and `coredns`. Total deadlock. Safeguards:
 
 1. Exclude `kube-system` and the webhook's namespace via `namespaceSelector` (`matchExpressions: [{key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system, webhook-ns]}]`).
 2. Short `timeoutSeconds` (2-5 s, not the 10 s default).
@@ -414,7 +414,7 @@ A webhook with `failurePolicy: Fail` matching all namespaces and Pods: if its ow
 </details>
 
 <details>
-<summary>6. Compare `metadata.resourceVersion`, `metadata.generation` and `status.observedGeneration`.</summary>
+<summary>2. Compare `metadata.resourceVersion`, `metadata.generation` and `status.observedGeneration`.</summary>
 
 - `resourceVersion`: opaque string backed by etcd's MVCC `mod_revision`; changes on every write (metadata, spec or status); drives optimistic concurrency (409) and watch resumption.
 - `generation`: integer that increments only when `.spec` changes, never for `.status` or labels/annotations.
@@ -422,14 +422,14 @@ A webhook with `failurePolicy: Fail` matching all namespaces and Pods: if its ow
 </details>
 
 <details>
-<summary>13. What is the difference between etcd compaction and defragmentation, and why do you need both?</summary>
+<summary>3. What is the difference between etcd compaction and defragmentation, and why do you need both?</summary>
 
 - **Compaction** (`etcdctl compact <rev>`, run automatically about every 5 minutes by the API server) marks old MVCC revisions dead so `bbolt` pages can be reused. It does NOT shrink `/var/lib/etcd/member/snap/db` on disk.
 - **Defragmentation** (`etcdctl defrag`) rewrites the DB file without free holes, shrinking it. It briefly blocks reads and writes on that member, so run one member at a time: followers first, then transfer leadership and defrag the old leader.
 </details>
 
 <details>
-<summary>14. What happens when `etcd` hits `--quota-backend-bytes` (default 2 GiB, max recommended 8 GiB), and how do you recover?</summary>
+<summary>4. What happens when `etcd` hits `--quota-backend-bytes` (default 2 GiB, max recommended 8 GiB), and how do you recover?</summary>
 
 A cluster-wide `NOSPACE` alarm is raised and etcd goes read-only: every `PUT`, `POST`, `DELETE` fails with `mvcc: database space exceeded`. Recover:
 
@@ -440,7 +440,7 @@ A cluster-wide `NOSPACE` alarm is raised and etcd goes read-only: every `PUT`, `
 </details>
 
 <details>
-<summary>15. Why must you ALWAYS remove a dead etcd member BEFORE adding its replacement in a 3-node cluster?</summary>
+<summary>5. Why must you ALWAYS remove a dead etcd member BEFORE adding its replacement in a 3-node cluster?</summary>
 
 `cp3` dies; 2 of 3 are alive, quorum 2, cluster up. Running `etcdctl member add cp4` first (without `--learner`) makes it a 4-member cluster needing quorum 3, with only 2 alive (`cp4` not started): immediate quorum loss.
 
@@ -448,7 +448,7 @@ Instead run `etcdctl member remove <cp3-id>` first (2 of 2 alive), then add `cp4
 </details>
 
 <details>
-<summary>16. How do you encrypt `Secret`s at rest in `etcd`, and verify it works?</summary>
+<summary>6. How do you encrypt `Secret`s at rest in `etcd`, and verify it works?</summary>
 
 By default Secrets are stored unencrypted (protobuf/base64). Pass `--encryption-provider-config=/etc/kubernetes/enc/enc.yaml` to the API server. The `EncryptionConfiguration` lists a `kms` (v2), `aesgcm` or `aescbc` provider before the `identity: {}` fallback, and new Secrets are encrypted before leaving the API server.
 
@@ -457,7 +457,7 @@ By default Secrets are stored unencrypted (protobuf/base64). Pass `--encryption-
 </details>
 
 <details>
-<summary>19. What happens to cluster state and running workloads when you restore `etcd` from a snapshot taken 2 hours ago?</summary>
+<summary>7. What happens to cluster state and running workloads when you restore `etcd` from a snapshot taken 2 hours ago?</summary>
 
 `etcdutl snapshot restore` rewinds desired state to 2 hours ago.
 
@@ -467,7 +467,7 @@ By default Secrets are stored unencrypted (protobuf/base64). Pass `--encryption-
 </details>
 
 <details>
-<summary>20. `kubectl get pods -A` takes 15 s and `kube-apiserver` memory spikes to 32 GB. How do you diagnose and fix it?</summary>
+<summary>8. `kubectl get pods -A` takes 15 s and `kube-apiserver` memory spikes to 32 GB. How do you diagnose and fix it?</summary>
 
 1. Check `apiserver_request_duration_seconds` and `apiserver_response_sizes` by verb and resource. The usual cause is a rogue client (monitoring script, dashboard, badly written controller) sending unpaginated, unfiltered `LIST`s on `pods`, `events` or large CRDs in a tight loop without an Informer cache.
 2. Identify it by `User-Agent` and IP: `sum by (client, verb, resource) (rate(apiserver_request_total[5m]))`, or the audit log.
@@ -478,7 +478,7 @@ By default Secrets are stored unencrypted (protobuf/base64). Pass `--encryption-
 
 ### Basics before you start
 
-In simple words, a controller is a small program that watches one kind of object and keeps the real world close to what the object says. The loop it runs is called reconciliation. Some words come up again and again in this part.
+In simple words, a controller is a small program that watches one kind of object and keeps the real world close to what the object says. The loop it runs is called reconciliation. A few words come up again and again in this part.
 
 - **Desired state.** What you asked for, written in the object's `spec`, such as "three replicas."
 - **Observed state.** What is really there, reported in the object's `status` or found by looking at the cluster, such as "two pods are running."
@@ -487,7 +487,7 @@ In simple words, a controller is a small program that watches one kind of object
 - **Lease.** A small object that one instance uses to say "I am the leader right now." If the leader stops renewing it, another instance takes over.
 - **Owner and finalizer.** An owner is the object that created a child, such as a ReplicaSet for a pod. A finalizer is a note on an object that blocks its deletion until a cleanup step is done.
 
-A tiny example: you delete one pod that belongs to a Deployment. Within seconds a new pod appears. The ReplicaSet controller saw that the count was one short, so it made one more pod.
+A small example: you delete one pod that belongs to a Deployment, and within seconds a new pod appears. The ReplicaSet controller saw that the count was one short, so it made one more.
 
 ### 1. The controller pattern
 
@@ -499,21 +499,21 @@ You delete a pod that belongs to a Deployment and a replacement appears. Nobody 
 
 > A controller watches the state of the cluster and makes or requests changes where needed. Each controller tries to move the current cluster state closer to the desired state.
 
-Like a thermostat: the desired temperature is the `spec`, the sensor reading is the `status`, and the loop acts on the gap, not on a button press. Five properties make it robust:
+Think of a thermostat. The desired temperature is the `spec`, the sensor reading is the `status`, and the loop acts on the gap, not on a button press. Five properties make the pattern robust:
 
-1. **Declarative input.** You say "three replicas"; controllers decide how, for as long as the object exists, including cases you did not think of.
+1. **Declarative input.** You say "three replicas", and the controllers decide how, for as long as the object exists, including cases you did not think of.
 2. **Level-triggered logic.** Reconcile takes the current world and the spec, computes the difference and acts. It never depends on having seen every event, so missed, restarted or duplicated events are harmless. A level is a state ("pod count is wrong"); an edge is a moment of change ("a pod just died"). A level-based controller catches up after any outage.
 3. **Idempotence and convergence.** Acting twice gives the same result, and repeated reconciliation converges or reports why it cannot. Retries are safe.
-4. **Single responsibility, loose coupling.** Each controller owns one concern and talks to others only through the API (child objects and status). Deployment creates a ReplicaSet, which creates Pods; the scheduler binds them and the kubelet runs them.
-5. **Self-healing and drift correction.** Manual changes to controller-owned objects are reverted: delete a ReplicaSet's pod and a new one appears; edit a Deployment-managed pod template and the Deployment overwrites it.
+4. **Single responsibility, loose coupling.** Each controller owns one concern and talks to the others only through the API (child objects and status). Deployment creates a ReplicaSet, which creates Pods; the scheduler binds them and the kubelet runs them.
+5. **Self-healing and drift correction.** Manual changes to controller-owned objects are reverted. Delete a ReplicaSet's pod and a new one appears; edit a Deployment-managed pod template and the Deployment overwrites it.
 
-In slow motion: a worker pod is killed at 2 a.m. The informer sees the Pod delete event, the handler looks up the owner (the ReplicaSet) and puts its key on the work queue. A worker calls `Reconcile`, which reads the ReplicaSet from the cache, counts matching pods, sees one fewer than the spec asks, creates one Pod and returns nil. Nobody remembered "the pod died"; the loop only compared the spec with what it could see.
+In slow motion: a worker pod is killed at 2 a.m. The informer sees the Pod delete event, the handler looks up the owner (the ReplicaSet) and puts its key on the work queue. A worker calls `Reconcile`, which reads the ReplicaSet from the cache, counts matching pods, sees one fewer than the spec asks for, creates one Pod and returns nil. Nobody remembered "the pod died"; the loop only compared the spec with what it could see.
 
-Reconcile is deliberately small: given an object key, it returns nil, returns an error (retry with backoff) or requests a requeue after a delay. It re-reads the object, computes desired children, compares with observed children and makes minimal changes. When a controller undoes your manual change, edit the object that owns it; the controller is doing what its spec says.
+Reconcile is deliberately small. Given an object key, it returns nil, returns an error (retry with backoff) or requests a requeue after a delay. It re-reads the object, computes the desired children, compares them with the observed children and makes minimal changes. When a controller undoes your manual change, edit the object that owns it. The controller is doing what its spec says.
 
-### 6. Common mistakes
+### 2. Common mistakes
 
-Most come from a controller remembering things instead of recomputing them, or a human editing the wrong object.
+Most of these come from a controller remembering things instead of recomputing them, or from a human editing the wrong object.
 
 - Edge-triggered controllers with internal state, instead of recomputing from the API.
 - Status updates that retrigger reconcile of the same object endlessly (no predicates or change detection).
@@ -575,7 +575,7 @@ What you check first:
 
 What the output tells you: `NOSPACE` in the alarm list, with a DB size at the quota, means the keyspace is full of old revisions. A disk at 100 percent, with the DB file small, means something else filled the disk, such as logs or old snapshots, and etcd cannot write its WAL. Slow fsync warnings with a healthy disk size point to a slow or shared disk, not to the data.
 
-The fix: first free disk space if the disk is full, because etcd needs room to write. Take a snapshot before any destructive step. Then compact to the current revision, defragment one member at a time (followers first, the leader last), and disarm the alarm. Find the source of the churn, often a crash loop writing events. Raise the quota only as far as the 8 GiB suggestion. For slow fsync, move etcd to a local SSD or NVMe. Afterwards, confirm with `alarm list` that it is empty and `endpoint health` that every member answers.
+The fix: first free disk space if the disk is full, because etcd needs room to write. Take a snapshot before any destructive step. Then compact to the current revision, defragment one member at a time (followers first, the leader last), and disarm the alarm. Find the source of the churn, often a crash loop writing events. Raise the quota only as far as the 8 GiB suggestion. For slow fsync, move etcd to a local SSD or NVMe. Afterwards, confirm with `alarm list` that it is empty and with `endpoint health` that every member answers.
 
 #### Case 3: scheduler or controller-manager is down, so pods stay Pending
 
@@ -612,13 +612,13 @@ The fix: take a backup of `/etc/kubernetes` first. On each control-plane node, o
 ### Checkpoint questions (8)
 
 <details>
-<summary>5. Why does Kubernetes separate `Deployment` and `ReplicaSet` instead of having `Deployment` manage Pods directly?</summary>
+<summary>1. Why does Kubernetes separate `Deployment` and `ReplicaSet` instead of having `Deployment` manage Pods directly?</summary>
 
 Each does one job. A `ReplicaSet` keeps N identical Pods running for one immutable pod-template hash (`kuard-2738859366`). A `Deployment` orchestrates the change between versions across several ReplicaSets: scale the new one (`v2`) up while the old (`v1`) scales down, per `maxSurge` and `maxUnavailable`, and track `revisionHistoryLimit` so `kubectl rollout undo` is an instant rollback.
 </details>
 
 <details>
-<summary>6. How do you quarantine a misbehaving Pod for live debugging without its ReplicaSet killing it or leaving the service under-replicated?</summary>
+<summary>2. How do you quarantine a misbehaving Pod for live debugging without its ReplicaSet killing it or leaving the service under-replicated?</summary>
 
 Remove or change the label the ReplicaSet selects on:
 
@@ -630,7 +630,7 @@ On its next pass the ReplicaSet sees `web-xxxx` no longer matches `app=web`, rem
 </details>
 
 <details>
-<summary>7. When a ReplicaSet scales down (5 to 3), how does it choose which 2 Pods to delete first?</summary>
+<summary>3. When a ReplicaSet scales down (5 to 3), how does it choose which 2 Pods to delete first?</summary>
 
 It sorts and deletes the least valuable or most problematic pods first:
 1. Unscheduled (`Pending`, `spec.nodeName == ""`) before scheduled.
@@ -641,7 +641,7 @@ It sorts and deletes the least valuable or most problematic pods first:
 </details>
 
 <details>
-<summary>8. How does a `StatefulSet` differ from a `Deployment` in naming, network identity, storage and scaling order?</summary>
+<summary>4. How does a `StatefulSet` differ from a `Deployment` in naming, network identity, storage and scaling order?</summary>
 
 - Stable ordinal names `<name>-0` to `<name>-(N-1)` and deterministic hostnames.
 - A headless Service (`clusterIP: None`) gives each pod a stable DNS name `<pod-name>.<service-name>.<ns>.svc.cluster.local`.
@@ -650,7 +650,7 @@ It sorts and deletes the least valuable or most problematic pods first:
 </details>
 
 <details>
-<summary>9. Why does a StatefulSet refuse to replace a Pod on a dead node while it is `Terminating`, and how does the `out-of-service` taint solve it?</summary>
+<summary>5. Why does a StatefulSet refuse to replace a Pod on a dead node while it is `Terminating`, and how does the `out-of-service` taint solve it?</summary>
 
 A StatefulSet guarantees at most one Pod per ordinal, preventing two writers corrupting one volume (split-brain). So it will not create a replacement `web-0` until the old node's kubelet confirms the old container stopped; if the node crashed, `web-0` stays `Terminating` indefinitely.
 
@@ -658,7 +658,7 @@ Once an admin or fencing automation confirms the host is powered off (IPMI/Redfi
 </details>
 
 <details>
-<summary>15. Why does a Namespace get stuck `Terminating`, and how do you diagnose and resolve it safely?</summary>
+<summary>6. Why does a Namespace get stuck `Terminating`, and how do you diagnose and resolve it safely?</summary>
 
 The namespace controller must delete every resource inside before removing the `kubernetes` finalizer from `spec.finalizers`. Two causes:
 1. A resource with an unfulfilled finalizer (a CRD instance whose operator was uninstalled, a still-mounted PVC). Find it:
@@ -667,7 +667,7 @@ The namespace controller must delete every resource inside before removing the `
 </details>
 
 <details>
-<summary>17. Which Prometheus metrics show a controller is falling behind?</summary>
+<summary>7. Which Prometheus metrics show a controller is falling behind?</summary>
 
 1. `workqueue_depth{name="<controller>"}`: keys waiting; should return to `0` after bursts, and a climbing depth means workers cannot keep up.
 2. `workqueue_queue_duration_seconds_bucket`: how long keys wait before a worker pops them.
@@ -676,7 +676,7 @@ The namespace controller must delete every resource inside before removing the `
 </details>
 
 <details>
-<summary>20. Why does `kubectl edit pod` or `kubectl delete pod` rarely fix a config bug on a Deployment- or DaemonSet-managed workload?</summary>
+<summary>8. Why does `kubectl edit pod` or `kubectl delete pod` rarely fix a config bug on a Deployment- or DaemonSet-managed workload?</summary>
 
 The Pod is owned by a ReplicaSet or DaemonSet controller via `ownerReferences`. Deleting it just makes the controller create an identical Pod from the unchanged `spec.template`, usually within milliseconds. Modify the top-level owner's `spec.template` (Deployment, StatefulSet, DaemonSet or Job YAML in Git) and let the controller roll out the fix.
 </details>

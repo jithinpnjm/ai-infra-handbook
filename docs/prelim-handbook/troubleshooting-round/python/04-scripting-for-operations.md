@@ -289,7 +289,7 @@ Chapter 3 covered files. For operations scripts, these `Path` tools matter most.
 
 ```python
 from pathlib import Path
-import tempfile, shutil, time
+import os, tempfile, shutil, time
 
 root = Path(tempfile.mkdtemp())
 (root / "logs").mkdir(parents=True, exist_ok=True)       # no error if present

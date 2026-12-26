@@ -493,12 +493,13 @@ A token bucket rate limiter allows a burst up to a capacity, and refills tokens 
 ```python
 import time
 from dataclasses import dataclass, field
+from typing import Callable
 
 @dataclass
 class TokenBucket:
     rate: float                 # tokens added per second
     capacity: int               # maximum stored tokens
-    clock: callable = time.monotonic
+    clock: Callable[[], float] = time.monotonic
     tokens: float = field(init=False)
     last: float = field(init=False)
 

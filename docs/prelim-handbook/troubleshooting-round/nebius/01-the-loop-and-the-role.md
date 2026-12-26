@@ -30,10 +30,10 @@ In simple words, the loop is the full set of interview stages. Each stage tests 
 
 A few terms come up in Part A.
 
-- Recruiter call. A short talk about your career, your skills and your interest in the role.
-- Technical interview. A timed session of 60 to 90 minutes with an engineer from one team.
-- System design. A session where you design all or part of a distributed system. A distributed system runs on several machines that talk to each other, so a failed machine is a normal event to plan for.
-- Evidence tag. A short label that shows where a fact came from. The tags are explained below.
+- **Recruiter call.** A short talk about your career, your skills and your interest in the role.
+- **Technical interview.** A timed session of 60 to 90 minutes with an engineer from one team.
+- **System design.** A session where you design all or part of a distributed system. A distributed system runs on several machines that talk to each other, so a failed machine is a normal event to plan for.
+- **Evidence tag.** A short label that shows where a fact came from. The tags are explained below.
 
 A tiny example: the loop is like a set of gates. You pass one gate, then the next one opens. The recruiter tells you which gate comes next, so ask early.
 
@@ -88,7 +88,7 @@ The practical result is simple. **Prepare for the hardest plausible loop and lea
 
 The gaps in this section are not a reason to wait. Read them as a to-do list. Each unanswered question is one that your recruiter can answer in a short email, and each answer narrows the preparation you need to do. A gap that you have named and tracked is far easier to work with than a gap you only sense in the middle of a round.
 
-#### 5. The think-aloud protocol as a script
+#### 3. The think-aloud protocol as a script
 
 You get a problem and your mind goes quiet. The interviewer cannot hear quiet. Many good engineers have frozen at this point, not because they lack skill, but because speaking while thinking feels unnatural. This script gives you words to say in a fixed order, so you speak even when you are not sure. It works for coding, console, design and incident rounds. It is built from the official advice above, so it is a technique, not Nebius policy.
 
@@ -108,7 +108,7 @@ Practise this script until the sentences are boring. Then they are free when str
 
 Rehearsal works best with a friend who plays the interviewer. Ask them to stay quiet while you speak, and to interrupt only when you go silent. After the practice, ask them one question: could they repeat your plan back to a colleague? If the answer is yes, your reasoning is visible enough. If the answer is no, the script needs more of the small named steps in the middle.
 
-#### 6. How to handle being stuck
+#### 4. How to handle being stuck
 
 Think of the middle of a coding problem. You have tried one idea, it fails, and the next idea does not come. You will get stuck. Everyone does, and the page itself tells you that asking for a hint is fine. The mistake is not being stuck. The mistake is staying silent about it.
 
@@ -154,18 +154,18 @@ In simple words, a job posting is a list of what the team does and what it expec
 
 Some words in this posting come up often.
 
-- Own. You are responsible for the outcome, not only for a task.
-- Observability. How well you can see what a system is doing, using metrics, logs and traces. A metric is a number over time, a log is a text record of an event, and a trace follows one request across several services.
-- Autoscaler. A tool that adds or removes copies of a service as the load changes. A replica is one running copy of a server.
-- Terraform. A tool that writes infrastructure, such as machines and networks, as code. A module is a reusable block of that code.
-- Alert. A message that fires when a signal crosses a line you set.
-- Runbook. A written set of steps for a known problem.
+- **Own.** You are responsible for the outcome, not only for a task.
+- **Observability.** How well you can see what a system is doing, using metrics, logs and traces. A metric is a number over time, a log is a text record of an event, and a trace follows one request across several services.
+- **Autoscaler.** A tool that adds or removes copies of a service as the load changes. A replica is one running copy of a server.
+- **Terraform.** A tool that writes infrastructure, such as machines and networks, as code. A module is a reusable block of that code.
+- **Alert.** A message that fires when a signal crosses a line you set.
+- **Runbook.** A written set of steps for a known problem.
 
 A tiny example: "own the reliability of the stack" means that if the stack is unreliable, you are the person who makes it reliable, and you show the proof.
 
 ### What the interviewer is testing
 
-Suppose yourself opening the posting the night before the recruiter call. You read it fast, and everything sounds familiar. You have used most of these words at work, so you feel ready. Then the recruiter asks, "Which of these have you done yourself?" and you realise you never separated the lines you can prove from the lines you can only talk about. That gap between familiar and proven is what this part is designed to close.
+Suppose you open the posting the night before the recruiter call. You read it fast, and everything sounds familiar. You have used most of these words at work, so you feel ready. Then the recruiter asks, "Which of these have you done yourself?" and you realise you never separated the lines you can prove from the lines you can only talk about. That gap between familiar and proven is what this part is designed to close.
 
 This part serves the recruiter call, the first technical interview and every later stage, because the interviewers read the same posting. The skills it checks are the ones the posting lists, so each line of the posting is a possible question. The evidence tags work as in Part A. [official] is a Nebius page, [vendor] is Nebius marketing, [report] is an anonymous candidate report, [gap] is not public. Any statement about daily work that is the author's own reasoning is marked [inference].
 
@@ -198,7 +198,7 @@ The posting continues R8 with cost and reliability targets. The summary copy sai
 
 Decide now which of these eight lines you can back with a real story from your own work. Those are your strongest openings. A story is strongest when it has a start, a problem, a change you made and a result you can measure. If you cannot find one for a line, that line belongs in your gap list rather than in your answers.
 
-#### 4. Requirements, line by line
+#### 3. Requirements, line by line
 
 The same rule applies here. Each row gives short quotes and the study topics. Requirements tell you what the team expects on day one, and preferences tell you where you can grow. Read each row as a pair: the posting's words on one side and your own evidence on the other.
 
@@ -222,7 +222,7 @@ Pick your two weakest lines from this table and study their topics first. Weakes
 
 A good way to use the table during the call is to keep it open in a second window. When the interviewer names a line, you can find its ID in a glance and remember which story you planned for it. That small habit stops you from drifting into a long answer about the wrong topic.
 
-#### 6. What Token Factory is, from public sources only
+#### 4. What Token Factory is, from public sources only
 
 Imagine the moment an interviewer asks what you know about the product. You want to answer with facts and not with a guess about the internals. Token Factory is the inference platform within Nebius Cloud. Inference is the step where a trained model answers a request, as opposed to the training step where the model learns. The posting says it serves text, vision, audio and multimodal foundation models at large scale. [official] Beyond that, what follows is from Nebius marketing and documentation as recorded in the volume plan. The vendor pages were not re-checked for this chapter. [vendor]
 
@@ -319,17 +319,17 @@ Ask the first questions (what makes you think there is a problem, did it ever pe
 
 <details><summary>6. Why can load average be high while CPUs are idle?</summary>
 
-Linux counts tasks in uninterruptible sleep (state D, usually waiting for disk) in the load. So I/O wait raises load without using CPU. Also the 1-minute average lags: a new CPU hog takes about a minute to show". The `r` column in `vmstat` reacts at once.
+Linux counts tasks in uninterruptible sleep (state D, usually waiting for disk) in the load. So I/O wait raises load without using CPU. Also the 1-minute average lags: a new CPU hog takes about a minute to show. The `r` column in `vmstat` reacts at once.
 </details>
 
 <details><summary>8. How do you prove CPU throttling in a container?</summary>
 
-Read the cgroup v2 `cpu.stat`: `nr_periods`, `nr_throttled`, `throttled_usec`. Sample twice". A rising `throttled_usec` proves it. Example: a 1-CPU limit with five busy threads uses its 100 ms quota in 20 ms, then is throttled for 80 ms of every period.
+Read the cgroup v2 `cpu.stat`: `nr_periods`, `nr_throttled`, `throttled_usec`. Sample twice. A rising `throttled_usec` proves it. Example: a 1-CPU limit with five busy threads uses its 100 ms quota in 20 ms, then is throttled for 80 ms of every period.
 </details>
 
 <details><summary>9. Cgroup OOM kill vs node OOM kill?</summary>
 
-The `oom-kill:` line in `dmesg` shows `constraint=CONSTRAINT_MEMCG` for a cgroup limit and `CONSTRAINT_NONE` for a whole-node OOM. A cgroup OOM only kills inside that container". A node OOM picks a victim by `oom_score`.
+The `oom-kill:` line in `dmesg` shows `constraint=CONSTRAINT_MEMCG` for a cgroup limit and `CONSTRAINT_NONE` for a whole-node OOM. A cgroup OOM only kills inside that container. A node OOM picks a victim by `oom_score`.
 </details>
 
 <details><summary>13. Connection refused vs timeout?</summary>
@@ -405,7 +405,7 @@ What you check first:
 3. `vmstat 1 5` to see the run queue (`r`), the blocked tasks (`b`), the CPU split (`us`, `sy`, `id`, `wa`) and swapping (`si`, `so`).
 4. `free -m` to check memory and swap.
 
-What the output tells you: if the load is high but `id` is high and `wa` is high, the machine is waiting on disk, not busy with CPU. A large `b` column means tasks are blocked, usually on I/O. If `us` is high, the CPU is the limit. If `si` and `so` are non-zero, memory pressure is forcing swap.
+What the output tells you: if the load is high but `us` is low and `wa` is high, the machine is waiting on disk, not busy with CPU. A large `b` column means tasks are blocked, usually on I/O. If `us` is high, the CPU is the limit. If `si` and `so` are non-zero, memory pressure is forcing swap.
 
 The fix: for disk waits, run `iostat -xz 1 3` to find the busy device, then `pidstat -d 1 3` to find the process. Stop or move the heavy job, or fix the slow device. Mitigate first by moving traffic or pausing the batch job. Then find why the job started, and add an alert on disk wait so the next slow day is seen early.
 
